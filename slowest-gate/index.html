@@ -1,0 +1,549 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Slowest Gate</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: night-gig control room. A live 3D entry line on top, the mixing-desk sliders under it, the lesson as a set list below. Single dark look by choice. */
+:root{
+  --bg:#140a0b; --panel:#1f1012; --panel-2:#2a1518; --line:#4a2226;
+  --fg:#fbefee; --muted:#c4a3a3;
+  --amber:#EF4444; --teal:#4fd1c5; --hot:#EF4444; --violet:#fca5a5;
+  --f-display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --f-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.55}
+.wrap{max-width:1100px;margin:0 auto;padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,6vw,48px);line-height:1.05;margin:6px 0 8px;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:500;font-size:clamp(18px,3.4vw,24px);margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 10px;max-width:68ch}
+.lede{color:var(--muted);font-size:17px}
+
+.stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0f0708}
+#scene{position:relative;height:min(64vh,620px);min-height:380px;touch-action:none}
+#scene canvas{display:block;width:100%;height:100%}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;transform:translate(-50%,-100%);text-align:center;white-space:nowrap;font-family:var(--f-mono);font-size:12px;line-height:1.3;padding:5px 8px;border-radius:8px;background:rgba(20,10,11,.82);border:1px solid var(--line);color:var(--fg)}
+.lbl b{font-family:var(--f-body);font-size:13px;font-weight:700;display:block}
+.lbl .tag{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:5px;font-size:10px;letter-spacing:.08em;background:var(--hot);color:#fff;font-weight:700}
+.lbl.bn{border-color:var(--hot);box-shadow:0 0 0 2px rgba(239,68,68,.25)}
+.lbl.soft{background:transparent;border:none;color:var(--muted)}
+.hud{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.hud div{background:rgba(20,10,11,.85);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-width:92px}
+.hud small{display:block;font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hud span{font-family:var(--f-mono);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);font-family:var(--f-display);font-weight:700;font-size:clamp(18px,4.4vw,34px);text-align:center;color:#fff;text-shadow:0 0 18px var(--hot),0 0 40px var(--hot);letter-spacing:.02em;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;line-height:1.15;width:90%}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:inline-block;font-family:var(--f-mono);font-size:12px;font-weight:500;text-shadow:none;color:var(--fg);background:rgba(20,10,11,.8);padding:4px 10px;border-radius:8px;margin-top:8px}
+.meter{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:11px;color:var(--muted);background:rgba(20,10,11,.8);padding:5px 9px;border-radius:8px;pointer-events:none}
+.meter i{width:8px;height:14px;border-radius:2px;background:var(--line);display:inline-block}
+.meter i.on{background:var(--hot);box-shadow:0 0 8px var(--hot)}
+.hint{position:absolute;right:10px;bottom:10px;font-size:12px;color:var(--muted);background:rgba(20,10,11,.75);padding:4px 8px;border-radius:8px;pointer-events:none}
+
+.desk{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.ctrl.is-bn{border-color:var(--hot);background:linear-gradient(0deg,rgba(239,68,68,.08),rgba(239,68,68,.08)),var(--panel)}
+.ctrl.demand{border-color:var(--violet)}
+.ctrl-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ctrl label{font-weight:700;font-size:15px}
+.ctrl output{font-family:var(--f-mono);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.ctrl .sub{font-size:13px;color:var(--muted);min-height:1.3em}
+.ctrl .sub em{font-style:normal;color:var(--hot);font-weight:700}
+input[type=range]{width:100%;height:36px;accent-color:var(--amber);cursor:pointer}
+.ctrl.demand input[type=range]{accent-color:var(--violet)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-weight:600;font-size:15px;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:11px 16px;min-height:46px;cursor:pointer}
+button:hover{border-color:var(--amber)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.primary{background:var(--amber);color:#fff;border-color:var(--amber)}
+.verdict{font-size:15px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:12px 14px}
+.verdict.warn{border-left-color:var(--hot)}
+.verdict.demand{border-left-color:var(--violet)}
+
+.lesson{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 12px}
+.card .step{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.formula{font-family:var(--f-mono);font-size:clamp(15px,3.6vw,20px);background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin:6px 0 12px;overflow-x:auto}
+.note{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.quiz{display:grid;gap:10px;margin:8px 0 12px}
+.quiz .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.quiz .opts button{text-align:left}
+.quiz .ans{font-size:15px}
+.goal{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.pill{font-family:var(--f-mono);font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line)}
+.pill.ok{background:var(--teal);color:#04201d;border-color:var(--teal)}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:6px 0 10px}
+.job{background:var(--bg);border-radius:12px;padding:12px}
+.job b{display:block;margin-bottom:2px}
+.job span{font-size:14px;color:var(--muted)}
+.open-q{font-family:var(--f-display);font-weight:500;font-size:clamp(16px,3vw,20px);color:var(--amber);line-height:1.35}
+ul{margin:0 0 10px;padding-left:20px}
+li{margin-bottom:4px;max-width:66ch}
+@media (max-width:560px){.hud{gap:5px;left:6px;right:6px;top:6px;flex-wrap:nowrap}.hud div{min-width:0;flex:1 1 0;padding:4px 6px}.hud small{font-size:8.5px;letter-spacing:.04em}.hud span{font-size:14px}.lbl{font-size:10px;padding:3px 6px}.lbl b{font-size:11px}.lbl .wt{display:none}.hint{display:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Domain 08 · Exchange · Operations · L1 Foothold</div>
+    <h1>The Slowest Gate</h1>
+    <p class="lede">Gates open at 6 pm. At 7:30, 900 people are still outside, and half your staff are standing idle. This line shows you why.</p>
+  </header>
+
+  <section class="stage" aria-label="3D model of an event entry line">
+    <div id="scene">
+      <div id="labels"></div>
+      <div class="hud" aria-live="polite">
+        <div><small>Getting in /min</small><span id="hThru">0</span></div>
+        <div><small>Token sales /hr</small><span id="hRev">₹0</span></div>
+        <div><small>Waiting</small><span id="hQ">0</span></div>
+        <div><small>Walked away</small><span id="hBalk">0</span></div>
+      </div>
+      <div class="hint">Drag to rotate · pinch to zoom</div>
+      <div class="toast" id="toast"></div>
+      <div class="meter" aria-hidden="true">Floor energy <i></i><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <div id="verdict" class="verdict warn"></div>
+
+  <section class="desk" id="desk" aria-label="Capacity controls"></section>
+
+  <div class="buttons">
+    <button id="bHead" class="primary">Headliner on stage</button>
+    <button id="bSound">Sound: off</button>
+    <button id="bSpeed">Speed: 1×</button>
+    <button id="bClear">Clear the line</button>
+    <button id="bReset">Reset to start</button>
+  </div>
+
+  <section class="lesson">
+    <article class="card">
+      <div class="step">1 · Hook</div>
+      <h2>Why is the line huge when most counters are idle?</h2>
+      <p>Your gig has four steps at the entry: ticket scan, frisking, wristband, then the token counter where guests load money for the bar. Ticket scanners can do 30 people a minute. They are bored. Yet the line outside keeps growing. Adding more ticket scanners would feel like action. It would change nothing.</p>
+    </article>
+
+    <article class="card">
+      <div class="step">2 · First principle</div>
+      <h2>A chain flows at the speed of its slowest link</h2>
+      <p>Every person has to pass through every step, in order. So the whole line can only move as fast as the narrowest step. That step is the <b>bottleneck</b> (the "constraint").</p>
+      <div class="formula">Throughput = min(demand, step₁, step₂, step₃, step₄)</div>
+      <p>Picture a four-lane highway that narrows into a one-lane bridge. Widening the highway to eight lanes does nothing. The bridge decides how many cars reach the other side. Look at the tall glass columns behind each booth in the model: column height is what that counter <i>could</i> do, the teal fill is what it <i>actually</i> does. Only the bottleneck is full. Every other column has empty, wasted space.</p>
+      <p>Two rules fall out of this. An hour lost at the bottleneck is an hour lost for the whole event. An hour saved anywhere else is a mirage. This idea is the <b>Theory of Constraints</b>, made famous by Eliyahu Goldratt's 1984 business novel <i>The Goal</i>, which is still handed to new factory and operations managers today.</p>
+      <p class="note"><b>Simplified view.</b> Here each counter has a fixed speed. In real life people are random: one guest has a huge bag, another can't find the ticket. The fuller picture adds that a line explodes as a counter gets close to 100% busy, so even non-bottlenecks need some spare room. Ops people also use Little's Law: people waiting = arrival rate × average wait.</p>
+    </article>
+
+    <article class="card">
+      <div class="step">3 · See it</div>
+      <h2>Read the model</h2>
+      <ul>
+        <li>Guests turn from white to <b style="color:var(--hot)">red</b> the longer they wait. The red crowd sits in front of the bottleneck.</li>
+        <li>The floor ring under each booth goes green (spare room), amber (nearly full) or red and pulsing (the bottleneck).</li>
+        <li>Everyone after the bottleneck walks freely. The constraint has already "metered" the flow.</li>
+        <li><b>Headliner on stage</b> doubles the crowd for 90 seconds. Before you press it, guess which counter breaks first.</li>
+        <li><b>Sound on</b> plays the party inside. It gains layers (kick, hats, clap, bass) as more people get in per minute, so fixing the bottleneck makes the music literally fuller. Bad ops sounds like a lonely kick drum.</li>
+      </ul>
+    </article>
+
+    <article class="card">
+      <div class="step">4 · Try it</div>
+      <h2>You have budget for more staff at ONE counter</h2>
+      <div class="quiz">
+        <p>Option A puts 3 more people on ticket scan (30 → 45 per minute). Option B puts 2 more on frisking (12 → 20 per minute). Predict which one raises token sales, then tap it.</p>
+        <div class="opts">
+          <button id="qA">A · Ticket scan 30 → 45</button>
+          <button id="qB">B · Frisking 12 → 20</button>
+        </div>
+        <div class="ans" id="qAns" hidden></div>
+      </div>
+      <div class="goal">
+        <span class="pill" id="goalPill">Challenge</span>
+        <span>Reach <b>₹6 lakh/hour</b> in token sales (20 guests/min × ₹500 each). Find the fewest slider moves.</span>
+      </div>
+      <p id="goalMsg" class="note" style="border:none;padding:0;margin:0 0 8px"></p>
+    </article>
+
+    <article class="card">
+      <div class="step">5 · Who uses this</div>
+      <h2>People who hunt bottlenecks all day</h2>
+      <div class="jobs">
+        <div class="job"><b>Operations manager</b><span>Walks a Zomato or Swiggy partner kitchen at dinner rush, finds that the tandoor (not the cooks) caps orders per hour, and fixes that one station.</span></div>
+        <div class="job"><b>Supply chain planner</b><span>Watches trucks, ports and warehouses. If loading docks are the constraint, buying more trucks just makes a bigger traffic jam at the dock.</span></div>
+        <div class="job"><b>Plant head / industrial engineer</b><span>Times every station on an assembly line and balances it so no station starves or floods the next one.</span></div>
+        <div class="job"><b>Growth / product manager</b><span>Treats a signup funnel like this line: if 70% of users drop at OTP verification, more ad spend only feeds a leaky step.</span></div>
+        <div class="job"><b>Sales head</b><span>Reads the pipeline stage by stage. If proposals pile up waiting for one person's approval, hiring more cold-callers adds nothing.</span></div>
+        <div class="job"><b>Event ops lead</b><span>Your world. Plans gate staffing, entry lanes and cashless top-up points so the night's revenue isn't stuck outside the venue.</span></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="step">6 · Bridge</div>
+      <h2>Chemists call it the rate-limiting step</h2>
+      <p>In Domain 1 (Matter), many chemical reactions happen in several steps, and the overall reaction runs only as fast as its slowest step. Chemists literally call it the <b>rate-determining step</b>. Inside your body (Domain 5, Life), one enzyme in a metabolic chain often sets the pace for the whole pathway, and many medicines work by speeding up or blocking exactly that enzyme. Same logic as your gate. Molecules, cells, kitchens and concerts all obey min().</p>
+      <p>Also try this: push every counter above the crowd slider. The bottleneck jumps <i>outside</i> the venue. Now demand is the constraint, which means your next rupee belongs to marketing, not to more staff. That's where Operations hands the baton to Sales.</p>
+      <p class="open-q">Open question for next round: if one minute at the bottleneck is worth more than an hour anywhere else, should the frisking staff ever take their tea break at the same time?</p>
+    </article>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  const SPEND = 500, BASE = 8, MAXQ = 130, MAX_AGENTS = 700, MAX_INSIDE = 160;
+  const XS = [-9,-3,3,9], ENTR_X = -15.5;
+  const DEFAULTS = {arrival:24, caps:[30,12,22,16]};
+  const st = [
+    {name:'Ticket scan'},{name:'Frisking'},{name:'Wristband'},{name:'Token counter'}
+  ].map((s,i)=>Object.assign(s,{cap:DEFAULTS.caps[i],queue:[],serving:null,serviceEnd:0}));
+  let arrival = DEFAULTS.arrival;
+  let surgeUntil = -1, energy = 0;
+  let t = 0, nextArrival = 0, balked = 0, exits = [], speed = 1;
+  let agents = [];
+  let theory = {};
+
+  // ---------- Three.js scene ----------
+  const host = document.getElementById('scene');
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  host.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0f0708);
+  scene.fog = new THREE.Fog(0x0f0708, 38, 75);
+  const camera = new THREE.PerspectiveCamera(45,1,0.1,200);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.maxPolarAngle = 1.42; controls.minDistance = 7; controls.maxDistance = 60;
+
+  scene.add(new THREE.HemisphereLight(0xffb3b3,0x24100f,0.75));
+  const sun = new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(-6,16,10); scene.add(sun);
+  const stageLight = new THREE.PointLight(0xEF4444,1.4,26); stageLight.position.set(17,4,0); scene.add(stageLight);
+  const stageLight2 = new THREE.PointLight(0x4fd1c5,1.1,22); stageLight2.position.set(14,3,4); scene.add(stageLight2);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80,50), new THREE.MeshStandardMaterial({color:0x1c0e10,roughness:1}));
+  ground.rotation.x = -Math.PI/2; scene.add(ground);
+  const grid = new THREE.GridHelper(80,80,0x3a1a1d,0x261214); grid.position.y = 0.002; scene.add(grid);
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(29,1.1), new THREE.MeshStandardMaterial({color:0x3a1c20,roughness:.9}));
+  path.rotation.x = -Math.PI/2; path.position.set(-2.5,0.005,0); scene.add(path);
+
+  // entrance arch
+  const archMat = new THREE.MeshStandardMaterial({color:0xfca5a5,emissive:0x5a1414});
+  [-1.4,1.4].forEach(z=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.25,3,.25),archMat);p.position.set(ENTR_X,1.5,z);scene.add(p);});
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(.3,.35,3.1),archMat); beam.position.set(ENTR_X,3,0); scene.add(beam);
+
+  // venue: dance floor + stage
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6,8), new THREE.MeshStandardMaterial({color:0x2e1216,emissive:0x2a0a0c,roughness:.6}));
+  floor.rotation.x = -Math.PI/2; floor.position.set(15,0.01,0); scene.add(floor);
+  const stageBox = new THREE.Mesh(new THREE.BoxGeometry(2,1,8), new THREE.MeshStandardMaterial({color:0x24100f}));
+  stageBox.position.set(19,0.5,0); scene.add(stageBox);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(7,2.6), new THREE.MeshStandardMaterial({color:0x000000,emissive:0xEF4444,emissiveIntensity:.7}));
+  screen.position.set(19.9,2.8,0); screen.rotation.y = -Math.PI/2; scene.add(screen);
+
+  const beams=[];
+  [-2.6,0,2.6].forEach((z,i)=>{
+    const m=new THREE.Mesh(new THREE.ConeGeometry(1.2,8,28,1,true),new THREE.MeshBasicMaterial({color:i===1?0xffe4e4:0xEF4444,transparent:true,opacity:.12,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    m.geometry.translate(0,-4,0);
+    const pv=new THREE.Group(); pv.position.set(19.3,5.4,z); pv.add(m); scene.add(pv); beams.push({pv,m,ph:i*2.1});
+  });
+  // booths
+  const ringGeo = new THREE.RingGeometry(.55,.75,40);
+  const booths = st.map((s,i)=>{
+    const g = new THREE.Group(); g.position.set(XS[i],0,0); scene.add(g);
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(1.5,1,.7), new THREE.MeshStandardMaterial({color:0x4a2226}));
+    counter.position.set(0,.5,-1.05); g.add(counter);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.7,.08,.9), new THREE.MeshStandardMaterial({color:0xEF4444,emissive:0x5a1010}));
+    top.position.set(0,1.04,-1.05); g.add(top);
+    [-0.75,0.75].forEach(x=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.2,8),new THREE.MeshStandardMaterial({color:0x8a5a5e}));p.position.set(x,1.1,-1.35);g.add(p);});
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.9,.1,1.4), new THREE.MeshStandardMaterial({color:0x3a1c20}));
+    canopy.position.set(0,2.2,-1.05); g.add(canopy);
+    const ringMat = new THREE.MeshBasicMaterial({color:0x4fd1c5,side:THREE.DoubleSide,transparent:true,opacity:.9});
+    const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI/2; ring.position.y = .02; g.add(ring);
+    // capacity column (glass) + actual flow fill
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1,24,1,true), new THREE.MeshStandardMaterial({color:0xffd4d4,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));
+    glass.position.set(0,0,-2.4); g.add(glass);
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(.42,24), new THREE.MeshBasicMaterial({color:0xffd4d4,transparent:true,opacity:.5,side:THREE.DoubleSide}));
+    cap.rotation.x = -Math.PI/2; cap.position.set(0,0,-2.4); g.add(cap);
+    const fill = new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,1,24), new THREE.MeshStandardMaterial({color:0x4fd1c5,emissive:0x0f4a45}));
+    fill.position.set(0,0,-2.4); g.add(fill);
+    return {g,ring,ringMat,glass,cap,fill};
+  });
+
+  // people (instanced)
+  const bodyMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(.11,.14,.44,8), new THREE.MeshStandardMaterial({color:0xffffff,roughness:.7}), MAX_AGENTS);
+  const headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.105,10,8), new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}), MAX_AGENTS);
+  bodyMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); headMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const c0 = new THREE.Color(0xe6e9ff), cHot = new THREE.Color(0xff4d5e), cIn = new THREE.Color(0x4fd1c5), cWalk = new THREE.Color(0xfde68a);
+  for(let i=0;i<MAX_AGENTS;i++){bodyMesh.setColorAt(i,c0);headMesh.setColorAt(i,c0);}
+  scene.add(bodyMesh, headMesh);
+
+  // ---------- labels ----------
+  const labelsEl = document.getElementById('labels');
+  const lbls = st.map(()=>{const d=document.createElement('div');d.className='lbl';labelsEl.appendChild(d);return d;});
+  const lEntr = document.createElement('div'); lEntr.className='lbl soft'; labelsEl.appendChild(lEntr);
+  const lVen = document.createElement('div'); lVen.className='lbl soft'; lVen.textContent='Dance floor'; labelsEl.appendChild(lVen);
+  const v3 = new THREE.Vector3();
+  function place(el,x,y,z){
+    v3.set(x,y,z).project(camera);
+    if(v3.z>1){el.style.display='none';return;}
+    el.style.display='';
+    el.style.left=((v3.x+1)/2*host.clientWidth)+'px';
+    el.style.top=((1-v3.y)/2*host.clientHeight)+'px';
+  }
+
+  // ---------- simulation ----------
+  function slot(i,k){
+    const per=10, sp=.42, rowGap=.5, front=XS[i]-.8;
+    const row=Math.floor(k/per), col=k%per, c = row%2===0?col:(per-1-col);
+    return [front-c*sp, row*rowGap];
+  }
+  function spawn(){
+    if(st[0].queue.length>=MAXQ || agents.length>=MAX_AGENTS){balked++;return;}
+    const a={x:ENTR_X-1.2,z:(Math.random()-.5)*1.4,tx:0,tz:0,state:'queue',st:0,waitStart:t,phase:Math.random()*6.28};
+    agents.push(a); st[0].queue.push(a);
+  }
+  function computeTheory(){
+    let inflow=arrival; const flows=[], util=[];
+    let bn=-1, minCap=Infinity;
+    st.forEach((s,i)=>{util[i]=inflow/s.cap; flows[i]=Math.min(inflow,s.cap); inflow=flows[i]; if(s.cap<minCap){minCap=s.cap; bn=i;}});
+    const thru = Math.min(arrival,minCap);
+    if(arrival<=minCap) bn=-1; // demand is the constraint
+    theory={flows,util,bn,thru};
+  }
+  function step(dt){
+    t+=dt;
+    nextArrival-=dt;
+    const rate = t<surgeUntil ? Math.min(60,arrival*2) : arrival;
+    while(nextArrival<=0){spawn(); nextArrival+=60/rate*(.7+.6*Math.random());}
+    st.forEach((s,i)=>{
+      if(s.serving && t>=s.serviceEnd){
+        const a=s.serving; s.serving=null;
+        if(i<st.length-1){a.state='queue';a.st=i+1;a.waitStart=t;st[i+1].queue.push(a);}
+        else{a.state='inside';a.tx=13+Math.random()*4.6;a.tz=(Math.random()-.5)*7;exits.push(t);}
+      }
+      if(!s.serving && s.queue.length){
+        const h=s.queue[0], [sx,sz]=slot(i,0);
+        if(Math.abs(h.x-sx)<.3 && Math.abs(h.z-sz)<.3){
+          s.queue.shift(); s.serving=h; h.state='service'; h.tx=XS[i]; h.tz=0;
+          s.serviceEnd=t+60/s.cap*(.85+.3*Math.random());
+        }
+      }
+      s.queue.forEach((a,k)=>{const p=slot(i,k);a.tx=p[0];a.tz=p[1];});
+    });
+    const stepLen=.75*dt;
+    for(const a of agents){
+      const dx=a.tx-a.x, dz=a.tz-a.z, d=Math.hypot(dx,dz);
+      if(d>1e-4){const m=Math.min(1,stepLen/d); a.x+=dx*m; a.z+=dz*m;}
+    }
+    // limit crowd inside
+    let inside=0; for(const a of agents) if(a.state==='inside') inside++;
+    if(inside>MAX_INSIDE){let rm=inside-MAX_INSIDE; agents=agents.filter(a=>{if(rm>0&&a.state==='inside'){rm--;return false;}return true;});}
+    while(exits.length && exits[0]<t-60) exits.shift();
+  }
+
+  // ---------- UI ----------
+  const desk=document.getElementById('desk');
+  const ctrls=[];
+  function makeCtrl(id,label,val,min,max,onInput,cls){
+    const w=document.createElement('div'); w.className='ctrl'+(cls?' '+cls:'');
+    w.innerHTML=`<div class="ctrl-top"><label for="${id}">${label}</label><output id="${id}-o"></output></div>
+      <input type="range" id="${id}" min="${min}" max="${max}" step="1" value="${val}">
+      <div class="sub" id="${id}-s"></div>`;
+    desk.appendChild(w);
+    const inp=w.querySelector('input'), out=w.querySelector('output');
+    out.textContent=val+'/min';
+    inp.addEventListener('input',()=>{out.textContent=inp.value+'/min';onInput(+inp.value);refreshUI();});
+    return {w,inp,out,sub:w.querySelector('.sub')};
+  }
+  const demandCtrl=makeCtrl('arr','Crowd arriving',arrival,6,40,v=>{arrival=v;},'demand');
+  st.forEach((s,i)=>ctrls.push(makeCtrl('c'+i,s.name,s.cap,4,40,v=>{s.cap=v;})));
+
+  function setCap(i,v){st[i].cap=v;ctrls[i].inp.value=v;ctrls[i].out.textContent=v+'/min';}
+  function setArr(v){arrival=v;demandCtrl.inp.value=v;demandCtrl.out.textContent=v+'/min';}
+
+  const fmtL = r => r>=100000 ? '₹'+(r/100000).toFixed(1)+' L' : '₹'+Math.round(r/1000)+'k';
+  const verdict=document.getElementById('verdict');
+  const goalPill=document.getElementById('goalPill'), goalMsg=document.getElementById('goalMsg');
+  let goalStartBn=null;
+  function refreshUI(){
+    computeTheory();
+    const {bn,util,flows,thru}=theory;
+    st.forEach((s,i)=>{
+      const c=ctrls[i];
+      c.w.classList.toggle('is-bn',i===bn);
+      const idle=Math.max(0,Math.round((1-flows[i]/s.cap)*100));
+      c.sub.innerHTML = i===bn ? '<em>Bottleneck.</em> Busy 100%, line growing here.' : `Busy ${100-idle}%, idle ${idle}%`;
+    });
+    demandCtrl.sub.innerHTML = bn===-1 ? '<em style="color:var(--violet)">Demand is the constraint.</em>' : 'Guests reaching the gate';
+    if(bn===-1){
+      verdict.className='verdict demand';
+      verdict.innerHTML=`Every counter is faster than the crowd. Throughput is <b>${thru}/min</b>, set by how many people show up. More staff now adds nothing: the next rupee belongs to marketing.`;
+    } else {
+      verdict.className='verdict warn';
+      verdict.innerHTML=`<b>${st[bn].name}</b> is the bottleneck at <b>${st[bn].cap}/min</b>. The whole line gets ${thru} people/min inside, no matter how fast the other counters are. The line grows by ${arrival-thru} people every minute.`;
+    }
+    const ok = thru>=20;
+    goalPill.textContent = ok?'Done ✓':'Challenge';
+    goalPill.classList.toggle('ok',ok);
+    goalMsg.textContent = ok
+      ? `Hit it: ${thru}/min × ₹500 × 60 = ${fmtL(thru*SPEND*60)}/hour. Did you notice? Fixing Frisking made Token counter the new bottleneck. Fix one constraint and the next one shows up. Ops managers call this "the bottleneck moves."`
+      : `Right now: ${thru}/min → ${fmtL(thru*SPEND*60)}/hour.`;
+  }
+
+  // quiz
+  function showModel(){setTimeout(()=>{const r=matchMedia('(prefers-reduced-motion: reduce)').matches;document.querySelector('.stage').scrollIntoView({behavior:r?'auto':'smooth',block:'start'});},1600);}
+  const qAns=document.getElementById('qAns');
+  document.getElementById('qA').addEventListener('click',()=>{
+    setCap(0,45); setCap(1,12); refreshUI();
+    qAns.hidden=false; showModel();
+    qAns.innerHTML='<b>Zero change.</b> Ticket scan was already idle half the time. Watch the model: guests now reach frisking a little sooner, and simply wait longer there. You paid 3 salaries for nothing. That is the classic trap: improving the step you can see instead of the step that limits.';
+  });
+  document.getElementById('qB').addEventListener('click',()=>{
+    setCap(0,30); setCap(1,20); refreshUI();
+    qAns.hidden=false; showModel();
+    qAns.innerHTML='<b>Right.</b> Frisking was the constraint at 12/min. At 20/min, throughput climbs, but only to 16/min, because <b>Token counter</b> (16/min) now becomes the bottleneck. Watch the red crowd shift right in the model. Sales go from ₹3.6 L to ₹4.8 L/hour. Now finish the challenge below.';
+  });
+
+  document.getElementById('bSpeed').addEventListener('click',e=>{speed = speed===1?3:1; e.target.textContent='Speed: '+speed+'×';});
+  function clearLine(){
+    agents=agents.filter(a=>a.state==='inside');
+    st.forEach(s=>{s.queue=[];s.serving=null;});
+    balked=0;
+  }
+  document.getElementById('bClear').addEventListener('click',clearLine);
+  document.getElementById('bReset').addEventListener('click',()=>{
+    setArr(DEFAULTS.arrival); DEFAULTS.caps.forEach((v,i)=>setCap(i,v));
+    agents=[]; st.forEach(s=>{s.queue=[];s.serving=null;}); balked=0; exits=[]; t=0; nextArrival=0;
+    qAns.hidden=true; refreshUI(); prewarm();
+  });
+
+  // ---------- headliner + sound ----------
+  const toast=document.getElementById('toast');
+  const meterBars=[...document.querySelectorAll('.meter i')];
+  document.getElementById('bHead').addEventListener('click',()=>{surgeUntil=t+90; document.querySelector('.stage').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});});
+  let audio=null;
+  function makeAudio(){
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const master=ctx.createGain(); master.gain.value=.45; master.connect(ctx.destination);
+    const nb=ctx.createBuffer(1,ctx.sampleRate*.3,ctx.sampleRate); const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    function env(g,t0,a,dur){g.gain.setValueAtTime(a,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);}
+    function kick(t0){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(150,t0);o.frequency.exponentialRampToValueAtTime(45,t0+.12);env(g,t0,1,.32);o.connect(g).connect(master);o.start(t0);o.stop(t0+.35);}
+    function noise(t0,type,f,a,dur){const s=ctx.createBufferSource();s.buffer=nb;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=ctx.createGain();env(g,t0,a,dur);s.connect(fl).connect(g).connect(master);s.start(t0);s.stop(t0+dur+.02);}
+    function bass(t0,f){const o=ctx.createOscillator(),fl=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';fl.frequency.value=380;env(g,t0,.28,.22);o.connect(fl).connect(g).connect(master);o.start(t0);o.stop(t0+.25);}
+    const notes=[55,55,65.41,49];
+    const A={ctx,master,layers:0,next:ctx.currentTime+.1,n:0,on:true};
+    A.tick=()=>{
+      if(!A.on) return;
+      const spb=60/124/2;
+      if(A.next<ctx.currentTime) A.next=ctx.currentTime+.05;
+      while(A.next<ctx.currentTime+.15){
+        const s8=A.n%8, L=A.layers;
+        if(L>=1 && s8%2===0) kick(A.next);
+        if(L>=2 && s8%2===1) noise(A.next,'highpass',7000,.22,.05);
+        if(L>=3 && (s8===2||s8===6)) noise(A.next,'bandpass',1500,.45,.13);
+        if(L>=4 && s8%2===1) bass(A.next,notes[Math.floor(A.n/8)%4]);
+        A.next+=spb; A.n++;
+      }
+    };
+    return A;
+  }
+  const bSound=document.getElementById('bSound');
+  bSound.addEventListener('click',()=>{
+    try{
+      if(!audio){audio=makeAudio();}
+      else{audio.on=!audio.on; audio.master.gain.value=audio.on?.45:0; if(audio.on) audio.ctx.resume();}
+      bSound.textContent='Sound: '+(audio.on?'on':'off');
+    }catch(e){bSound.textContent='Sound unavailable';}
+  });
+
+  // ---------- render loop ----------
+  const dummy=new THREE.Object3D(), col=new THREE.Color();
+  function draw(time){
+    let n=0;
+    for(const a of agents){
+      if(n>=MAX_AGENTS) break;
+      let y=0;
+      if(a.state==='inside') y=Math.abs(Math.sin(time*Math.PI*124/60+a.phase*.15))*(.04+.05*energy);
+      dummy.position.set(a.x,.22+y,a.z); dummy.updateMatrix(); bodyMesh.setMatrixAt(n,dummy.matrix);
+      dummy.position.set(a.x,.55+y,a.z); dummy.updateMatrix(); headMesh.setMatrixAt(n,dummy.matrix);
+      if(a.state==='inside') col.copy(cIn);
+      else if(a.state==='service') col.copy(cWalk);
+      else col.copy(c0).lerp(cHot,Math.min(1,(t-a.waitStart)/420));
+      bodyMesh.setColorAt(n,col); headMesh.setColorAt(n,col);
+      n++;
+    }
+    bodyMesh.count=headMesh.count=n;
+    bodyMesh.instanceMatrix.needsUpdate=headMesh.instanceMatrix.needsUpdate=true;
+    if(bodyMesh.instanceColor){bodyMesh.instanceColor.needsUpdate=true;headMesh.instanceColor.needsUpdate=true;}
+
+    const K=.12;
+    booths.forEach((b,i)=>{
+      const s=st[i], u=theory.util[i], isBn=i===theory.bn;
+      const h=s.cap*K, f=theory.flows[i]*K;
+      b.glass.scale.y=h; b.glass.position.y=h/2;
+      b.cap.position.y=h;
+      b.fill.scale.y=Math.max(.01,f); b.fill.position.y=f/2;
+      b.fill.material.color.set(isBn?0xEF4444:0x4fd1c5);
+      b.fill.material.emissive.set(isBn?0x5a1010:0x0f4a45);
+      b.ringMat.color.set(isBn?0xEF4444:(u>.85?0xfb923c:0x4fd1c5));
+      const pulse=isBn?1+Math.sin(time*5)*.12:1; b.ring.scale.set(pulse,pulse,1);
+      const lb=lbls[i];
+      lb.className='lbl'+(isBn?' bn':'');
+      lb.innerHTML=`<b>${s.name}</b>${s.cap}/min<span class="wt"> · ${s.queue.length} waiting</span>${isBn?'<br><span class="tag">BOTTLENECK</span>':''}`;
+      place(lb,XS[i],Math.max(2.5,h+.4),-1.6);
+    });
+    lEntr.innerHTML = theory.bn===-1 ? '<b style="color:#fca5a5">Entrance</b>constraint: demand' : '<b>Entrance</b>'+arrival+'/min arriving';
+    place(lEntr,ENTR_X,3.6,0);
+    place(lVen,15,1.6,0);
+
+    const live=exits.length;
+    energy = live>=20?4:live>=16?3:live>=10?2:live>0?1:0;
+    const beat=Math.pow(Math.abs(Math.cos(time*Math.PI*124/60)),8);
+    const surging=t<surgeUntil;
+    beams.forEach(b=>{b.pv.rotation.z=-.6+Math.sin(time*.9+b.ph)*.35; b.pv.rotation.x=Math.sin(time*.7+b.ph*1.3)*.45; b.m.material.opacity=.05+.035*energy+(surging?.08*beat:0);});
+    floor.material.emissiveIntensity=1+energy*.5*beat;
+    screen.material.emissiveIntensity=.4+.15*energy+(surging?.9*beat:.2*beat);
+    stageLight.intensity=.8+.3*energy+(surging?1.5*beat:0);
+    meterBars.forEach((m,i)=>m.classList.toggle('on',i<energy));
+    if(audio) audio.layers=energy;
+    toast.classList.toggle('on',surging);
+    if(surging) toast.innerHTML='HEADLINER ON STAGE<br><small>Crowd doubled to '+Math.min(60,arrival*2)+'/min · '+Math.ceil(surgeUntil-t)+' s left</small>';
+    document.getElementById('hThru').textContent=live;
+    document.getElementById('hRev').textContent=fmtL(live*SPEND*60);
+    document.getElementById('hQ').textContent=st.reduce((n,s)=>n+s.queue.length,0);
+    document.getElementById('hBalk').textContent=balked;
+  }
+
+  function fitCamera(){
+    const w=host.clientWidth, h=host.clientHeight;
+    renderer.setSize(w,h,false); camera.aspect=w/h;
+    if(w/h<1){camera.fov=55;camera.position.set(-17,27,10);controls.target.set(0.3,0,1.6);}
+    else if(w/h<1.5){camera.fov=48;camera.position.set(-2,17,21);controls.target.set(1.5,0,0.8);}
+    else{camera.fov=42;camera.position.set(-1,12,18);controls.target.set(1.5,0,2.2);}
+    camera.updateProjectionMatrix(); controls.update();
+  }
+  let lastW=0;
+  new ResizeObserver(()=>{if(Math.abs(host.clientWidth-lastW)>2){lastW=host.clientWidth;fitCamera();}else{renderer.setSize(host.clientWidth,host.clientHeight,false);camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();}}).observe(host);
+
+  function prewarm(){for(let i=0;i<1800;i++) step(.1);}
+
+  let last=performance.now();
+  function loop(now){
+    const dt=Math.min(.05,(now-last)/1000); last=now;
+    const sim=dt*BASE*speed, sub=Math.ceil(sim/.25);
+    for(let i=0;i<sub;i++) step(sim/sub);
+    controls.update();
+    if(audio) audio.tick();
+    draw(now/1000);
+    renderer.render(scene,camera);
+    requestAnimationFrame(loop);
+  }
+  refreshUI(); fitCamera(); prewarm(); draw(0); renderer.render(scene,camera);
+  requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

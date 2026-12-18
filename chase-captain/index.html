@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chase Captain</title>
+<meta name="claude:search" content="A T20 cricket run-chase strategy game. You captain the batting side through the final overs, read each delivery and choose to defend, rotate, attack or slog, with a live scoreboard, a floodlit ground that draws a wagon wheel of every shot, sound effects and a five-match knockout tournament. Like a super-over or cricket manager chase game.">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: floodlit night chase, tense but playful
+IDEA: a stadium scoreboard beside the captain's wagon wheel
+PICTURE: the ground itself, every shot drawn from the crease to where it landed
+COLOUR and TYPE: turf green, chalk white lines, cherry-ball red accent; Saira Condensed numbers, Saira text
+LAYOUT: board + controls left, ground right; stacks to board, ground, buttons on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef3ec,#07130d);--ink:light-dark(#0c1a12,#eaf2ec);--mut:light-dark(#4d6156,#9fb4a7);--card:light-dark(#fff,#0f2219);--line:light-dark(#d3ded6,#1f3b2c);--red:#d7263d;--turf:#1f6340;--turf2:#18502f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.num{font-family:"Saira Condensed",Saira,sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font:800 clamp(32px,5vw,48px)/1.05 "Saira Condensed",sans-serif;margin:0;text-wrap:balance}
+.sub2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.stage{margin:0;font-weight:600;color:var(--red)}.sndb{padding:0 12px;font-size:14px;margin-left:auto}
+.modes{display:flex;gap:8px;flex-wrap:wrap}.modes button{padding:0 14px}.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,3vw,32px);margin-top:18px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.ground{order:3;max-width:420px}.side{display:contents}.board{order:1}.ctrl{order:2}}
+.board{background:#0b1a12;color:#f4f7f2;border-radius:16px;padding:18px 20px;border:2px solid #24452f}
+.need{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}.need .big{font-size:clamp(44px,8vw,64px);line-height:1;color:#fff}.need .big.r{color:#ff5a6e}
+.need span:not(.big){color:#b9c9be}
+.stats{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;color:#b9c9be}.stats b{color:#fff;font-size:22px}
+.over{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.over i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#1d3626;font:800 16px "Saira Condensed",sans-serif}
+.over i.b4{background:#f4f7f2;color:#0b1a12}.over i.b6{background:var(--red)}.over i.bw{background:#000;color:#ff5a6e;border:1px solid #ff5a6e}.over i.bx{background:#3a5244}
+.bats{margin-top:14px;border-top:1px solid #24452f;padding-top:10px;display:grid;gap:4px}
+.bats div{display:flex;justify-content:space-between;gap:8px}.bats .on b{color:#fff}.bats .on b::before{content:"\25B6";color:var(--red);font-size:11px;margin-right:6px}
+.bats span{color:#b9c9be;white-space:nowrap}
+</style>
+<section class="band">
+ <div class="top"><h1>Chase Captain</h1><div class="modes" id="modes"></div></div>
+ <div class="sub2"><p class="stage" id="stage"></p><button id="snd" class="sndb" aria-pressed="true">Sound on</button></div>
+ <div class="stage">
+  <div class="side">
+   <div class="board" aria-live="polite">
+    <div class="need"><span class="num big" id="need">52</span><span>to win off</span><span class="num big" id="balls">30</span><span>balls</span></div>
+    <div class="stats"><span>Score <b class="num" id="score">148/5</b></span><span>Target <b class="num" id="target">200</b></span><span>Req. rate <b class="num" id="rrr">10.4</b></span></div>
+    <div class="over" id="over"></div>
+    <div class="bats" id="bats"></div>
+   </div>
+<style>
+.ctrl{margin-top:16px}
+.bowl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.bowl small{color:var(--mut);display:block}.bowl .read{font-weight:600;font-size:18px}.bowl .read em{font-style:normal;color:var(--red)}
+.fh{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:0 8px;font-size:13px;margin-left:6px}
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:480px){.shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.shots button{padding:10px 6px;display:grid;gap:2px;text-align:center}
+.shots b{font:800 20px/1.1 "Saira Condensed",sans-serif}.shots small{color:var(--mut);font-size:13px}
+.shots button:hover:not(:disabled){border-color:var(--red)}.shots button:disabled{opacity:.45;cursor:default}
+.call{margin-top:12px;font-size:18px;min-height:3.2em}
+.tip{color:var(--mut);font-size:14px}
+</style>
+   <div class="ctrl">
+    <div class="bowl"><small id="bowler">Over 16 · R. Mehta</small><div class="read" id="read">Your read</div></div>
+    <div class="shots" id="shots">
+     <button data-s="defend"><b>Defend</b><small>Safe, mostly dots</small></button>
+     <button data-s="rotate"><b>Rotate</b><small>Ones and twos</small></button>
+     <button data-s="attack"><b>Attack</b><small>Boundary, some risk</small></button>
+     <button data-s="slog"><b>Slog</b><small>Six or bust</small></button>
+    </div>
+    <p class="call" id="call" aria-live="polite">Pick a shot. Your read of the bowler is right more often once your batter is set.</p>
+    <p class="tip" id="tip"></p>
+   </div>
+  </div>
+<style>
+.ground{position:relative;aspect-ratio:1;width:100%;max-width:560px;justify-self:center}
+.ground svg{width:100%;height:100%;display:block}
+.trace{fill:none;stroke-width:2.4;stroke-linecap:round;transition:stroke-dashoffset .7s ease-out}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;color:var(--mut);font-size:13px;margin-top:6px}
+.key i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+</style>
+  <div class="ground">
+   <svg viewBox="0 0 400 400" role="img" aria-label="Cricket ground with a wagon wheel of every shot in this chase">
+    <defs><radialGradient id="g" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2b7a50"/><stop offset=".75" stop-color="#1f6340"/><stop offset="1" stop-color="#174d31"/></radialGradient>
+    <pattern id="stripes" width="40" height="400" patternUnits="userSpaceOnUse"><rect width="20" height="400" fill="#fff" opacity=".035"/></pattern></defs>
+    <circle cx="200" cy="200" r="196" fill="#0d2417"/>
+    <circle cx="200" cy="200" r="186" fill="url(#g)"/><circle cx="200" cy="200" r="186" fill="url(#stripes)"/>
+    <circle cx="200" cy="200" r="184" fill="none" stroke="#f4f7f2" stroke-width="2" opacity=".85"/>
+    <circle cx="200" cy="200" r="108" fill="none" stroke="#f4f7f2" stroke-width="1.2" stroke-dasharray="4 6" opacity=".5"/>
+    <rect x="190" y="168" width="20" height="64" rx="2" fill="#c9b27a"/><rect x="190" y="168" width="20" height="64" rx="2" fill="#000" opacity=".08"/>
+    <g fill="#f4f7f2"><rect x="196" y="172" width="8" height="2"/><rect x="196" y="226" width="8" height="2"/></g>
+    <text x="200" y="398" text-anchor="middle" fill="#f4f7f2" opacity=".6" font-size="11" font-family="Saira">keeper end</text>
+    <g id="traces"></g>
+    <circle id="ball" cx="200" cy="226" r="5" fill="#d7263d" stroke="#fff" stroke-width="1"/>
+   </svg>
+   <div class="key"><span><i style="background:#f4f7f2"></i>Four</span><span><i style="background:#d7263d"></i>Six</span><span><i style="background:#9fc9ad"></i>Ones and twos</span><span>✕ Wicket</span></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;border-top:1px solid var(--line)}
+@media(max-width:760px){.lower{grid-template-columns:minmax(0,1fr)}}
+h2{font:800 26px/1.1 "Saira Condensed",sans-serif;margin:0 0 10px}
+ol.log{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto;display:grid;gap:6px}
+ol.log li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+ol.log .b{font-weight:600;color:var(--mut);white-space:nowrap}
+.how p{margin:0 0 10px}.how b{color:var(--red)}
+.empty{color:var(--mut)}
+</style>
+<section class="band lower">
+ <div><h2>Ball by ball</h2><ol class="log" id="log"><li class="empty">The chase starts when you play your first shot.</li></ol></div>
+ <div class="how"><h2>How it works</h2>
+  <p>Before each ball you get a <b>read</b> of what's coming. Good batters read it right more often, and everyone reads better once they've faced a few balls.</p>
+  <p>Each shot suits some balls and not others. Slogging a full toss is gold. Slogging a yorker is how you lose your stumps.</p>
+  <p>Batters get <b>set</b> after about 8 balls: fewer edges, cleaner hits. Losing your set batter late hurts.</p>
+  <p>Bowlers have habits. Watch the over and you'll start to guess the next ball yourself. A no-ball means a <b>free hit</b> where you can't be out.</p>
+  <p class="empty" id="best"></p>
+ </div>
+</section>
+
+<style>
+.end{position:fixed;inset:0;background:rgba(3,10,6,.72);display:none;place-items:center;padding:16px;z-index:5}
+.end.on{display:grid}
+.endc{background:var(--card);border-radius:18px;padding:24px;max-width:420px;width:100%;text-align:center;border:1px solid var(--line)}
+.endc h3{font:800 40px/1.05 "Saira Condensed",sans-serif;margin:0 0 6px}
+.endc p{margin:0 0 14px;color:var(--mut)}
+.endc .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.endc button{padding:0 16px}
+.endc .pri{background:var(--red);color:#fff;border-color:var(--red)}
+</style>
+<div class="end" id="end" role="dialog" aria-modal="true" aria-labelledby="endt"><div class="endc"><h3 id="endt">Won!</h3><p id="endp"></p><div class="row" id="endb"></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const OUT=['W',0,1,2,4,6];
+const DN={yorker:'yorker',good:'good-length ball',short:'short ball',full:'full toss',wide:'wide one outside off'};
+const DT={yorker:'Yorker',good:'Good length',short:'Short ball',full:'Full toss',wide:'Wide of off'};
+const T={
+ defend:{yorker:[2,80,16,2,0,0],good:[2,75,20,3,0,0],short:[2,70,24,4,0,0],full:[1,60,30,6,3,0],wide:[1,70,25,4,0,0]},
+ rotate:{yorker:[4,40,48,8,0,0],good:[4,28,55,12,1,0],short:[5,25,52,14,4,0],full:[2,15,55,18,8,2],wide:[4,25,52,15,4,0]},
+ attack:{yorker:[15,40,30,6,8,1],good:[11,32,28,12,13,4],short:[11,22,24,12,22,9],full:[6,14,22,12,32,14],wide:[11,24,26,12,21,6]},
+ slog:{yorker:[38,30,14,4,7,7],good:[27,22,12,6,15,18],short:[15,17,10,6,22,30],full:[7,9,8,5,28,43],wide:[32,24,12,6,13,13]}};
+const BOWL=[{n:'R. Mehta',s:'yorker specialist',w:{yorker:40,good:25,short:10,full:12,wide:13}},
+ {n:'T. Walsh',s:'hits the deck hard',w:{yorker:10,good:30,short:40,full:8,wide:12}},
+ {n:'A. Noor',s:'leg-spinner',w:{yorker:6,good:50,short:12,full:22,wide:10}},
+ {n:'S. Okafor',s:'bowls wide at the death',w:{yorker:25,good:20,short:12,full:8,wide:35}},
+ {n:'J. Lin',s:'left-arm swing',w:{yorker:22,good:38,short:12,full:18,wide:10}}];
+const SQUAD=[['Arjun Rao',.6,.85],['Kabir Shah',.8,.65],['Vikram Desai',.92,.5],['Rohan Iyer',.55,.7],['Sameer Khan',.75,.5],['Dev Malhotra',.5,.42],['Ishaan Pillai',.35,.32],['Yash Bhatt',.25,.22],['Neel Joshi',.2,.18],['Om Verma',.15,.12],['Tanay Ghosh',.1,.1]];
+const MODES={easy:{l:'Easy · 30 off 24',need:30,balls:24,wk:3,base:150},classic:{l:'Classic · 52 off 30',need:52,balls:30,wk:5,base:148},miracle:{l:'Miracle · 32 off 12',need:32,balls:12,wk:6,base:171}};
+const TOUR=[{l:'Match 1 of 5, group stage',need:24,balls:24,wk:3,base:142,opp:'Coastal Comets'},{l:'Match 2 of 5, group stage',need:38,balls:30,wk:4,base:160,opp:'River Tides'},{l:'Match 3 of 5, quarter-final',need:46,balls:30,wk:5,base:155,opp:'Desert Hawks'},{l:'Match 4 of 5, semi-final',need:30,balls:18,wk:5,base:168,opp:'Harbour Lions'},{l:'Match 5 of 5, the final',need:34,balls:18,wk:6,base:182,opp:'Capital Strikers'}];
+let TS=null;
+const KEY='chaseCaptain.v1';
+let AC=null,snd=true;try{snd=localStorage.getItem('cc.sound')!=='0'}catch(e){}
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}return AC}
+function noise(dur,f,q,g,t0){const c=ac();if(!c)return;const n=Math.floor(c.sampleRate*dur),buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const src=c.createBufferSource();src.buffer=buf;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const gn=c.createGain();gn.gain.value=g;src.connect(bp);bp.connect(gn);gn.connect(c.destination);src.start(c.currentTime+(t0||0))}
+function tone(f1,f2,dur,g,t0){const c=ac();if(!c)return;const o=c.createOscillator(),gn=c.createGain(),t=c.currentTime+(t0||0);o.type='triangle';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(gn);gn.connect(c.destination);o.start(t);o.stop(t+dur)}
+function sfx(k){if(!snd)return;try{const c=ac();if(c&&c.state==='suspended')c.resume();
+ if(k==='bat')noise(.07,1900,2.5,.5);
+ if(k==='dot')noise(.05,900,2,.25);
+ if(k==='four'){noise(.07,1900,2.5,.6);noise(1.3,650,.5,.35,.12)}
+ if(k==='six'){noise(.08,2300,2.5,.7);noise(2,600,.45,.45,.12);tone(520,980,.6,.06,.1)}
+ if(k==='out'){noise(.12,320,1,.7);tone(330,110,.8,.14,.05)}
+ if(k==='win')[523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,.35,.12,i*.12));
+ if(k==='lose')tone(392,165,1,.12);
+}catch(e){}}
+let S,best={};
+try{best=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){best={}}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const anyOf=a=>a[Math.floor(Math.random()*a.length)];
+function pick(w){let t=0;for(const k in w)t+=w[k];let r=Math.random()*t;for(const k in w){r-=w[k];if(r<=0)return k}return Object.keys(w)[0]}
+function pickIdx(a){const t=a.reduce((x,y)=>x+y,0);let r=Math.random()*t;for(let i=0;i<a.length;i++){r-=a[i];if(r<=0)return i}return a.length-1}
+
+function start(m){
+ if(m==='tour'){TS={stage:0};return begin(TOUR[0],'tour')}
+ if(m==='next'&&TS&&TS.stage<TOUR.length-1){TS.stage++;return begin(TOUR[TS.stage],'tour')}
+ TS=null;begin(MODES[m]||MODES.classic,MODES[m]?m:'classic');
+}
+function begin(M,m){
+ const bats=SQUAD.map(([n,p,t],i)=>({n,p,t,r:0,b:0,out:i<M.wk,i}));
+ bats[M.wk].r=Math.round(rnd(8,30));bats[M.wk].b=Math.round(bats[M.wk].r*rnd(.8,1.1));
+ bats[M.wk+1].r=Math.round(rnd(2,12));bats[M.wk+1].b=Math.round(bats[M.wk+1].r*rnd(.9,1.3))+1;
+ S={m,need:M.need,balls:M.balls,total:M.balls,wk:M.wk,score:M.base,target:M.base+M.need,bats,st:M.wk,ns:M.wk+1,next:M.wk+2,
+  over:[],n:0,bi:Math.floor(Math.random()*BOWL.length),free:false,done:false,f4:0,f6:0,dots:0};
+ $('traces').innerHTML='';$('log').innerHTML='<li class="empty">The chase starts when you play your first shot.</li>';
+ $('call').textContent='Pick a shot. Your read of the bowler is right more often once your batter is set.';
+ $('end').classList.remove('on');
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ $('stage').textContent=TS?`Tournament: ${M.l} vs ${M.opp}`:'';
+ newBall();render();
+}
+function overNo(){return Math.min(20,20-Math.ceil(S.balls/6)+1)}
+function newBall(){
+ const B=BOWL[S.bi],bt=S.bats[S.st],set=Math.min(bt.b/8,1);
+ const d=pick(B.w),acc=Math.min(.95,.42+bt.t*.38+set*.15);
+ let read=d;if(Math.random()>acc){read=anyOf(Object.keys(DT).filter(k=>k!==d))}
+ S.p={d,read,acc};
+}
+function render(){
+ $('need').textContent=Math.max(S.need,0);$('balls').textContent=S.balls;
+ $('need').classList.toggle('r',S.balls>0&&S.need/S.balls>2);
+ $('score').textContent=S.score+'/'+S.wk;$('target').textContent=S.target;
+ $('rrr').textContent=S.balls?(S.need/S.balls*6).toFixed(1):'–';
+ $('over').innerHTML=S.over.map(x=>`<i class="${x==='W'?'bw':x==='4'?'b4':x==='6'?'b6':/wd|nb/.test(x)?'bx':''}">${x==='0'?'•':x}</i>`).join('')||'<i class="bx">–</i>';
+ const pair=[S.st,S.ns].filter(i=>i!=null&&S.bats[i]&&!S.bats[i].out);
+ $('bats').innerHTML=pair.map(i=>{const b=S.bats[i];return `<div class="${i===S.st?'on':''}"><b>${b.n}</b><span class="num">${b.r} (${b.b})${b.b>=8?' · set':''}</span></div>`}).join('');
+ const B=BOWL[S.bi];
+ $('bowler').textContent=`Over ${overNo()} · ${B.n}, ${B.s}`;
+ $('read').innerHTML=S.done?'Chase over.':`Your read: <em>${DT[S.p.read]}</em> <span style="color:var(--mut);font-weight:400">(${Math.round(S.p.acc*100)}% sure)</span>${S.free?'<span class="fh">FREE HIT</span>':''}`;
+ const rr=S.balls?S.need/S.balls*6:0;
+ $('tip').textContent=S.done?'':rr>12?'Way above 12 an over. You need boundaries, but a wicket now makes it harder still.':rr>9?'Above 9 an over. One boundary an over plus singles keeps you in it.':'Under 9 an over. Rotate strike and punish the bad balls.';
+ document.querySelectorAll('#shots button').forEach(b=>b.disabled=S.done);
+ const bm=best[S.m];$('best').textContent=S.m==='tour'?(best.tourTitles?`Tournaments won: ${best.tourTitles}.`:''):bm?`This mode: ${bm.w} won of ${bm.p} played.`:'';
+}
+const LINES={
+ 6:['clears the rope with ease. Into the stands!','goes downtown. That is enormous.','picks the {d} and launches it for six.','swings, connects, and the crowd is on its feet. Six!'],
+ 4:['finds the gap. Four.','pierces the field, races away to the rope.','times the {d} sweetly for four.','gets a thick edge, but it beats third man. Four.'],
+ 2:['pushes into the gap and they come back for two.','hard running, two more.'],
+ 1:['works it away for a single.','a quick single, strike rotated.','dabs it and scampers through.'],
+ 0:['beaten! Dot ball.','straight to the fielder. No run.','defends solidly. Dot.','swings and misses at the {d}.']};
+const WL={yorker:'Castled! The yorker sneaks under the bat.',short:'Top edge, it hangs in the air... taken at fine leg.',good:'Edged and gone. The keeper makes no mistake.',full:'Holed out at long-on! A full toss wasted.',wide:'Chased the wide one and nicked off.'};
+function trace(runs,ang,out){
+ const ox=200,oy=226,d=out?rnd(20,60):runs===0?rnd(18,40):runs<=2?rnd(70,150):runs===4?rnd(172,180):rnd(196,214);
+ const a=ang*Math.PI/180,x=ox+Math.sin(a)*d,y=oy-Math.cos(a)*d;
+ const g=$('traces');[...g.children].forEach(c=>c.style.opacity=Math.max(.25,(+c.style.opacity||1)-.08));
+ if(out){g.insertAdjacentHTML('beforeend',`<g style="opacity:1"><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="#ff5a6e" stroke-width="3"/></g>`)}
+ else{const c=runs===6?'#d7263d':runs===4?'#f4f7f2':'#9fc9ad',mx=(ox+x)/2+(runs===6?Math.cos(a)*25:0),my=(oy+y)/2-(runs===6?30:0);
+  g.insertAdjacentHTML('beforeend',`<path class="trace" style="opacity:1" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke="${c}" d="M${ox} ${oy}Q${mx} ${my} ${x} ${y}"/>`);
+  const p=g.lastElementChild;requestAnimationFrame(()=>requestAnimationFrame(()=>p.style.strokeDashoffset=0))}
+ const ball=$('ball');ball.setAttribute('cx',x);ball.setAttribute('cy',y);
+}
+function angFor(d){return d==='short'?rnd(-125,-55):d==='full'||d==='yorker'?rnd(-30,30):d==='good'?rnd(15,80):rnd(50,120)}
+function log(tag,text){const L=$('log');if(L.querySelector('.empty'))L.innerHTML='';L.insertAdjacentHTML('afterbegin',`<li><span class="b num">${tag}</span><span>${text}</span></li>`)}
+function ballTag(){const legal=S.total-S.balls;return `${20-Math.ceil(S.total/6)+Math.ceil(legal/6)-1}.${legal%6||6}`}
+function play(shot){
+ if(S.done)return;
+ const P=S.p,bt=S.bats[S.st],set=Math.min(bt.b/8,1),r=Math.random();
+ if(r<.04){S.score++;S.need--;S.over.push('wd');log('wd',`Wide from ${BOWL[S.bi].n}. One extra, ball to be bowled again.`);$('call').textContent='Wide! Free run, and the ball gets bowled again.';after();return}
+ const nb=r<.06,w=T[shot][P.d].slice();
+ w[0]*=(1.35-bt.t*.7)*(1-set*.35);
+ if(shot==='attack'||shot==='slog'){const pm=(.6+bt.p*.6)*(1+set*.25);w[4]*=pm;w[5]*=pm}
+ if(S.free||nb)w[0]=0;
+ const o=OUT[pickIdx(w)],wasFree=S.free;S.free=nb;
+ bt.b++;
+ if(!nb)S.balls--;
+ const tag=nb?'nb':ballTag();
+ if(o==='W'){
+  bt.out=true;S.wk++;S.over.push('W');trace(0,angFor(P.d),true);sfx('out');
+  const line=shot==='defend'&&P.d!=='short'?'Plays down the wrong line. Plumb LBW.':WL[P.d];
+  $('call').textContent=`OUT! ${line} ${bt.n} goes for ${bt.r} off ${bt.b}.`;
+  log(tag,`<b>WICKET.</b> ${bt.n} ${bt.r} (${bt.b}). ${DT[P.d]}, ${shot}.`);
+  if(S.wk<10&&S.next<11){S.st=S.next++}else{S.st=null}
+ }else{
+  const runs=o,ext=nb?1:0;bt.r+=runs;S.score+=runs+ext;S.need-=runs+ext;
+  if(runs===4)S.f4++;if(runs===6)S.f6++;if(runs===0&&!nb)S.dots++;
+  S.over.push(nb?'nb':String(runs));trace(runs,angFor(P.d),false);sfx(runs===6?'six':runs===4?'four':runs===0?'dot':'bat');
+  const line=anyOf(LINES[runs]).replace('{d}',DN[P.d]);
+  const mis=P.read!==P.d?` (You read ${DT[P.read].toLowerCase()}, it was a ${DN[P.d]}.)`:'';
+  $('call').textContent=(nb?'No-ball! Free hit next. ':wasFree?'Free hit: ':'')+`${bt.n} ${line}${mis}`;
+  log(tag,`${runs===0?'Dot':runs+(runs===1?' run':' runs')}${nb?' + no-ball':''}. ${DT[P.d]}, ${shot}.`);
+  if(runs%2===1)[S.st,S.ns]=[S.ns,S.st];
+ }
+ if(!nb&&S.balls>0&&(S.total-S.balls)%6===0&&S.st!=null){
+  [S.st,S.ns]=[S.ns,S.st];S.over=[];
+  let nbi;do{nbi=Math.floor(Math.random()*BOWL.length)}while(nbi===S.bi);S.bi=nbi;
+  log('—',`End of over. ${BOWL[S.bi].n} (${BOWL[S.bi].s}) to bowl next.`);
+ }
+ after();
+}
+function after(){
+ if(S.need<=0)return finish(true);
+ if(S.wk>=10||S.st==null)return finish(false,'All out.');
+ if(S.balls<=0)return finish(false,'Out of balls.');
+ newBall();render();
+}
+function finish(won,why){
+ S.done=true;render();sfx(won?'win':'lose');
+ const b=best[S.m]||{w:0,p:0};b.p++;if(won)b.w++;best[S.m]=b;
+ const used=S.total-S.balls,margin=10-S.wk;
+ const res=won?`Won by ${margin} wicket${margin===1?'':'s'} ${S.balls?`with ${S.balls} ball${S.balls===1?'':'s'} to spare`:'off the very last ball'}. ${S.f4} fours, ${S.f6} sixes.`:`${why} Lost by ${S.need-1===0?'just 1 run':S.need-1+' runs'}. ${S.f4} fours, ${S.f6} sixes, ${S.dots} dots in ${used} balls.`;
+ let title=won?'You won the chase!':'Fell short.',btns='';
+ if(TS){
+  const M=TOUR[TS.stage];
+  if(won&&TS.stage<TOUR.length-1){title=`Won! Next up: ${TOUR[TS.stage+1].l.toLowerCase()}`;btns='<button data-m="next" class="pri">Next match</button><button data-m="tour">Restart tournament</button>'}
+  else if(won){title='Champions!';best.tourTitles=(best.tourTitles||0)+1;btns='<button data-m="tour" class="pri">New tournament</button>'}
+  else{title=`Knocked out in ${M.l.split(', ')[1]}`;btns='<button data-m="tour" class="pri">Try the tournament again</button>'}
+  best.tourBest=Math.max(best.tourBest||0,TS.stage+(won?1:0));
+  btns+=Object.keys(MODES).map(k=>`<button data-m="${k}">${MODES[k].l}</button>`).join('');
+ }else{
+  btns=Object.keys(MODES).map(k=>`<button data-m="${k}" class="${k===S.m?'pri':''}">${k===S.m?'Play again':MODES[k].l}</button>`).join('')+'<button data-m="tour">Tournament</button>';
+ }
+ try{localStorage.setItem(KEY,JSON.stringify(best))}catch(e){}
+ S.share=`Chase Captain: ${TS?`${TOUR[TS.stage].l} vs ${TOUR[TS.stage].opp}`:MODES[S.m].l}. ${title} ${res} Final score ${S.score}/${S.wk}, target ${S.target}.`;
+ $('endt').textContent=title;$('endp').textContent=res;
+ $('endb').innerHTML=btns+'<button data-copy="1">Copy result</button><button data-close="1">See the ground</button>';
+ $('end').classList.add('on');
+ $('end').querySelector('.pri').focus();
+}
+$('modes').innerHTML=Object.keys(MODES).map(k=>`<button data-m="${k}">${MODES[k].l}</button>`).join('')+'<button data-m="tour">Tournament · 5 matches</button>';
+function sndLabel(){$('snd').textContent=snd?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',snd)}sndLabel();
+$('snd').addEventListener('click',()=>{snd=!snd;try{localStorage.setItem('cc.sound',snd?'1':'0')}catch(e){}sndLabel();if(snd)sfx('bat')});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)start(b.dataset.m)});
+$('shots').addEventListener('click',e=>{const b=e.target.closest('button');if(b)play(b.dataset.s)});
+$('endb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.close)$('end').classList.remove('on');else if(b.dataset.copy){navigator.clipboard.writeText(S.share).then(()=>{b.textContent='Copied'},()=>{$('endp').textContent=S.share;b.textContent='Copy the text above'})}else start(b.dataset.m)});
+document.addEventListener('keydown',e=>{const k={'1':'defend','2':'rotate','3':'attack','4':'slog'}[e.key];if(k&&!$('end').classList.contains('on'))play(k)});
+start('classic');
+window.__cc={get S(){return S},play,start};
+}
+</script>
+</body></html>

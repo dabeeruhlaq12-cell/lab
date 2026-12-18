@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Chips Are Made</title>
+<meta name="claude:search" content="An interactive crash course on how computer chips are made, from sand to a finished processor. You step through a cross-section of a wafer being built layer by layer, read seven short lessons on lithography, transistors, packaging, AI chips and who makes what, zoom from a wafer down to atoms on a log-scale ruler, then take a fourteen-question quiz. A semiconductor manufacturing explainer and study guide.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clear, curious, a good teacher in a cleanroom
+IDEA: the yellow-lit lithography bay, where chips are printed with light
+PICTURE: a wafer cross-section that builds up layer by layer as you step through
+COLOUR and TYPE: lithography yellow field, silicon violet, resist pink, copper; Archivo
+LAYOUT: yellow band with title + stepper picture, lessons, quiz */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#111114);--ink:light-dark(#15151b,#ececf2);--mut:light-dark(#5a5a68,#a2a2b4);--card:light-dark(#fff,#1b1b22);--line:light-dark(#e3e3ea,#2c2c37);--y:#f5c400;--vi:light-dark(#3b3fb6,#8f93ff);--cu:#c8763a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.in{max-width:1100px;margin:0 auto}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
+button:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--y);color:#15151b}
+.hero .in{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:820px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+h1{font:800 clamp(36px,6vw,52px)/1.05 Archivo,sans-serif;margin:0 0 12px;text-wrap:balance}
+.lede{font-size:18px;margin:0 0 14px;max-width:40ch}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}.facts b{font-size:22px;display:block;line-height:1.1}
+.xs{background:#15151b;border-radius:18px;padding:16px;color:#ececf2}
+.xs svg{width:100%;height:auto;display:block;background:#1e1e28;border-radius:10px}
+.xs h3{margin:12px 0 2px;font-size:19px}.xs p{margin:0;color:#c9c9d6;font-size:15px;min-height:4.8em}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:12px}
+.stepper button{background:#2a2a36;border-color:#3a3a48;color:#fff}.stepper button:disabled{opacity:.4}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}.dots i{width:10px;height:10px;border-radius:50%;background:#4a4a5a;cursor:pointer}.dots i.on{background:var(--y)}
+</style>
+<header class="band hero"><div class="in">
+ <div>
+  <h1>How chips are made</h1>
+  <p class="lede">Sand goes in. A processor with billions of switches comes out. In between: a few months, about a thousand steps, and the most precise machines people have ever built.</p>
+  <div class="facts"><span><b>~3 months</b>wafer start to finish</span><span><b>13.5 nm</b>EUV light wavelength</span><span><b>~$400M</b>one High-NA EUV machine</span></div>
+ </div>
+ <div class="xs">
+  <svg id="xs" viewBox="0 0 420 240" role="img" aria-label="Cross-section of a silicon wafer at the current manufacturing step"></svg>
+  <h3 id="xh"></h3><p id="xp"></p>
+  <div class="stepper"><button id="prev" aria-label="Previous step">←</button><div class="dots" id="dots"></div><button id="next" aria-label="Next step">→</button></div>
+ </div>
+</div></header>
+
+<style>
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:3}}
+.nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:8px;font-size:15px}.nav a:hover{background:var(--card)}
+html{scroll-padding-top:72px}
+.lessons{display:grid;gap:18px}
+.les{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,26px)}
+.les .n{font:800 36px/1 Archivo,sans-serif;color:var(--vi)}
+.les h2{font-size:clamp(22px,3vw,28px);line-height:1.15;margin:0 0 8px}
+.les p{margin:0 0 10px;max-width:68ch}
+.les .take{background:color-mix(in srgb,var(--y) 22%,transparent);border-radius:10px;padding:10px 14px;margin-top:6px;font-size:16px}
+@media(max-width:560px){.les{grid-template-columns:minmax(0,1fr)}.les .n{font-size:26px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 10px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}}
+</style>
+<nav class="nav scroll" aria-label="Sections"><a href="#l1">1 Sand to wafer</a><a href="#l2">2 Printing with light</a><a href="#l3">3 The loop</a><a href="#l4">4 Transistors</a><a href="#l5">5 Test and pack</a><a href="#l6">6 Who makes what</a><a href="#l7">7 AI chips</a><a href="#scale">How small?</a><a href="#quiz">Quiz</a></nav>
+<section class="band"><div class="in lessons">
+ <article class="les" id="l1"><div class="n">1</div><div><h2>Sand becomes a perfect crystal</h2>
+  <p>Chips start as quartz sand, which is silicon dioxide. It's refined into silicon so pure that only about one atom in a billion is something else. Solar panels can live with far dirtier silicon; chips can't.</p>
+  <p>The molten silicon is touched with a small seed crystal and slowly pulled upward while rotating (the Czochralski method). It grows into a single, flawless crystal ingot, about 2 metres long. That ingot is sliced into wafers 300 mm across and less than a millimetre thick, then polished flatter than almost anything else people make.</p>
+  <p class="take">Why it matters: every atom in the wafer sits in a perfect grid. One defect in the wrong spot can kill a chip.</p></div></article>
+ <article class="les" id="l2"><div class="n">2</div><div><h2>Patterns are printed with light</h2>
+  <p>Photolithography works like old film photography. The wafer is coated with a light-sensitive layer called photoresist. Light shines through a stencil (the mask), shrunk by lenses, and hardens or softens the resist wherever it lands. Wash it, and the chip's pattern is left on the wafer.</p>
+  <p>Smaller features need shorter light. For years fabs used deep-ultraviolet (DUV) light at 193 nm. The leading edge now uses extreme ultraviolet (EUV) at 13.5 nm, made by hitting tiny droplets of molten tin with a laser, tens of thousands of times a second. EUV is absorbed by air and glass, so it all happens in vacuum, bounced off mirrors.</p>
+  <p>The newest step is <b>High-NA EUV</b>: a bigger optical opening, sharper images. ASML in the Netherlands is the only company that makes EUV machines at all. It shipped 48 EUV systems in 2025, and each High-NA unit costs around $400 million. By September 2026, ASML said about ten High-NA machines were running at four customers, and the tech had been used for its first high-volume logic product.</p>
+  <p class="take">Why it matters: whoever can print the finest lines builds the fastest, most power-efficient chips. That's why one Dutch company sits at the centre of global tech politics.</p></div></article>
+ <article class="les" id="l3"><div class="n">3</div><div><h2>Deposit, print, etch, dope. Repeat.</h2>
+  <p>One pattern isn't a chip. A modern processor needs dozens of layers, and each layer runs through the same loop:</p>
+  <p><b>Deposit</b> a thin film (an insulator or a metal). <b>Print</b> a pattern with lithography. <b>Etch</b> away what isn't protected, using plasma. <b>Dope</b>: fire ions into the silicon to change how it conducts. Clean, inspect, and go again.</p>
+  <p>All told that's roughly a thousand steps over about three months, in rooms thousands of times cleaner than a hospital operating theatre. The yellow light in lithography bays is there because ordinary white light would expose the photoresist.</p>
+  <p class="take">Use the stepper at the top to watch one loop build up, layer by layer.</p></div></article>
+ <article class="les" id="l4"><div class="n">4</div><div><h2>The transistor keeps changing shape</h2>
+  <p>A transistor is a switch: a gate voltage lets current flow through a channel, or stops it. As they shrank, they started to leak, so their shape changed:</p>
+  <table class="stack"><thead><tr><th>Design</th><th>How the gate grips the channel</th><th>Era</th></tr></thead><tbody>
+   <tr><td>Planar</td><td>From the top only, like a hand on a table</td><td>Until about 2011</td></tr>
+   <tr><td>FinFET</td><td>On three sides of a raised fin</td><td>About 2011 to 2025</td></tr>
+   <tr><td>Gate-all-around (nanosheet)</td><td>On all four sides of stacked thin sheets</td><td>TSMC's N2, in volume production since late 2025</td></tr>
+   <tr><td>Backside power</td><td>Power wires moved under the transistors, signals stay on top</td><td>TSMC's A16, slated for the second half of 2026</td></tr></tbody></table>
+  <p>TSMC says N2 delivers 10–15% more speed at the same power, or 25–30% less power at the same speed, compared with its 3 nm-class N3E.</p>
+  <p class="take">"2 nm" is a product name, not a measurement. No feature on a "2 nm" chip is actually 2 nm wide. It just means "the next generation".</p></div></article>
+ <article class="les" id="l5"><div class="n">5</div><div><h2>Test, cut, package</h2>
+  <p>A finished wafer holds hundreds of chips (called dies). Each is tested with probes, and the share that works is the <b>yield</b>. Good yield is the difference between profit and ruin. The wafer is then cut apart, and each good die is mounted in a package that connects it to the outside world and gets heat out.</p>
+  <p>Packaging used to be the boring part. Not anymore: AI chips put several dies and stacks of high-bandwidth memory side by side on one base, and that advanced packaging is now as hard to scale as the chips themselves.</p>
+  <p class="take">India's first big chip plant is here. Micron's Sanand plant in Gujarat, inaugurated in February 2026, does assembly, test and packaging of memory, using wafers made elsewhere.</p></div></article>
+ <article class="les" id="l6"><div class="n">6</div><div><h2>Who makes what</h2>
+  <table class="stack"><thead><tr><th>Role</th><th>What they do</th><th>Examples</th></tr></thead><tbody>
+   <tr><td>Designers</td><td>Draw the chip, own no factory</td><td>Nvidia, Apple, AMD, Qualcomm</td></tr>
+   <tr><td>Foundries</td><td>Manufacture other people's designs</td><td>TSMC (leader), Samsung, Intel Foundry</td></tr>
+   <tr><td>Tool makers</td><td>Build the machines in the fab</td><td>ASML (lithography), Applied Materials, Lam Research, Tokyo Electron, KLA</td></tr>
+   <tr><td>Packaging and test</td><td>Turn wafers into usable parts</td><td>ASE, Amkor, Micron Sanand</td></tr></tbody></table>
+  <p><b>India's fab:</b> Tata Electronics is building the country's first front-end fab at Dholera, Gujarat, with Taiwan's PSMC, a roughly ₹91,000 crore project. Tata says it will make chips from 28 nm to 110 nm. The government now expects commercial production around mid-2028, later than the first target, and reports say it may start at 90 nm. These are mature nodes, used in cars, power electronics and appliances, not phone or AI processors.</p>
+  <p class="take">Mature nodes aren't second-rate. Most chips in the world are made on them, and they were what ran short during the 2021 car-chip crisis.</p></div></article>
+ <article class="les" id="l7"><div class="n">7</div><div><h2>Why AI chips are the hardest of all</h2>
+  <p>An AI accelerator isn't one chip. It's a package: one or two huge compute dies sitting right next to several stacks of high-bandwidth memory (HBM), all mounted on a silicon base called an interposer. TSMC's version of this is called CoWoS (chip on wafer on substrate).</p>
+  <p>Memory now matters as much as compute. HBM is made by stacking thin DRAM dies and wiring them vertically with thousands of tiny holes (through-silicon vias). Analysts at TechInsights say HBM has become the most expensive part of a leading accelerator, ahead of the GPU die itself.</p>
+  <p>The packages keep growing. Nvidia's planned Rubin Ultra puts two GPUs and 16 HBM stacks in one socket, on an interposer so big that only four fit on a 300 mm wafer. One flaw anywhere can scrap the whole expensive assembly.</p>
+  <p>The bottleneck keeps moving: in 2024–25 it was CoWoS packaging; by 2026 analysts at SemiAnalysis pointed at TSMC's 3 nm-class wafer capacity, as AI chips like Nvidia's Rubin and Google's TPUs all moved to that node at once.</p>
+  <table class="stack"><thead><tr><th>Part</th><th>Made by</th><th>Job</th></tr></thead><tbody>
+   <tr><td>Compute die</td><td>TSMC (designed by Nvidia, AMD, Google and others)</td><td>Does the maths</td></tr>
+   <tr><td>HBM stacks</td><td>SK hynix, Samsung, Micron</td><td>Feeds data to the die fast enough</td></tr>
+   <tr><td>Interposer and packaging</td><td>Mostly TSMC (CoWoS)</td><td>Wires die and memory together with thousands of short links</td></tr></tbody></table>
+  <p class="take">That's why "more AI chips" can't happen overnight: fabs, memory makers and packaging lines all have to grow together, and each takes years.</p></div></article>
+</div></section>
+
+<style>
+.scale{background:#15151b;color:#ececf2}
+.scale .in{max-width:1100px}
+.scale h2{font-size:clamp(26px,4vw,36px);margin:0 0 6px;color:#fff}
+.scale .sub{color:#c9c9d6;margin:0 0 18px;max-width:60ch}
+.ruler{position:relative;height:64px;margin:10px 0 6px}
+.ruler .bar{position:absolute;left:0;right:0;top:30px;height:4px;border-radius:2px;background:linear-gradient(90deg,#8f93ff,#f5c400)}
+.ruler .tick{position:absolute;top:22px;width:2px;height:20px;background:#5a5a6e}
+.ruler .tl{position:absolute;top:46px;font-size:12px;color:#a2a2b4;transform:translateX(-50%);white-space:nowrap}
+.ruler .mk{position:absolute;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#f5c400;border:3px solid #15151b;box-shadow:0 0 0 2px #f5c400;transition:left .5s cubic-bezier(.2,.8,.2,1)}
+.scard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:center;margin-top:14px}
+@media(max-width:700px){.scard{grid-template-columns:minmax(0,1fr)}}
+.sbig{font:800 clamp(44px,9vw,80px)/1 Archivo,sans-serif;color:#f5c400}
+.sname{font-size:22px;font-weight:600;margin:4px 0 0;color:#fff}
+.sdesc{color:#c9c9d6;margin:0}.sdesc b{color:#fff}
+.snav{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.snav button{background:#2a2a36;border-color:#3a3a48;color:#fff}
+.snav button:disabled{opacity:.4}
+</style>
+<section class="band scale" id="scale"><div class="in">
+ <h2>How small is small?</h2>
+ <p class="sub">Step down from a whole wafer to a single row of atoms. The ruler is a log scale: each tick is a hundred times smaller than the one to its left.</p>
+ <div class="ruler" id="ruler" aria-hidden="true"><div class="bar"></div></div>
+ <div class="scard" aria-live="polite"><div><div class="sbig" id="sbig"></div><p class="sname" id="sname"></p></div><p class="sdesc" id="sdesc"></p></div>
+ <div class="snav"><button id="sprev">Bigger</button><button id="snext">Smaller</button></div>
+</div></section>
+
+<style>
+.quiz{background:var(--card);border-top:1px solid var(--line)}
+.qbox{max-width:720px;margin:0 auto}
+.qbox h2{font-size:clamp(26px,4vw,34px);margin:0 0 4px}
+.qmeta{color:var(--mut);font-size:15px;margin:0 0 16px}
+.qq{font-size:20px;font-weight:600;margin:0 0 12px}
+.opts{display:grid;gap:8px}.opts button{text-align:left;padding:12px 16px;min-height:52px}
+.opts button.ok{border-color:#2f8f46;background:color-mix(in srgb,#2f8f46 14%,var(--card))}.opts button.no{border-color:#c43c3c;background:color-mix(in srgb,#c43c3c 12%,var(--card))}
+.why{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--bg);display:none}.why.on{display:block}
+.qnext{margin-top:12px;background:var(--vi);border-color:var(--vi);color:#fff;display:none}.qnext.on{display:inline-block}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-bottom:16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--y);transition:width .3s}
+</style>
+<section class="band quiz" id="quiz"><div class="qbox">
+ <h2>Quiz: did it stick?</h2><p class="qmeta" id="qmeta"></p>
+ <div class="bar"><i id="qbar"></i></div>
+ <div id="qarea"></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ST=[
+ ['A blank wafer','A slice of single-crystal silicon, polished almost perfectly flat. Everything else gets built on top of it, or carved into it.'],
+ ['Grow an insulating layer','The wafer is heated in oxygen so a thin film of silicon dioxide grows on top. It insulates, and acts as a protective layer.'],
+ ['Coat with photoresist','A light-sensitive liquid is spun onto the wafer into an even film, like a photographic emulsion.'],
+ ['Expose through a mask','Light passes through the mask and lenses. Where it lands, the resist changes chemically. This is the step EUV machines do.'],
+ ['Develop','A chemical rinse washes away the exposed resist, leaving gaps shaped like the pattern.'],
+ ['Etch','Plasma eats away the oxide wherever the resist left a gap. The resist protects everything else.'],
+ ['Strip and dope','The leftover resist is removed. Ions are fired into the exposed silicon to change how it conducts, creating the parts of a transistor.'],
+ ['Add metal wiring','Copper fills the openings to connect the transistors. Real chips repeat this whole loop for dozens of layers.']];
+let st=0;
+function draw(){
+ const s=st,W=420,gap=[[90,60],[250,60]];
+ let g='<rect x="20" y="150" width="380" height="70" fill="#6d6f8a"/><text x="30" y="212" fill="#d9dae8" font-size="12" font-family="Archivo">silicon</text>';
+ const ox=(x,w)=>`<rect x="${x}" y="130" width="${w}" height="20" fill="#5b8fd6"/>`;
+ if(s>=1){if(s<5)g+=ox(20,380);else{g+=ox(20,70)+ox(150,100)+ox(310,90)}}
+ if(s>=2&&s<6){const r=(x,w)=>`<rect x="${x}" y="104" width="${w}" height="26" fill="#e46aa6"/>`;
+  if(s<4)g+=r(20,380)+(s===3?gap.map(([x,w])=>`<rect x="${x}" y="104" width="${w}" height="26" fill="#ffd6ea"/>`).join(''):'');
+  else g+=r(20,70)+r(150,100)+r(310,90)}
+ if(s===3){g+='<rect x="20" y="40" width="380" height="10" fill="#c9c9d6"/>'+gap.map(([x,w])=>`<rect x="${x}" y="40" width="${w}" height="10" fill="#1e1e28"/>`).join('');
+  g+=gap.map(([x,w])=>[0,1,2,3].map(i=>`<line x1="${x+8+i*(w-16)/3}" y1="14" x2="${x+8+i*(w-16)/3}" y2="100" stroke="#f5c400" stroke-width="2" stroke-dasharray="5 4"/>`).join('')).join('');
+  g+='<text x="210" y="66" fill="#c9c9d6" font-size="12" text-anchor="middle" font-family="Archivo">mask</text>'}
+ if(s>=6)g+=gap.map(([x,w])=>`<rect x="${x}" y="150" width="${w}" height="26" rx="6" fill="#f08a3c"/>`).join('')+'<text x="120" y="190" fill="#ffd9b8" font-size="11" text-anchor="middle" font-family="Archivo">doped</text>';
+ if(s>=7)g+=gap.map(([x,w])=>`<rect x="${x+10}" y="130" width="${w-20}" height="22" fill="#c8763a"/>`).join('')+'<rect x="20" y="96" width="380" height="16" fill="#c8763a"/><rect x="90" y="112" width="60" height="18" fill="#5b8fd6" opacity=".9"/><rect x="250" y="112" width="60" height="18" fill="#5b8fd6" opacity=".9"/><text x="390" y="90" fill="#f0c9a8" font-size="12" text-anchor="end" font-family="Archivo">copper</text>';
+ $('xs').innerHTML=g;$('xh').textContent=`${s+1}. ${ST[s][0]}`;$('xp').textContent=ST[s][1];
+ $('dots').innerHTML=ST.map((_,i)=>`<i class="${i===s?'on':''}" data-i="${i}" title="Step ${i+1}"></i>`).join('');
+ $('prev').disabled=s===0;$('next').disabled=s===ST.length-1;
+}
+$('prev').onclick=()=>{if(st>0){st--;draw()}};$('next').onclick=()=>{if(st<ST.length-1){st++;draw()}};
+$('dots').onclick=e=>{const d=e.target.closest('i');if(d){st=+d.dataset.i;draw()}};
+draw();
+const SC=[
+ [0.3,'300 mm','A whole wafer','The standard wafer today, about the size of a dinner plate. A big AI wafer holds only a few dozen of the largest chips.'],
+ [0.03,'26 × 33 mm','The biggest single chip','A lithography machine can expose at most about 26 by 33 mm in one shot, so that is the largest one die can be. Bigger AI chips glue several dies together.'],
+ [80e-6,'80 µm','A human hair','For comparison: a hair is <b>4,000 times</b> wider than the wiring on a modern chip.'],
+ [1e-6,'1 µm','A bacterium','Chips crossed this size in the late 1980s. Every transistor today is far smaller than a single bacterium.'],
+ [1e-7,'100 nm','A virus','Roughly the size of a flu virus. Modern transistors fit many times over inside one.'],
+ [2e-8,'~20 nm','The finest wiring on a 2 nm-class chip','The tightest metal lines sit about this far apart. Remember: the "2 nm" name is a label, not a size.'],
+ [5.4e-10,'0.54 nm','One step in the silicon crystal','The repeating distance between silicon atoms in the crystal. A 20 nm gap is only about 37 of these steps across.']];
+let si=0;
+const lg=v=>Math.log10(v),LMAX=lg(1),LMIN=lg(1e-10),pos=v=>(LMAX-lg(v))/(LMAX-LMIN)*100;
+const R=$('ruler');
+R.insertAdjacentHTML('beforeend',[0,-2,-4,-6,-8,-10].map(e=>`<span class="tick" style="left:${pos(10**e)}%"></span><span class="tl" style="left:${Math.min(96,Math.max(4,pos(10**e)))}%">${['1 m','1 cm','100 µm','1 µm','10 nm','0.1 nm'][[0,-2,-4,-6,-8,-10].indexOf(e)]}</span>`).join('')+'<span class="mk" id="mk"></span>');
+function sdraw(){const s=SC[si];$('mk').style.left=pos(s[0])+'%';$('sbig').textContent=s[1];$('sname').textContent=s[2];$('sdesc').innerHTML=s[3];$('sprev').disabled=si===0;$('snext').disabled=si===SC.length-1}
+$('sprev').onclick=()=>{if(si>0){si--;sdraw()}};$('snext').onclick=()=>{if(si<SC.length-1){si++;sdraw()}};
+sdraw();
+let bestQ=0;try{bestQ=+localStorage.getItem('chipsQuiz.best')||0}catch(e){}
+const Q=[
+ ['Why is EUV lithography done in a vacuum?',['It keeps the wafer cold','Air absorbs EUV light','Vacuum makes the light faster','To stop the tin from rusting'],1,'EUV light at 13.5 nm is absorbed by almost everything, including air and glass lenses. So it travels through vacuum and bounces off mirrors.'],
+ ['What does "2 nm" in a chip name actually tell you?',['Every transistor is 2 nm wide','The gate is 2 nm long','It\'s a generation label, not a real measurement','The wafer is 2 nm thick'],2,'Node names stopped matching physical sizes years ago. "2 nm" means "the generation after 3 nm".'],
+ ['In a gate-all-around transistor, the gate surrounds the channel on…',['One side','Two sides','Three sides','All four sides'],3,'FinFETs grip a fin on three sides. Gate-all-around wraps stacked nanosheets on all four, which cuts leakage.'],
+ ['Which company is the only maker of EUV lithography machines?',['TSMC','ASML','Intel','Applied Materials'],1,'ASML, based in the Netherlands, is the sole supplier. TSMC and Intel are its customers.'],
+ ['What is "yield"?',['Chips made per hour','Share of chips on a wafer that work','How much power a chip saves','The price of a wafer'],1,'Yield is the fraction of dies that pass testing. Low yield makes even great designs unprofitable.'],
+ ['What does Micron\'s Sanand plant do?',['Makes wafers from scratch','Designs AI chips','Assembles, tests and packages memory chips','Builds lithography machines'],2,'Sanand is an ATMP plant: assembly, testing, marking and packaging. The wafers come from Micron fabs abroad.'],
+ ['Why are lithography rooms lit yellow?',['It\'s cheaper','White light would expose the photoresist','Yellow light kills dust','It helps workers focus'],1,'Photoresist reacts to blue and UV light. Yellow light has none of it, so the resist stays untouched.'],
+ ['Tata\'s Dholera fab will make chips at 28–110 nm. Mostly what are those used in?',['Flagship phone processors','AI training chips','Cars, power electronics and appliances','Nothing, they\'re obsolete'],2,'Mature nodes make most of the world\'s chips, for cars, appliances, power control and more. They were what ran short in the 2021 chip crisis.'],
+ ['On a leading AI accelerator today, which part costs the most?',['The GPU die','The HBM memory stacks','The cooling plate','The circuit board'],1,'Analysts now rank HBM as the most expensive component, ahead of the GPU die. Memory speed limits how fast AI chips can work.'],
+ ['What does CoWoS packaging do?',['Cools the chip with water','Puts compute dies and HBM side by side on one silicon base','Prints patterns with EUV','Tests chips for defects'],1,'Chip on Wafer on Substrate mounts the compute die and memory stacks on an interposer, linked by thousands of short wires.'],
+ ['Why can\'t a single chip die be bigger than about 26 × 33 mm?',['Wafers are too small','That\'s the most a lithography machine exposes in one shot','Bigger chips melt','It\'s a legal limit'],1,'The exposure field (the reticle limit) caps one die. Bigger AI chips join several dies in one package.'],
+ ['A human hair is roughly how many times wider than the finest wiring on a 2 nm-class chip?',['40','400','4,000','4 million'],2,'About 80,000 nm against about 20 nm: roughly 4,000 times.'],
+ ['In 2026, analysts flagged which constraint as one of the biggest for AI chips?',['Sand supply','TSMC\'s 3 nm-class wafer capacity','Too many engineers','Cheap electricity'],1,'Nvidia, Google and others moved AI chips onto TSMC\'s N3 family at the same time, swamping its capacity.'],
+ ['How is HBM memory built?',['One giant flat chip','Thin DRAM dies stacked and wired through vertical holes','Magnetic disks','Optical fibre loops'],1,'HBM stacks DRAM dies and links them with through-silicon vias, which makes it fast but hard to manufacture.']];
+let qi=0,score=0,answered=false;
+function q(){
+ $('qbar').style.width=(qi/Q.length*100)+'%';
+ if(qi>=Q.length){if(score>bestQ){bestQ=score;try{localStorage.setItem('chipsQuiz.best',score)}catch(e){}}$('qmeta').textContent=`Done · Best so far: ${bestQ} of ${Q.length}`;$('qarea').innerHTML=`<p class="qq">You got ${score} of ${Q.length}.</p><p>${score>=12?'Excellent. You could explain chipmaking at a dinner table.':score>=9?'Solid. Skim the lessons you missed and try again.':'Good start. Step through the pictures once more, then retry.'}</p><button id="again">Take it again</button>`;$('again').onclick=()=>{qi=0;score=0;q()};return}
+ const [t,o]=Q[qi];answered=false;
+ $('qmeta').textContent=`Question ${qi+1} of ${Q.length} · Score ${score}`;
+ $('qarea').innerHTML=`<p class="qq">${t}</p><div class="opts">${o.map((x,i)=>`<button data-i="${i}">${x}</button>`).join('')}</div><div class="why" id="why"></div><button class="qnext" id="qn">${qi===Q.length-1?'See score':'Next question'}</button>`;
+ $('qarea').querySelector('.opts').onclick=e=>{const b=e.target.closest('button');if(!b||answered)return;answered=true;const i=+b.dataset.i,c=Q[qi][2];
+  if(i===c)score++;[...b.parentNode.children].forEach((x,j)=>{if(j===c)x.classList.add('ok');else if(j===i)x.classList.add('no')});
+  $('why').textContent=(i===c?'Right. ':'Not quite. ')+Q[qi][3];$('why').classList.add('on');$('qn').classList.add('on');$('qn').focus();$('qmeta').textContent=`Question ${qi+1} of ${Q.length} · Score ${score}`};
+ $('qn').onclick=()=>{qi++;q()};
+}
+q();
+}
+</script>
+</body></html>

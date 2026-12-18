@@ -1,0 +1,308 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Why Chords Feel Good</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: dark 3D stage on top, sticky-feeling control deck beneath, lesson cards below. */
+:root{
+  --bg:#f7effa; --panel:#ffffff; --ink:#2a1233; --mute:#6c4f78; --line:#e6cff0;
+  --accent:#c026d3; --a:#ff9be6; --b:#7c8cff; --sum:#e55bf5; --ok:#1f9d6b;
+  --stage:#14041a;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#150a1c; --panel:#210f2b; --ink:#f8eefc; --mute:#c3a3d0; --line:#41224f; --accent:#d946ef; --ok:#4fd6a0; --stage:#0c0212; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#150a1c; --panel:#210f2b; --ink:#f8eefc; --mute:#c3a3d0; --line:#41224f; --accent:#d946ef; --ok:#4fd6a0; --stage:#0c0212; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header{padding-top:20px}
+.tag{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,52px);line-height:1.02;margin:6px 0 8px;text-wrap:balance}
+.lede{color:var(--mute);max-width:60ch;margin:0}
+.stage{position:relative;background:var(--stage);border-radius:14px;overflow:hidden;height:min(58vh,460px);min-height:320px;touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lab{position:absolute;font-family:var(--mono);font-size:12px;padding:3px 8px;border-radius:6px;background:rgba(12,2,18,.72);color:#fff;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%)}
+#lj{position:absolute;right:10px;top:10px;width:96px;height:96px;border-radius:12px;background:rgba(12,2,18,.6);border:1px solid rgba(217,70,239,.5);pointer-events:none}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:#c3a3d0;font-family:var(--mono)}
+.deck{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.cell{min-width:0}
+.cell small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.cell b{font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums}
+.meter{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c026d3,#ff9be6,#7c8cff);transition:width .15s}
+input[type=range]{width:100%;height:44px;accent-color:var(--accent)}
+button{font:inherit;font-weight:500;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.presets button{font-family:var(--mono);font-size:14px}
+.presets button span{display:block;font-family:var(--body);font-size:11px;color:var(--mute)}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-family:var(--display);font-size:20px;margin:0 0 6px}
+.card .k{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.card p{margin:6px 0}
+.q button{display:block;width:100%;text-align:left;margin-top:8px}
+.q .res{margin-top:8px;font-size:14px;color:var(--mute);min-height:1.5em}
+.next{font-style:italic;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="tag">Meaning &amp; Expression · Music · L1 Foothold</div>
+  <h1>Why do some notes sound sweet together?</h1>
+  <p class="lede">Do-sol ek saath bajao to sukoon milta hai. Do aur ek aadha-sur upar bajao to kaan khade ho jaate hain. Reason: waves ka ratio. Neeche dono notes ki wave dekho aur slider hilao.</p>
+</header>
+
+<div class="stage" id="stage">
+  <canvas id="c"></canvas>
+  <div class="lab" id="lA" style="color:#ffb3ec">Note A</div>
+  <div class="lab" id="lB" style="color:#a5b0ff">Note B</div>
+  <div class="lab" id="lS" style="color:#f3b4ff">A + B together</div>
+  <canvas id="lj" width="240" height="240" aria-label="Ratio knot"></canvas>
+  <div class="lab" id="toast" style="left:50%;top:14%;font-size:15px;opacity:0;transition:opacity .3s;background:rgba(192,38,211,.85)"></div>
+  <div class="hint">drag to rotate · pinch to zoom</div>
+</div>
+
+<div class="deck">
+  <div class="row">
+    <button class="primary" id="play" aria-pressed="false">▶ Hear it</button>
+    <label class="chk"><input type="checkbox" id="snap" checked> Snap to simple ratios</label>
+  </div>
+  <div>
+    <label for="r" style="font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)">Note B pitch relative to A (A = 220 Hz)</label>
+    <input type="range" id="r" min="1" max="2" step="0.001" value="1.5">
+  </div>
+  <div class="row presets" id="presets"></div>
+  <div class="readout">
+    <div class="cell"><small>Ratio</small><b id="oRatio">3 : 2</b></div>
+    <div class="cell"><small>B frequency</small><b id="oHz">330 Hz</b></div>
+    <div class="cell"><small>Pattern repeats every</small><b id="oRep">2 beats of A</b></div>
+    <div class="cell"><small>Sweetness</small><div class="meter" style="margin-top:12px"><i id="mBar"></i></div><b id="oSweet" style="font-size:18px">–</b></div>
+  </div>
+</div>
+
+<div class="cards">
+  <section class="card"><div class="k">Hook</div><h2>Fifth vs. clash</h2>
+    <p>Har guitar, har sitar, har piano mein "sa–pa" (Sa and Pa, a perfect fifth) sabse stable jodi hai. Kyun? Rules nahi, physics.</p></section>
+  <section class="card"><div class="k">First principle</div><h2>Simple ratio = wave jaldi repeat</h2>
+    <p>Sound is air vibrating. Pitch is how many times per second. When two notes have a simple ratio like 3:2, their combined wave locks into a short pattern that repeats every 2 cycles of A. Your ear finds that pattern easy to "read". With a messy ratio like 45:32, the pattern takes ages to repeat, and the ear hears roughness.</p>
+    <p><i>Simplified view:</i> real instruments also have overtones, and culture shapes taste. But the ratio story explains why the same intervals show up in Indian, Western, Arabic and Chinese music.</p></section>
+  <section class="card q"><div class="k">Try it</div><h2>Predict, then check</h2>
+    <p>Which interval has the shortest repeating pattern?</p>
+    <button data-a="0">Octave 2:1</button>
+    <button data-a="1">Fifth 3:2</button>
+    <button data-a="2">Minor second 16:15</button>
+    <div class="res" id="qres"></div>
+    <p style="margin-top:12px">Challenge: slide to 1.414 with snap off. Dekho, the pattern never settles. That is the tritone, the "devil's interval".</p></section>
+  <section class="card"><div class="k">Who uses this</div><h2>People who live on ratios</h2>
+    <p><b>Music producers</b> choose chords and EQ around these ratios. <b>Instrument makers</b> (guitar, sitar, tabla tuners) place frets and bridges by length ratios: half the string is an octave. <b>Film composers</b> use clash (minor second) for tension and fifths for open, heroic feel. <b>Audio engineers</b> fight beating between close frequencies.</p></section>
+  <section class="card"><div class="k">Bridge</div><h2>Other domains, same idea</h2>
+    <p><b>Forces &amp; Motion:</b> the Tacoma Narrows bridge fell when wind matched its natural frequency. <b>Mind:</b> your brain likes patterns it can predict. <b>Information:</b> repeating patterns compress better, same as simple ratios being easy to "encode". <b>Energy:</b> India's grid runs at exactly 50 Hz, and two out-of-sync generators beat like two out-of-tune notes.</p></section>
+  <section class="card"><div class="k">Open question</div><h2>Next door</h2>
+    <p class="next">If an octave is 2:1, why does a piano have 12 notes in it, and why can't all 12 be perfect ratios? (Hint: it's a maths problem that nearly broke music.)</p></section>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+var BASE=220, L=12, CYC=6, N=480, AMP=0.85;
+var PRESETS=[[1,1,'Unison'],[16,15,'Min 2nd'],[5,4,'Maj 3rd'],[4,3,'Fourth'],[3,2,'Fifth'],[2,1,'Octave']];
+var rEl=document.getElementById('r'), snapEl=document.getElementById('snap'), playBtn=document.getElementById('play');
+var r=1.5;
+
+// ---- ratio maths ----
+function gcd(a,b){return b?gcd(b,a%b):a}
+function best(rv){ // simplest p/q within tolerance
+  var out=null;
+  for(var q=1;q<=24;q++){var p=Math.round(rv*q); if(p<q)continue; if(Math.abs(p/q-rv)<0.0025 && gcd(p,q)===1){out={p:p,q:q};break;}}
+  return out;
+}
+function nearestSimple(rv){
+  var bestD=9,bp=1,bq=1;
+  for(var q=1;q<=8;q++){for(var p=q;p<=2*q;p++){var d=Math.abs(p/q-rv)/ (1+Math.log2(p*q)*0.15); if(d<bestD){bestD=d;bp=p;bq=q;}}}
+  return bp/bq;
+}
+
+// ---- three.js ----
+var cv=document.getElementById('c'), stage=document.getElementById('stage');
+var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+var scene=new THREE.Scene(); scene.background=new THREE.Color(0x14041a);
+var cam=new THREE.PerspectiveCamera(42,1,0.1,100); cam.position.set(-6,5.5,13);
+var ctl=new THREE.OrbitControls(cam,cv); ctl.enableDamping=true; ctl.target.set(0,0.4,0); ctl.maxPolarAngle=Math.PI*0.62;
+var grid=new THREE.GridHelper(L+2,12,0x4a1f5e,0x2e1240); grid.position.y=-1.9; scene.add(grid);
+
+function makeRibbon(color){
+  var g=new THREE.BufferGeometry();
+  var pos=new Float32Array(N*2*3), idx=[];
+  for(var i=0;i<N-1;i++){var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setIndex(idx);
+  var m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
+  var lp=new Float32Array(N*3), lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.BufferAttribute(lp,3));
+  var line=new THREE.Line(lg,new THREE.LineBasicMaterial({color:color}));
+  var grp=new THREE.Group(); grp.add(m); grp.add(line); scene.add(grp);
+  return {grp:grp,pos:pos,lp:lp,g:g,lg:lg};
+}
+var Z={A:-3.4,B:0,S:3.6}, Y={A:2.0,B:0.2,S:-1.2};
+var rbA=makeRibbon(0xff9be6), rbB=makeRibbon(0x7c8cff), rbS=makeRibbon(0xe55bf5);
+var markers=new THREE.Group(); scene.add(markers);
+var pulse=1;
+
+function fill(rb,fn,z,y){
+  for(var i=0;i<N;i++){
+    var u=i/(N-1), x=(u-.5)*L, v=fn(u)*AMP*pulse;
+    rb.pos[i*6]=x; rb.pos[i*6+1]=y+v; rb.pos[i*6+2]=z;
+    rb.pos[i*6+3]=x; rb.pos[i*6+4]=y; rb.pos[i*6+5]=z;
+    rb.lp[i*3]=x; rb.lp[i*3+1]=y+v; rb.lp[i*3+2]=z;
+  }
+  rb.g.attributes.position.needsUpdate=true; rb.lg.attributes.position.needsUpdate=true;
+  rb.g.computeBoundingSphere(); rb.lg.computeBoundingSphere();
+}
+function rebuild(){
+  var tw=2*Math.PI;
+  fill(rbA,function(u){return Math.sin(tw*CYC*u)},Z.A,Y.A);
+  fill(rbB,function(u){return Math.sin(tw*CYC*r*u)},Z.B,Y.B);
+  fill(rbS,function(u){return (Math.sin(tw*CYC*u)+Math.sin(tw*CYC*r*u))/2*1.6},Z.S,Y.S);
+  // repeat markers
+  while(markers.children.length){var o=markers.children.pop(); o.geometry.dispose(); o.material.dispose();}
+  var f=best(r);
+  if(f){
+    var step=f.q/CYC*L; // repeat length in world units
+    var k=0;
+    for(var x=-L/2;x<=L/2+0.01;x+=step){
+      var pts=[new THREE.Vector3(x,Y.A+1.2,Z.A),new THREE.Vector3(x,Y.S-1.2,Z.S)];
+      var ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:k===0?0xffffff:0xf5d0fe,dashSize:.18,gapSize:.12,transparent:true,opacity:.75}));
+      ln.computeLineDistances(); markers.add(ln); k++; if(k>40)break;
+    }
+  }
+}
+
+// ---- readouts ----
+function update(){
+  var f=best(r);
+  var ratioTxt=f?(f.p+' : '+f.q):'no simple ratio';
+  document.getElementById('oRatio').textContent=f?ratioTxt:'messy';
+  document.getElementById('oHz').textContent=(BASE*r).toFixed(1)+' Hz';
+  var rep=document.getElementById('oRep'), bar=document.getElementById('mBar'), sw=document.getElementById('oSweet');
+  var score;
+  if(f){
+    rep.textContent=(f.q===1?'every beat':f.q+' beats')+' of A';
+    score=Math.max(0,1-Math.log2(f.p*f.q)/8.5);
+  }else{rep.textContent='never (in view)';score=0.06;}
+  if(f&&f.p===1&&f.q===1)score=1;
+  bar.style.width=Math.round(score*100)+'%';
+  sw.textContent=score>.75?'Very sweet':score>.5?'Sweet':score>.3?'Tense':'Rough / clashing';
+  rebuild(); setOsc(); announce();
+  Array.prototype.forEach.call(document.querySelectorAll('#presets button'),function(b){
+    b.classList.toggle('on',Math.abs(parseFloat(b.dataset.v)-r)<0.0006);});
+}
+
+// ---- controls ----
+var pr=document.getElementById('presets');
+PRESETS.forEach(function(p){
+  var b=document.createElement('button'); b.dataset.v=p[0]/p[1]; b.innerHTML=p[0]+':'+p[1]+'<span>'+p[2]+'</span>';
+  b.onclick=function(){r=p[0]/p[1]; rEl.value=r; update();}; pr.appendChild(b);
+});
+// fix presets so they read p:q with q base (e.g. 3:2 => B is 3/2 of A)
+rEl.addEventListener('input',function(){
+  var v=parseFloat(rEl.value);
+  if(snapEl.checked){var s=nearestSimple(v); if(Math.abs(s-v)<0.018)v=s;}
+  r=v; if(snapEl.checked)rEl.value=r; update();
+});
+snapEl.addEventListener('change',update);
+
+// ---- audio ----
+var ac=null,oA,oB,gA,gB,master,playing=false;
+function setOsc(){ if(!ac||!playing)return; oB.frequency.setTargetAtTime(BASE*r,ac.currentTime,0.03); }
+playBtn.onclick=function(){
+  try{
+    if(!ac){
+      ac=new (window.AudioContext||window.webkitAudioContext)();
+      master=ac.createGain(); master.gain.value=0; master.connect(ac.destination);
+      oA=ac.createOscillator(); oB=ac.createOscillator(); oA.type=oB.type='triangle';
+      oA.frequency.value=BASE; oB.frequency.value=BASE*r;
+      gA=ac.createGain(); gB=ac.createGain(); gA.gain.value=gB.gain.value=.5;
+      oA.connect(gA).connect(master); oB.connect(gB).connect(master); oA.start(); oB.start();
+    }
+    if(ac.state==='suspended')ac.resume();
+    playing=!playing;
+    master.gain.setTargetAtTime(playing?0.22:0,ac.currentTime,0.05);
+    oB.frequency.setValueAtTime(BASE*r,ac.currentTime);
+  }catch(e){playing=false;}
+  playBtn.textContent=playing?'■ Stop':'▶ Hear it'; playBtn.setAttribute('aria-pressed',playing);
+};
+
+// ---- quiz ----
+Array.prototype.forEach.call(document.querySelectorAll('.q button'),function(b){
+  b.onclick=function(){
+    var a=+b.dataset.a, el=document.getElementById('qres');
+    el.textContent=a===0?'Correct. The octave 2:1 is the simplest: pattern repeats every single beat. 3:2 comes second (every 2 beats).'
+      :a===1?'Close. 3:2 repeats every 2 beats, but the octave 2:1 repeats every beat. Try both on the slider.'
+      :'Nope. 16:15 takes 15 beats to repeat. That is why a minor second feels like a clash.';
+  };
+});
+
+// ---- ratio knot (Lissajous): closed neat knot = simple ratio, tangle = messy ----
+var lj=document.getElementById('lj'),lx=lj.getContext('2d'),ljT=0;
+function drawKnot(){
+  var w=240; lx.fillStyle='rgba(12,2,18,.35)'; lx.fillRect(0,0,w,w);
+  lx.strokeStyle='#f0abfc'; lx.lineWidth=3; lx.lineCap='round'; lx.shadowColor='#c026d3'; lx.shadowBlur=8; lx.beginPath();
+  var ph=ljT*0.6;
+  for(var i=0;i<=260;i++){var t=i/260*Math.PI*2*Math.max(1,(best(r)?best(r).q:6)); var x=120+100*Math.sin(t+ph),y=120+100*Math.sin(r*t);
+    i?lx.lineTo(x,y):lx.moveTo(x,y);}
+  lx.stroke(); lx.shadowBlur=0;
+}
+// ---- lock-in moment: named intervals + expanding ring ----
+var NAMES={'1:1':'Unison: same note','16:15':'Minor second: the Jaws tension','5:4':'Major third: bright, happy','4:3':'Fourth: open, hymn-like','3:2':'Perfect fifth: sa-pa, power chord','2:1':'Octave: same note, higher home','6:5':'Minor third: sad, warm','5:3':'Major sixth: filmy longing','9:8':'Major second: first step of a scale'};
+var toast=document.getElementById('toast'),lastKey='',tTimer=0;
+var ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1,64),new THREE.MeshBasicMaterial({color:0xe55bf5,transparent:true,opacity:0,side:THREE.DoubleSide}));
+ring.rotation.x=-Math.PI/2; ring.position.set(0,-1.85,Z.S); scene.add(ring); var ringT=9;
+function announce(){
+  var f=best(r), key=f?f.p+':'+f.q:'';
+  if(key!==lastKey){
+    lastKey=key;
+    if(f&&NAMES[key]){toast.textContent='🎯 '+key+'  '+NAMES[key]; toast.style.opacity=1; ringT=0; clearTimeout(tTimer); tTimer=setTimeout(function(){toast.style.opacity=0;},2600);}
+    else if(!f){toast.textContent='🌀 Messy ratio: the pattern never settles'; toast.style.opacity=1; clearTimeout(tTimer); tTimer=setTimeout(function(){toast.style.opacity=0;},1800);}
+  }
+}
+// ---- labels, resize, loop ----
+var lab={A:document.getElementById('lA'),B:document.getElementById('lB'),S:document.getElementById('lS')};
+function place(el,x,y,z){var v=new THREE.Vector3(x,y,z).project(cam),w=stage.clientWidth,h=stage.clientHeight;
+  el.style.left=Math.max(60,Math.min(w-60,(v.x+1)/2*w))+'px'; el.style.top=((1-v.y)/2*h)+'px';}
+function resize(){var w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix();
+  cam.fov=w<520?62:42; cam.updateProjectionMatrix();}
+addEventListener('resize',resize); resize();
+var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(t){
+  requestAnimationFrame(tick);
+  if(!calm){pulse=0.9+0.1*Math.sin(t/260); rebuild_light();}
+  ljT+=0.016; drawKnot();
+  if(ringT<1.5){ringT+=0.02; var sc=1+ringT*9; ring.scale.set(sc,sc,sc); ring.material.opacity=Math.max(0,0.8*(1-ringT/1.5));}
+  ctl.update(); renderer.render(scene,cam);
+  lab.A.textContent='Note A · 220 Hz'; lab.B.textContent='Note B · '+(BASE*r).toFixed(0)+' Hz';
+  place(lab.A,-L/2+1.6,Y.A+1.5,Z.A); place(lab.B,-L/2+1.6,Y.B+1.5,Z.B); place(lab.S,-L/2+1.6,Y.S+1.7,Z.S);
+}
+function rebuild_light(){
+  var tw=2*Math.PI;
+  fill(rbA,function(u){return Math.sin(tw*CYC*u)},Z.A,Y.A);
+  fill(rbB,function(u){return Math.sin(tw*CYC*r*u)},Z.B,Y.B);
+  fill(rbS,function(u){return (Math.sin(tw*CYC*u)+Math.sin(tw*CYC*r*u))/2*1.6},Z.S,Y.S);
+}
+update(); requestAnimationFrame(tick);
+})();
+</script>
+
+</body></html>

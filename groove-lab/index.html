@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Groove Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly producer at the desk: "listen to this, now change one thing".
+   IDEA: a beat as a clock face; patterns are shapes you can see repeat; symmetrical, pastel, a little Wes Anderson.
+   PICTURE: a big circular step sequencer: five rings, a sweeping playhead, tap a cell to place a hit.
+   COLOUR and TYPE: dusty pink ground, plum ink, mustard, teal, coral; DM Serif Display + DM Sans.
+   LAYOUT: title, the circle centered with presets beside it, then the lesson for the loaded groove and missions. */
+:root{color-scheme:light dark;--bg:light-dark(#f6dcd5,#221a24);--ink:light-dark(#3a1f3d,#f6e8ee);--mute:light-dark(#7a5a72,#c2a9bb);--card:light-dark(#fbeee9,#2c2230);--mus:#e0a526;--teal:#2f7f7a;--coral:#e4674f;--plum:#7a3b78;--sky:#5b8fd1;--line:light-dark(#e6c3ba,#3d3043)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--plum);outline-offset:2px}
+.band{padding:clamp(22px,3.6vw,44px) max(4vw,16px);max-width:1180px;margin:0 auto}
+.top{text-align:center}
+.top h1{font-size:clamp(38px,6vw,64px)}
+.top p{margin:8px auto 0;max-width:62ch;color:var(--mute)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center;margin-top:20px}
+.wheel{position:relative;aspect-ratio:1;max-width:560px;width:100%;margin:0 auto}
+.wheel svg{width:100%;height:100%}
+.cell{cursor:pointer;transition:opacity .15s}
+.side{display:flex;flex-direction:column;gap:8px}
+.side h3{font-size:22px;margin-bottom:4px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);text-align:left}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.play{min-height:56px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font:700 18px "DM Sans",sans-serif}
+.sl label{display:flex;justify-content:space-between;font-size:14px}
+.sl output{font-weight:700}
+input[type=range]{width:100%;accent-color:var(--plum);min-height:30px}
+.key{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.key span{display:flex;align-items:center;gap:8px}
+.key i{width:14px;height:14px;border-radius:50%}
+.mini{min-height:38px;border-radius:999px;border:2px solid var(--line);background:transparent;padding:0 12px;font-size:14px}
+.lesson{background:var(--card);border-radius:22px;padding:22px;margin-top:8px}
+.lesson h2{font-size:32px}
+.lesson p{margin:8px 0 0;max-width:70ch}
+.mis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:16px}
+.mis div{border-top:3px solid var(--line);padding-top:8px}
+.mis div.ok{border-color:var(--teal)}
+.mis b{display:block}
+.mis small{font-weight:700;color:var(--teal)}
+@media(max-width:900px){.stage{grid-template-columns:1fr}.side{flex-direction:row;flex-wrap:wrap}.side h3{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band top">
+  <h1>Groove Lab</h1>
+  <p>A beat is a clock. Each ring is one sound and each slice is a 16th note. Tap slices to place hits, press play, and change one thing at a time until you can hear why a groove feels the way it does.</p>
+  <div class="stage">
+    <div class="side"><h3>Grooves</h3><div id="pre" style="display:contents"></div></div>
+    <div class="wheel"><svg id="wh" viewBox="-260 -260 520 520" role="img" aria-label="Circular step sequencer"></svg></div>
+    <div class="side">
+      <button class="play" id="play">▶ Play</button>
+      <div class="sl"><label for="bpm"><span>Tempo</span><output id="oBpm"></output></label><input type="range" id="bpm" min="60" max="160" step="1"></div>
+      <div class="sl"><label for="sw"><span>Swing</span><output id="oSw"></output></label><input type="range" id="sw" min="50" max="72" step="1"></div>
+      <div class="key" id="key"></div>
+      <button class="mini" id="clear">Clear all</button>
+    </div>
+  </div>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="lesson"><h2 id="lt"></h2><p id="ld"></p><p id="lt2" style="color:var(--mute)"></p></div>
+  <div class="mis" id="mis"></div>
+</section>
+<script>
+{
+const $=id=>document.getElementById(id);
+const TR=[{k:"kick",n:"Kick",c:"#7a3b78"},{k:"snare",n:"Snare",c:"#e4674f"},{k:"hat",n:"Hi-hat",c:"#e0a526"},{k:"bayan",n:"Tabla bayan (low)",c:"#2f7f7a"},{k:"dayan",n:"Tabla dayan (high)",c:"#5b8fd1"}];
+const P=s=>s.split("").map(c=>c==="x"?1:c==="o"?.55:0);
+const PRE={
+ house:{n:"Four on the floor",bpm:124,sw:50,steps:16,p:["x...x...x...x...","....x.......x...","..x...x...x...x.","................","................"],t:"Four on the floor",d:"A kick on every beat (slices 1, 5, 9, 13) is the engine of house and disco. The open hat on the off-beats, between the kicks, makes your body bounce up as the kick pushes down.",t2:"Try: delete one kick and feel the floor drop out."},
+ boom:{n:"Boom bap",bpm:90,sw:58,steps:16,p:["x.....x...x.....","....x.......x...","x.x.x.x.x.x.x.x.","................","................"],t:"Boom bap",d:"Hip-hop's classic: the kick wanders, but the snare stays locked on 2 and 4 (the backbeat). Swing delays every second hat slightly, which gives the head-nod lean.",t2:"Try: set swing to 50 and listen to it go stiff, then back to 58."},
+ lofi:{n:"Lo-fi",bpm:78,sw:64,steps:16,p:["x......x..x.....","....x.......x..o","x.x.x.x.x.x.x.xo","................","................"],t:"Lo-fi drag",d:"Slow tempo, heavy swing and a ghost note (a quieter hit, the light dots) right before the snare. The ghost notes make it feel played by a person rather than programmed.",t2:"Try: remove the ghost notes and hear it lose its human feel."},
+ dembow:{n:"Dembow",bpm:96,sw:50,steps:16,p:["x...x...x...x...","...x..x....x..x.","x.x.x.x.x.x.x.x.","................","................"],t:"Dembow (reggaeton)",d:"The kick is steady four on the floor; the snare plays the 3-3-2 dembow rhythm against it. That tension between even and uneven is the whole groove.",t2:"Try: move one snare by a single slice and hear the pattern break."},
+ keherwa:{n:"Keherwa feel",bpm:88,sw:54,steps:16,p:["................","................","..x...x...x...x.","x.x.........x...","....x.x.x.x.x.x."],t:"Keherwa (8 beats)",d:"Keherwa is the 8-beat taal behind most Bollywood and folk songs: dha ge na ti | na ka dhi na. Here each beat is two slices. The bayan (low) carries the weight on dha, ge and dhi, and goes quiet on beats 5–6 (slices 9–12): that silence is the khali, which tells the ear where the cycle is.",t2:"Try: add a bayan hit in the khali (slices 9–12) and hear the cycle lose its shape."},
+ dadra:{n:"Dadra (6/8)",bpm:96,sw:50,steps:12,p:["x.....x.....","...x.....x..","x.xx.xx.xx.x","x.....o.....","..x.x...x.x."],t:"Dadra (6 beats)",d:"Dadra has six beats, dha dhi na | dha ti na, the same lilt as a 6/8 waltz or a ghazal. The wheel now has 12 slices: two per beat, grouped in threes.",t2:"Try: switch to Four on the floor and feel how different 4 and 3 groupings are in the body."}};
+let cur="house",S,playing=false,ac=null,step=0,nextT=0,timer=null,lastDrawn=-1,noise=null;
+function load(k){cur=k;const p=PRE[k];S={bpm:p.bpm,sw:p.sw,steps:p.steps,grid:p.p.map(P)};
+  $("bpm").value=S.bpm;$("sw").value=S.sw;$("lt").textContent=p.t;$("ld").textContent=p.d;$("lt2").textContent=p.t2;
+  document.querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===k));out();draw();checkM()}
+$("pre").innerHTML=Object.entries(PRE).map(([k,p])=>`<button class="chip" data-p="${k}">${p.n} · ${p.bpm}</button>`).join("");
+$("pre").onclick=e=>{const b=e.target.closest("[data-p]");if(b)load(b.dataset.p)};
+$("key").innerHTML=TR.map(t=>`<span><i style="background:${t.c}"></i>${t.n}</span>`).join("")+`<span style="color:var(--mute)">Tap once: hit · twice: ghost note · three times: empty</span>`;
+function out(){$("oBpm").textContent=S.bpm+" bpm";$("oSw").textContent=S.sw===50?"straight":S.sw+"%"}
+$("bpm").oninput=e=>{S.bpm=+e.target.value;out();checkM()};$("sw").oninput=e=>{S.sw=+e.target.value;out();checkM()};
+$("clear").onclick=()=>{S.grid=S.grid.map(r=>r.map(()=>0));draw();checkM()};
+const wh=$("wh");
+function arc(r1,r2,a1,a2){const p=(r,a)=>[(r*Math.sin(a)).toFixed(2),(-r*Math.cos(a)).toFixed(2)];const[a,b,c,d]=[p(r2,a1),p(r2,a2),p(r1,a2),p(r1,a1)];return`M${a}A${r2},${r2} 0 0 1 ${b}L${c}A${r1},${r1} 0 0 0 ${d}Z`}
+function draw(){const n=S.steps,R0=60,RW=32,gap=.02;let s=`<circle r="250" fill="var(--card)"/>`;
+  TR.forEach((t,ti)=>{const r1=R0+ti*RW+3,r2=r1+RW-6;for(let i=0;i<n;i++){const a1=i/n*Math.PI*2+gap,a2=(i+1)/n*Math.PI*2-gap,v=S.grid[ti][i];
+    s+=`<path class="cell" data-t="${ti}" data-i="${i}" d="${arc(r1,r2,a1,a2)}" fill="${v?t.c:"var(--line)"}" opacity="${v===1?1:v?.5:(i%(n===12?3:4)===0?.75:.45)}"><title>${t.n}, slice ${i+1}</title></path>`}});
+  for(let i=0;i<n;i+=(n===12?3:4)){const a=i/n*Math.PI*2;s+=`<text x="${(238*Math.sin(a)).toFixed(1)}" y="${(-238*Math.cos(a)+6).toFixed(1)}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${i/(n===12?3:4)+1}</text>`}
+  s+=`<circle r="54" fill="var(--ink)"/><text y="6" text-anchor="middle" fill="var(--bg)" font-size="18" font-family="DM Serif Display">${n===12?"6 / 8":"4 / 4"}</text><line id="hand" x1="0" y1="-58" x2="0" y2="-222" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>`;
+  wh.innerHTML=s;moveHand()}
+function moveHand(){const h=$("hand");if(h)h.setAttribute("transform",`rotate(${(lastDrawn<0?0:(lastDrawn+.5)/S.steps*360).toFixed(1)})`)}
+wh.addEventListener("click",e=>{const c=e.target.closest(".cell");if(!c)return;const t=+c.dataset.t,i=+c.dataset.i,v=S.grid[t][i];S.grid[t][i]=v===0?1:v===1?.55:0;
+  if(S.grid[t][i]&&ac)hit(TR[t].k,ac.currentTime,S.grid[t][i]);draw();checkM()});
+function nbuf(){const b=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function hit(k,t,v){const g=ac.createGain();g.connect(ac.destination);
+  if(k==="kick"){const o=ac.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.3);g.gain.setValueAtTime(.9*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g);o.start(t);o.stop(t+.42)}
+  else if(k==="snare"||k==="hat"){const s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type=k==="hat"?"highpass":"bandpass";f.frequency.value=k==="hat"?7000:1800;s.connect(f).connect(g);const d=k==="hat"?.05:.18;g.gain.setValueAtTime((k==="hat"?.35:.6)*v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.start(t);s.stop(t+d+.02);
+    if(k==="snare"){const o=ac.createOscillator(),g2=ac.createGain();o.frequency.value=185;g2.gain.setValueAtTime(.3*v,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g2).connect(ac.destination);o.start(t);o.stop(t+.12)}}
+  else{const o=ac.createOscillator(),lo=k==="bayan";o.type="sine";o.frequency.setValueAtTime(lo?95:520,t);o.frequency.exponentialRampToValueAtTime(lo?140:500,t+(lo?.25:.08));g.gain.setValueAtTime((lo?.8:.45)*v,t);g.gain.exponentialRampToValueAtTime(.001,t+(lo?.5:.22));o.connect(g);o.start(t);o.stop(t+.55)}}
+function sched(){const sixteenth=60/S.bpm/(S.steps===12?3:4);while(nextT<ac.currentTime+.12){const sw=(step%2===1)?(S.sw-50)/50*sixteenth:0;
+  TR.forEach((t,ti)=>{const v=S.grid[ti][step%S.steps];if(v)hit(t.k,nextT+sw,v)});const st=step%S.steps,when=(nextT-ac.currentTime)*1000;setTimeout(()=>{lastDrawn=st;moveHand()},Math.max(0,when));nextT+=sixteenth;step=(step+1)%S.steps}}
+$("play").onclick=()=>{if(playing){clearInterval(timer);playing=false;$("play").textContent="▶ Play";lastDrawn=-1;moveHand();return}
+  try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();noise=nbuf()}ac.resume()}catch(e){$("play").textContent="Audio unavailable";return}
+  step=0;nextT=ac.currentTime+.05;timer=setInterval(sched,25);playing=true;$("play").textContent="■ Stop"};
+const MIS=[
+ {t:"Build a backbeat",d:"Clear all, then put snares on slices 5 and 13 only.",ok:()=>S.steps===16&&S.grid[1].map((v,i)=>v?i:-1).filter(i=>i>=0).join()==="4,12"},
+ {t:"Find the swing",d:"Load Boom bap and set swing to 50, then to 62 or higher. Hear the lean.",ok:()=>cur==="boom"&&S.sw>=62},
+ {t:"Break the floor",d:"In Four on the floor, delete the kick on slice 1.",ok:()=>cur==="house"&&S.grid[0][0]===0&&S.grid[0][4]},
+ {t:"Fill the khali",d:"In Keherwa, add a bayan hit in slices 9–12.",ok:()=>cur==="keherwa"&&S.grid[3].slice(8,12).some(v=>v)},
+ {t:"Ghost a note",d:"Tap any hit twice to make it a ghost note, then listen for the human feel.",ok:()=>S.grid.some(r=>r.some(v=>v>0&&v<1))&&cur!=="lofi"&&cur!=="keherwa"&&cur!=="dadra"}];
+const done=new Set();
+function checkM(){MIS.forEach((m,i)=>{if(m.ok())done.add(i)});$("mis").innerHTML=MIS.map((m,i)=>`<div class="${done.has(i)?"ok":""}"><b>${m.t}</b>${m.d}<br><small>${done.has(i)?"Done ✓":""}</small></div>`).join("")}
+load("house");
+}
+</script>
+</body>
+</html>

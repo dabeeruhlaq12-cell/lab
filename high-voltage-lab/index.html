@@ -1,0 +1,431 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>High Voltage Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: night-grid 3D stage on top, instrument panel below, then the lesson cards in one readable column. Single dark look by choice: a grid at night. */
+:root{
+  --bg:#0c0b05; --panel:#17150a; --line:#3a3414; --fg:#fbf7e4; --muted:#b3aa83;
+  --amber:#FACC15; --cyan:#FACC15; --hot:#ff5a3c; --ok:#6be3a2;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--body);font-size:16px;line-height:1.55}
+*{box-sizing:border-box}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,7vw,52px);line-height:1.02;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:22px;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--muted);margin:0;max-width:62ch}
+.stage{position:relative;height:min(56vh,560px);min-height:320px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#080703;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--fg);background:rgba(12,11,5,.78);border:1px solid var(--line);padding:3px 7px;border-radius:6px;white-space:nowrap}
+.lbl small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.hint{position:absolute;right:10px;bottom:10px;font-size:12px;color:var(--muted);background:rgba(12,11,5,.7);padding:4px 8px;border-radius:6px;pointer-events:none}
+.alarm{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--hot);color:#160502;font-weight:600;font-size:14px;padding:6px 12px;border-radius:8px;white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.vrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vrow label{font-weight:600}
+.big{font-family:var(--mono);font-size:34px;font-weight:600;color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--hot),#ff9a1f 45%,var(--cyan))}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--hot),#ff9a1f 45%,var(--cyan))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--fg);border:4px solid var(--bg);margin-top:-12px;box-shadow:0 0 0 2px var(--cyan)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--fg);border:4px solid var(--bg)}
+input[type=range]:focus-visible{outline:2px solid var(--fg);outline-offset:4px;border-radius:6px}
+.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:-6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.stat b{font-family:var(--mono);font-size:20px;font-variant-numeric:tabular-nums}
+.formula{font-family:var(--mono);font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding-top:12px;overflow-x:auto;white-space:nowrap}
+.formula em{color:var(--fg);font-style:normal}
+.card{border-top:1px solid var(--line);padding-top:18px}
+.card p{margin:0 0 10px;max-width:68ch}
+.tag{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:4px}
+.quiz{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.quiz button{font:inherit;font-weight:600;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 18px;min-height:48px;cursor:pointer}
+.quiz button:hover{border-color:var(--cyan)}
+.quiz button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.quiz button.right{border-color:var(--ok);color:var(--ok)}
+.quiz button.wrong{border-color:var(--hot);color:var(--hot)}
+.fb{margin-top:10px;color:var(--muted);min-height:1.5em}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:8px}
+.job{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.job b{display:block;margin-bottom:2px}
+.job p{margin:0;font-size:14px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted);background:var(--panel);border-radius:10px;padding:12px 14px;border:1px dashed var(--line)}
+.open{font-family:var(--display);font-size:20px;font-weight:600;color:var(--amber)}
+@media (prefers-reduced-motion:reduce){.alarm{animation:none}}
+.stat.total{border-color:var(--amber)}
+.stat.total b{color:var(--amber)}
+.sag{margin:0;min-height:1.5em;color:var(--amber);font-size:14px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.small{font-size:13px}.muted{color:var(--muted)}
+.ghost,.cta{font:inherit;font-weight:600;border-radius:10px;padding:12px 18px;min-height:48px;cursor:pointer}
+.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.ghost[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.cta{background:var(--amber);color:#1a1503;border:0}
+.ghost:focus-visible,.cta:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.challenge{background:linear-gradient(135deg,rgba(250,204,21,.14),rgba(250,204,21,.02));border:1px solid var(--amber);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.challenge p{margin:0;max-width:68ch}
+.fb2{font-weight:600}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Domain 3 · Energy · L1 Foothold</span>
+    <h1>Why power lines run at 400,000 volts</h1>
+    <p class="lede"><b>Hook:</b> Your house runs on 230 V. Yet the giant towers on the highway carry 400,000 V or even 765,000 V. That is lethal and expensive to insulate. So why do it? Because at low voltage, most of the electricity would turn into heat before it reached your city.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="alarm" id="alarm" hidden>Wire overheating. The line trips. City in darkness.</div>
+    <div class="hint">Drag to rotate · pinch to zoom</div>
+  </div>
+
+  <section class="panel" aria-label="Controls">
+    <div class="vrow"><label for="volt">Transmission voltage</label><span class="big" id="vOut">400 kV</span></div>
+    <input type="range" id="volt" min="0" max="6" step="1" value="5" aria-describedby="vOut">
+    <div class="ticks"><span>11</span><span>33</span><span>66</span><span>132</span><span>220</span><span>400</span><span>765 kV</span></div>
+    <div class="stats">
+      <div class="stat"><span>Current in wire</span><b id="sI">–</b></div>
+      <div class="stat"><span>Lost as heat</span><b id="sL">–</b></div>
+      <div class="stat"><span>Reaches city</span><b id="sD">–</b></div>
+      <div class="stat"><span>Money burnt / year</span><b id="sR">–</b></div>
+      <div class="stat"><span>Transformer ratio</span><b id="sT">–</b></div>
+      <div class="stat"><span>Homes lit (≈1 kW each)</span><b id="sH">–</b></div>
+      <div class="stat"><span>Tower + land cost / year</span><b id="sC">–</b></div>
+      <div class="stat total"><span>Total cost / year</span><b id="sTot">–</b></div>
+    </div>
+    <p class="sag" id="sagNote" aria-live="polite"></p>
+    <div class="actions"><button type="button" class="ghost" id="humBtn" aria-pressed="false">Hear the grid hum</button><span class="muted small">Transformers hum at 100 Hz on India's 50 Hz grid. At 400 kV and above, listen for corona crackle.</span></div>
+    <div class="formula">Plant sends <em>300 MW</em> · line resistance <em>10 Ω</em> (≈200 km) · I = P ÷ V = <em id="fI">–</em> · Loss = I² × R = <em id="fL">–</em></div>
+  </section>
+
+  <section class="challenge" id="challenge">
+    <span class="tag">Diwali challenge</span>
+    <h2>You're the grid planner. Light up the city for the cheapest price.</h2>
+    <p>Higher voltage cuts heat loss, but bigger voltage needs taller towers, longer insulators, wider land corridors and costlier transformers. Find the voltage where <b>tower cost + money burnt as heat</b> is lowest. Watch the "Total cost / year" box, then lock in your answer.</p>
+    <div class="actions"><button type="button" class="cta" id="lockBtn">Lock in this voltage</button><span class="fb2" id="cfb" aria-live="polite"></span></div>
+  </section>
+
+  <section class="card">
+    <span class="tag">First principle</span>
+    <h2>Power is pressure × flow. Heat depends on flow squared.</h2>
+    <p>Electrical power is <b>voltage × current</b> (P = V × I). Voltage is the push, like water pressure. Current is the flow, like litres per second. The same 300 MW can be sent as low push with huge flow, or huge push with a tiny flow.</p>
+    <p>Now the catch. Every wire has resistance, a kind of friction. Electrons bumping through the metal turn energy into heat, and that heat equals <b>I² × R</b>. The current is <i>squared</i>. Double the current and the heat goes up four times. Ten times the current means a hundred times the heat.</p>
+    <p>So engineers crank the voltage way up, which lets the current drop way down, and the heat loss collapses. Think of a fire hose: same water power, thin pipe, high pressure, far less friction than a slow river forced through the same pipe.</p>
+    <p>Who does the cranking? The <b>transformer</b>. Two coils on an iron core. Changing current in the first coil creates a changing magnetic field, and that field pushes electrons in the second coil. More turns on the second coil means more push: V₂ ÷ V₁ = N₂ ÷ N₁. Watch the right coil in the model grow as you raise the voltage.</p>
+  </section>
+
+  <section class="card">
+    <span class="tag">Try it</span>
+    <h2>Predict first, then slide</h2>
+    <p>You double the voltage from 200 kV to 400 kV. What happens to the heat lost in the wire?</p>
+    <div class="quiz" id="quiz">
+      <button type="button" data-a="half">Halves</button>
+      <button type="button" data-a="quarter">Drops to ¼</button>
+      <button type="button" data-a="same">Stays the same</button>
+      <button type="button" data-a="double">Doubles</button>
+    </div>
+    <p class="fb" id="fb" aria-live="polite"></p>
+    <p>Then drag the slider down to 33 kV and watch what happens to the city. That is the reason the 1880s "War of the Currents" ended the way it did.</p>
+  </section>
+
+  <section class="card">
+    <span class="tag">Who uses this</span>
+    <h2>People who live on I²R</h2>
+    <div class="jobs">
+      <div class="job"><b>Transmission planning engineer</b><p>At POWERGRID or a state transco. Decides route, voltage level (220, 400 or 765 kV), conductor size and tower type for lines hundreds of km long. Runs load-flow software all day.</p></div>
+      <div class="job"><b>Grid operator / load dispatcher</b><p>At Grid-India control rooms. Watches the whole national grid live, balances supply and demand second by second, reroutes power when a line trips.</p></div>
+      <div class="job"><b>Substation engineer</b><p>Maintains the giant transformers and breakers where voltage steps up or down. Checks oil temperature, insulation and protection relays.</p></div>
+      <div class="job"><b>Solar plant electrical designer</b><p>Sizes cables and inverters for a solar park so the loss stays under ~2%. Every percent lost is crores of revenue over 25 years.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <span class="tag">Bridge → Money &amp; Value</span>
+    <h2>Losses are rupees on fire</h2>
+    <p>That "money burnt" box uses ₹5 per unit (kWh). At 400 kV, this one line wastes roughly ₹25 crore a year. At 132 kV, over ₹220 crore. India's distribution companies lose roughly 15–17% of their power to technical losses and theft combined, and that gap is a big reason many discoms run in debt. An electrical formula ends up on a state budget sheet. Finance people call this "leakage". Engineers call it I²R. Same thing.</p>
+  </section>
+
+  <section class="card">
+    <span class="tag">Simplified view</span>
+    <div class="note">Real grids use three-phase AC, so the actual current per wire and the losses differ from this single-wire model. A real 200 km line has a resistance that depends on conductor type and how many conductors are bundled together. Voltage can't go up forever: above roughly 800 kV, air around the wire starts to ionise (corona loss, that crackling hum you hear under lines), and towers and insulators get huge. India runs 765 kV AC lines, ±800 kV HVDC lines like Raigarh–Pugalur, and has tested 1,200 kV at Bina.</div>
+  </section>
+
+  <section class="card">
+    <span class="tag">Open question</span>
+    <p class="open">A transformer only works with changing current. So why does your phone charger, which runs on steady DC, have a transformer inside it?</p>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const VOLTS=[11,33,66,132,220,400,765];
+const P=300e6, R=10, PRIMARY=11;
+const TOWER_CR=[5,8,12,20,30,45,80]; // simplified yearly cost of towers, insulators, land and clearance per voltage level (₹ crore)
+let hum=null; const bursts=[];
+const stage=document.getElementById('stage');
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x080703);
+scene.fog=new THREE.Fog(0x080703,120,260);
+const camera=new THREE.PerspectiveCamera(45,1,0.1,400);
+camera.position.set(6,24,48);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(1,3,0);
+controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.48; controls.minDistance=14; controls.maxDistance=90;
+
+scene.add(new THREE.HemisphereLight(0xfff2b0,0x0c0b05,0.55));
+const moon=new THREE.DirectionalLight(0xfff6cc,0.6); moon.position.set(-20,40,20); scene.add(moon);
+
+// ground
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x15130a,roughness:1}));
+ground.rotation.x=-Math.PI/2; scene.add(ground);
+const grid=new THREE.GridHelper(200,80,0x3a3210,0x1d1a0c); grid.position.y=0.01; scene.add(grid);
+
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.2},o));
+
+// Power plant
+const plant=new THREE.Group(); plant.position.set(-30,0,0); scene.add(plant);
+const hall=new THREE.Mesh(new THREE.BoxGeometry(6,4,6),mat(0x4a4530)); hall.position.y=2; plant.add(hall);
+const towerGeo=new THREE.CylinderGeometry(1.4,2.2,7,24,1,true);
+const ct=new THREE.Mesh(towerGeo,mat(0x8b97b0,{side:THREE.DoubleSide})); ct.position.set(-1,3.5,-6); plant.add(ct);
+const chim=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,10,12),mat(0xa04a3a)); chim.position.set(2,5,1.5); plant.add(chim);
+// steam puffs
+const puffs=[]; const puffMat=new THREE.MeshStandardMaterial({color:0xcfd8ea,transparent:true,opacity:.35,roughness:1});
+for(let i=0;i<8;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),puffMat.clone()); s.userData.t=i/8; plant.add(s); puffs.push(s);}
+
+// Transformer builder
+function coil(turns,radius,height,color){
+  const pts=[]; const n=Math.max(40,turns*24);
+  for(let i=0;i<=n;i++){const a=i/n*turns*Math.PI*2; pts.push(new THREE.Vector3(Math.cos(a)*radius,-height/2+height*i/n,Math.sin(a)*radius));}
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),n,0.07,6,false),mat(color,{metalness:.8,roughness:.35}));
+}
+function transformer(x){
+  const g=new THREE.Group(); g.position.set(x,0,0);
+  const core=mat(0x6b6650,{metalness:.7});
+  const legH=4, w=2.4;
+  [[-w/2,legH/2+.6],[w/2,legH/2+.6]].forEach(([px,py])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.5,legH,.5),core); m.position.set(px,py,0); g.add(m);});
+  [.6,legH+.6].forEach(py=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.5,.5),core); m.position.set(0,py,0); g.add(m);});
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(4.2,.3,2.4),mat(0x332e18)); pad.position.y=.15; g.add(pad);
+  scene.add(g); return g;
+}
+const tUp=transformer(-21), tDown=transformer(21);
+let upPrim=coil(3,.55,2.6,0xd9813a); upPrim.position.set(-1.2,2.6,0); tUp.add(upPrim);
+let upSec=null, downPrim=null;
+let downSec=coil(3,.55,2.6,0xd9813a); downSec.position.set(1.2,2.6,0); tDown.add(downSec);
+function setCoils(v){
+  const turns=Math.round(3+ (Math.log(v/PRIMARY)/Math.log(765/PRIMARY))*13);
+  [ [tUp,'upSec',1.2],[tDown,'downPrim',-1.2] ].forEach(([g,key,x])=>{
+    const old=key==='upSec'?upSec:downPrim;
+    if(old){g.remove(old); old.geometry.dispose();}
+    const c=coil(Math.max(3,turns),.55,3.4,0xe6a24a); c.position.set(x,2.6,0); g.add(c);
+    if(key==='upSec')upSec=c; else downPrim=c;
+  });
+}
+
+// Towers
+const towerXs=[-14,-5,5,14];
+const TOP=9;
+const towerMat=new THREE.MeshStandardMaterial({color:0xc9c2a0,wireframe:true});
+towerXs.forEach(x=>{
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,1.1,TOP,4,8),towerMat); t.position.set(x,TOP/2,0); t.rotation.y=Math.PI/4; scene.add(t);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,4.6),mat(0xc9c2a0)); arm.position.set(x,TOP-.3,0); scene.add(arm);
+  [-1.8,0,1.8].forEach(z=>{const ins=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.7,8),mat(0x7fb7d9,{metalness:0,roughness:.2})); ins.position.set(x,TOP-.75,z); scene.add(ins);});
+});
+
+// Wires (3 phases) as catenaries between anchor points
+const anchors=[{x:-19.8,y:4.4},...towerXs.map(x=>({x,y:TOP-1.1})),{x:19.8,y:4.4}];
+const wires=[]; const PHASES=[-1.8,0,1.8];
+function wireCurve(z,k){
+  const pts=[];
+  for(let s=0;s<anchors.length-1;s++){
+    const a=anchors[s],b=anchors[s+1]; const span=b.x-a.x; const sag=span*0.09*k;
+    for(let i=(s===0?0:1);i<=16;i++){const t=i/16; const x=a.x+span*t; const y=a.y+(b.y-a.y)*t - sag*(1-Math.pow(2*t-1,2)); pts.push(new THREE.Vector3(x,y,z));}
+  }
+  return new THREE.CatmullRomCurve3(pts);
+}
+PHASES.forEach(z=>{
+  const curve=wireCurve(z,1);
+  const m=new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0xfacc15,emissiveIntensity:.4,roughness:.4,metalness:.5});
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,220,.07,6,false),m); scene.add(mesh);
+  // current particles
+  const N=60; const sparks=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),new THREE.MeshBasicMaterial({color:0xffffff}),N);
+  sparks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(sparks);
+  const offs=[...Array(N)].map((_,i)=>i/N);
+  wires.push({curve,mat:m,mesh,sparks,offs,N,z});
+});
+
+// City
+const city=new THREE.Group(); city.position.set(31,0,0); scene.add(city);
+const winMats=[]; let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;};
+for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
+  if(rnd()<.15)continue;
+  const h=1.5+rnd()*6.5;
+  const wm=new THREE.MeshStandardMaterial({color:0x221f10,emissive:0xfff1b8,emissiveIntensity:1,roughness:.8});
+  winMats.push({m:wm,th:rnd()});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(1.5,h,1.5),wm); b.position.set(gx*2.1,h/2,gz*2.1); city.add(b);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.55,.12,1.55),mat(0x15130a)); roof.position.set(gx*2.1,h+.06,gz*2.1); city.add(roof);
+}
+const cityGlow=new THREE.PointLight(0xfff1b8,2,30); cityGlow.position.set(31,6,0); scene.add(cityGlow);
+
+// Labels
+const labels=[
+  {pos:new THREE.Vector3(-30,11,0),t:'Power plant',s:'makes 300 MW at 11 kV'},
+  {pos:new THREE.Vector3(-21,6.6,0),t:'Step-up transformer',s:'id:up'},
+  {pos:new THREE.Vector3(0,10.5,0),t:'Transmission line',s:'id:line'},
+  {pos:new THREE.Vector3(21,6.6,0),t:'Step-down transformer',s:'back to 11 kV'},
+  {pos:new THREE.Vector3(31,10,0),t:'City',s:'id:city'}
+].map(l=>{const d=document.createElement('div'); d.className='lbl'; stage.appendChild(d); l.el=d; return l;});
+
+// State + UI
+const slider=document.getElementById('volt');
+const $=id=>document.getElementById(id);
+const fmtMW=w=>{const mw=w/1e6; return (mw>=100?mw.toFixed(0):mw>=10?mw.toFixed(1):mw.toFixed(2))+' MW';};
+const fmtA=a=>a>=1000?(a/1000).toFixed(a>=10000?1:2)+' kA':a.toFixed(0)+' A';
+let st={};
+const cWarm=new THREE.Color(0xfff1b8), cCool=new THREE.Color(0xfacc15), cHot=new THREE.Color(0xff3b1f);
+function update(){
+  const v=VOLTS[+slider.value]; const I=P/(v*1e3); const loss=I*I*R;
+  const f=Math.min(loss/P,1); const tripped=loss>=P; const delivered=tripped?0:P-loss;
+  st={v,I,loss,f,tripped,delivered,deliveredFrac:delivered/P};
+  $('vOut').textContent=v+' kV';
+  $('sI').textContent=fmtA(I);
+  $('sL').textContent=tripped?'> 100%':fmtMW(loss)+' · '+(f*100).toFixed(f<.1?1:0)+'%';
+  $('sD').textContent=tripped?'0 MW':fmtMW(delivered);
+  const crore=Math.min(loss,P)/1e3*24*365*5/1e7;
+  $('sR').textContent='₹'+(crore>=100?crore.toFixed(0):crore.toFixed(1))+' cr';
+  $('sH').textContent=tripped?'0':Math.round(delivered/1e3).toLocaleString('en-IN');
+  $('sT').textContent='1 : '+(v/PRIMARY).toFixed(v/PRIMARY<10?1:0);
+  $('fI').textContent=fmtA(I); $('fL').textContent=tripped?fmtMW(loss)+' (more than sent!)':fmtMW(loss);
+  ['sL','sD'].forEach(id=>$(id).style.color=tripped?'var(--hot)':'');
+  $('alarm').hidden=!tripped;
+  const col=f<.25?cCool.clone().lerp(cWarm,f/.25):cWarm.clone().lerp(cHot,(f-.25)/.75);
+  wires.forEach(w=>{w.mat.color.copy(col); w.mat.emissive.copy(col); w.sparks.material.color.copy(tripped?cHot:col.clone().lerp(new THREE.Color(0xffffff),.5));});
+  setCoils(v);
+  // hot copper expands, so the wire sags lower (simplified, exaggerated for view)
+  const sagK=1+Math.min(f,1)*1.6;
+  wires.forEach(w=>{w.curve=wireCurve(w.z,sagK); w.mesh.geometry.dispose(); w.mesh.geometry=new THREE.TubeGeometry(w.curve,220,.07,6,false);});
+  $('sagNote').textContent=tripped?'Wires are glowing and drooping. In real life the line would trip before touching a tree.':f>.1?'See the wires droop? Hot metal expands, so a hot line sags lower.':'';
+  // cost model for the challenge
+  const tower=TOWER_CR[+slider.value]; const lossCr=Math.min(loss,P)/1e3*24*365*5/1e7;
+  st.total=tower+lossCr;
+  $('sC').textContent='₹'+tower+' cr';
+  $('sTot').textContent=tripped?'Line fails':'₹'+st.total.toFixed(0)+' cr';
+  if(hum)hum.set();
+  labels[1].sub='11 kV → '+v+' kV';
+  labels[2].sub=fmtA(I)+' flowing';
+  labels[4].sub=tripped?'blackout':Math.round(delivered/1e6*1000).toLocaleString('en-IN')+' homes lit';
+}
+slider.addEventListener('input',update);
+update();
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=45;
+  const hf=2*Math.atan(Math.tan(THREE.MathUtils.degToRad(22.5))*camera.aspect); const span=w<600?62:84;
+  const narrow=w/h<1; controls.target.set(narrow?3:1,3,0); const d=narrow?62:Math.min(150,(span/2)/Math.tan(hf/2)); const dir=narrow?new THREE.Vector3(-1,.62,.42).normalize():new THREE.Vector3(.08,.5,1).normalize();
+  camera.position.copy(controls.target).addScaledVector(dir,d); controls.maxDistance=Math.max(90,d*1.4); camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage); resize();
+
+const dummy=new THREE.Object3D(); const clock=new THREE.Clock(); const v3=new THREE.Vector3();
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05); const time=clock.elapsedTime;
+  // current: log-map 392A..27kA to 0.15..1
+  const cf=Math.min(1,Math.max(.12,Math.log(st.I/300)/Math.log(28000/300)));
+  const speed=reduce?0:(.03+cf*.35)*(st.tripped?0:1);
+  const showN=Math.round(8+cf*52);
+  wires.forEach(w=>{
+    for(let i=0;i<w.N;i++){
+      w.offs[i]=(w.offs[i]+speed*dt)%1;
+      if(i<showN){w.curve.getPointAt(w.offs[i],v3); dummy.position.copy(v3); const s=.6+cf*1.4; dummy.scale.set(s,s,s);} else {dummy.scale.set(0,0,0);}
+      dummy.updateMatrix(); w.sparks.setMatrixAt(i,dummy.matrix);
+    }
+    w.sparks.instanceMatrix.needsUpdate=true;
+    const pulse=st.tripped&&!reduce?(Math.sin(time*10)>0?1.6:.2):.3+st.f*1.6;
+    w.mat.emissiveIntensity=pulse;
+  });
+  winMats.forEach(o=>{o.m.emissiveIntensity=o.th<st.deliveredFrac?1.1:0.02;});
+  cityGlow.intensity=2.5*st.deliveredFrac;
+  puffs.forEach(p=>{p.userData.t=(p.userData.t+(reduce?0:dt*.12))%1; const t=p.userData.t; p.position.set(-1+Math.sin(t*6)*.4,7+t*7,-6); const s=.8+t*1.6; p.scale.set(s,s,s); p.material.opacity=.35*(1-t);});
+  stepFireworks(dt);
+  controls.update();
+  renderer.render(scene,camera);
+  const w=stage.clientWidth,h=stage.clientHeight;
+  labels.forEach(l=>{v3.copy(l.pos).project(camera); const vis=v3.z<1; l.el.style.display=vis?'':'none';
+    const hw=(l.el.offsetWidth||80)/2; const px=Math.min(w-6-hw,Math.max(6+hw,(v3.x*.5+.5)*w)); l.el.style.transform=`translate(${px}px,${(-v3.y*.5+.5)*h}px) translate(-50%,-100%)`;
+    const sub=l.s.startsWith('id:')?l.sub:l.s; const html=l.t+'<small>'+sub+'</small>'; if(l.el._h!==html){l.el.innerHTML=html; l.el._h=html;}});
+  requestAnimationFrame(frame);
+}
+frame();
+
+// Fireworks over the city
+
+function firework(){
+  const n=140, pos=new Float32Array(n*3), vel=[], col=new Float32Array(n*3);
+  const c=new THREE.Vector3(31+(Math.random()-.5)*8,14+Math.random()*6,(Math.random()-.5)*8);
+  const palette=[[1,.8,.08],[1,.55,.1],[1,1,.85],[1,.35,.2]]; const pc=palette[Math.floor(Math.random()*palette.length)];
+  for(let i=0;i<n;i++){pos.set([c.x,c.y,c.z],i*3); const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(4+Math.random()*4); vel.push(d); col.set(pc,i*3);}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size:.7,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  scene.add(pts); bursts.push({pts,vel,life:0});
+}
+function stepFireworks(dt){
+  for(let b=bursts.length-1;b>=0;b--){const B=bursts[b]; B.life+=dt; const a=B.pts.geometry.attributes.position;
+    for(let i=0;i<B.vel.length;i++){B.vel[i].y-=4*dt; B.vel[i].multiplyScalar(.985); a.array[i*3]+=B.vel[i].x*dt; a.array[i*3+1]+=B.vel[i].y*dt; a.array[i*3+2]+=B.vel[i].z*dt;}
+    a.needsUpdate=true; B.pts.material.opacity=Math.max(0,1-B.life/1.8);
+    if(B.life>1.8){scene.remove(B.pts); B.pts.geometry.dispose(); bursts.splice(b,1);}}
+}
+window.__fw=stepFireworks;
+document.getElementById('lockBtn').addEventListener('click',()=>{
+  const i=+slider.value; const totals=VOLTS.map((v,k)=>{const I=P/(v*1e3), l=I*I*R; return l>=P?Infinity:TOWER_CR[k]+l/1e3*24*365*5/1e7;});
+  const best=totals.indexOf(Math.min(...totals)); const cfb=document.getElementById('cfb');
+  if(i===best){cfb.style.color='var(--ok)'; cfb.textContent='Shabaash! 400 kV is the sweet spot, about ₹70 cr a year. Happy Diwali to 2.9 lakh homes.';
+    let k=0; const t=setInterval(()=>{firework(); if(++k>=(reduce?1:7))clearInterval(t);},260);
+    controls.target.set(28,8,0);
+  } else if(st.tripped){cfb.style.color='var(--hot)'; cfb.textContent='The line melted. No city, no Diwali. Go higher.';}
+  else if(i<best){cfb.style.color='var(--hot)'; cfb.textContent='Too much burnt as heat (₹'+st.total.toFixed(0)+' cr/yr). Try higher.';}
+  else {cfb.style.color='var(--hot)'; cfb.textContent='Losses are tiny, but those giant towers cost too much (₹'+st.total.toFixed(0)+' cr/yr). Try one step lower.';}
+});
+
+// Grid hum (Web Audio): 100 Hz transformer hum, louder with loss; corona crackle at 400 kV and above
+
+document.getElementById('humBtn').addEventListener('click',e=>{
+  const btn=e.currentTarget;
+  if(!hum){
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC){btn.textContent='Sound not supported here'; return;}
+    const ctx=new AC(); const master=ctx.createGain(); master.gain.value=0; master.connect(ctx.destination);
+    const o1=ctx.createOscillator(); o1.frequency.value=100; const g1=ctx.createGain(); g1.gain.value=.6; o1.connect(g1).connect(master);
+    const o2=ctx.createOscillator(); o2.frequency.value=200; o2.type='triangle'; const g2=ctx.createGain(); g2.gain.value=.2; o2.connect(g2).connect(master);
+    const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate); const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){d[i]=Math.random()<.002?(Math.random()*2-1):(Math.random()*2-1)*.02;}
+    const nz=ctx.createBufferSource(); nz.buffer=buf; nz.loop=true; const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=2500; const gn=ctx.createGain(); gn.gain.value=0; nz.connect(hp).connect(gn).connect(ctx.destination);
+    o1.start(); o2.start(); nz.start();
+    hum={ctx,master,gn,on:false,set(){const t=ctx.currentTime; const lvl=this.on?(.04+Math.min(st.f,1)*.22):0; this.master.gain.setTargetAtTime(lvl,t,.15); const cr=this.on&&st.v>=400?(st.v>=765?.5:.25):0; this.gn.gain.setTargetAtTime(cr,t,.15);}};
+  }
+  hum.on=!hum.on; if(hum.ctx.state==='suspended')hum.ctx.resume();
+  btn.setAttribute('aria-pressed',hum.on); btn.textContent=hum.on?'Mute the hum':'Hear the grid hum'; hum.set();
+});
+
+// Quiz
+document.querySelectorAll('#quiz button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#quiz button').forEach(x=>x.classList.remove('right','wrong'));
+  const ok=b.dataset.a==='quarter'; b.classList.add(ok?'right':'wrong');
+  $('fb').textContent=ok?'Correct. Double V → current halves → I² drops to ¼. Check it: 220 kV loses 18.6 MW, 400 kV loses 5.6 MW.':'Not quite. Current halves, and loss depends on current squared. (½)² = ¼. Slide 220 → 400 kV and compare the "Lost as heat" box.';
+}));
+})();
+</script>
+
+</body></html>

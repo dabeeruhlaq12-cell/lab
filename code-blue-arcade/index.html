@@ -1,0 +1,571 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Code Blue Arcade</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a bedside monitor on top, the question card under it, HUD across the top. One committed look: ICU monitor at night. */
+:root{
+  --bg:#0a1016; --panel:#101921; --raise:#16222d; --line:#22323f; --fg:#e7eef4; --muted:#8197a9;
+  --ecg:#46e08b; --spo2:#40c9f2; --bp:#ff5d68; --warn:#ffc24a;
+  --f-display:"Chakra Petch","Avenir Next Condensed","Segoe UI",sans-serif;
+  --f-body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.45;
+  background-image:radial-gradient(ellipse 80% 50% at 50% 0%, #12202b 0%, transparent 70%)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding-block:16px 28px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:grid;gap:14px}
+
+.hud{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.brand{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--bp);box-shadow:0 0 12px var(--bp);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:grid;line-height:1.15;min-width:74px}
+.stat span{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.stat b{font-family:var(--f-mono);font-size:18px;font-variant-numeric:tabular-nums}
+.lives b{color:var(--bp);letter-spacing:2px}
+.combo b{color:var(--warn)}
+.iconbtn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--muted)}
+.iconbtn[aria-pressed=true]{color:var(--fg)}
+
+.monitor{background:#05090c;border:1px solid var(--line);border-radius:16px;display:grid;grid-template-columns:minmax(0,1fr) 170px;overflow:hidden;position:relative}
+.screen{position:relative;min-height:190px}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.screen .tag{position:absolute;left:12px;top:8px;font-family:var(--f-mono);font-size:11px;color:var(--ecg);letter-spacing:.1em;opacity:.85}
+.vitals{border-left:1px solid var(--line);display:grid;grid-template-rows:repeat(3,1fr)}
+.vital{padding:8px 14px;border-bottom:1px solid var(--line);display:grid;align-content:center}
+.vital:last-child{border-bottom:none}
+.vital span{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.12em}
+.vital b{font-family:var(--f-display);font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.v-hr{color:var(--ecg)}.v-sp{color:var(--spo2)}.v-bp{color:var(--bp)}
+.v-bp b{font-size:24px}
+.timer{position:absolute;left:0;right:0;bottom:0;height:4px;background:#0e171f}
+.timer i{display:block;height:100%;background:var(--ecg);width:100%;transform-origin:left;transition:background .3s}
+.flash-good{animation:fg .5s}
+.flash-bad{animation:fb .5s, shake .4s}
+@keyframes fg{0%{box-shadow:0 0 0 0 rgba(70,224,139,.0)}30%{box-shadow:0 0 0 4px rgba(70,224,139,.7)}100%{box-shadow:0 0 0 0 rgba(70,224,139,0)}}
+@keyframes fb{30%{box-shadow:0 0 0 4px rgba(255,93,104,.75)}}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:grid;gap:14px;position:relative}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.qtype{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:999px;border:1px solid currentColor}
+.t-rhythm{color:var(--ecg)}.t-treat{color:var(--bp)}.t-murmur{color:var(--spo2)}.t-leads{color:var(--warn)}.t-fact{color:#c7a6ff}
+.qnum{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.prompt{font-family:var(--f-display);font-weight:600;font-size:clamp(20px,2.6vw,26px);line-height:1.2;margin:0;text-wrap:balance}
+.scenario{color:#c3d1dc;margin:0;max-width:70ch}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{text-align:left;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 46px;position:relative;min-height:56px;font-weight:500;transition:transform .08s,border-color .15s}
+.opt:hover:not(:disabled){border-color:var(--muted);transform:translateY(-1px)}
+.opt kbd{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-family:var(--f-mono);font-size:12px;width:24px;height:24px;display:grid;place-items:center;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.opt.right{border-color:var(--ecg);background:rgba(70,224,139,.12)}
+.opt.wrong{border-color:var(--bp);background:rgba(255,93,104,.12)}
+.opt.gone{opacity:.25}
+.opt:disabled{cursor:default}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tool{background:none;border:1px dashed var(--line);border-radius:10px;padding:7px 12px;font-size:13.5px;color:var(--muted)}
+.tool:disabled{opacity:.35;cursor:default}
+.phono{background:#05090c;border-radius:10px;height:70px;width:100%;display:block}
+.fb{border-radius:12px;padding:14px 16px;display:grid;gap:8px;border:1px solid}
+.fb.good{border-color:rgba(70,224,139,.5);background:rgba(70,224,139,.07)}
+.fb.bad{border-color:rgba(255,93,104,.5);background:rgba(255,93,104,.07)}
+.fb h3{margin:0;font-family:var(--f-display);font-size:19px}
+.fb p{margin:0;color:#cdd8e1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:none;border-radius:12px;padding:12px 22px;font-family:var(--f-display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:15px;background:var(--ecg);color:#04210f}
+.btn.ghost{background:var(--raise);color:var(--fg);border:1px solid var(--line)}
+.hint{font-size:12.5px;color:var(--muted)}
+.float{position:fixed;pointer-events:none;font-family:var(--f-display);font-weight:700;font-size:26px;color:var(--warn);text-shadow:0 2px 12px rgba(0,0,0,.6);animation:up 1.1s forwards;z-index:9}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+
+.splash{display:grid;gap:18px}
+.splash h1{font-family:var(--f-display);font-weight:700;font-size:clamp(38px,7vw,72px);line-height:.95;margin:0;letter-spacing:-.01em;text-transform:uppercase}
+.splash h1 em{font-style:normal;color:var(--bp)}
+.splash .lede{font-size:18px;color:#c3d1dc;max-width:58ch;margin:0}
+.rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.round{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:4px}
+.round b{font-family:var(--f-display);font-size:16px}
+.round span{font-size:13.5px;color:var(--muted)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lvl{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.lvl small{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.lvl b{font-family:var(--f-display);font-size:18px}
+.lvl span{font-size:13px;color:var(--muted)}
+
+.bonus{display:grid;gap:14px;text-align:center;justify-items:center}
+.bonus h2{font-family:var(--f-display);font-size:28px;margin:0}
+.zone{width:min(520px,100%);height:44px;background:var(--raise);border-radius:12px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.zone .band{position:absolute;top:0;bottom:0;background:rgba(70,224,139,.22);border-left:2px solid var(--ecg);border-right:2px solid var(--ecg)}
+.zone .needle{position:absolute;top:-2px;bottom:-2px;width:4px;background:var(--warn);border-radius:2px;transition:left .15s}
+.zone .ticks{position:absolute;inset:auto 0 2px 0;display:flex;justify-content:space-between;padding:0 6px;font-family:var(--f-mono);font-size:10px;color:var(--muted)}
+.tap{width:150px;height:150px;border-radius:50%;border:none;background:radial-gradient(circle at 40% 35%, #ff8b93, var(--bp) 55%, #a3202c);color:#fff;font-family:var(--f-display);font-weight:700;font-size:18px;letter-spacing:.08em;box-shadow:0 10px 40px rgba(255,93,104,.35);touch-action:manipulation;transition:transform .06s}
+.tap:active,.tap.hit{transform:scale(.92)}
+.bigtime{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
+
+.end{display:grid;gap:16px}
+.end h2{font-family:var(--f-display);font-size:clamp(28px,4.5vw,44px);margin:0;line-height:1}
+.rank{font-family:var(--f-display);font-size:22px;color:var(--warn)}
+.endstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.endstats div{background:var(--raise);border-radius:12px;padding:12px 14px;display:grid}
+.endstats span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.endstats b{font-family:var(--f-mono);font-size:22px}
+.review{display:grid;gap:8px}
+.review details{background:var(--raise);border-radius:10px;padding:10px 14px}
+.review summary{cursor:pointer;font-weight:600}
+.review p{margin:8px 0 0;color:#cdd8e1;font-size:14.5px}
+
+@media (max-width:720px){
+  .monitor{grid-template-columns:1fr}
+  .vitals{grid-template-columns:repeat(3,1fr);grid-template-rows:none;border-left:none;border-top:1px solid var(--line)}
+  .vital{border-bottom:none;border-right:1px solid var(--line);padding:8px 10px}
+  .vital:last-child{border-right:none}
+  .vital b{font-size:26px}.v-bp b{font-size:18px}
+  .opts{grid-template-columns:1fr}
+  .levels{grid-template-columns:1fr}
+  .screen{min-height:150px}
+}
+@media (prefers-reduced-motion: reduce){.flash-bad{animation:fb .5s}.float{animation:none;opacity:0}.brand i{animation:none}}
+</style>
+
+<div class="wrap">
+  <header class="hud">
+    <div class="brand"><i></i>Code Blue Arcade</div>
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><span>Level</span><b id="sLevel">1</b></div>
+      <div class="stat"><span>Score</span><b id="sScore">0</b></div>
+      <div class="stat combo"><span>Combo</span><b id="sCombo">×1</b></div>
+      <div class="stat lives"><span>Lives</span><b id="sLives">♥♥♥</b></div>
+      <button class="iconbtn" id="mute" aria-pressed="true">Sound on</button>
+    </div>
+  </header>
+
+  <section class="monitor" id="monitor">
+    <div class="screen"><canvas id="ecg"></canvas><div class="tag">II · ×1.0 · 25 mm/s</div></div>
+    <div class="vitals">
+      <div class="vital v-hr"><span>HR</span><b id="vHr">75</b></div>
+      <div class="vital v-sp"><span>SpO₂</span><b id="vSp">98</b></div>
+      <div class="vital v-bp"><span>NIBP</span><b id="vBp">118/76</b></div>
+    </div>
+    <div class="timer" id="timer" hidden><i id="timerBar"></i></div>
+  </section>
+
+  <main class="card" id="stage"></main>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+const gauss=(x,w)=>Math.exp(-(x*x)/(2*w*w));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+/* ===================== CONTENT ===================== */
+const RHY={
+ nsr:{name:"Normal sinus rhythm",gen:"sinus",hr:76,pr:.16,v:["76","98","118/76"],lvl:1,
+   tip:"Regular, a P wave before every QRS, rate 60–100, PR 120–200 ms, narrow QRS.",conf:["tachy","brady","avb1"]},
+ brady:{name:"Sinus bradycardia",gen:"sinus",hr:42,pr:.17,v:["42","97","104/68"],lvl:1,
+   tip:"Normal P–QRS–T, just slow: under 60. Athletes, sleep, β‑blockers, hypothyroidism, inferior MI.",conf:["nsr","chb","avb1"]},
+ tachy:{name:"Sinus tachycardia",gen:"sinus",hr:128,pr:.14,v:["128","96","102/64"],lvl:1,
+   tip:"P before every QRS, rate over 100. Look for the cause: fever, pain, bleeding, PE, sepsis.",conf:["svt","flutter","nsr"]},
+ af:{name:"Atrial fibrillation",gen:"af",v:["~110","96","124/80"],lvl:1,
+   tip:"Irregularly irregular R–R, no P waves, wobbly fibrillatory baseline.",conf:["flutter","mobitz2","tachy"]},
+ vf:{name:"Ventricular fibrillation",gen:"vf",v:["---","--","--/--"],lvl:1,
+   tip:"Chaotic waveform with no QRS complexes. Cardiac arrest: shock it.",conf:["torsades","vt","asys"]},
+ asys:{name:"Asystole",gen:"asys",v:["0","--","--/--"],lvl:1,
+   tip:"Flat line. Check leads and gain first. Not shockable: CPR and adrenaline.",conf:["vf","brady","chb"]},
+ stemi:{name:"Sinus rhythm with ST elevation",gen:"sinus",hr:92,pr:.16,m:"stemi",v:["92","95","138/90"],lvl:1,
+   tip:"ST segment lifted off the baseline after the QRS, merging into the T wave. In a chest‑pain patient this is a STEMI until proven otherwise.",conf:["nsr","tachy","avb1"]},
+ avb1:{name:"First‑degree AV block",gen:"sinus",hr:66,pr:.32,v:["66","98","122/78"],lvl:2,
+   tip:"Every P conducts but the PR interval is fixed and longer than 200 ms (5 small boxes).",conf:["nsr","wenck","mobitz2"]},
+ flutter:{name:"Atrial flutter",gen:"flutter",v:["75","97","120/80"],lvl:2,
+   tip:"Sawtooth flutter waves at ~300/min. Here 4:1 block; 2:1 at exactly 150/min is the classic trap.",conf:["af","svt","nsr"]},
+ svt:{name:"Supraventricular tachycardia",gen:"svt",v:["182","97","108/70"],lvl:2,
+   tip:"Regular, narrow and very fast (150–250), no visible P waves. Usually AV‑nodal re‑entry.",conf:["tachy","flutter","vt"]},
+ vt:{name:"Ventricular tachycardia",gen:"vt",v:["176","92","84/50"],lvl:2,
+   tip:"Regular, broad QRS (> 120 ms), fast. Treat any broad complex tachycardia as VT.",conf:["svt","torsades","vf"]},
+ chb:{name:"Complete heart block",gen:"chb",v:["36","95","86/52"],lvl:2,
+   tip:"P waves and QRS complexes march independently; slow, broad escape rhythm. Needs pacing.",conf:["brady","mobitz2","wenck"]},
+ wenck:{name:"Mobitz I (Wenckebach)",gen:"wenck",v:["56","98","118/74"],lvl:3,
+   tip:"PR gets longer, longer, longer, then a P wave is dropped. Grouped beating. Usually benign.",conf:["mobitz2","avb1","chb"]},
+ mobitz2:{name:"Mobitz II",gen:"mobitz2",v:["50","97","110/70"],lvl:3,
+   tip:"PR stays constant, then a P wave suddenly fails to conduct. Infranodal and dangerous: needs a pacemaker.",conf:["wenck","chb","af"]},
+ torsades:{name:"Torsades de pointes",gen:"tdp",v:["~220","88","70/40"],lvl:3,
+   tip:"Polymorphic VT whose amplitude twists around the baseline. Linked to long QT. Give IV magnesium.",conf:["vf","vt","flutter"]}
+};
+const TREAT=[
+ {r:"vf",lvl:1,s:"58‑year‑old collapses in the canteen. Unresponsive, not breathing normally, no pulse.",o:["Unsynchronised defibrillation + CPR","Synchronised cardioversion","IV adenosine","IV atropine"],a:0,x:"VF is a shockable arrest. Start CPR and shock as soon as the defibrillator arrives. Synchronised shocks need a QRS to time to, and VF has none."},
+ {r:"asys",lvl:1,s:"Found unresponsive on the ward. No pulse. Leads checked, gain turned up: still flat.",o:["CPR + IV adrenaline as soon as possible","Defibrillate immediately","IV atropine 3 mg","Synchronised cardioversion"],a:0,x:"Asystole is non‑shockable. Good CPR, adrenaline as early as possible, and hunt for reversible causes (4 Hs and 4 Ts)."},
+ {r:"stemi",lvl:1,s:"55‑year‑old smoker, crushing central chest pain for 40 minutes, sweaty. ST elevation in V1–V4.",o:["Aspirin + P2Y12 inhibitor and primary PCI","Reassure and repeat ECG in 6 hours","IV adenosine","Discharge with antacids"],a:0,x:"Anterior STEMI from an LAD occlusion. Time is muscle: antiplatelets, anticoagulation and urgent reperfusion, ideally primary PCI."},
+ {r:"brady",lvl:1,s:"HR 38, dizzy and sweaty, BP 82/50. No reversible cause found yet.",o:["IV atropine","IV metoprolol","IV adenosine","Synchronised cardioversion"],a:0,x:"Symptomatic bradycardia with shock: atropine first. If it fails, move on to pacing or an adrenaline/isoprenaline infusion."},
+ {r:"vt",lvl:2,s:"Palpitations, BP 76/42, confused and clammy. Pulse present.",o:["Synchronised DC cardioversion","Unsynchronised defibrillation","IV adenosine","Oral amiodarone and review tomorrow"],a:0,x:"VT with a pulse plus adverse features (shock, confusion) means synchronised cardioversion, under sedation if conscious."},
+ {r:"vt",lvl:2,s:"Palpitations for an hour. Pulse present, BP 128/80, talking normally, no chest pain.",o:["IV antiarrhythmic (e.g. amiodarone) with monitoring","Immediate unsynchronised shock","IV atropine","Carotid sinus massage only"],a:0,x:"Stable VT: an IV antiarrhythmic such as amiodarone, continuous monitoring, and cardioversion ready if he deteriorates."},
+ {r:"svt",lvl:2,s:"22‑year‑old, sudden palpitations while studying. BP 116/74, feels fine otherwise.",o:["Vagal manoeuvres, then IV adenosine","Unsynchronised defibrillation","IV atropine","Start warfarin"],a:0,x:"Stable narrow‑complex tachycardia: modified Valsalva first. If it persists, rapid IV adenosine with ECG running (warn about the brief sense of doom)."},
+ {r:"chb",lvl:2,s:"79‑year‑old with syncope. HR 34, BP 84/50. Atropine has not helped.",o:["Transcutaneous pacing, then a pacemaker","IV adenosine","IV metoprolol","Observe overnight"],a:0,x:"Complete heart block rarely responds to atropine. Pace (transcutaneous or temporary transvenous), then a permanent pacemaker."},
+ {r:"af",lvl:2,s:"68‑year‑old, palpitations for 3 days. HR 140 irregular, BP 132/84, no chest pain.",o:["Rate control (e.g. β‑blocker) and assess stroke risk with CHA₂DS₂‑VASc","Immediate unsynchronised shock","IV adenosine to cure it","IV atropine"],a:0,x:"Stable AF over 48 hours: control the rate, decide on anticoagulation from CHA₂DS₂‑VASc. Don't cardiovert without anticoagulation or excluding LA thrombus."},
+ {r:"torsades",lvl:3,s:"On a QT‑prolonging antibiotic, K⁺ 3.1. Runs of this rhythm, brief dizzy spells, pulse present.",o:["IV magnesium sulphate and correct potassium","IV amiodarone","IV adenosine","IV atropine"],a:0,x:"Torsades: IV magnesium, fix the potassium, stop QT‑prolonging drugs. Amiodarone prolongs QT and can make it worse. If pulseless, defibrillate."},
+ {r:"mobitz2",lvl:3,s:"Recurrent near‑faints. ECG shows this. Haemodynamically stable right now.",o:["Admit, monitor and arrange a permanent pacemaker","Reassure: it is benign","Start digoxin","IV adenosine"],a:0,x:"Mobitz II is infranodal and can suddenly progress to complete heart block. It needs a pacemaker even if the patient is stable today."},
+ {r:"flutter",lvl:3,s:"Recurrent typical flutter despite drugs. Patient asks about a cure.",o:["Catheter ablation of the cavotricuspid isthmus","Lifelong adenosine","Mitral valve replacement","Coronary bypass"],a:0,x:"Typical flutter is a re‑entry loop around the tricuspid annulus; ablating the cavotricuspid isthmus cures most patients."}
+];
+const LEADS=[
+ {lvl:1,q:"ST elevation in II, III and aVF. Most likely culprit artery?",o:["Right coronary artery","Left anterior descending","Left circumflex (usual)","Left main"],a:0,x:"Inferior wall = RCA in most right‑dominant hearts. Record V4R to look for RV infarction."},
+ {lvl:1,q:"ST elevation in V1–V4. Which artery is blocked?",o:["Left anterior descending","Right coronary artery","Posterior descending","Acute marginal"],a:0,x:"Septal (V1–V2) and anterior (V3–V4) leads look at LAD territory."},
+ {lvl:2,q:"ST elevation in I, aVL, V5 and V6 points to the…",o:["Left circumflex","Right coronary artery","Posterior descending","Conus branch"],a:0,x:"These are the lateral leads: LCx (obtuse marginals) or a diagonal of the LAD."},
+ {lvl:2,q:"Inferior STEMI, BP 78/40, raised JVP, clear lungs. Which lead do you record next?",o:["V4R","aVL","V7","Lead I"],a:0,x:"That picture is RV infarction. ST elevation in V4R confirms it: give fluids, avoid nitrates."},
+ {lvl:2,q:"Saddle‑shaped ST elevation in almost every lead with PR depression suggests…",o:["Acute pericarditis","Anterior STEMI","Hyperkalaemia","Brugada syndrome"],a:0,x:"Widespread concave ST elevation that doesn't fit one artery, plus PR depression, is classic pericarditis."},
+ {lvl:3,q:"ST depression in V1–V3 with tall R waves. You suspect…",o:["Posterior MI","Anterior MI","Right bundle branch block","Normal variant"],a:0,x:"The anterior leads see a posterior infarct back‑to‑front. Record V7–V9 to look for ST elevation."},
+ {lvl:3,q:"ST elevation in aVR with widespread ST depression elsewhere suggests…",o:["Left main or severe multivessel ischaemia","Isolated RCA occlusion","Pericarditis","Benign early repolarisation"],a:0,x:"A pattern of diffuse subendocardial ischaemia; it can mean left main or proximal LAD disease. Escalate urgently."}
+];
+const FACTS=[
+ {lvl:1,q:"Which closure makes the first heart sound (S1)?",o:["Mitral and tricuspid valves","Aortic and pulmonary valves","Only the aortic valve","The foramen ovale"],a:0,x:"S1 is AV valve closure at the start of systole; S2 is semilunar closure at the end."},
+ {lvl:1,q:"Normal PR interval?",o:["120–200 ms","40–80 ms","200–300 ms","Over 440 ms"],a:0,x:"Three to five small boxes at 25 mm/s. Most of it is AV‑node delay."},
+ {lvl:1,q:"Normal QRS duration is under…",o:["120 ms","40 ms","200 ms","440 ms"],a:0,x:"Three small boxes. Broader means bundle branch block, ventricular origin, hyperkalaemia or drugs."},
+ {lvl:1,q:"On ECG paper at 25 mm/s, heart rate ≈ 300 ÷ the number of…",o:["Big boxes between R waves","Small boxes between R waves","P waves in 10 s","Leads"],a:0,x:"Or 1500 ÷ small boxes. For irregular rhythms, count QRS complexes in 10 seconds and multiply by 6."},
+ {lvl:1,q:"Most common cause of mitral stenosis in India?",o:["Rheumatic heart disease","Bicuspid valve","Infective endocarditis","Marfan syndrome"],a:0,x:"Rheumatic fever after streptococcal throat infection scars the mitral valve years later."},
+ {lvl:1,q:"Where do most thrombi form in atrial fibrillation?",o:["Left atrial appendage","Right ventricle apex","Pulmonary trunk","Coronary sinus"],a:0,x:"Blood stagnates in the LAA when the atria stop contracting, hence anticoagulation and LAA occlusion devices."},
+ {lvl:2,q:"Intrinsic rate of the AV junction?",o:["40–60 /min","60–100 /min","20–40 /min","100–150 /min"],a:0,x:"SA node 60–100, AV junction 40–60, ventricles 20–40. Lower pacemakers take over if higher ones fail."},
+ {lvl:2,q:"Cannon a waves in the JVP are classic for…",o:["Complete heart block","Atrial fibrillation","Mitral regurgitation","Pericarditis"],a:0,x:"Atria intermittently contract against a closed tricuspid valve because atria and ventricles are dissociated."},
+ {lvl:2,q:"Hypotension, raised JVP and muffled heart sounds point to…",o:["Cardiac tamponade","Tension pneumothorax only","Aortic stenosis","Hypovolaemia"],a:0,x:"Beck’s triad. Look for pulsus paradoxus and small, alternating QRS complexes (electrical alternans)."},
+ {lvl:2,q:"Peaked, tented T waves first suggest…",o:["Hyperkalaemia","Hypokalaemia","Hypercalcaemia","Hypothermia"],a:0,x:"Then PR lengthens, P flattens, QRS widens and finally a sine‑wave pattern. Give IV calcium to protect the heart."},
+ {lvl:2,q:"Water‑hammer (collapsing) pulse is typical of…",o:["Aortic regurgitation","Aortic stenosis","Mitral stenosis","Tricuspid stenosis"],a:0,x:"A big stroke volume ejected into an aorta that leaks back in diastole: wide pulse pressure."},
+ {lvl:2,q:"Most LV coronary blood flow happens during…",o:["Diastole","Isovolumetric contraction","Rapid ejection","Atrial systole"],a:0,x:"Contracting myocardium squeezes intramural vessels in systole. Tachycardia shortens diastole and so perfusion time."},
+ {lvl:3,q:"Short PR and a delta wave suggest…",o:["Wolff–Parkinson–White","Mobitz II","Hyperkalaemia","Pericarditis"],a:0,x:"An accessory pathway (bundle of Kent) pre‑excites part of the ventricle, slurring the QRS upstroke."},
+ {lvl:3,q:"Ivabradine slows the heart by blocking…",o:["The funny current (I_f)","β1 receptors","L‑type calcium channels","Na⁺/K⁺‑ATPase"],a:0,x:"I_f (HCN channels) drives the SA node’s phase‑4 drift. Blocking it slows the rate without affecting contractility."},
+ {lvl:3,q:"Fixed splitting of S2 that doesn't change with breathing suggests…",o:["Atrial septal defect","Aortic stenosis","LBBB","Normal physiology"],a:0,x:"An ASD equalises the volume load on both sides during breathing, so the A2–P2 gap stays fixed."},
+ {lvl:3,q:"An S3 heart sound happens during…",o:["Rapid ventricular filling","Atrial systole","Isovolumetric contraction","Ejection"],a:0,x:"Blood rushing into a dilated or overloaded ventricle in early diastole. Normal in the young, a heart failure sign in older adults. S4 comes with atrial systole into a stiff ventricle."},
+ {lvl:3,q:"Pulsus paradoxus means a fall in systolic BP on inspiration of more than…",o:["10 mmHg","2 mmHg","40 mmHg","100 mmHg"],a:0,x:"Classic in tamponade and severe asthma."}
+];
+const MURMURS={
+ as:{name:"Aortic stenosis",clue:"Right 2nd intercostal space, radiates to the carotids. Slow‑rising pulse.",x:"Ejection systolic crescendo–decrescendo murmur between S1 and S2, with a soft S2. Triad: angina, syncope, exertional breathlessness."},
+ mr:{name:"Mitral regurgitation",clue:"Apex, radiates to the axilla.",x:"Pansystolic: a flat murmur filling all of systole from S1 to S2. Often a soft S1 and an S3."},
+ ar:{name:"Aortic regurgitation",clue:"Left sternal edge, patient sitting forward, breath held in expiration. Collapsing pulse.",x:"Early diastolic decrescendo starting right at S2, high‑pitched and blowing."},
+ ms:{name:"Mitral stenosis",clue:"Apex, left lateral position, bell of the stethoscope. Malar flush.",x:"Loud S1, an opening snap after S2, then a low rumble in mid‑diastole with presystolic accentuation."},
+ normal:{name:"Normal heart sounds",clue:"Clear lub‑dub everywhere, nothing in between.",x:"Only S1 and S2. Systole (S1→S2) is shorter than diastole (S2→S1) at normal rates."}
+};
+const LEVELS=[
+ {name:"Ward round",tag:"Level 1",time:18,mix:["rhythm","rhythm","rhythm","treat","murmur","leads","fact","fact"],bonus:{label:"Resting adult",lo:60,hi:80}},
+ {name:"Emergency room",tag:"Level 2",time:14,mix:["rhythm","rhythm","rhythm","treat","treat","murmur","leads","fact"],bonus:{label:"Sprinting up the stairs",lo:120,hi:150}},
+ {name:"ICU night shift",tag:"Level 3",time:11,mix:["rhythm","rhythm","rhythm","treat","treat","murmur","leads","fact"],bonus:{label:"Sleeping marathon runner",lo:44,hi:54}}
+];
+const TYPE_LABEL={rhythm:"Name the rhythm",treat:"Treat the patient",murmur:"Listen",leads:"Localise",fact:"Rapid fire"};
+
+/* ===================== ECG ENGINE ===================== */
+let T=0;
+const E={cond:"nsr",A:[],V:[],nA:0,nV:0,k:0,user:false};
+function setRhythm(k){E.cond=k;E.user=false;E.A=[];E.V=[];E.nA=T+0.05;E.nV=T+0.3;E.k=0;const r=RHY[k];
+  $("#vHr").textContent=r.v[0];$("#vSp").textContent=r.v[1];$("#vBp").textContent=r.v[2];}
+function genEvents(){
+  if(E.user) return;
+  const r=RHY[E.cond],H=T+1.5;
+  switch(r.gen){
+   case "sinus":while(E.nA<H){E.A.push(E.nA);E.V.push({t:E.nA+r.pr,m:r.m||"n"});E.nA+=60/r.hr*(1+(Math.random()-.5)*.03);}break;
+   case "wenck":{const prs=[.16,.25,.32,null];while(E.nA<H){E.A.push(E.nA);const p=prs[E.k%4];if(p)E.V.push({t:E.nA+p,m:"n"});E.k++;E.nA+=.8;}break;}
+   case "mobitz2":while(E.nA<H){E.A.push(E.nA);if(E.k%3!==2)E.V.push({t:E.nA+.18,m:"n"});E.k++;E.nA+=.78;}break;
+   case "chb":while(E.nA<H){E.A.push(E.nA);E.nA+=.76;}while(E.nV<H){E.V.push({t:E.nV,m:"esc"});E.nV+=1.65;}break;
+   case "af":while(E.nV<H){E.V.push({t:E.nV,m:"n"});E.nV+=.38+Math.random()*.55;}break;
+   case "flutter":while(E.nA<H){E.A.push(E.nA);if(E.k%4===0)E.V.push({t:E.nA+.22,m:"n"});E.k++;E.nA+=.2;}break;
+   case "svt":while(E.nV<H){E.V.push({t:E.nV,m:"svt"});E.nV+=.33;}break;
+   case "vt":while(E.nV<H){E.V.push({t:E.nV,m:"vt"});E.nV+=.34;}while(E.nA<H){E.A.push(E.nA);E.nA+=.86;}break;
+  }
+  const cut=T-8;while(E.A.length&&E.A[0]<cut)E.A.shift();while(E.V.length&&E.V[0].t<cut)E.V.shift();
+}
+function pW(d){return .15*gauss(d-.045,.02);}
+function qrst(d,m){
+  if(m==="vt") return 1.25*gauss(d-.07,.04)-.6*gauss(d-.17,.04)-.25*gauss(d-.27,.045);
+  if(m==="esc") return .85*gauss(d-.045,.022)-.38*gauss(d-.1,.022)+.28*gauss(d-.38,.065);
+  let v=-.1*gauss(d,.008)+1.1*gauss(d-.022,.009)-.26*gauss(d-.045,.009);
+  if(m==="svt") return v+.25*gauss(d-.2,.04);
+  v+=.3*gauss(d-.27,.05);
+  if(m==="stemi") v+=.34*smooth((d-.048)/.03)*(1-smooth((d-.22)/.14))+.2*gauss(d-.25,.05);
+  return v;
+}
+function ecgAt(t){
+  const r=RHY[E.cond];let v=0;
+  const showP=!E.user&&["sinus","wenck","mobitz2","chb","vt"].includes(r.gen);
+  if(showP)for(const a of E.A){const d=t-a;if(d>-.02&&d<.2)v+=pW(d);}
+  for(const e of E.V){const d=t-e.t;if(d>-.02&&d<.65)v+=qrst(d,e.m);}
+  if(E.user) return v;
+  if(r.gen==="af")v+=.045*Math.sin(t*39.6)+.035*Math.sin(t*55.9+1.3)+.025*Math.sin(t*73.5+2.1);
+  if(r.gen==="flutter"){const ph=((t*5)%1+1)%1;v+=.08-.22*(ph<.75?ph/.75:(1-ph)/.25);}
+  if(r.gen==="vf")v+=.45*Math.sin(t*26+2*Math.sin(t*1.7))*(.55+.45*Math.sin(t*.9))+.2*Math.sin(t*41+1)+.1*Math.sin(t*63);
+  if(r.gen==="tdp")v+=Math.sin(t*2*Math.PI*3.7)*(.15+1.0*Math.abs(Math.sin(t*2*Math.PI*.3)))+.15*Math.sin(t*2*Math.PI*7.3);
+  if(r.gen==="asys")v+=.025*Math.sin(t*.9)+.01*Math.sin(t*3.1);
+  return v;
+}
+
+/* ===================== MONITOR DRAW (sweep) ===================== */
+const cv=$("#ecg"),ctx=cv.getContext("2d");
+function drawMonitor(){
+  const d=Math.min(devicePixelRatio,2),rc=cv.getBoundingClientRect();
+  const W=Math.max(1,Math.round(rc.width*d)),H=Math.max(1,Math.round(rc.height*d));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  ctx.fillStyle="#05090c";ctx.fillRect(0,0,W,H);
+  const win=clamp(rc.width/115,3.5,7),pps=W/win,mv=Math.min(pps*.4,H*.36),y0=H*.6;
+  ctx.fillStyle="rgba(70,224,139,0.07)";
+  for(let x=0;x<W;x+=pps*.2)ctx.fillRect(Math.round(x),0,d,H);
+  for(let j=-10;j<=10;j++){const y=y0+j*mv*.5;if(y>0&&y<H)ctx.fillRect(0,Math.round(y),W,d);}
+  const sweepStart=Math.floor(T/win)*win,xNow=(T-sweepStart)*pps,gap=26*d;
+  ctx.strokeStyle="#46e08b";ctx.lineWidth=2*d;ctx.lineJoin="round";ctx.shadowColor="rgba(70,224,139,.65)";ctx.shadowBlur=6*d;
+  ctx.beginPath();let pen=false;
+  for(let x=0;x<=W;x+=d){
+    if(x>xNow&&x<xNow+gap){pen=false;continue;}
+    const t=x<=xNow?sweepStart+x/pps:sweepStart-win+x/pps;
+    if(t<0){pen=false;continue;}
+    const y=y0-ecgAt(t)*mv;
+    if(!pen){ctx.moveTo(x,y);pen=true;}else ctx.lineTo(x,y);
+  }
+  ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle="#bfffd8";ctx.beginPath();ctx.arc(xNow,y0-ecgAt(T)*mv,3*d,0,7);ctx.fill();
+}
+
+/* ===================== AUDIO ===================== */
+let ax=null,noise=null,muted=false,murmurOn=null;
+function audio(){
+  if(ax) return true;
+  try{ax=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return false;}
+  noise=ax.createBuffer(1,ax.sampleRate*2,ax.sampleRate);const c=noise.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;
+  return true;
+}
+function tone(at,f,dur,g,type){if(!ax||muted)return;const o=ax.createOscillator(),gn=ax.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,at);
+  gn.gain.setValueAtTime(.0001,at);gn.gain.exponentialRampToValueAtTime(g,at+.01);gn.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(gn).connect(ax.destination);o.start(at);o.stop(at+dur+.02);}
+function thump(at,f,dur,g){if(!ax||muted)return;const o=ax.createOscillator(),gn=ax.createGain();o.frequency.setValueAtTime(f*1.4,at);o.frequency.exponentialRampToValueAtTime(f,at+dur*.5);
+  gn.gain.setValueAtTime(.0001,at);gn.gain.exponentialRampToValueAtTime(g,at+.008);gn.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(gn).connect(ax.destination);o.start(at);o.stop(at+dur+.02);}
+function hiss(at,dur,shape,ft,f,g){if(!ax||muted||dur<.02)return;const s=ax.createBufferSource();s.buffer=noise;s.loop=true;const fl=ax.createBiquadFilter();fl.type=ft;fl.frequency.value=f;fl.Q.value=ft==="bandpass"?1.2:.7;
+  const gn=ax.createGain(),G=gn.gain;G.setValueAtTime(0,at);
+  if(shape==="diamond"){G.linearRampToValueAtTime(g,at+dur*.45);G.linearRampToValueAtTime(0,at+dur);}
+  else if(shape==="flat"){G.linearRampToValueAtTime(g,at+.02);G.setValueAtTime(g,at+dur-.02);G.linearRampToValueAtTime(0,at+dur);}
+  else if(shape==="decres"){G.linearRampToValueAtTime(g,at+.015);G.linearRampToValueAtTime(0,at+dur);}
+  else{G.linearRampToValueAtTime(g,at+dur);G.linearRampToValueAtTime(0,at+dur+.02);}
+  s.connect(fl).connect(gn).connect(ax.destination);s.start(at);s.stop(at+dur+.05);}
+const sfx={
+  good(){if(!ax)return;const t=ax.currentTime;tone(t,880,.12,.18,"triangle");tone(t+.09,1320,.18,.16,"triangle");},
+  bad(){if(!ax)return;const t=ax.currentTime;tone(t,180,.35,.2,"sawtooth");tone(t+.05,140,.35,.15,"sawtooth");},
+  level(){if(!ax)return;const t=ax.currentTime;[523,659,784,1047].forEach((f,i)=>tone(t+i*.11,f,.25,.15,"triangle"));},
+  blip(){if(!ax)return;tone(ax.currentTime,960,.07,.05,"sine");},
+  tick(){if(!ax)return;tone(ax.currentTime,1500,.03,.04,"square");}
+};
+function heartBeat(at,L){ // one cardiac cycle of ~0.85 s starting at "at" (S1)
+  thump(at,L==="ms"?58:52,.13,L==="mr"?.35:(L==="ms"?.95:.7));
+  thump(at+.3,74,.09,L==="as"?.3:.55);
+  if(L==="as")hiss(at+.05,.24,"diamond","bandpass",420,.22);
+  if(L==="mr")hiss(at+.005,.29,"flat","bandpass",520,.14);
+  if(L==="ar")hiss(at+.305,.32,"decres","highpass",700,.17);
+  if(L==="ms"){thump(at+.37,130,.05,.35);hiss(at+.4,.2,"decres","lowpass",130,.5);hiss(at+.66,.17,"cresc","lowpass",130,.45);}
+}
+function startMurmur(L){stopMurmur();if(!audio())return;let next=ax.currentTime+.15;
+  murmurOn=setInterval(()=>{while(next<ax.currentTime+.6){heartBeat(next,L);next+=.85;}},120);}
+function stopMurmur(){if(murmurOn){clearInterval(murmurOn);murmurOn=null;}}
+function drawPhono(c,L){
+  const d=Math.min(devicePixelRatio,2),r=c.getBoundingClientRect();c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);
+  const g=c.getContext("2d"),W=c.width,H=c.height,mid=H/2,per=.85,span=1.7;g.fillStyle="#05090c";g.fillRect(0,0,W,H);
+  const X=t=>t/span*W;g.strokeStyle="rgba(64,201,242,.25)";g.beginPath();g.moveTo(0,mid);g.lineTo(W,mid);g.stroke();
+  const env=t=>{t=((t%per)+per)%per;
+    if(L==="as")return t>.05&&t<.29?1-Math.abs((t-.16)/.12):0;
+    if(L==="mr")return t>.005&&t<.295?.75:0;
+    if(L==="ar")return t>.305&&t<.62?1-(t-.305)/.32:0;
+    if(L==="ms")return (t>.4&&t<.6?.9-(t-.4)/.22:0)+(t>.66&&t<.84?(t-.66)/.18:0);return 0;};
+  g.fillStyle="rgba(64,201,242,.75)";
+  for(let x=0;x<W;x+=2*d){const e=env(x/W*span);if(e>0){const h=H*.42*e*(.55+.45*Math.random());g.fillRect(x,mid-h,1.5*d,h*2);}}
+  g.fillStyle="#e7eef4";g.font=`${10*d}px "JetBrains Mono", monospace`;g.textAlign="center";
+  for(let k=0;k<2;k++){[[0,"S1",.46],[.3,"S2",.38]].forEach(([t,s,a])=>{const x=X(k*per+t+.03);g.fillRect(x-1.5*d,mid-H*a,3*d,H*a*2);g.fillText(s,x+12*d,12*d);});
+    if(L==="ms"){const x=X(k*per+.4);g.fillRect(x-1*d,mid-H*.2,2*d,H*.4);g.fillText("OS",x+11*d,12*d);}}
+}
+
+/* ===================== GAME STATE ===================== */
+const G={screen:"start",lvl:0,qi:0,qs:[],score:0,combo:0,bestCombo:0,lives:3,right:0,total:0,missed:[],fifty:true,time:0,tmax:0,ticking:false,used:new Set(),lastVcount:0};
+function best(){try{return +localStorage.getItem("cba-best")||0;}catch(e){return 0;}}
+function setBest(v){try{localStorage.setItem("cba-best",String(v));}catch(e){}}
+const stage=$("#stage");
+
+function hud(){
+  $("#stats").hidden=G.screen==="start";
+  $("#sLevel").textContent=G.lvl+1;$("#sScore").textContent=G.score.toLocaleString();
+  $("#sCombo").textContent="×"+mult().toFixed(2).replace(/\.?0+$/,"");
+  $("#sLives").textContent="♥".repeat(G.lives)+"♡".repeat(Math.max(0,3-G.lives));
+}
+const mult=()=>1+Math.min(G.combo,8)*.25;
+
+function opts4(correct,distractors){const all=shuffle([correct,...distractors.slice(0,3)]);return{o:all,a:all.indexOf(correct)};}
+function makeQ(type,lvl){
+  const L=lvl+1;
+  if(type==="rhythm"){
+    const pool=Object.keys(RHY).filter(k=>RHY[k].lvl<=L&&!G.used.has("r:"+k));
+    const fresh=pool.filter(k=>RHY[k].lvl===L);
+    const k=pick(fresh.length&&Math.random()<.6?fresh:(pool.length?pool:Object.keys(RHY)));G.used.add("r:"+k);
+    const conf=shuffle(RHY[k].conf);const others=shuffle(Object.keys(RHY).filter(x=>x!==k&&!conf.includes(x)));
+    const ds=[conf[0],conf[1],L>=2?conf[2]:others[0]].map(x=>RHY[x].name);
+    const {o,a}=opts4(RHY[k].name,ds);
+    return{type,rhythm:k,prompt:"What rhythm is on the monitor?",sub:"",o,a,x:RHY[k].tip,ans:RHY[k].name};
+  }
+  if(type==="treat"){
+    const pool=TREAT.filter((t,i)=>t.lvl<=L&&!G.used.has("t:"+i));const t=pick(pool.length?pool:TREAT);G.used.add("t:"+TREAT.indexOf(t));
+    const {o,a}=opts4(t.o[t.a],t.o.filter((_,i)=>i!==t.a));
+    return{type,rhythm:t.r,prompt:"What do you do now?",sub:t.s,o,a,x:t.x,ans:t.o[t.a]};
+  }
+  if(type==="leads"||type==="fact"){
+    const bank=type==="leads"?LEADS:FACTS,tag=type[0];
+    const pool=bank.filter((q,i)=>q.lvl<=L&&!G.used.has(tag+i));const q=pick(pool.length?pool:bank);G.used.add(tag+bank.indexOf(q));
+    const {o,a}=opts4(q.o[q.a],q.o.filter((_,i)=>i!==q.a));
+    return{type,rhythm:type==="leads"&&/ST elevation/.test(q.q)&&!/aVR|Saddle/.test(q.q)?"stemi":"nsr",prompt:q.q,sub:"",o,a,x:q.x,ans:q.o[q.a]};
+  }
+  if(type==="murmur"){
+    const keys=Object.keys(MURMURS).filter(k=>!G.used.has("m:"+k));const k=pick(keys.length?keys:Object.keys(MURMURS));G.used.add("m:"+k);
+    const {o,a}=opts4(MURMURS[k].name,shuffle(Object.keys(MURMURS).filter(x=>x!==k)).map(x=>MURMURS[x].name));
+    return{type,rhythm:"nsr",lesion:k,prompt:"Put your stethoscope on. Which lesion is this?",sub:L===1?"Clue: "+MURMURS[k].clue:(L===2?"The phonocardiogram shows the timing. Sound helps.":"Ears only. If your sound is off, the phonocardiogram will appear."),o,a,x:MURMURS[k].x,ans:MURMURS[k].name};
+  }
+}
+
+/* ===================== SCREENS ===================== */
+function startScreen(){
+  G.screen="start";hud();stopMurmur();setRhythm("nsr");$("#timer").hidden=true;
+  const b=best();
+  stage.innerHTML=`<div class="splash">
+    <h1>Code <em>Blue</em><br>Arcade</h1>
+    <p class="lede">Three shifts, three lives, one monitor. Read rhythms off a live ECG, treat crashing patients, diagnose murmurs by ear, and keep a heart beating with your own thumb.</p>
+    <div class="rounds">
+      <div class="round"><b class="t-rhythm">Name the rhythm</b><span>Live ECG sweep. 15 rhythms from sinus to torsades.</span></div>
+      <div class="round"><b class="t-treat">Treat the patient</b><span>Shock, pace, cardiovert or give a drug. Get it right.</span></div>
+      <div class="round"><b class="t-murmur">Listen</b><span>Synthesised heart sounds and murmurs. Headphones help.</span></div>
+      <div class="round"><b class="t-leads">Localise</b><span>ST changes → culprit artery.</span></div>
+      <div class="round"><b style="color:var(--bp)">Be the SA node</b><span>Bonus round: tap to hold the heart rate in the target zone.</span></div>
+    </div>
+    <div class="levels">${LEVELS.map(l=>`<div class="lvl"><small>${l.tag}</small><b>${l.name}</b><span>${l.time} s per patient</span></div>`).join("")}</div>
+    <p class="hint">Answer fast for a time bonus. Each correct answer in a row raises your combo multiplier, up to ×3. One <b>Defib charge</b> per shift knocks out two wrong answers. Keys 1–4 answer, Enter continues, Space taps.</p>
+    <div class="row"><button class="btn" id="go">Start shift</button>${b?`<span class="hint">Best score: <b style="color:var(--warn)">${b.toLocaleString()}</b></span>`:""}</div>
+  </div>`;
+  $("#go").onclick=()=>{audio();if(ax&&ax.resume)ax.resume();newGame();};
+}
+function newGame(){Object.assign(G,{lvl:0,score:0,combo:0,bestCombo:0,lives:3,right:0,total:0,missed:[],used:new Set()});startLevel();}
+function startLevel(){
+  G.screen="intro";G.qi=0;G.fifty=true;const L=LEVELS[G.lvl];G.qs=shuffle(L.mix).map(t=>makeQ(t,G.lvl));hud();stopMurmur();$("#timer").hidden=true;setRhythm("nsr");
+  sfx.level();
+  stage.innerHTML=`<div class="splash" style="gap:12px"><span class="qtype t-leads" style="justify-self:start">${L.tag}</span><h1 style="font-size:clamp(32px,5vw,52px)">${L.name}</h1>
+    <p class="lede">${G.lvl===0?"Gentle start. The ward is calm, the clock is generous.":G.lvl===1?"Things crash faster here. Broad complexes, blocks and real decisions.":"Night shift. Short clock, rare rhythms, no clues on the murmurs."}</p>
+    <p class="hint">${L.mix.length} patients · ${L.time} seconds each · bonus round at the end</p>
+    <div class="row"><button class="btn" id="go">Begin</button></div></div>`;
+  $("#go").onclick=()=>showQ();$("#go").focus();
+}
+function showQ(){
+  G.screen="q";const q=G.qs[G.qi];hud();stopMurmur();setRhythm(q.rhythm);
+  const L=LEVELS[G.lvl];G.tmax=L.time+(q.type==="murmur"?6:0)+(q.type==="treat"?3:0);G.time=G.tmax;G.ticking=true;$("#timer").hidden=false;
+  stage.innerHTML=`<div class="qhead"><span class="qtype t-${q.type}">${TYPE_LABEL[q.type]}</span><span class="qnum">Patient ${G.qi+1} / ${G.qs.length}</span></div>
+    <h2 class="prompt">${esc(q.prompt)}</h2>
+    ${q.sub?`<p class="scenario">${esc(q.sub)}</p>`:""}
+    ${q.type==="murmur"?`<canvas class="phono" id="phono" ${G.lvl===2&&!muted?"hidden":""}></canvas>`:""}
+    <div class="opts">${q.o.map((t,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd>${esc(t)}</button>`).join("")}</div>
+    <div class="tools"><button class="tool" id="fifty" ${G.fifty?"":"disabled"}>⚡ Defib charge: remove 2 wrong</button>${q.type==="murmur"?`<button class="tool" id="relisten">🔊 Restart sound</button>`:""}</div>
+    <div id="fb"></div>`;
+  $$(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.i,b));
+  $("#fifty").onclick=useFifty;
+  if(q.type==="murmur"){const ph=$("#phono");if(!ph.hidden)drawPhono(ph,q.lesion);startMurmur(q.lesion);$("#relisten").onclick=()=>startMurmur(q.lesion);}
+}
+function useFifty(){
+  if(!G.fifty||G.screen!=="q")return;G.fifty=false;$("#fifty").disabled=true;const q=G.qs[G.qi];
+  shuffle([0,1,2,3].filter(i=>i!==q.a)).slice(0,2).forEach(i=>{const b=$(`.opt[data-i="${i}"]`);b.classList.add("gone");b.disabled=true;});
+  sfx.tick();
+}
+function floatText(txt,el){const r=(el||$("#monitor")).getBoundingClientRect();const f=document.createElement("div");f.className="float";f.textContent=txt;
+  f.style.left=(r.left+r.width/2-60)+"px";f.style.top=(r.top+10)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),1200);}
+function flash(good){const m=$("#monitor");m.classList.remove("flash-good","flash-bad");void m.offsetWidth;m.classList.add(good?"flash-good":"flash-bad");}
+function answer(i,btn){
+  if(G.screen!=="q")return;G.screen="fb";G.ticking=false;stopMurmur();const q=G.qs[G.qi];G.total++;
+  $$(".opt").forEach(b=>{b.disabled=true;if(+b.dataset.i===q.a)b.classList.add("right");});
+  const ok=i===q.a;let gained=0;
+  if(ok){const base=100+Math.round(G.time/G.tmax*100);gained=Math.round(base*mult());G.score+=gained;G.combo++;G.bestCombo=Math.max(G.bestCombo,G.combo);G.right++;sfx.good();flash(true);floatText(`+${gained}${G.combo>1?"  ×"+mult():""}`,btn);}
+  else{if(btn)btn.classList.add("wrong");G.combo=0;G.lives--;G.missed.push(q);sfx.bad();flash(false);}
+  if(q.type==="murmur"){const ph=$("#phono");if(ph&&ph.hidden){ph.hidden=false;drawPhono(ph,q.lesion);}}
+  hud();
+  const last=G.lives<=0;
+  $("#fb").innerHTML=`<div class="fb ${ok?"good":"bad"}"><h3>${ok?(G.combo>=3?`On fire! ${G.combo} in a row`:"Correct")+` · +${gained}`:(i<0?"Time’s up":"Not quite")+` · answer: ${esc(q.ans)}`}</h3><p>${esc(q.x)}</p></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="next">${last?"See results":(G.qi+1>=G.qs.length?"Bonus round":"Next patient")}</button>${q.type==="murmur"?`<button class="btn ghost" id="again">Hear it again</button>`:""}</div>`;
+  if(q.type==="murmur")$("#again").onclick=()=>startMurmur(q.lesion);
+  $("#next").onclick=next;$("#next").focus({preventScroll:true});
+}
+function next(){
+  stopMurmur();
+  if(G.lives<=0)return endScreen(false);
+  G.qi++;if(G.qi>=G.qs.length)return bonusScreen();showQ();
+}
+
+/* ---------- bonus: be the SA node ---------- */
+let BZ=null;
+function bonusScreen(){
+  G.screen="bonus";$("#timer").hidden=true;stopMurmur();hud();
+  const b=LEVELS[G.lvl].bonus,lo=30,hi=180,pct=v=>clamp((v-lo)/(hi-lo)*100,0,100);
+  E.user=true;E.A=[];E.V=[];$("#vHr").textContent="--";$("#vSp").textContent="98";$("#vBp").textContent="--/--";
+  stage.innerHTML=`<div class="bonus"><span class="qtype t-treat">Bonus · be the SA node</span><h2>${b.label}: keep HR ${b.lo}–${b.hi}</h2>
+    <p class="scenario" style="text-align:center">The SA node died. You are the pacemaker now. Tap steadily to hold the rate in the green zone. Points for every moment in range.</p>
+    <div class="zone"><div class="band" style="left:${pct(b.lo)}%;width:${pct(b.hi)-pct(b.lo)}%"></div><div class="needle" id="needle" style="left:0%"></div><div class="ticks"><span>30</span><span>60</span><span>90</span><span>120</span><span>150</span><span>180</span></div></div>
+    <div class="bigtime" id="bzInfo">Tap the heart (or press Space) to start</div>
+    <button class="tap" id="tap">TAP</button>
+    <div id="bzDone"></div></div>`;
+  BZ={b,taps:[],started:false,t0:0,dur:12,pts:0,done:false,pct};
+  const tap=$("#tap");
+  const doTap=()=>{if(BZ.done)return;if(!BZ.started){BZ.started=true;BZ.t0=T;}BZ.taps.push(T);E.V.push({t:T,m:"n"});
+    if(ax&&!muted)tone(ax.currentTime,880,.05,.06);tap.classList.add("hit");setTimeout(()=>tap.classList.remove("hit"),80);};
+  tap.addEventListener("pointerdown",e=>{e.preventDefault();doTap();});
+  BZ.tap=doTap;
+}
+function bonusTick(dt){
+  if(!BZ||BZ.done||!BZ.started)return;
+  const t=BZ.taps,el=T-BZ.t0,left=Math.max(0,BZ.dur-el);
+  let hr=0;if(t.length>=2){const n=Math.min(4,t.length-1);const span=t[t.length-1]-t[t.length-1-n];hr=60/(span/n);
+    const since=T-t[t.length-1];if(since>span/n*1.25)hr=Math.min(hr,60/since);}
+  $("#needle").style.left=BZ.pct(hr||30)+"%";$("#vHr").textContent=hr?Math.round(hr):"--";
+  const inZone=hr>=BZ.b.lo&&hr<=BZ.b.hi;if(inZone)BZ.pts+=dt*55;
+  $("#bzInfo").innerHTML=`${left.toFixed(1)} s left · ${hr?Math.round(hr)+" bpm":"keep tapping"} · <b style="color:${inZone?"var(--ecg)":"var(--warn)"}">${inZone?"In the zone":"Out of range"}</b> · +${Math.round(BZ.pts)}`;
+  if(left<=0){BZ.done=true;const pts=Math.round(BZ.pts);G.score+=pts;hud();sfx.level();
+    $("#bzDone").innerHTML=`<div class="fb good" style="text-align:left;max-width:560px"><h3>Bonus +${pts}</h3><p>${["Resting rate 60–80 is set by vagal tone braking an SA node whose own rate is about 100.","Exercise: sympathetic drive steepens phase‑4 depolarisation in the SA node, so it reaches threshold sooner.","Endurance athletes have high vagal tone and big stroke volumes, so a resting rate in the 40s can be completely normal."][G.lvl]}</p></div>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="next">${G.lvl+1<LEVELS.length?"Next shift":"Finish"}</button></div>`;
+    $("#next").onclick=()=>{BZ=null;E.user=false;if(G.lvl+1<LEVELS.length){G.lvl++;startLevel();}else endScreen(true);};$("#next").focus();}
+}
+
+/* ---------- end ---------- */
+function rank(s){return s<1500?"Medical student":s<3500?"Intern":s<6000?"Resident":s<9000?"Cardiology registrar":"Electrophysiology wizard";}
+function endScreen(won){
+  G.screen="end";$("#timer").hidden=true;stopMurmur();setRhythm(won?"nsr":"asys");hud();
+  const b=best(),newBest=G.score>b;if(newBest)setBest(G.score);
+  stage.innerHTML=`<div class="end"><span class="qtype ${won?"t-rhythm":"t-treat"}" style="justify-self:start">${won?"Shift complete":"Code over"}</span>
+    <h2>${won?"All three shifts survived.":"Out of lives."}</h2>
+    <div class="rank">Rank: ${rank(G.score)}${newBest?" · new best!":""}</div>
+    <div class="endstats"><div><span>Score</span><b>${G.score.toLocaleString()}</b></div><div><span>Accuracy</span><b>${G.total?Math.round(G.right/G.total*100):0}%</b></div><div><span>Best streak</span><b>${G.bestCombo}</b></div><div><span>Reached</span><b>${LEVELS[G.lvl].name}</b></div></div>
+    ${G.missed.length?`<h3 style="margin:6px 0 0;font-family:var(--f-display)">Review what you missed</h3><div class="review">${G.missed.map(q=>`<details><summary>${esc(q.type==="rhythm"?"Rhythm: "+q.ans:q.prompt)}</summary><p><b>Answer:</b> ${esc(q.ans)}. ${esc(q.x)}</p></details>`).join("")}</div>`:`<p class="scenario">Perfect run. Nothing to review.</p>`}
+    <div class="row"><button class="btn" id="again">Play again</button><button class="btn ghost" id="home">Title screen</button></div></div>`;
+  $("#again").onclick=newGame;$("#home").onclick=startScreen;
+}
+
+/* ===================== LOOP & INPUT ===================== */
+let last=performance.now(),tickAcc=0,lastBeep=0;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;genEvents();drawMonitor();
+  for(const e of E.V){if(e.t>lastBeep&&e.t<=T){lastBeep=e.t;if(G.screen!=="bonus"&&G.screen!=="start"&&!muted&&!murmurOn)sfx.blip();}}
+  if(G.ticking&&G.screen==="q"){G.time-=dt;const f=clamp(G.time/G.tmax,0,1);const bar=$("#timerBar");bar.style.transform=`scaleX(${f})`;bar.style.background=f<.3?"var(--bp)":f<.6?"var(--warn)":"var(--ecg)";
+    if(G.time<=3&&G.time>0){tickAcc+=dt;if(tickAcc>1){tickAcc=0;sfx.tick();}}
+    if(G.time<=0){G.ticking=false;answer(-1,null);}}
+  if(G.screen==="bonus")bonusTick(dt);
+  requestAnimationFrame(loop);
+}
+document.addEventListener("keydown",e=>{
+  if(G.screen==="q"&&/^[1-4]$/.test(e.key)){const b=$(`.opt[data-i="${+e.key-1}"]`);if(b&&!b.disabled)answer(+e.key-1,b);}
+  else if(G.screen==="bonus"&&(e.code==="Space")){e.preventDefault();BZ&&BZ.tap();}
+  else if(e.key==="Enter"){const n=$("#next")||$("#go");if(n&&document.activeElement!==n){e.preventDefault();n.click();}}
+});
+$("#mute").onclick=()=>{muted=!muted;$("#mute").setAttribute("aria-pressed",String(!muted));$("#mute").textContent=muted?"Sound off":"Sound on";if(muted)stopMurmur();
+  const q=G.qs[G.qi];if(muted&&G.screen==="q"&&q&&q.type==="murmur"){const ph=$("#phono");if(ph.hidden){ph.hidden=false;drawPhono(ph,q.lesion);}}};
+
+startScreen();
+requestAnimationFrame(t=>{last=t;requestAnimationFrame(loop);});
+})();
+</script>
+
+</body></html>

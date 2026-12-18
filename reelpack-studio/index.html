@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reelpack studio</title>
+<meta name="claude:search" content="A video tool that turns a folder of event or wedding footage and one song into several different vertical reels, cut on the beat. A person adds clips and a song, presses Make reels, swaps shots and saves MP4 files. Pink and marigold look with a gallery of phone-shaped previews. Also known as a beat sync reel maker or highlight reel generator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;600;800&family=Gloock&family=Tiro+Devanagari+Hindi&display=swap">
+<script type="importmap">{"imports":{"mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/dist/bundles/mediabunny.min.mjs","@mediabunny/aac-encoder":"https://cdn.jsdelivr.net/npm/@mediabunny/aac-encoder@1.66.5/dist/bundles/mediabunny-aac-encoder.min.mjs"}}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0712);--panel:light-dark(#fff2d6,#2c0d1e);--ink:light-dark(#2a0a1a,#ffeef3);--soft:light-dark(#75495c,#d3a5b7);--line:light-dark(#ecd2b0,#54253c);--pink:light-dark(#c90f5a,#ff4f90);--on:light-dark(#fff,#2a0414);--gold:#ffb41f;--field:light-dark(#fff,#1b0712)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Rethink Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font-weight:800;line-height:1.08;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;border-radius:10px;padding:0 16px;background:none;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--pink);color:var(--on);font-weight:800}
+.line{border:1.5px solid var(--line);background:var(--field)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--pink);color:var(--on)}
+header b{font-size:22px;font-weight:800;margin-inline-end:auto}
+header svg{width:26px;height:26px;flex:none}
+.app{display:grid;grid-template-columns:minmax(0,372px) minmax(0,1fr);min-height:calc(100vh - 64px)}
+.side{background:var(--panel);padding:20px;display:grid;gap:18px;align-content:start}
+.drop{display:block;border:2px dashed var(--pink);border-radius:14px;background:var(--field);padding:14px;cursor:pointer}
+.drop.over{background:var(--gold);color:#2a0a1a}
+.drop strong{display:block;font-size:18px;font-weight:800}.drop small{color:var(--soft);font-size:14px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.clips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.clips figure{margin:0;flex:none;width:54px;position:relative}.clips img,.clips i{display:block;width:54px;height:72px;object-fit:cover;border-radius:7px;background:var(--line)}
+.clips button{position:absolute;inset:0;padding:0;min-height:0;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:22px;opacity:0;background:#2a0a1acc}.clips button:hover,.clips button:focus-visible{opacity:1}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.row small{color:var(--soft);font-size:14px}
+.wave{display:block;width:100%;height:54px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opts label,.txt label{display:grid;gap:4px;font-size:14px;font-weight:600}
+select,input[type=text]{width:100%;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);padding:0 10px;font-size:16px;font-weight:400}
+.txt{display:grid;gap:12px}
+.bad{font-size:14px;display:grid;gap:6px}.bad p{background:var(--field);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+#make{min-height:54px;font-size:18px;border-radius:14px}
+</style>
+<header>
+<svg viewBox="0 0 26 26" aria-hidden="true"><g fill="#ffb41f"><rect x="1" y="7" width="6" height="12" rx="2"/><rect x="19" y="7" width="6" height="12" rx="2"/></g><rect x="8.5" y="2" width="9" height="22" rx="2.5" fill="currentColor"/></svg>
+<b>Reelpack</b>
+</header>
+<main class="app">
+<section class="side" aria-label="Your event">
+  <div>
+    <label class="drop" id="dropClips"><strong id="clipTitle">Add footage</strong><small id="clipNote">Videos and photos from one event. They stay on this device.</small><input type="file" id="clipsIn" accept="video/*,image/*,.mov,.mp4,.mkv,.webm" multiple></label>
+  </div>
+  <div class="clips" id="clips" aria-label="Clips added"></div>
+  <div>
+    <label class="drop" id="dropSong"><strong id="songTitle">Add a song</strong><small id="songNote">MP3, WAV or M4A you have the rights to use.</small><input type="file" id="songIn" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"></label>
+    <svg class="wave" id="wave" role="img" aria-label="Song loudness, with each reel's part marked"></svg>
+  </div>
+  <div class="bad" id="bad" role="status"></div>
+  <button class="go" id="make">Make reels</button>
+  <div class="opts">
+    <label>Reels<select id="count"><option>3</option><option>5</option><option>10</option></select></label>
+    <label>Length<select id="seconds"><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option></select></label>
+    <label>Shape<select id="format"><option value="9:16">Reel 9:16</option><option value="4:5">Post 4:5</option><option value="1:1">Square 1:1</option><option value="16:9">Wide 16:9</option></select></label>
+    <label>Cutting<select id="pace"><option value="calm">Calm</option><option value="medium">Balanced</option><option value="fast">Fast</option></select></label>
+    <label>Colour<select id="look"></select></label>
+    <label>Order<select id="order"><option value="story">As it happened</option><option value="best">Best shots first</option></select></label>
+  </div>
+  <div class="txt">
+    <label>Title on screen<input type="text" id="title" maxlength="60" placeholder="Names or event" autocomplete="off"></label>
+    <label>Small line<input type="text" id="sub" maxlength="60" placeholder="Date, place or your studio" autocomplete="off"></label>
+    <label>Lettering<select id="letters"><option value="elegant">Elegant</option><option value="bold">Bold</option></select></label>
+  </div>
+</section>
+<style>
+.main{padding:20px clamp(16px,3vw,36px) 48px;display:grid;gap:18px;align-content:start}
+.main h1{font-size:clamp(28px,3.4vw,42px);max-width:20ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.say{display:grid;gap:6px;min-height:34px}.say div{height:8px;border-radius:4px;background:var(--panel);overflow:hidden}.say div i{display:block;height:100%;width:0;background:var(--gold);border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:20px 16px}
+.reel{display:grid;gap:8px;align-content:start}
+.shot{position:relative;border-radius:16px;overflow:hidden;background:var(--panel);display:block;padding:0;width:100%;min-height:0}
+.shot video,.shot canvas,.shot img{display:block;width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.shot .play{position:absolute;inset:auto auto 10px 10px;width:44px;height:44px;border-radius:50%;background:#fff;color:#c90f5a;display:grid;place-items:center}
+.cuts{display:flex;gap:2px;height:8px}.cuts i{background:var(--gold);border-radius:2px}.cuts i:nth-child(even){background:var(--pink)}
+.reel .row{gap:8px}.reel .row button{flex:1;padding:0 8px}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.side{padding:16px}}
+</style>
+<section class="main">
+  <div class="bar"><h1 id="head">One event, a pack of reels</h1><button class="line" id="all" disabled>Save all in full HD</button></div>
+  <div class="say" id="say" role="status"><span id="sayText">Getting ready…</span><div><i id="sayBar"></i></div></div>
+  <div class="grid" id="grid"></div>
+</section>
+</main>
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);border-radius:20px;width:min(940px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:#1b0712d9}
+.ed{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:24px;padding:20px}
+.ed video{width:100%;max-height:74vh;border-radius:16px;background:#1b0712;display:block}
+.ed h2{font-size:28px}.ed .right{display:grid;gap:16px;align-content:start}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}
+.strip button{padding:0;min-height:0;border-radius:9px;overflow:hidden;position:relative;background:var(--panel);aspect-ratio:3/4}
+.strip img{width:100%;height:100%;object-fit:cover;display:block}.strip button:hover img{opacity:.55}
+.strip span{position:absolute;inset:auto 0 0 0;font-size:13px;background:#2a0a1ab3;color:#fff;font-weight:600}
+.hint{color:var(--soft);font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:700px){.ed{grid-template-columns:minmax(0,1fr);padding:14px;gap:14px}.ed video{max-height:52vh}}
+</style>
+<dialog id="dlg" aria-labelledby="edHead"><div class="ed">
+  <video id="edVid" controls playsinline></video>
+  <div class="right">
+    <div class="row"><h2 id="edHead">Reel 1</h2><button class="line" id="edClose">Close</button></div>
+    <p class="hint" id="edHint">Tap a shot to swap it for the next best one.</p>
+    <div class="strip" id="strip"></div>
+    <div class="opts">
+      <label>Cutting<select id="edPace"><option value="calm">Calm</option><option value="medium">Balanced</option><option value="fast">Fast</option></select></label>
+      <label>Colour<select id="edLook"></select></label>
+    </div>
+    <div class="txt"><label>Title on this reel<input type="text" id="edTitle" maxlength="60" autocomplete="off"></label></div>
+    <div class="btns"><button class="line" id="edShuffle">New shots</button><button class="line" id="edApply">Update preview</button><button class="go" id="edSave">Save in full HD</button></div>
+  </div>
+</div></dialog>
+<script type="module" src="app.js"></script>
+<noscript>Reelpack needs JavaScript to read and cut your clips.</noscript>
+</body>
+</html>

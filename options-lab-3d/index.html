@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Options Lab 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading desk's training simulator, sober and exact, with the risk shown plainly.
+   IDEA: a P&L landscape: price left-right, time front-back, profit up, loss down; theta is the ground sinking.
+   PICTURE: a live 3D surface of the position from today to expiry, with the expiry "hockey stick" edge lit.
+   COLOUR and TYPE: white page and ink; teal for profit, coral for loss, deep slate stage for the 3D; IBM Plex.
+   LAYOUT: stage left with controls right, then missions, 500 futures, and the reality check. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#111418);--ink:light-dark(#14161c,#eef0f3);--mute:light-dark(#5d6370,#9aa2b0);--line:light-dark(#dfe1e6,#2a3038);--card:light-dark(#ffffff,#181c22);--stage:#121820;--win:#0f9d8a;--loss:#e4572e;--acc:light-dark(#3346d3,#8c9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed",sans-serif;margin:0;line-height:1.08;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(22px,3.6vw,48px) max(4vw,16px);max-width:1280px;margin:0 auto}
+.top h1{font-size:clamp(30px,4.4vw,48px)}
+.top p{margin:8px 0 0;color:var(--mute);max-width:68ch}
+.lab{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin-top:22px}
+.stage{position:relative;min-height:460px;border-radius:18px;background:radial-gradient(90% 80% at 50% 20%,#1d2733,var(--stage));overflow:hidden;touch-action:none;cursor:grab}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;font:600 12px "IBM Plex Sans",sans-serif;color:#cfd6e0;background:rgba(18,24,32,.75);padding:2px 7px;border-radius:6px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%)}
+.tag.exp{color:#ffd7cc}
+.hud{position:absolute;left:14px;top:12px;right:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#e8ecf2;pointer-events:none}
+.hud b{font:700 clamp(24px,3vw,34px)/1 "IBM Plex Sans Condensed",sans-serif;display:block}
+.hud small{color:#9fb0c2;font-size:13px}
+.hint{position:absolute;left:14px;bottom:10px;color:#8796a8;font-size:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel h3{font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mute);text-align:left;padding:4px 4px}
+td{padding:4px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini{min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:13px}
+.mini.buy{color:var(--win);border-color:var(--win)}.mini.sell{color:var(--loss);border-color:var(--loss)}
+input[type=number]{width:84px;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 6px;font-size:16px}
+.slide{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6em;gap:8px;align-items:center;font-size:14px}
+.slide output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:30px}
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;font-size:14px}
+.read div span{display:block;color:var(--mute);font-size:12px}
+.read div b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+.missions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:16px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.m h4{margin:0;font-size:16px}
+.m p{margin:0;font-size:14px;color:var(--mute);flex:1}
+.m.done{border-color:var(--win)}
+.m .st{font-size:13px;font-weight:600}
+.btn{min-height:42px;padding:0 18px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.mc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:start;margin-top:16px}
+.hist{display:flex;align-items:flex-end;gap:2px;height:160px;border-bottom:1px solid var(--line)}
+.hist i{flex:1;border-radius:3px 3px 0 0;min-height:1px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:16px}
+.fact b{display:block;font:700 clamp(28px,3.4vw,40px)/1.05 "IBM Plex Sans Condensed",sans-serif}
+.fact span{font-size:14px;color:var(--mute)}
+.moves{margin:18px 0 0;padding-left:1.2em}
+.moves li{margin:6px 0}
+.src{font-size:13px;color:var(--mute);margin-top:14px}
+h2{font-size:clamp(24px,3vw,32px)}
+@media(max-width:900px){.lab,.mc{grid-template-columns:1fr}.stage{min-height:380px}}
+@media(max-width:600px){input[type=number]{width:68px!important}td input[data-a=lots]{width:44px!important}.mini{padding:0 7px}td{padding:3px 2px}.panel{padding:12px}.slide{grid-template-columns:6em minmax(0,1fr) 5em}.read{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band top">
+  <h1>Options Lab: see the risk in 3D</h1>
+  <p>Build a Nifty option position and watch its profit-and-loss landscape. Left to right is where Nifty ends up, back to front is time running out, up is profit and down is loss. Practice numbers only: Nifty set to 26,000, lot size 65, no real money.</p>
+
+  <div class="lab">
+    <div class="stage" id="stage">
+      <div class="hud"><div><small>P&amp;L at the marker</small><b id="hudPnl">₹0</b></div><div style="text-align:right"><small id="hudWhere">Nifty 26,000 · 7 days left</small><b id="hudName" style="font-size:20px">Long call</b></div></div>
+      <div class="hint">Drag to rotate · scroll or pinch to zoom</div>
+    </div>
+
+    <div class="panel">
+      <div><h3>1. Pick a strategy</h3>
+        <div class="chips" id="presets" style="margin-top:8px"></div></div>
+      <div><h3>2. Expiry</h3>
+        <div class="chips" id="expiries" style="margin-top:8px"></div></div>
+      <div>
+        <h3>3. Legs <span style="font:400 13px 'IBM Plex Sans';color:var(--mute)">(entered at today's price)</span></h3>
+        <table style="margin-top:6px"><thead><tr><th>Side</th><th>Type</th><th>Strike</th><th>Lots</th><th class="n">Premium</th><th></th></tr></thead><tbody id="legs"></tbody></table>
+        <button class="mini" id="addLeg" style="margin-top:6px">+ Add leg</button>
+      </div>
+      <div>
+        <h3>4. Move the market</h3>
+        <div class="slide" style="margin-top:8px"><label for="sSpot">Nifty</label><input type="range" id="sSpot"><output id="oSpot"></output></div>
+        <div class="slide"><label for="sDays">Days left</label><input type="range" id="sDays"><output id="oDays"></output></div>
+        <div class="slide"><label for="sIv">Volatility (IV)</label><input type="range" id="sIv" min="6" max="40" step="1"><output id="oIv"></output></div>
+        <button class="mini" id="reset" style="margin-top:4px">Back to today</button>
+      </div>
+      <div class="read" id="read"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Missions</h2>
+  <p style="margin:6px 0 0;color:var(--mute)">Six ideas every option trader has to feel, not just read. Tap a mission to load it, then do what it says.</p>
+  <div class="missions" id="missions"></div>
+</section>
+
+<section class="band">
+  <h2>Run 500 futures</h2>
+  <div class="mc">
+    <div>
+      <p style="margin:0 0 12px;color:var(--mute)">Hold the current position to expiry across 500 random Nifty paths, moving as much as the IV says. You'll see how often it wins and how big the wins and losses are. Brokerage, STT and slippage are not included, and they make every result worse.</p>
+      <button class="btn" id="runMc">Run 500 futures</button>
+      <div class="read" id="mcRead" style="margin-top:14px"></div>
+    </div>
+    <div><div class="hist" id="hist" aria-label="Distribution of outcomes"></div><div class="axis" style="position:relative"><span id="hLo">loss</span><span id="hZero" style="position:absolute;transform:translateX(-50%);left:50%">₹0</span><span id="hHi">profit</span></div></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>The reality check, in numbers</h2>
+  <div class="facts">
+    <div class="fact"><b>~91%</b><span>of individual F&amp;O traders made a net loss in FY25 (SEBI study)</span></div>
+    <div class="fact"><b>₹1.06 lakh cr</b><span>net loss for individual traders in FY25, up 41% on FY24</span></div>
+    <div class="fact"><b>₹1.1 lakh</b><span>average loss per trader in FY25</span></div>
+    <div class="fact"><b>65</b><span>units in one Nifty lot since January 2026 contracts (it was 75)</span></div>
+  </div>
+  <h3 style="margin-top:26px;font-size:20px">If you do trade, moves that improve the odds</h3>
+  <ul class="moves">
+    <li><b>Paper-trade first.</b> Run your rules on paper for a few months and log every trade. If they don't work on paper, they won't work with money.</li>
+    <li><b>Prefer defined risk.</b> Spreads and iron condors have a known worst case. A naked short straddle doesn't (see Mission 4).</li>
+    <li><b>Size small.</b> Pick a number you can lose on one trade without changing your plans, such as 1–2% of trading capital, and never average down.</li>
+    <li><b>Respect theta and IV.</b> Buying cheap out-of-the-money weeklies near expiry is the most common way retail money leaks out (Missions 2 and 3).</li>
+    <li><b>Count costs.</b> Brokerage, STT, exchange fees and slippage are paid on every trade, win or lose.</li>
+  </ul>
+  <p class="src">Sources: SEBI study on equity derivatives (July 2025) as reported by Business Standard and Moneylife; NSE lot-size revision effective January 2026 contracts. Prices here come from the Black-Scholes model with 6% interest. Real option chains differ. This is a learning tool, not advice.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const LOT=65,R=0.06,STEP=50;
+const $=id=>document.getElementById(id);
+const inr=v=>(v<0?"−":"")+"₹"+Math.round(Math.abs(v)).toLocaleString("en-IN");
+const fmt=v=>Math.round(v).toLocaleString("en-IN");
+function ncdf(x){const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p}
+function bs(type,S,K,T,v){if(T<=1e-6)return type==="CE"?Math.max(S-K,0):Math.max(K-S,0);const sq=v*Math.sqrt(T),d1=(Math.log(S/K)+(R+v*v/2)*T)/sq,d2=d1-sq;
+  return type==="CE"?S*ncdf(d1)-K*Math.exp(-R*T)*ncdf(d2):K*Math.exp(-R*T)*ncdf(-d2)-S*ncdf(-d1)}
+
+const P={S0:26000,IV0:14,D0:7,legs:[],preset:"longcall",spot:26000,days:7,iv:14,mcDone:false};
+const PRESETS={
+ longcall:["Long call",A=>[[1,"CE",A]]],longput:["Long put",A=>[[1,"PE",A]]],shortput:["Short put",A=>[[-1,"PE",A-200]]],
+ bullcall:["Bull call spread",A=>[[1,"CE",A],[-1,"CE",A+300]]],bearput:["Bear put spread",A=>[[1,"PE",A],[-1,"PE",A-300]]],
+ longstraddle:["Long straddle",A=>[[1,"CE",A],[1,"PE",A]]],shortstraddle:["Short straddle",A=>[[-1,"CE",A],[-1,"PE",A]]],
+ ironcondor:["Iron condor",A=>[[-1,"CE",A+300],[1,"CE",A+600],[-1,"PE",A-300],[1,"PE",A-600]]]};
+const EXP=[[2,"2 days"],[7,"1 week"],[30,"1 month"]];
+
+function enter(){P.legs.forEach(l=>l.prem=bs(l.type,P.S0,l.K,P.D0/365,P.IV0/100))}
+function loadPreset(k){P.preset=k;P.legs=PRESETS[k][1](P.S0).map(([side,type,K])=>({side,type,K,lots:1}));enter();resetMkt();ui()}
+function resetMkt(){P.spot=P.S0;P.days=P.D0;P.iv=P.IV0}
+function value(S,days,iv){return P.legs.reduce((s,l)=>s+l.side*(bs(l.type,S,l.K,Math.max(days,0)/365,iv/100)-l.prem)*l.lots*LOT,0)}
+const pnlNow=()=>value(P.spot,P.days,P.iv);
+function greeks(){const S=P.spot,T=Math.max(P.days,0)/365,v=P.iv/100;let d=0,g=0,th=0,ve=0;
+  for(const l of P.legs){const f=l.side*l.lots*LOT,b=(s,t,vv)=>bs(l.type,s,l.K,t,vv);
+    d+=f*(b(S+1,T,v)-b(S-1,T,v))/2;g+=f*(b(S+1,T,v)-2*b(S,T,v)+b(S-1,T,v));
+    th+=f*(T>1/365?b(S,T-1/365,v)-b(S,T,v):b(S,0,v)-b(S,T,v));ve+=f*(b(S,T,v+.01)-b(S,T,v))}return{d,g,th,ve}}
+function expiryStats(){const lo=P.S0*.5,hi=P.S0*1.5,pts=[];for(let s=lo;s<=hi;s+=10)pts.push([s,value(s,0,P.iv)]);
+  let mx=-1e18,mn=1e18;pts.forEach(p=>{mx=Math.max(mx,p[1]);mn=Math.min(mn,p[1])});
+  const slope=value(P.S0*3,0,P.iv)-value(P.S0*2,0,P.iv),be=[];
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if((a[1]<0)!==(b[1]<0))be.push(a[0]+(b[0]-a[0])*(-a[1])/(b[1]-a[1]))}
+  return{mx:slope>1?Infinity:mx,mn:slope<-1?-Infinity:mn,be}}
+
+/* ---------- controls ---------- */
+$("presets").innerHTML=Object.entries(PRESETS).map(([k,[n]])=>`<button class="chip" data-p="${k}">${n}</button>`).join("");
+$("expiries").innerHTML=EXP.map(([d,n])=>`<button class="chip" data-e="${d}">${n}</button>`).join("");
+$("presets").onclick=e=>{const b=e.target.closest("[data-p]");if(b)loadPreset(b.dataset.p)};
+$("expiries").onclick=e=>{const b=e.target.closest("[data-e]");if(!b)return;P.D0=+b.dataset.e;enter();resetMkt();ui()};
+$("addLeg").onclick=()=>{P.legs.push({side:1,type:"CE",K:P.S0,lots:1});P.preset="custom";enter();ui()};
+$("reset").onclick=()=>{resetMkt();ui()};
+$("legs").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const l=P.legs[+b.dataset.i];
+  if(b.dataset.a==="side")l.side*=-1;else if(b.dataset.a==="type")l.type=l.type==="CE"?"PE":"CE";else P.legs.splice(+b.dataset.i,1);P.preset="custom";enter();ui()});
+$("legs").addEventListener("change",e=>{const t=e.target,l=P.legs[+t.dataset.i];if(!l)return;
+  if(t.dataset.a==="K")l.K=Math.max(STEP,Math.round((+t.value||P.S0)/STEP)*STEP);else l.lots=Math.max(1,Math.min(50,Math.round(+t.value||1)));P.preset="custom";enter();ui()});
+const sS=$("sSpot"),sD=$("sDays"),sI=$("sIv");
+sS.oninput=()=>{P.spot=+sS.value;update()};sD.oninput=()=>{P.days=+sD.value;update()};sI.oninput=()=>{P.iv=+sI.value;update()};
+
+function ui(){
+  document.querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===P.preset));
+  document.querySelectorAll("[data-e]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.e===P.D0));
+  $("legs").innerHTML=P.legs.map((l,i)=>`<tr><td><button class="mini ${l.side>0?"buy":"sell"}" data-a="side" data-i="${i}">${l.side>0?"Buy":"Sell"}</button></td>
+   <td><button class="mini" data-a="type" data-i="${i}">${l.type}</button></td>
+   <td><input type="number" step="50" value="${l.K}" data-a="K" data-i="${i}" aria-label="Strike"></td>
+   <td><input type="number" min="1" max="50" value="${l.lots}" data-a="lots" data-i="${i}" aria-label="Lots" style="width:56px"></td>
+   <td class="n">${l.prem.toFixed(1)}</td><td><button class="mini" data-a="del" data-i="${i}" aria-label="Remove leg">✕</button></td></tr>`).join("")||`<tr><td colspan="6" style="color:var(--mute)">No legs. Add one or pick a strategy.</td></tr>`;
+  sS.min=Math.round(P.S0*.92/10)*10;sS.max=Math.round(P.S0*1.08/10)*10;sS.step=10;sS.value=P.spot;
+  sD.min=0;sD.max=P.D0;sD.step=P.D0>10?1:.25;sD.value=P.days;sI.value=P.iv;
+  build();update();
+}
+function update(){
+  $("oSpot").textContent=fmt(P.spot);$("oDays").textContent=(+P.days).toFixed(P.D0>10?0:2).replace(/\.00$/,"")+" d";$("oIv").textContent=P.iv+"%";
+  const pnl=pnlNow(),net=P.legs.reduce((s,l)=>s-l.side*l.prem*l.lots*LOT,0),st=expiryStats(),g=greeks();
+  const name=P.preset==="custom"?"Custom":PRESETS[P.preset][0];
+  $("hudPnl").textContent=inr(pnl);$("hudPnl").style.color=pnl>=0?"#5fe0c8":"#ff8d70";
+  $("hudWhere").textContent=`Nifty ${fmt(P.spot)} · ${(+P.days).toFixed(P.days%1?2:0)} days left · IV ${P.iv}%`;$("hudName").textContent=name;
+  const cls=v=>v>=0?"pos":"neg",lim=v=>v===Infinity?"Unlimited":v===-Infinity?"Unlimited":inr(v);
+  $("read").innerHTML=`<div><span>${net<0?"Premium paid":"Premium received"}</span><b>${inr(Math.abs(net))}</b></div>
+   <div><span>P&amp;L right now</span><b class="${cls(pnl)}">${inr(pnl)}</b></div>
+   <div><span>Max profit at expiry</span><b class="pos">${lim(st.mx)}</b></div>
+   <div><span>Max loss at expiry</span><b class="neg">${lim(st.mn)}</b></div>
+   <div><span>Breakeven at expiry</span><b>${st.be.length?st.be.map(fmt).join(" / "):"none"}</b></div>
+   <div><span>Delta (₹ per Nifty point)</span><b>${g.d.toFixed(1)}</b></div>
+   <div><span>Theta (₹ per day)</span><b class="${cls(g.th)}">${inr(g.th)}</b></div>
+   <div><span>Vega (₹ per 1% IV)</span><b>${inr(g.ve)}</b></div>`;
+  paint();checkMissions();
+}
+
+/* ---------- 3D landscape ---------- */
+const stage=$("stage"),NX=64,NZ=36;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,.1,100);
+scene.add(new THREE.AmbientLight(0xffffff,.55));const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(2,4,3);scene.add(sun);
+const geo=new THREE.PlaneGeometry(4,2.6,NX,NZ);geo.rotateX(-Math.PI/2);
+const cols=new Float32Array(geo.attributes.position.count*3);geo.setAttribute("color",new THREE.BufferAttribute(cols,3));
+const surf=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.95}));scene.add(surf);
+const wire=new THREE.LineSegments(new THREE.WireframeGeometry(geo),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.06}));scene.add(wire);
+const zero=new THREE.Mesh(new THREE.PlaneGeometry(4.3,2.9),new THREE.MeshBasicMaterial({color:0x9fb6ff,transparent:true,opacity:.08,side:THREE.DoubleSide}));zero.rotateX(-Math.PI/2);scene.add(zero);
+const grid=new THREE.GridHelper(4.3,12,0x3a4a5e,0x26313f);grid.position.y=-.001;scene.add(grid);
+const expLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffb199}));scene.add(expLine);
+const nowLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x9fd8ff}));scene.add(nowLine);
+const marker=new THREE.Mesh(new THREE.SphereGeometry(.06,20,14),new THREE.MeshBasicMaterial({color:0xffffff}));scene.add(marker);
+const stem=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));scene.add(stem);
+let scaleY=1,lo=0,hi=0;
+const xOf=S=>((S-lo)/(hi-lo))*4-2, zOf=d=>1.3-(d/P.D0)*2.6, yOf=v=>v*scaleY;
+function build(){lo=P.S0*.92;hi=P.S0*1.08}
+function paint(){
+  const pos=geo.attributes.position,vals=[];let m=1;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),S=lo+(x+2)/4*(hi-lo),d=(1.3-z)/2.6*P.D0;const v=value(S,d,P.iv);vals.push(v);m=Math.max(m,Math.abs(v))}
+  scaleY=1.1/m;const cW=new THREE.Color(0x0f9d8a),cL=new THREE.Color(0xe4572e),c0=new THREE.Color(0x5b6675),tmp=new THREE.Color();
+  for(let i=0;i<pos.count;i++){const v=vals[i];pos.setY(i,yOf(v));tmp.copy(c0).lerp(v>=0?cW:cL,Math.min(1,Math.abs(v)/m*1.6+.25));cols[i*3]=tmp.r;cols[i*3+1]=tmp.g;cols[i*3+2]=tmp.b}
+  pos.needsUpdate=true;geo.attributes.color.needsUpdate=true;geo.computeVertexNormals();
+  wire.geometry.dispose();wire.geometry=new THREE.WireframeGeometry(geo);
+  const line=(d,arr)=>{for(let k=0;k<=120;k++){const S=lo+k/120*(hi-lo);arr.push(new THREE.Vector3(xOf(S),yOf(value(S,d,P.iv))+.01,zOf(d)))}return arr};
+  expLine.geometry.dispose();expLine.geometry=new THREE.BufferGeometry().setFromPoints(line(0,[]));
+  nowLine.geometry.dispose();nowLine.geometry=new THREE.BufferGeometry().setFromPoints(line(P.days,[]));
+  const mx=xOf(P.spot),mz=zOf(P.days),my=yOf(pnlNow());marker.position.set(mx,my,mz);
+  stem.geometry.dispose();stem.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(mx,0,mz),new THREE.Vector3(mx,my,mz)]);
+}
+const tags=[["Nifty lower",-2.15,0,1.45,""],["Nifty higher",2.15,0,1.45,""],["Expiry (lit edge)",0,0,1.55,"exp"],["Today",0,0,-1.5,""]].map(([t,x,y,z,c])=>{const el=document.createElement("div");el.className="tag "+c;el.textContent=t;stage.append(el);return{el,v:new THREE.Vector3(x,y,z)}});
+let th=.75,ph=1.08,dist=6.9,drag=null,pinch=null;
+function place(){cam.position.set(dist*Math.sin(ph)*Math.sin(th),dist*Math.cos(ph),dist*Math.sin(ph)*Math.cos(th));cam.lookAt(0,0,0)}
+stage.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};stage.setPointerCapture(e.pointerId);stage.style.cursor="grabbing"});
+stage.addEventListener("pointermove",e=>{if(!drag)return;th-=(e.clientX-drag.x)*.008;ph=Math.min(1.45,Math.max(.25,ph-(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY}});
+stage.addEventListener("pointerup",()=>{drag=null;stage.style.cursor="grab"});
+stage.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(11,Math.max(3.2,dist+e.deltaY*.004))},{passive:false});
+stage.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)dist=Math.min(11,Math.max(3.2,dist-(d-pinch)*.01));pinch=d}},{passive:true});
+stage.addEventListener("touchend",()=>pinch=null);
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const stageRO=new ResizeObserver(size);stageRO.observe(stage);
+function frame(){place();renderer.render(scene,cam);const w=stage.clientWidth,h=stage.clientHeight;
+  for(const t of tags){const p=t.v.clone().project(cam);t.el.style.left=Math.min(w-50,Math.max(50,(p.x+1)/2*w))+"px";t.el.style.top=((1-p.y)/2*h)+"px";t.el.style.display=p.z<1?"":"none"}
+  requestAnimationFrame(frame)}
+
+/* ---------- missions ---------- */
+const MIS=[
+ {t:"1. Buying a call",p:"longcall",d:"Load a long call. Slide days to 0, then find the Nifty level where the P&L turns positive. That level is your breakeven: strike plus premium.",ok:()=>P.preset==="longcall"&&P.days===0&&pnlNow()>0},
+ {t:"2. Feel theta",p:"longcall",d:"With a long call, keep Nifty at 26,000 and slide days to 0. Nothing moved, yet you lose. That's time decay, the buyer's daily rent.",ok:()=>P.preset==="longcall"&&Math.abs(P.spot-P.S0)<=30&&P.days<=.25&&pnlNow()<0},
+ {t:"3. IV crush",p:"longstraddle",d:"A long straddle bets on a big move, like before results. Drop IV by 6 points while days are still left. The move hasn't come, and the premium shrinks anyway.",ok:()=>P.preset==="longstraddle"&&P.iv<=P.IV0-6&&P.days>0&&pnlNow()<0},
+ {t:"4. The seller's trap",p:"shortstraddle",d:"A short straddle wins most quiet weeks. Now push Nifty 4% away at expiry and watch the landscape fall off a cliff: max loss is unlimited.",ok:()=>P.preset==="shortstraddle"&&Math.abs(P.spot/P.S0-1)>=.039&&P.days===0&&pnlNow()<0},
+ {t:"5. Cap your risk",p:"bullcall",d:"A bull call spread buys one call and sells a higher one. Check the readout: both max profit and max loss are now fixed numbers.",ok:()=>{const s=expiryStats();return P.legs.length>=2&&isFinite(s.mx)&&isFinite(s.mn)&&P.legs.some(l=>l.side<0)}},
+ {t:"6. Wins vs payoff",p:"ironcondor",d:"Run 500 futures on an iron condor, then on a long call. One wins often but small, the other rarely but big. Win rate alone tells you nothing.",ok:()=>P.mcDone}];
+const done=new Set();
+$("missions").innerHTML=MIS.map((m,i)=>`<div class="m" id="m${i}"><h4>${m.t}</h4><p>${m.d}</p><span class="st" id="ms${i}">Not done yet</span><button class="btn ghost" data-m="${i}">Load mission</button></div>`).join("");
+$("missions").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const m=MIS[+b.dataset.m];P.D0=7;loadPreset(m.p);stage.scrollIntoView({behavior:"smooth",block:"start"})};
+function checkMissions(){MIS.forEach((m,i)=>{if(!done.has(i)&&m.ok()){done.add(i);$("m"+i).classList.add("done");$("ms"+i).textContent="Done ✓";$("ms"+i).style.color="var(--win)"}})}
+
+/* ---------- monte carlo ---------- */
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+$("runMc").onclick=()=>{const T=P.D0/365,v=P.iv/100,N=500,out=[];
+  for(let i=0;i<N;i++){const S=P.S0*Math.exp((R-v*v/2)*T+v*Math.sqrt(T)*gauss());out.push(value(S,0,P.iv))}
+  const wins=out.filter(x=>x>0),avg=out.reduce((a,b)=>a+b,0)/N,best=Math.max(...out),worst=Math.min(...out);
+  const avgW=wins.length?wins.reduce((a,b)=>a+b,0)/wins.length:0,ls=out.filter(x=>x<=0),avgL=ls.length?ls.reduce((a,b)=>a+b,0)/ls.length:0;
+  $("mcRead").innerHTML=`<div><span>Win rate</span><b>${Math.round(wins.length/N*100)}%</b></div><div><span>Average result</span><b class="${avg>=0?"pos":"neg"}">${inr(avg)}</b></div>
+   <div><span>Average win</span><b class="pos">${inr(avgW)}</b></div><div><span>Average loss</span><b class="neg">${inr(avgL)}</b></div>
+   <div><span>Best of 500</span><b class="pos">${inr(best)}</b></div><div><span>Worst of 500</span><b class="neg">${inr(worst)}</b></div>`;
+  const B=30,mn=Math.min(worst,0),mx=Math.max(best,0),w=(mx-mn)/B||1,bins=Array(B).fill(0);out.forEach(x=>bins[Math.min(B-1,Math.floor((x-mn)/w))]++);const top=Math.max(...bins);
+  $("hist").innerHTML=bins.map((c,i)=>`<i style="height:${c/top*100}%;background:${mn+(i+.5)*w>=0?"var(--win)":"var(--loss)"}" title="${c} outcomes"></i>`).join("");
+  $("hZero").style.left=Math.min(88,Math.max(12,(-mn)/(mx-mn)*100))+"%";$("hLo").textContent=inr(mn);$("hHi").textContent=inr(mx);P.mcDone=true;checkMissions()};
+
+loadPreset("longcall");size();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

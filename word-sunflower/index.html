@@ -1,0 +1,352 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Word Sunflower</title>
+<style>
+:root{
+  --bg:#fffbea; --panel:#ffffff; --ink:#2a1a12; --muted:#7a6650; --line:#f3e3a8;
+  --known:#FACC15; --known-soft:#FEF9C3; --unknown:#b3a888; --accent:#E11D48; --good:#1f8a4c;
+  --scene:#fffbea;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1a1410; --panel:#241c16; --ink:#fdf6e3; --muted:#c2b39a; --line:#3a2e22;
+    --known:#FDE047; --known-soft:#3d3510; --unknown:#4a3f33; --accent:#FB7185; --good:#4ccf86;
+    --scene:#1a1410;
+  }
+}
+:root[data-theme="dark"]{
+--bg:#1a1410; --panel:#241c16; --ink:#fdf6e3; --muted:#c2b39a; --line:#3a2e22;
+  --known:#FDE047; --known-soft:#3d3510; --unknown:#4a3f33; --accent:#FB7185; --good:#4ccf86;
+  --scene:#1a1410;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+header{padding:16px 16px 4px;max-width:900px;margin:0 auto}
+header .kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+header h1{margin:4px 0 4px;font-size:clamp(24px,6vw,34px);line-height:1.1}
+header p{margin:0;color:var(--muted);font-size:16px;line-height:1.45}
+#stage{position:relative;width:100%;max-width:900px;margin:8px auto 0;height:min(56vh,520px);touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;border-radius:14px}
+#tip{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.35;box-shadow:0 4px 18px rgba(0,0,0,.12);pointer-events:none;opacity:0;transition:opacity .2s}
+#hint{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;opacity:.9}
+main{max-width:900px;margin:0 auto;padding:12px 16px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.readout{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big{font-size:clamp(40px,12vw,64px);font-weight:800;color:var(--accent);line-height:1;font-variant-numeric:tabular-nums}
+.readout .lbl{font-size:16px;color:var(--muted)}
+.bar{height:14px;border-radius:999px;background:var(--unknown);overflow:hidden;margin:12px 0 4px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--known),var(--accent));transition:width .25s}
+label.sl{display:block;font-weight:700;font-size:17px;margin-top:14px}
+label.sl span{color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--accent);margin:4px 0 0}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+button{font:inherit;font-size:16px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--known-soft);border-color:var(--accent);color:var(--accent)}
+.sent{font-size:clamp(18px,4.6vw,22px);line-height:1.7;margin-top:8px}
+.sent b{font-weight:600;padding:1px 4px;border-radius:5px;background:var(--known-soft)}
+.sent s{text-decoration:none;color:transparent;background:var(--unknown);border-radius:5px;padding:1px 4px;user-select:none}
+h2{font-size:19px;margin:0 0 6px}
+.muted{color:var(--muted);font-size:15px;line-height:1.45;margin:6px 0 0}
+.quiz{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.quiz button.right{background:color-mix(in srgb,var(--good) 20%,transparent);border-color:var(--good)}
+.quiz button.wrong{opacity:.5}
+#qres{margin-top:10px;font-size:16px;line-height:1.45;min-height:1em}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.sent s.q{cursor:pointer;position:relative;outline:2px dashed var(--accent);outline-offset:1px}
+.sent em{font-style:normal;font-weight:700;color:var(--accent);padding:1px 4px;border-radius:5px;background:var(--known-soft)}
+#guess{margin-top:10px;display:none}
+#guess .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#gmsg{margin-top:8px;font-size:16px;line-height:1.45}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,160%);max-width:min(92vw,520px);width:max-content;background:var(--panel);color:var(--ink);border:2px solid var(--accent);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:9}
+#toast.show{transform:translate(-50%,0)}
+#mute{position:absolute;right:12px;top:12px;min-height:40px;padding:6px 12px;font-size:14px;background:var(--panel)}
+@media (max-width:480px){.quiz{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Universal tool · Language · L1</div>
+  <h1>The Word Sunflower</h1>
+  <p>Every petal is a word. Tall ones are used all the time, tiny ones almost never. Slide to "learn" words and watch how much of real text you can suddenly read.</p>
+</header>
+
+<div id="stage">
+  <div id="tip"></div>
+  <button id="mute" aria-label="Toggle sound">🔊 sound on</button>
+  <div id="hint">drag to rotate · pinch to zoom · tap a tower</div>
+</div>
+
+<main>
+  <div class="card">
+    <div class="readout"><div class="big" id="cov">0%</div><div class="lbl">of the words in everyday English text you'd recognise</div></div>
+    <div class="bar"><i id="covbar"></i></div>
+    <label class="sl" for="k">Words you know: <span id="kval">0</span></label>
+    <input id="k" type="range" min="0" max="100" step="1" value="0" aria-label="Number of most common words you know">
+    <div class="presets" id="presets"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>top-10 word you know</span><span><i style="background:var(--known)"></i>known word</span><span><i style="background:var(--unknown)"></i>unknown word</span><span>centre = most common, edge = rarest</span></div>
+  </div>
+
+  <div class="card">
+    <h2>What a sentence looks like to you</h2>
+    <div class="sent" id="sent"></div>
+    <div id="guess"><b id="gq"></b><div class="opts" id="gopts"></div></div><div id="gmsg"></div>
+    <p class="muted">🕵️ <b>Codebreaker:</b> once you know 100+ words, the hidden words get a rose dashed border. Tap one and guess it from the words around it.<br>The grey blocks are words you don't know yet. Notice which ones vanish last: the little "glue" words come first, the meaning-heavy words come last.</p>
+  </div>
+
+  <div class="card">
+    <h2>Try it: predict first</h2>
+    <p class="muted" style="margin-top:0">If you knew only the <b>top 100</b> English words, roughly how much of a typical page would you recognise?</p>
+    <div class="quiz" id="quiz"></div>
+    <div id="qres"></div>
+  </div>
+
+  <p class="muted">Simplified view: this model uses Zipf's law with exponent 1.05 over a 60,000-word vocabulary, tuned so the top 100 words cover about half of text, which matches big English corpora. Real coverage also depends on genre (a novel uses more rare words than a WhatsApp chat), on counting word families ("run, runs, ran" as one), and on names. The top-word labels follow common frequency lists and are approximate.</p>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  // ---------- Model: Zipf's law ----------
+  const N = 60000, S = 1.05;
+  const w = new Float64Array(N+1); let T = 0;
+  for(let r=1;r<=N;r++){ w[r]=1/Math.pow(r,S); T+=w[r]; }
+  const cum = new Float64Array(N+1);
+  for(let r=1;r<=N;r++) cum[r]=cum[r-1]+w[r]/T;
+  const coverage = k => cum[Math.max(0,Math.min(N,k))];
+  const per1000 = r => 1000*w[r]/T;
+
+  const TOP = ("the of and to a in is you that it he was for on are as with his they I at be this have from or one had by word but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who oil its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around").split(" ");
+
+  // ---------- Slider mapping (log scale) ----------
+  const kSlider = document.getElementById('k');
+  const sliderToK = v => v<=0 ? 0 : Math.round(Math.pow(10, v/25)); // 0..100 -> 1..10000
+  const kToSlider = k => k<=0 ? 0 : 25*Math.log10(k);
+  let K = 0;
+
+  // ---------- Sentence ----------
+  const SENT = [["The",1],["farmer",3900],["sold",1300],["his",18],["old",150],["tractor",16000],["because",95],["the",1],["monsoon",24000],["was",12],["late",520],["and",3],["the",1],["bank",900],["wanted",380],["its",87],["money",310],["back",120],[".",0]];
+  const sentEl = document.getElementById('sent');
+  const GUESSED=new Set();
+  const OPTS={farmer:["doctor","farmer","singer"],sold:["ate","painted","sold"],tractor:["tractor","laptop","elephant"],monsoon:["wifi","monsoon","sunrise"],late:["late","purple","asleep"],wanted:["wanted","cooked","forgot"],bank:["river","bank","cricket"],money:["money","shoes","song"]};
+  const gEl=document.getElementById('guess'), gq=document.getElementById('gq'), gopts=document.getElementById('gopts'), gmsg=document.getElementById('gmsg');
+  sentEl.addEventListener('click',e=>{const t=e.target.closest('s.q'); if(t) ask(t.dataset.w);});
+  sentEl.addEventListener('keydown',e=>{const t=e.target.closest('s.q'); if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();ask(t.dataset.w);}});
+  function ask(wd){
+    gEl.style.display='block'; gq.textContent='Which word fits the grey block?'; gopts.innerHTML=''; gmsg.textContent='';
+    OPTS[wd].forEach(o=>{const b=document.createElement('button'); b.textContent=o; b.onclick=()=>{
+      if(o===wd){ GUESSED.add(wd); chime([660,880,1320]); gEl.style.display='none';
+        const left=SENT.filter(([w,r])=>r>K && OPTS[w] && !GUESSED.has(w)).length;
+        gmsg.innerHTML = left? `✅ <b>Cracked it.</b> You never "learned" that word in this game. The words around it gave it away. ${left} more to crack.`
+          : `🏆 <b>Message decoded!</b> You read words you never learned, using only the words around them. That's how you pick up new words from a novel, and it's exactly how an AI language model guesses the next word.`;
+        renderSentence(); }
+      else { b.disabled=true; b.style.opacity=.4; chime([220]); gmsg.textContent='Nope, read the words around the block again.'; }
+    }; gopts.appendChild(b);});
+  }
+  function renderSentence(){
+    sentEl.innerHTML = SENT.map(([wd,r])=>{
+      if(r===0) return wd;
+      if(r<=K) return ` <b>${wd}</b>`;
+      if(GUESSED.has(wd)) return ` <em>${wd}</em>`;
+      return K>=100 && OPTS[wd] ? ` <s class="q" data-w="${wd}" role="button" tabindex="0">${wd}</s>` : ` <s title="rank ~${r.toLocaleString()}">${wd}</s>`;
+    }).join('');
+  }
+
+  // ---------- Presets ----------
+  const presetVals=[10,100,1000,3000,10000];
+  const presetsEl=document.getElementById('presets');
+  presetVals.forEach(v=>{const b=document.createElement('button');b.textContent=v.toLocaleString();b.onclick=()=>{kSlider.value=kToSlider(v);setK(v);};b.dataset.v=v;presetsEl.appendChild(b);});
+
+  // ---------- Three.js scene ----------
+  const stage=document.getElementById('stage');
+  const css=getComputedStyle(document.documentElement);
+  const col=n=>new THREE.Color(css.getPropertyValue(n).trim());
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  stage.prepend(renderer.domElement);
+  const scene=new THREE.Scene();
+  scene.background=col('--scene');
+  const camera=new THREE.PerspectiveCamera(45,1,0.1,200);
+  camera.position.set(11,13,15);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.target.set(0,2,0); controls.enableDamping=true; controls.minDistance=5; controls.maxDistance=55; controls.maxPolarAngle=Math.PI*0.48;
+  controls.autoRotate=true; controls.autoRotateSpeed=0.6;
+  renderer.domElement.addEventListener('pointerdown',()=>controls.autoRotate=false);
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x444455,0.6)); scene.add(new THREE.AmbientLight(0xffffff,0.45));
+  const dl=new THREE.DirectionalLight(0xffffff,0.45); dl.position.set(8,20,6); scene.add(dl);
+
+  // Petals: 0..TOWERS-1 = individual top words; the rest = tail tiles of TILE ranks each
+  const TOWERS=150, TILE=100, TAIL=Math.ceil((N-TOWERS)/TILE);
+  const COUNT=TOWERS+TAIL, GA=Math.PI*(3-Math.sqrt(5)), SP=0.34;
+  const geo=new THREE.BoxGeometry(1,1,1); geo.translate(0,0.5,0);
+  const mat=new THREE.MeshLambertMaterial();
+  const mesh=new THREE.InstancedMesh(geo,mat,COUNT);
+  const dummy=new THREE.Object3D();
+  const HMAX=9, pos=[];
+  for(let i=0;i<COUNT;i++){
+    const rad=SP*Math.sqrt(i+0.6), a=i*GA;
+    const x=rad*Math.cos(a), z=rad*Math.sin(a); pos.push([x,z]);
+    let h, s;
+    if(i<TOWERS){ h=Math.max(0.06, HMAX*w[i+1]/w[1]); s=0.27; }
+    else { h=0.035; s=0.25; }
+    dummy.position.set(x,0,z); dummy.scale.set(s,h,s); dummy.updateMatrix(); mesh.setMatrixAt(i,dummy.matrix);
+  }
+  scene.add(mesh);
+  const outerR=SP*Math.sqrt(COUNT)+0.6;
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(outerR,96),new THREE.MeshBasicMaterial({color:col('--line')}));
+  disc.rotation.x=-Math.PI/2; disc.position.y=-0.01; scene.add(disc);
+
+  // Petals: they grow with your coverage (the flower blooms as you learn)
+  const petalGeo=new THREE.SphereGeometry(1,20,12); petalGeo.translate(1,0,0);
+  const petals=[];
+  function addRing(n,len,wid,colr,off,yOff){
+    const m=new THREE.MeshLambertMaterial({color:colr});
+    for(let j=0;j<n;j++){ const piv=new THREE.Group(); const a=(j+off)/n*Math.PI*2;
+      piv.position.set(outerR*Math.cos(a)*0.97,yOff,outerR*Math.sin(a)*0.97); piv.rotation.y=-a;
+      const pm=new THREE.Mesh(petalGeo,m); pm.scale.set(0.001,0.12,wid); piv.add(pm); scene.add(piv); petals.push({piv,pm,len,phase:j*0.7}); }
+  }
+  addRing(30,3.2,0.75,col('--known'),0,0.02);
+  addRing(22,2.0,0.7,col('--accent'),0.5,0.08);
+  let grow=0;
+  function animatePetals(t){
+    const target=coverage(K); grow+=(target-grow)*0.06;
+    if(burst>0) burst=Math.max(0,burst-0.012);
+    petals.forEach(p=>{ const g=Math.max(0.001,grow)*(1+0.35*Math.sin(burst*Math.PI));
+      p.pm.scale.x=p.len*g; p.piv.rotation.z=(0.55-0.4*grow)+0.04*Math.sin(t*1.5+p.phase); });
+  }
+  // Pollen: words you know drift up out of their towers
+  const pollen=[];
+  function spawnPollen(){
+    if(K<1||pollen.length>14) return;
+    const i=Math.floor(Math.random()*Math.min(K,60)); const L=makeLabel(TOP[i],0.38,css.getPropertyValue('--accent').trim(),null);
+    const h=Math.max(0.06,HMAX*w[i+1]/w[1]); L.position.set(pos[i][0],h,pos[i][1]); L.material.opacity=0; scene.add(L); pollen.push({L,age:0,vx:(Math.random()-.5)*0.01});
+  }
+  function animatePollen(){
+    for(let n=pollen.length-1;n>=0;n--){const p=pollen[n]; p.age+=1/60; p.L.position.y+=0.025; p.L.position.x+=p.vx;
+      p.L.material.opacity=Math.min(1,p.age*2)*Math.max(0,1-p.age/3.2);
+      if(p.age>3.2){scene.remove(p.L); p.L.material.map.dispose(); p.L.material.dispose(); pollen.splice(n,1);} }
+  }
+  // Labels
+  function makeLabel(text,size,color,bg){
+    const c=document.createElement('canvas'), g=c.getContext('2d'); const fs=64;
+    g.font=`700 ${fs}px system-ui,sans-serif`; const tw=g.measureText(text).width;
+    c.width=Math.ceil(tw+40); c.height=fs+30;
+    g.font=`700 ${fs}px system-ui,sans-serif`;
+    if(bg){g.fillStyle=bg; const r=20; g.beginPath(); g.moveTo(r,0);g.arcTo(c.width,0,c.width,c.height,r);g.arcTo(c.width,c.height,0,c.height,r);g.arcTo(0,c.height,0,0,r);g.arcTo(0,0,c.width,0,r);g.fill();}
+    g.fillStyle=color; g.textBaseline='middle'; g.fillText(text,20,c.height/2+2);
+    const tex=new THREE.CanvasTexture(c); tex.anisotropy=4;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
+    sp.scale.set(size*c.width/c.height,size,1); sp.renderOrder=10; return sp;
+  }
+  const ink=css.getPropertyValue('--ink').trim(), panel=css.getPropertyValue('--panel').trim();
+  const LABELED=8;
+  for(let i=0;i<LABELED;i++){
+    const h=Math.max(0.06,HMAX*w[i+1]/w[1]);
+    const L=makeLabel(`#${i+1} ${TOP[i]}`,0.5,ink,panel); L.position.set(pos[i][0],h+0.45,pos[i][1]); scene.add(L);
+  }
+  const tailLbl=makeLabel('long tail: ~60,000 rare words',0.55,ink,panel);
+  tailLbl.position.set(outerR*0.05,0.9,outerR*0.62); scene.add(tailLbl);
+
+  const cKnown=col('--known'), cAcc=col('--accent'), cUnk=col('--unknown'), tmp=new THREE.Color();
+  const lit=new Float32Array(COUNT); // animated 0..1
+  function targetLit(i){
+    if(i<TOWERS) return (i+1)<=K?1:0;
+    const start=TOWERS+(i-TOWERS)*TILE+1; const end=Math.min(N,start+TILE-1);
+    if(K>=end) return 1; if(K<start) return 0; return (K-start+1)/(end-start+1);
+  }
+  function paint(){
+    let changed=false;
+    for(let i=0;i<COUNT;i++){
+      const t=targetLit(i), d=t-lit[i];
+      if(Math.abs(d)>0.002){ lit[i]+=d*0.18; changed=true; } else lit[i]=t;
+      tmp.copy(cUnk).lerp(i<10?cAcc:cKnown,lit[i]); mesh.setColorAt(i,tmp);
+    }
+    mesh.instanceColor.needsUpdate=true; return changed;
+  }
+  for(let i=0;i<COUNT;i++) mesh.setColorAt(i,cUnk);
+
+  // Tap to inspect
+  const tip=document.getElementById('tip'), ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+  let down=null;
+  renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+  renderer.domElement.addEventListener('pointerup',e=>{
+    if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8) return;
+    const r=renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(ndc,camera); const hit=ray.intersectObject(mesh)[0];
+    if(!hit){tip.style.opacity=0;return;}
+    const i=hit.instanceId; let html;
+    if(i<TOWERS){
+      const rk=i+1, f=per1000(rk);
+      html=`<b>#${rk} “${TOP[i]||'…'}”</b><br>about ${f>=1?f.toFixed(0):f.toFixed(1)} of every 1,000 words`;
+    }else{
+      const s=TOWERS+(i-TOWERS)*TILE+1, en=Math.min(N,s+TILE-1), f=1e6*w[s]/T;
+      html=`<b>Words #${s.toLocaleString()}–${en.toLocaleString()}</b><br>each shows up ~${f.toFixed(1)} times per million words`;
+    }
+    tip.innerHTML=html; tip.style.opacity=1; clearTimeout(tip._t); tip._t=setTimeout(()=>tip.style.opacity=0,3500);
+  });
+
+  function resize(){ const w_=stage.clientWidth,h_=stage.clientHeight; renderer.setSize(w_,h_,false); camera.aspect=w_/h_; if(!resize.done){resize.done=1; const d=camera.aspect<1?1.55/Math.max(camera.aspect,0.6):1.3; camera.position.set(11*d,13*d,15*d);} camera.updateProjectionMatrix(); }
+  window.addEventListener('resize',resize); resize();
+  let frame=0; function loop(t){ requestAnimationFrame(loop); paint(); animatePetals((t||0)/1000); animatePollen(); if(++frame%20===0 && Math.random()<0.7) spawnPollen(); controls.update(); renderer.render(scene,camera); }
+  setTimeout(()=>requestAnimationFrame(loop),0);
+
+  // ---------- Sound & milestones ----------
+  let AC=null, soundOn=true; const muteBtn=document.getElementById('mute');
+  muteBtn.onclick=()=>{soundOn=!soundOn; muteBtn.textContent=soundOn?'🔊 sound on':'🔇 sound off';};
+  function chime(freqs){
+    if(!soundOn) return;
+    try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t0=AC.currentTime;
+      freqs.forEach((f,i)=>{const o=AC.createOscillator(), g=AC.createGain(); o.type='triangle'; o.frequency.value=f;
+        const t=t0+i*0.09; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.18,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.6);
+        o.connect(g).connect(AC.destination); o.start(t); o.stop(t+0.65);});
+    }catch(e){}
+  }
+  const toast=document.getElementById('toast');
+  function showToast(html){ toast.innerHTML=html; toast.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>toast.classList.remove('show'),4200); }
+  const MILES=[
+    [25,'🌱 <b>25% unlocked with about 10 words.</b> "the, of, and, to, a…" already do a quarter of all reading.',[523,659]],
+    [50,'🌻 <b>Bloom! Half the page is readable.</b> About 100 words got you here. Look at the petals.',[523,659,784,1047]],
+    [75,'🌹 <b>Three-quarters.</b> Notice the slider had to travel much further this time. The long tail is kicking in.',[587,740,880,1175]],
+    [90,'🏔️ <b>90%!</b> Every new word now adds very little. Researchers say you need about 98% to read a novel comfortably (Hu &amp; Nation, 2000).',[659,831,988,1319,1568]]];
+  let lastCov=0, burst=0;
+  function milestones(c){ let hit=null; MILES.forEach(m=>{ if(lastCov<m[0] && c>=m[0]) hit=m; }); if(hit){ showToast(hit[1]); chime(hit[2]); if(hit[0]>=50) burst=1; } lastCov=c; }
+
+  // ---------- UI update ----------
+  function setK(k){
+    K=k;
+    const c=coverage(K)*100;
+    document.getElementById('cov').textContent=(c<10&&c>0?c.toFixed(1):Math.round(c))+'%';
+    document.getElementById('covbar').style.width=c+'%';
+    document.getElementById('kval').textContent=K.toLocaleString();
+    [...presetsEl.children].forEach(b=>b.classList.toggle('on',+b.dataset.v===K));
+    renderSentence(); milestones(c);
+  }
+  kSlider.addEventListener('input',()=>setK(sliderToK(+kSlider.value)));
+  setK(0);
+
+  // ---------- Quiz ----------
+  const quiz=document.getElementById('quiz'), qres=document.getElementById('qres');
+  [["~10%",0],["~25%",0],["~50%",1],["~75%",0]].forEach(([t,ok])=>{
+    const b=document.createElement('button'); b.textContent=t; b.dataset.ok=ok;
+    b.onclick=()=>{
+      [...quiz.children].forEach(x=>x.classList.add(+x.dataset.ok?'right':'wrong'));
+      qres.innerHTML=(ok?'<b>Yes.</b> ':'<b>Surprise:</b> ')+'about half. Just 100 words (the, of, and, to, a…) make up roughly 50% of everything written in English. The slider just jumped there so you can see it. Now push to 1,000 and notice that the next 900 words only add about 20% more.';
+      kSlider.value=kToSlider(100); setK(100);
+    };
+    quiz.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>
+
+</body></html>

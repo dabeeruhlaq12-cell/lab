@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Museum of Unlived Lives</title>
+<meta name="claude:search" content="An explorable 3D museum where every door opens onto a version of your life that never happened. You answer a few questions, then walk infinite corridors, impossible rotundas, oceans, deserts and memory staircases, read procedurally written alternate biographies, and talk to alternate versions of yourself. A first-person, ambient, existential walking simulator with generative spatial music.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hushed, tender, nocturnal; a museum attendant speaking softly at closing time.
+   IDEA: a museum placard and a night gallery: every exhibit is a door, every label a life.
+   PICTURE: the 3D museum itself, full-bleed, always running behind everything.
+   COLOUR and TYPE: ink-violet night, bone-white text, moonlight-blue accent, rose for grief; Cormorant Garamond + Manrope.
+   LAYOUT: full-screen world; quiet overlays (placards, reader sheets, atlas) float above it. */
+:root{color-scheme:dark;--bg:#07060b;--ink:#ece8e1;--dim:#a19caf;--acc:#bfe4ff;--rose:#f3b0c3;--glass:rgba(12,10,20,.72);--line:rgba(236,232,225,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.55 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;margin:0;line-height:1.05;text-wrap:balance}
+/* intro */
+#intro{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 45%,rgba(7,6,11,.62),rgba(7,6,11,.9) 70%);z-index:20;transition:opacity 1.6s ease}
+#intro.gone{opacity:0;pointer-events:none}
+#intro .card{width:min(560px,100%);text-align:center}
+#intro .kick{color:var(--dim);font-size:14px;letter-spacing:.02em;margin:0 0 14px}
+#intro h1{font-size:clamp(40px,7vw,68px);font-weight:400}
+#intro h1 em{font-style:italic;color:var(--acc)}
+#q{margin-top:34px;min-height:220px}
+#q .lab{font-family:"Cormorant Garamond",serif;font-size:clamp(24px,3.4vw,30px);line-height:1.2;margin:0 0 6px}
+#q .hint{color:var(--dim);font-size:14px;margin:0 0 18px}
+#q input{width:100%;font:500 18px Manrope,sans-serif;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:14px 16px;outline:none;text-align:center}
+#q input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(191,228,255,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:999px;padding:10px 16px;min-height:44px}
+.chip[aria-pressed=true]{border-color:var(--acc);background:rgba(191,228,255,.14);color:#fff}
+.row{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.btn{min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:transparent}
+.btn.pri{background:var(--ink);color:#0a0910;border-color:var(--ink);font-weight:600}
+.btn:focus-visible,.chip:focus-visible,.hb:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.steps{display:flex;gap:6px;justify-content:center;margin-top:22px}
+.steps i{width:22px;height:2px;background:var(--line);border-radius:2px}.steps i.on{background:var(--acc)}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#loc{position:absolute;left:max(18px,env(safe-area-inset-left));top:16px;max-width:60vw}
+#locA{display:block;font-size:13px;color:var(--dim)}
+#locB{display:block;font-family:"Cormorant Garamond",serif;font-size:22px;line-height:1.15;text-shadow:0 2px 14px #000}
+#btns{position:absolute;right:16px;top:14px;display:flex;gap:8px;pointer-events:auto}
+.hb{background:var(--glass);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;backdrop-filter:blur(8px)}
+kbd{font:12px Manrope,sans-serif;opacity:.6;margin-left:4px}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.5);z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
+#prompt{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(580px,calc(100% - 20px));text-align:center;z-index:6;transition:opacity .35s;pointer-events:none;padding:14px 16px;border-radius:22px;background:radial-gradient(ellipse at 50% 55%,rgba(6,5,11,.6),rgba(6,5,11,0) 72%)}
+#prompt.off{opacity:0}
+#prompt .pk{font-size:13px;color:var(--dim)}
+#prompt .pt{font-family:"Cormorant Garamond",serif;font-size:clamp(22px,3vw,28px);line-height:1.15;text-shadow:0 2px 18px #000}
+#prompt .ps{font-size:15px;color:#d9d4cc;margin-top:4px;text-shadow:0 1px 10px #000}
+#prompt .pb{pointer-events:auto;margin-top:12px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px)}
+#sub{padding:10px 16px;border-radius:20px;background:radial-gradient(ellipse,rgba(6,5,11,.45),rgba(6,5,11,0) 70%);position:fixed;left:50%;top:22%;transform:translateX(-50%);width:min(640px,calc(100% - 32px));text-align:center;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(20px,2.6vw,26px);line-height:1.3;color:#efe9ff;text-shadow:0 2px 18px #000;opacity:0;transition:opacity 1.2s;z-index:6;pointer-events:none}
+#sub.on{opacity:1}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .6s;z-index:7;pointer-events:none;backdrop-filter:blur(8px);max-width:calc(100% - 32px);text-align:center}
+#toast.on{opacity:1}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:12;display:grid;place-items:center;padding:16px;background:rgba(5,4,9,.55);backdrop-filter:blur(3px)}
+.ov[hidden],#dialog[hidden],#prompt[hidden],#hud[hidden]{display:none}
+.sheet{position:relative;width:min(680px,100%);max-height:min(86vh,900px);overflow:auto;background:linear-gradient(180deg,rgba(20,17,30,.96),rgba(11,9,17,.97));border:1px solid var(--line);border-radius:18px;padding:clamp(22px,4vw,44px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sheet .x{position:sticky;top:0;float:right;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(10,9,16,.9);font-size:14px;z-index:2}
+.sheet h2{font-size:clamp(32px,5vw,46px);margin:6px 0 10px}
+.sheet h3{font-size:24px;margin:28px 0 8px;color:var(--acc)}
+.sheet p{margin:0 0 14px;max-width:62ch}
+.sheet .big{font-family:"Cormorant Garamond",serif;font-size:clamp(21px,2.6vw,25px);line-height:1.45}
+.sheet .meta{color:var(--dim);font-size:14px}
+.sheet .age{font-family:"Cormorant Garamond",serif;font-size:64px;line-height:1;color:var(--acc)}
+.sheet .tag{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:0 6px 6px 0;color:var(--dim)}
+.sheet .tag.f{border-color:rgba(243,176,195,.5);color:var(--rose)}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center;margin:16px 0;font-size:14px}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.bar.m i{background:var(--rose)}
+.chain{border-left:1px solid var(--line);padding-left:16px;margin:8px 0 6px}
+.chain p{position:relative}.chain p::before{content:"";position:absolute;left:-20px;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.ch{padding:14px 0;border-top:1px solid var(--line)}.ch b{font-family:"Cormorant Garamond",serif;font-size:21px;font-weight:600}.ch .a{color:var(--acc);font-size:14px;margin-right:8px}
+.ch .fut{color:var(--rose);font-size:12px;margin-left:6px}
+#dialog{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100% - 16px));z-index:11;text-align:center;padding:22px 18px 16px;border-radius:22px;background:radial-gradient(ellipse at 50% 60%,rgba(6,5,11,.82),rgba(6,5,11,.55) 70%,rgba(6,5,11,0));backdrop-filter:blur(2px)}
+#dialog .who{font-size:13px;color:var(--dim);margin-bottom:6px}
+#dialog .line{font-family:"Cormorant Garamond",serif;font-size:clamp(22px,2.8vw,29px);line-height:1.3;text-shadow:0 2px 18px #000;min-height:2.6em}
+#dialog .opts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+#dialog .opts button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);font-size:15px}
+#dialog .opts button:hover{border-color:var(--acc)}
+/* atlas */
+#atlas .sheet{width:min(1080px,100%);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+#atlas .fig{position:relative;min-height:380px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02)}
+#atlas canvas{position:absolute;inset:0;width:100%;height:100%}
+#atlas .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+#atlas .stats div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#atlas .stats b{display:block;font-family:"Cormorant Garamond",serif;font-size:32px;line-height:1;font-weight:500}
+#atlas .stats span{font-size:13px;color:var(--dim)}
+#tree{list-style:none;margin:0;padding:0;font-size:15px}
+#tree li button{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;min-height:44px}
+#tree li button:hover b{color:var(--acc)}
+#tree .dot{width:9px;height:9px;border-radius:50%;flex:none;transform:translateY(-1px)}
+#tree b{font-weight:500}#tree small{color:var(--dim);display:block;font-size:13px}
+#atlas .empty{color:var(--dim)}
+@media(max-width:760px){#atlas .sheet{grid-template-columns:minmax(0,1fr)}#atlas .fig{min-height:300px}}
+/* fade card */
+#fade{position:fixed;inset:0;background:#05040a;z-index:15;display:grid;place-items:center;padding:24px;opacity:1;transition:opacity 1.1s ease;pointer-events:none;text-align:center}
+#fade.out{opacity:0}
+#fade .tc{max-width:760px;opacity:0;transition:opacity 1.2s ease .2s}
+#fade.card .tc{opacity:1}
+#fade .n{color:var(--dim);font-size:14px;margin:0 0 12px}
+#fade h2{font-size:clamp(34px,5.6vw,60px);font-weight:400}
+#fade .s{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(19px,2.4vw,24px);color:#d8d2e6;margin:16px auto 0;max-width:40ch}
+#load{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);color:var(--dim);font-size:14px;z-index:16}
+/* touch */
+#joy{position:fixed;left:26px;bottom:34px;width:120px;height:120px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,16,.35);z-index:6;display:none;touch-action:none}
+#joy .k{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(236,232,225,.25)}
+body.touch.playing #joy{display:block}
+body.touch .kb{display:none}
+#help .sheet ul{padding-left:18px;margin:0 0 14px}#help li{margin:4px 0}
+@media(max-width:600px){#locB{font-size:18px}#btns .hb{padding:0 11px}#loc{max-width:46vw}}
+@media(prefers-reduced-motion:reduce){#fade,#intro,#sub{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="The museum, in first person"></canvas>
+<div id="intro">
+  <div class="card">
+    <p class="kick">An infinite building of everything you almost were</p>
+    <h1>The Museum of<br><em>Unlived Lives</em></h1>
+    <div id="q"><p class="hint" style="margin-top:20px">Opening the doors…</p></div>
+  </div>
+</div>
+<div id="hud" hidden>
+  <div id="loc"><span id="locA"></span><span id="locB"></span></div>
+  <div id="btns"><button class="hb" id="bAtlas">Atlas<kbd class="kb">T</kbd></button><button class="hb" id="bSound">Sound on</button><button class="hb" id="bHelp" aria-label="Help">?</button></div>
+</div>
+<div id="cross"></div>
+<div id="prompt" class="off"><div class="pk"></div><div class="pt"></div><div class="ps"></div><button class="pb" type="button">Enter</button></div>
+<div id="sub"></div>
+<div id="toast"></div>
+<div id="dialog" hidden><div class="who"></div><div class="line"></div><div class="opts"></div></div>
+<div id="reader" class="ov" hidden><div class="sheet"><button class="x" type="button">Close <kbd class="kb">Esc</kbd></button><div class="body"></div></div></div>
+<div id="atlas" class="ov" hidden><div class="sheet"><div><button class="x" type="button" style="float:none;position:static;margin-bottom:10px">Close <kbd class="kb">Esc</kbd></button><h2>The Atlas of You</h2><p class="meta">Every life you have walked through, plotted by what the world would call it and what you would.</p><div class="fig"><canvas id="atc"></canvas></div></div><div><div class="stats" id="stats"></div><ul id="tree"></ul></div></div></div>
+<div id="help" class="ov" hidden><div class="sheet"><button class="x" type="button">Close</button><h2>How to visit</h2>
+<p class="big">Every door in this building opens onto a life you could have lived. Walk through one. Read the memories hanging in the air. Find the other you, and ask them something.</p>
+<ul class="kb"><li><b>Click</b> the world to look around with the mouse (Esc frees the cursor)</li><li><b>W A S D</b> or arrows to walk, <b>Shift</b> to hurry</li><li><b>E</b> or click to read, enter, or speak</li><li><b>T</b> opens the Atlas of every life you have seen</li></ul>
+<ul class="tc"><li>Left thumb: walk with the ring. Right thumb: drag to look.</li><li>Tap the button that appears to read, enter, or speak.</li></ul>
+<p>Walk into doors to step through them. Climb the staircases that rise into the ceiling. Inside a life, two smaller doors near your other self branch that life again. Cracks of light mark places where two of your lives collide.</p>
+<p class="meta">Headphones help: every door hums in its own key, and the sound comes from where it is.</p></div></div>
+<div id="fade"><div class="tc"><p class="n"></p><h2></h2><p class="s"></p></div></div>
+<div id="load">Opening the museum…</div>
+<div id="joy"><div class="k"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+{
+// ================= UTIL =================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^h>>>16)>>>0}
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const fmtN=n=>n.toLocaleString('en-US');
+const LS='muol.v1';
+let store={};try{store=JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){store={}}
+function save(){try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}}
+
+// ================= WORD BANKS =================
+const NAMES=['Ines','Tomás','Mira','Yusuf','Hana','Leon','Amara','Kenji','Noor','Elif','Sami','Ilse','Ravi','Zara','Mateo','Liang','Aino','Omar','Selin','Farah','Jonah','Esme','Arjun','Lucía','Ayaan','Rumi','Nadia','Kofi','Saoirse','Idris','Maren','Tariq','Isolde','Kiran','Yara','Bastien','Meera','Oskar','Leila','Dev','Anouk','Emre','Sana','Felix','Rhea','Malik','Vera','Ishaan','Clara','Zubin'];
+const CITIES=['Lisbon','Tbilisi','Montréal','Kyoto','Valparaíso','Reykjavík','Marrakesh','Trieste','Hanoi','Oaxaca','Tallinn','Zanzibar','Hobart','Shillong','Kochi','Istanbul','Dakar','Bergen','Leh','Naples','Buenos Aires','Oslo','Sarajevo','Porto','Hampi','Galway','Kraków','Luang Prabang','Muscat','Edinburgh'];
+const WEATHER=['It is raining the soft, sideways kind of rain','The air smells of diesel and oranges','It is so cold your breath looks like handwriting','Everything is the colour of weak tea','There is a festival you do not understand happening in the street','The light is the long gold light of late September','Snow has fallen on everything except the river','A dog follows you for three streets and then decides you are fine'];
+const OBJ=['a borrowed coat','a cardboard suitcase tied with string','your grandmother’s watch','forty dollars and a phone number','a notebook with only the first page used','a cassette with one song on it','a key to a door you will never see again','a photograph you cannot bring yourself to throw away'];
+const QUAL=['patience that looks like stubbornness','good hands','an ear for what people are not saying','the rare ability to be bored and keep going','a kind of reckless tenderness','a talent that frightens you a little'];
+const MEET=['at a bus stop in the rain, both of you reading the same timetable wrong','at a wedding where neither of you knew the bride','in a queue at the post office that took forty minutes','when they correct your pronunciation of a word, gently, and are right','on a night train, sharing a window and then a silence and then everything','in a hospital corridor at four in the morning'];
+const PDET=['They laugh with their whole face.','They hum when they think nobody is listening.','They are the first person who ever asked you what you were afraid of and waited for the answer.','They fold maps the correct way, which you find unreasonably attractive.','They remember everything you say and nothing you do wrong.'];
+const PEAK=['You stand very still and try to memorise it, the way you would memorise a face.','For one evening, you are exactly who you meant to be.','You go home and sit on the kitchen floor and cry, and it is the good kind.','Afterwards everyone wants to shake your hand. You want to call your mother.','You think: so this is what it was all for. You will think it again, about smaller things, later.'];
+const COSTD=['You tell yourself you will make it up to everyone later. Later is a city you never quite arrive in.','It does not happen all at once. It happens the way a coastline happens.','On the worst nights you count the things you gave up, and the counting keeps you company.','You are fine. You say so often enough that it becomes almost true.'];
+const HOW=['in your sleep, in a room that smells of oranges','on a bench in the afternoon, holding a cup of tea that is still warm','in a hospital by the sea, with someone holding your hand and telling you a long, unimportant story','in the garden, between one weed and the next','quietly, in the middle of a winter that had been unusually kind'];
+const TINY=[
+ ['you missed the 8:14 bus','you missed the 8:14 bus and decided to walk'],
+ ['you took the stairs instead of the lift','you took the stairs instead of the lift'],
+ ['you answered a number you did not recognise','you answered a number you did not recognise'],
+ ['you stayed five minutes longer at a party','you stayed five minutes longer at a party you had meant to leave'],
+ ['you picked up a stranger’s dropped glove','you picked up a stranger’s dropped glove and ran after them'],
+ ['you chose the blue notebook, not the red one','you chose the blue notebook instead of the red one, for no reason at all'],
+ ['you turned left at the end of the street','you turned left at the end of a street where you always turned right'],
+ ['you said “actually, yes”','someone asked if you wanted to come, and you heard yourself say “actually, yes”'],
+ ['you sat in the third row instead of the fifth','you sat in the third row instead of the fifth'],
+ ['you kept a coin you found on a train','you found a foreign coin on a train and kept it'],
+ ['you wrote back','a letter arrived that you nearly ignored, and you wrote back'],
+ ['it rained on the morning of the exam','it rained on the morning of the exam, and you were late, and they let you in anyway'],
+ ['you forgot your umbrella','you forgot your umbrella and had to shelter in a doorway'],
+ ['you raised your hand','a teacher asked for a volunteer and, to your own surprise, you raised your hand'],
+ ['a teacher misread your name','a teacher misread your name on a list and put you in the wrong class'],
+ ['you went back for your scarf','you went back for your scarf'],
+ ['you did not send the message','you typed a message, read it twice, and did not send it']];
+const CHAIN=[
+ 'A stranger standing there asked you for directions to {place}; you walked them all the way there.',
+ '{name} was there too, holding {obj}, and asked you a question nobody had asked you before.',
+ 'You found a notice pinned to a door: a job nobody else wanted.',
+ 'You were late, so you took a street you had never taken.',
+ 'Someone overheard you and said, “You should meet my aunt.”',
+ 'A letter arrived eleven weeks later.',
+ 'You spent the money you had been saving on a ticket you could not afford.',
+ 'You stayed one more year. Then another.',
+ 'You said yes before you had time to be afraid.',
+ 'You heard a sound through an open window and followed it.',
+ 'You were the only one who stayed to help clear up, so you were the one who was offered the chance.',
+ 'You lost your way, and the place you got lost in turned out to be the beginning.'];
+const HIST=[
+ ['the monsoon failed three summers in a row','the year the monsoon failed three summers running and half the country moved north'],
+ ['the internet was switched off for a decade','the year a solar storm switched off the internet for a decade and everyone went back to writing letters'],
+ ['the borders opened everywhere at once','the winter every border on earth opened on the same night'],
+ ['a second moon was found','the year astronomers found a second, smaller moon and the world went briefly mad with poetry'],
+ ['the river froze for a hundred days','the winter the river froze for a hundred days and people walked to work across it'],
+ ['the old library was found intact','the year a sealed library was found beneath a mountain and everyone wanted to read'],
+ ['your family stayed in the old country','the year your family almost emigrated and then, at the last minute, stayed']];
+const ACC=[
+ ['the bicycle slipped on a wet road','a bicycle, a wet road and seventeen stitches kept you in bed for a whole summer, reading everything in the house'],
+ ['a fever kept you home for a month','a fever kept you home for a month and you fell in love with the radio'],
+ ['the building next door caught fire','the building next door caught fire and your family had to start again in another neighbourhood'],
+ ['you broke your wrist the week before the trials','you broke your wrist the week before the trials, so you did something else instead']];
+const CURATOR=[
+ 'Every life in this building was possible. Only one was chosen, and it was chosen by accident, one ordinary Tuesday at a time.',
+ 'Visitors often ask which life was the right one. The museum does not keep that information. It is not clear that it exists.',
+ 'Please do not touch the exhibits. They are more fragile than they look. So are you.',
+ 'The corridors are infinite because the decisions are. The museum apologises for the walking.',
+ 'Some lives in this collection are more successful than yours. Very few of them are more yours.',
+ 'The museum’s oldest exhibit is a person standing at a fork, unable to choose. It is also its newest.',
+ 'You will notice that nobody in these rooms is waiting for you. They lived. That is what they were for.',
+ 'The lights in this wing are kept low so that the doors are easier to see.'];
+
+// ================= ARCHETYPES =================
+// s = how the world would rate it, m = how meaningful it felt from inside, tr = tragic
+const ARCH=[
+{id:'keeper',t:'The Lighthouse Keeper',r:'a lighthouse keeper',env:'ocean',s:.15,m:.86,v:['Peace','Truth'],w:'keeping a light burning on a rock in the sea',pl:['a rock off the Faroe Islands','the last manned lighthouse in the Hebrides','an island with one road and no trees'],ach:'a trawler lost in a February storm finds its way home by your light, and its captain climbs all 212 steps just to shake your hand',cost:'whole winters pass without anyone saying your name aloud',gift:'you learn the names of forty kinds of wind and can tell them apart with your eyes closed',gain:'a silence that finally fits',lost:'the noise of a crowd, and the people inside it',obj:'a brass logbook',happy:'Most nights, yes. The sea asks nothing except that you keep the light on. It turns out that is enough of a reason to get up.',wis:'Nobody saw most of what I did. It still counted. A light does not need an audience to work.',late:'the lighthouse is automated. You stay on the island anyway, and the new machine blinks at you like an old friend who has forgotten your face'},
+{id:'celeb',t:'The Celebrated',r:'a famous name',env:'tower',s:.97,m:.22,v:['Recognition'],w:'being looked at, professionally',pl:['a penthouse above Mumbai','a glass house in the hills above Los Angeles','the top floor of a hotel you own'],ach:'your face is printed on the side of a building forty storeys tall, and four hundred million strangers feel they know you',cost:'you cannot remember the last time anyone told you the truth',gift:'you learn exactly how to enter a room',gain:'the whole world’s attention',lost:'the six friends who knew you before',obj:'an award you use as a doorstop',happy:'I was admired. It is not the same thing, and nobody tells you the difference until the applause is over.',wis:'Everyone clapped. I kept waiting for the moment it would feel like being known. Clapping is a sound, not a person.',late:'nobody recognises you in the supermarket any more, and you are startled to find you are relieved'},
+{id:'founder',t:'The Founder',r:'the founder of a company that changed how the world pays for things',env:'tower',s:.93,m:.4,v:['Recognition','Making things'],w:'building something that eats every hour you give it and asks for more',pl:['a converted warehouse in Bengaluru','a glass tower in Singapore','an office that used to be a bank vault'],ach:'the company is valued at more money than the country you were born in',cost:'you miss the birth of your daughter because of a call with investors that you cannot, later, remember a single word of',gift:'you learn that almost anything can be built if enough people are tired enough',gain:'more money than your grandchildren can spend',lost:'every ordinary Sunday',obj:'the first invoice, framed',happy:'I was busy. For a long time I thought those were the same word.',wis:'I built a thing that millions of people use without thinking about. It is a strange monument. You cannot visit it.',late:'you sell everything and buy a small house, and learn to bake bread badly, and are, for the first time in decades, unimportant'},
+{id:'dream',t:'',r:'',env:'stage',s:.62,m:.9,v:['Making things','Truth','Love'],w:'',pl:[],ach:'',cost:'you are never rich, and some years you are barely anything',gift:'you discover that the thing you wanted at seven was not a fantasy but a set of instructions',gain:'the childhood promise, kept',lost:'security, and the respect of a few relatives',obj:'the first thing you ever made',happy:'Yes. Not every day, but in the way that matters: I knew what my days were for.',wis:'The child you were had better instincts than the adult you became. You should go back and ask them a few more things.',late:'children you have never met write to tell you that you are the reason they started'},
+{id:'wander',t:'The Wanderer',r:'a person with no fixed address',env:'desert',s:.25,m:.74,v:['Freedom'],w:'walking, working a season, walking again',pl:['the edge of the Thar desert','a caravan town in the Atacama','a salt flat in Bolivia that turns into a mirror after rain'],ach:'you cross the desert on foot with a man who has done it eleven times and never once spoken about why',cost:'you are never anyone’s neighbour',gift:'you learn to sleep anywhere and to want almost nothing',gain:'the whole horizon',lost:'a door that was always yours',obj:'a compass that points slightly wrong',happy:'I was free. Freedom is a beautiful room with no walls, so there is nowhere to hang a picture.',wis:'I kept moving because standing still felt like a decision. It was. Moving was too.',late:'you finally rent a small room in a town you passed through at twenty-three, and are astonished by how heavy a key feels'},
+{id:'transl',t:'The Translator',r:'a translator of poems from languages almost nobody speaks',env:'snowcity',s:.45,m:.66,v:['Truth','Freedom'],w:'carrying sentences from one language into another without dropping them',pl:['Tallinn in winter','a city of trams and frozen fountains','a flat above a bakery in Kraków'],ach:'a poem you translated is read aloud at a funeral on the other side of the world, and the family writes to thank the poet, who has been dead for ninety years',cost:'you spend your best sentences on other people’s books',gift:'you learn there are words for feelings your first language never noticed',gain:'eleven languages and a hundred dead friends',lost:'your own voice, for a long time',obj:'a dictionary held together with tape',happy:'I was useful to the dead. That is a quieter happiness than people expect, but it keeps.',wis:'Every language has a word for something the others forgot. Your life is the same. It noticed things none of us did.',late:'you finally write a book of your own, in a language you learned at forty, and it is small and true'},
+{id:'healer',t:'The Night Doctor',r:'a doctor who always takes the night shift',env:'snowcity',s:.6,m:.93,v:['Love','Truth'],w:'learning to stitch, diagnose, and stay calm while someone screams',pl:['a hospital at the edge of a northern city','a clinic where the generator fails every Thursday','an emergency ward in a city that never quite sleeps'],ach:'you keep a seven-year-old alive through a night that every textbook says she should not survive, and at six in the morning she asks you for toast',cost:'you see too much, and some of it never leaves',gift:'you learn that most people are braver than they look',gain:'four thousand mornings that would not have happened without you',lost:'your sleep, and a certain innocence about bodies',obj:'a stethoscope warmed in your pocket before every use',happy:'Happy is a strange word for it. I was needed, every single night. That is like happiness with its sleeves rolled up.',wis:'Everybody is fragile, all the time, including you. Act like it. Be gentle with the body you have; I have seen what they cost.',late:'a young doctor you trained calls you at three in the morning for advice, and you are so proud you cannot sleep afterwards'},
+{id:'stayed',t:'The One Who Stayed',r:'the one who never left home',env:'meadow',s:.2,m:.87,v:['Love','Peace'],w:'staying',pl:[],ach:'your whole street comes to your fiftieth birthday, and three of them are people you taught to ride a bicycle',cost:'you never find out what you would have been somewhere else',gift:'you learn the slow, unfashionable pleasure of being known by the same people for fifty years',gain:'roots, and a long table',lost:'every city you never saw',obj:'a key you have had since you were nine',happy:'Yes. Nobody ever wrote about it. That might be why.',wis:'I used to think a small life was a smaller version of a big one. It is not. It is a different shape, and it fits more people.',late:'your grandchildren take you to see the sea, and you are not disappointed by it'},
+{id:'monk',t:'The Silent One',r:'a monk in a forest monastery',env:'forest',s:.05,m:.8,v:['Peace','Truth'],w:'sweeping leaves, and sitting, and sitting',pl:['a monastery in the hills above Shillong','a forest hermitage in Japan','a stone house in a wood where the bell is rung by hand'],ach:'after nineteen years of sitting you have one morning in which nothing at all is missing',cost:'you never hold a child of your own',gift:'you learn to hear the space between two thoughts',gain:'stillness',lost:'the ordinary loud world',obj:'a broom worn smooth where your hands go',happy:'I stopped asking. That was the happiest part.',wis:'The mind is a room. Most people never notice it is a room. They think it is the weather.',late:'young people come up the mountain to ask you questions, and you mostly answer with tea'},
+{id:'astro',t:'The Astronomer',r:'an astronomer',env:'stars',s:.58,m:.78,v:['Truth','Freedom'],w:'staying up all night counting light that left its star before there were people',pl:['an observatory in the Atacama','a mountain in Hawai‘i above the clouds','a telescope in the Ladakh desert at Hanle'],ach:'you discover a faint, wobbling star with a planet that might have oceans, and they let you name it',cost:'your life runs on the wrong clock; you sleep while everyone you love is awake',gift:'you learn how small everything is, and find that it makes you braver, not less',gain:'a planet with your grandmother’s name',lost:'daylight, mostly',obj:'a logbook of the sky on the night you were born',happy:'Yes, in the scale of things. And the scale of things is enormous, so that is a lot of yes.',wis:'You are made of old stars. It is not a metaphor. Act accordingly: you are rare.',late:'you lie on the roof with your grandchild and show her where your planet is, and lie a little about how bright it looks'},
+{id:'novel',t:'The Writer of One Book',r:'a novelist who spends a lifetime on a single book',env:'recursive',s:.48,m:.66,v:['Making things','Truth'],w:'writing the same book over and over, getting closer',pl:['a rented room in Trieste','an attic in Edinburgh','a table by a window in Porto'],ach:'the book is finally published, eleven hundred pages long, and a stranger on a train is reading it and laughing at exactly the right line',cost:'the people in the book get more of your attention than the people in your house',gift:'you learn that a sentence can hold an entire person if you build it carefully enough',gain:'one perfect book',lost:'thirty years of evenings',obj:'a fountain pen that leaks',happy:'I was happy on the days the sentences came. On other days I was a person waiting for sentences. That was most days.',wis:'I spent my whole life writing a room you could live in. Then I realised I had forgotten to live in my own.',late:'you start a second book and know you will not finish it, and start anyway'},
+{id:'ghost',t:'The One Who Left Early',r:'someone who died young',env:'stairs',s:.1,m:.95,tr:1,v:['Love'],w:'loving people hard, as if there were not much time',pl:['a flat with a balcony full of tomatoes','a small town by a river','a city you moved to for love'],ach:'you throw a party for no reason that people still talk about thirty years later',cost:'you run out of time',gift:'you learn, without being told, to say what you mean immediately',gain:'a short life with no unsaid sentences',lost:'everything after',obj:'a scarf that still smells like you to someone',happy:'I was happy for the whole of it. It turns out that is a complete life, if you hold it right.',wis:'Don’t wait for the right moment to say it. I had fewer moments than you, and I used them all. You have more. Use them.',late:''},
+{id:'sailor',t:'The Sailor',r:'a sailor',env:'ocean',s:.3,m:.88,tr:1,v:['Freedom'],w:'learning knots, and weather, and how to be sick quietly',pl:['a fishing port in Kerala','a harbour town in Galicia','a ship registered in a country you have never visited'],ach:'you sail single-handed across an ocean and arrive at dawn with your hands shaking and the whole sky on fire',cost:'the sea keeps you',gift:'you learn to read clouds like headlines',gain:'every horizon on earth',lost:'old age',obj:'a knife with a handle carved by your father',happy:'Every single morning I woke up and the world had moved. Yes.',wis:'The sea does not care about you, and somehow that made everything feel lighter. Not everything has to be about you. It is a relief.',late:''},
+{id:'minister',t:'The Minister',r:'a minister in a government',env:'tower',s:.9,m:.3,v:['Recognition'],w:'climbing, compromising, remembering names',pl:['the capital','a ministry with marble stairs','an office with a flag in the corner'],ach:'you sign a law that changes the lives of eleven million people, and in the photograph you are not smiling because your shoes are too tight',cost:'you become very good at saying things that are technically true',gift:'you learn how power actually moves, which is slowly and through tired people',gain:'a chapter in a history book',lost:'the person who first wanted to help',obj:'a pen they gave you for signing things',happy:'I was important. That is a feeling, not a fact, and it wears off in about eleven minutes.',wis:'I spent forty years in rooms deciding things for people I never met. I wish I had spent more of them in rooms with the people I already loved.',late:'you are invited to cut ribbons. You cut many ribbons'},
+{id:'garden',t:'The Painter of One Garden',r:'a painter who paints the same garden every day',env:'meadow',s:.3,m:.86,v:['Making things','Peace'],w:'painting one garden, every day, in every weather',pl:['a cottage in Galway with a crooked wall','a house in the hills above Hampi','a village where the bus comes twice a week'],ach:'a museum in Tokyo buys a hundred of your garden paintings and hangs them in order, so that people walk through a whole year of light',cost:'the garden is the only place you are ever fully present',gift:'you learn that nothing is ever the same twice, not even a wall',gain:'ten thousand mornings, all of them noticed',lost:'the wider world, which you never painted',obj:'a brush with your teeth marks on it',happy:'I looked closely at one small place for fifty years. It never ran out. Neither did I.',wis:'You don’t need a bigger life. You need to look harder at the one you are in. There is more in it than you have seen.',late:'your eyes begin to fail, and you paint the garden as colour alone, and they are the best things you have ever made'},
+{id:'composer',t:'The Composer Who Went Deaf',r:'a composer',env:'stage',s:.72,m:.93,v:['Making things'],w:'writing music in cheap notebooks on buses',pl:['a conservatory in Vienna','a room above a music shop in Kolkata','a flat in Buenos Aires with a piano on the fourth floor'],ach:'an orchestra of ninety people plays your symphony, and the hall stands up, and you cannot hear any of it, and you know exactly how it sounds',cost:'your hearing goes, slowly, starting with the high notes',gift:'you learn that music lives somewhere behind the ears',gain:'a symphony people will play after you are gone',lost:'birdsong, and then voices',obj:'a tuning fork you hold against your teeth',happy:'Yes. Losing the sound taught me that I had never needed it. I needed the shape.',wis:'You hear everything right now. Listen on purpose sometimes. I would trade a great deal for one more ordinary afternoon of rain.',late:'you feel the music through the floorboards and through your hands on the piano lid, and you laugh, because it is still there'},
+{id:'archi',t:'The Architect of Impossible Rooms',r:'an architect',env:'recursive',s:.78,m:.52,v:['Making things','Recognition'],w:'drawing buildings nobody has asked for',pl:['a studio in Rotterdam','an office in Seoul with no right angles','a converted chapel in Porto'],ach:'you build a library with a room inside it that contains a smaller copy of the library, and people queue for hours to stand in it',cost:'you design a hundred homes and never quite live in one',gift:'you learn that a room can change the way a person breathes',gain:'buildings with your thinking inside them',lost:'the habit of being in the room you are in',obj:'a pencil sharpened with a knife',happy:'I made beautiful places. I was mostly elsewhere while people were happy in them.',wis:'Every room shapes the person inside it. Check what rooms you are standing in. Some of them you built without noticing.',late:'you design your own small house at last, and leave one room in it empty, on purpose, for no reason you can explain'},
+{id:'rich',t:'The Rich One',r:'a very rich person',env:'tower',s:.9,m:.2,v:['Recognition','Freedom'],w:'turning money into more money',pl:['a trading floor in London','a yacht that is never in the same port twice','a house with eleven bathrooms'],ach:'you buy back the house you grew up in, and walk through it, and it is so small',cost:'you are never sure whether anyone loves you or the arithmetic',gift:'you learn that money is a kind of weather; it can be anywhere but it cannot hold you',gain:'everything you could point at',lost:'the reasons to want anything',obj:'a watch that costs more than your father earned in a decade',happy:'I was comfortable. I was very, very comfortable.',wis:'There is a number after which money stops buying things and starts buying distance. I passed it at thirty-one. I did not notice for twenty years.',late:'you give most of it away and discover, to your enormous surprise, that you like the people it goes to'},
+{id:'teacher',t:'The Teacher',r:'a teacher in a small school',env:'forest',s:.25,m:.9,v:['Love','Truth'],w:'teaching children to read, and to argue, and to be kind about it',pl:['a hill school with a tin roof','a village school by a forest','a school where the river floods every monsoon'],ach:'a girl who could not read at eleven sends you her first published book, and the dedication is to you',cost:'you are tired in a way no holiday reaches',gift:'you learn that every child is a locked room with the key on the inside',gain:'three thousand people who think a little differently because of you',lost:'any kind of money',obj:'a register with forty years of names in it',happy:'Yes. Every year a new room full of people who did not know things yet. It never got old.',wis:'Somebody taught you almost everything you know. You have forgotten their names. That is how it is meant to work. Teach someone something.',late:'your former students organise a reunion and you remember all their names, and they cannot believe it, and neither can you'},
+{id:'unborn',t:'The One Who Was Never Born',r:'nobody',env:'void',s:0,m:0,v:[],w:'',pl:[],ach:'',cost:'',gift:'',gain:'nothing, and no one to miss it',lost:'everything you will ever do',obj:'an empty chair',happy:'',wis:'',late:''}
+];
+const DREAM_ENV=[[/music|sing|band|drum|guitar|piano|compos|dj|rapper|rock|producer/,'stage'],[/astronaut|space|pilot|astronom|planet|star/,'stars'],[/doctor|nurse|surgeon|vet/,'snowcity'],[/writ|author|poet|novel/,'recursive'],[/paint|artist|draw|design|architect/,'meadow'],[/sail|marine|captain|navy|ocean|fisher/,'ocean'],[/explor|travel|archaeolog/,'desert'],[/teach|monk|priest/,'forest'],[/footbal|cricket|athlet|sport|actor|film|star/,'stage']];
+const VALUES=['Love','Freedom','Recognition','Peace','Truth','Making things'];
+
+// ================= PROFILE =================
+let P=null; // profile
+function normDream(d){d=(d||'').trim().replace(/^(to be|be|become|a|an)\s+/i,'').replace(/^(a|an)\s+/i,'');if(!d)d='musician';return d}
+function article(w){return /^[aeiou]/i.test(w)?'an':'a'}
+function setProfile(p){
+ P=Object.assign({},p);
+ P.name=(P.name||'').trim()||'Visitor';
+ P.age=clamp(parseInt(P.age)||30,8,110);
+ P.city=(P.city||'').trim()||'a city by a river';
+ P.dream=normDream(P.dream);
+ P.wonder=(P.wonder||'').trim()||'leaving home when you did';
+ P.person=(P.person||'').trim();
+ P.value=VALUES.includes(P.value)?P.value:'Love';
+ P.seed=hashStr([P.name,P.age,P.city,P.dream,P.wonder,P.person,P.value].join('|').toLowerCase());
+ const r=rng(P.seed^0xabc);
+ const song=pick(r,['The Last Ferry','Small Hours','A Map of Rain','Third Row','Oranges in Winter','The Long Way Round']);
+ const nx=pick(r,NAMES);
+ P.nexus=[
+  {t:`${nx}, a stranger with a green umbrella`,line:`On a crowded platform you share a green umbrella with a stranger called ${nx}. You never learn anything else about them. You will think of them at odd moments for the rest of your life.`},
+  {t:`the night the opera house burned in ${P.city}`,line:`This is the year of the fire at the old opera house in ${P.city}. You watch it from a rooftop with people you do not know, and everyone is quiet in the same way.`},
+  {t:`a song called “${song}”`,line:`A song called “${song}” is playing in a taxi. You ask the driver what it is. He does not know. You spend years trying to find it again.`},
+  {t:P.person?P.person:`a child who once lent you a pencil`,line:P.person?`Out of nowhere, you run into ${P.person}. You talk for six minutes on a street corner. Both of you are careful not to say the important thing.`:`You meet, again, the child who once lent you a pencil in school, grown up now. Neither of you mentions the pencil. Both of you remember it.`}];
+ P.dreamArch=Object.assign({},ARCH.find(a=>a.id==='dream'));
+ const D=P.dream, Dc=cap(D);
+ P.dreamArch.t='The '+D.split(' ').map(cap).join(' ');
+ P.dreamArch.r=article(D)+' '+D;
+ let env='stage';for(const[re,e] of DREAM_ENV)if(re.test(D.toLowerCase())){env=e;break}
+ P.dreamArch.env=env;
+ P.dreamArch.w=`learning, slowly and then all at once, how to be ${article(D)} ${D}`;
+ P.dreamArch.pl=[`a small room in ${pick(r,CITIES)}`,`a borrowed space above a shop in ${pick(r,CITIES)}`,`the city you ran away to at nineteen`];
+ P.dreamArch.ach=`you are, by every definition that would have mattered to you at seven, ${article(D)} ${D}. A child in the front row is looking at you the way you once looked at someone`;
+}
+
+// ================= LIFE GENERATION =================
+const lifeCache=new Map();
+function doorNo(key){return 1000+(hashStr(key)%98000)}
+function getLife(key){if(lifeCache.has(key))return lifeCache.get(key);const L=makeLife(key);lifeCache.set(key,L);return L}
+function parentKey(key){const i=key.lastIndexOf('>');return i<0?null:key.slice(0,i)}
+function makeLife(key){
+ const parent=parentKey(key)?getLife(parentKey(key)):null;
+ const r=rng(hashStr(P.seed+'#'+key));
+ const A=P.age;
+ const L={key,no:doorNo(key),parent:parent?parent.key:null};
+ // divergence kind
+ let kind=pick(r,['tiny','tiny','tiny','choice','relation','accident','ambition','history']);
+ if(parent&&kind==='choice')kind='tiny';
+ // archetype
+ let arch;
+ const pool=ARCH.filter(a=>a.id!=='dream'&&a.id!=='unborn'&&(!parent||a.id!==parent.arch.id));
+ if(kind==='ambition'&&r()<.6&&(!parent||parent.arch.id!=='dream'))arch=P.dreamArch;
+ else if(kind==='history'&&!parent&&r()<.22)arch=ARCH.find(a=>a.id==='unborn');
+ else arch=pick(r,pool);
+ L.arch=arch;L.env=key[0]==='S'&&arch.id!=='unborn'?'stairs':arch.env;
+ // divergence age
+ const lo=parent?parent.divAge+3:4, hi=parent?Math.max(parent.divAge+6,Math.min(parent.end-6,A+30)):Math.max(7,A-2);
+ L.divAge=arch.id==='unborn'?-1:Math.round(lo+(hi-lo)*Math.pow(r(),.9));
+ const nm=pick(r,NAMES), pl2=pick(r,CITIES);
+ // divergence text
+ let short,long;
+ if(kind==='tiny'){const t=pick(r,TINY);short=t[0];long=cap(t[1])+'.'}
+ else if(kind==='choice'){short=`you chose the other answer to “${P.wonder}”`;long=`The choice you still wonder about, “${P.wonder}”: here, you went the other way.`}
+ else if(kind==='relation'){
+  if(P.person&&r()<.65){const v=pick(r,[[`you never lost touch with ${P.person}`,`You never lost touch with ${P.person}. One phone call a month, for years, and then one particular phone call.`],[`${P.person} said the thing they almost said`,`${P.person} said the thing they almost said, that evening, instead of looking at their shoes.`],[`you went to find ${P.person}`,`You went to find ${P.person}, the year you almost did.`]]);short=v[0];long=v[1]}
+  else{short=`you sat next to ${nm} on a night train`;long=`You sat next to ${nm} on a night train to ${pl2}, and somewhere after midnight one of you said something true.`}}
+ else if(kind==='accident'){const t=pick(r,ACC);short=t[0];long=cap(t[1])+'.'}
+ else if(kind==='ambition'){short=arch===P.dreamArch?`you never stopped wanting to be ${article(P.dream)} ${P.dream}`:`you sent the application you wrote and deleted`;long=arch===P.dreamArch?`At ${Math.max(L.divAge,7)}, you told someone you wanted to be ${article(P.dream)} ${P.dream}, and they did not laugh. That was all it took.`:`You wrote an application for something absurdly beyond you, deleted it, rewrote it at two in the morning, and sent it.`}
+ else{const t=pick(r,HIST);short=t[0];long=cap(t[1])+'.'}
+ if(arch.id==='unborn'){short='your parents never met';long=pick(r,[`In this world, ${HIST[0][1]}. One of your parents was sent to a different city. They never met. Someone else was born, in another house, with another name.`,`Your mother missed a party by four minutes. Your father left early. They never met. This is the whole biography.`]);}
+ if(parent){short=`at ${L.divAge}, ${short}`;}
+ L.short=short;L.long=long;L.kind=kind;
+ L.title=arch.id==='unborn'?arch.t:arch.t;
+ L.place=arch.pl.length?pick(r,arch.pl):(arch.id==='stayed'?P.city:pick(r,CITIES));
+ // scores
+ let s=clamp(arch.s+(r()-.5)*.16,0,1),m=clamp(arch.m+(r()-.5)*.16,0,1);
+ if(arch.v.includes(P.value))m=clamp(m+.08,0,1);
+ L.s=s;L.m=m;
+ L.tragic=!!arch.tr;
+ L.night=L.tragic||r()<.3;
+ // people
+ L.partner=pick(r,NAMES.filter(n=>n!==nm));L.pr=pick(r,['they','they']);
+ L.mentor=pick(r,[`An old woman called ${pick(r,NAMES)} who runs the ferry`,`A man called ${pick(r,NAMES)} with nicotine fingers and perfect handwriting`,`Your first boss, ${pick(r,NAMES)}`,`A stranger in a café who turns out to be a retired master`,`${pick(r,NAMES)}, who has done this for forty years`]);
+ L.nexus=r()<.48?Math.floor(r()*4):-1;
+ L.collapse=!parent&&r()<.08;
+ // ages
+ if(arch.id==='unborn'){L.end=0;L.chapters=[{age:null,t:'The empty room',x:long},{age:null,t:'What happened instead',x:`Your parents lived other lives. They were, as far as anyone can tell, fine. In a house you will never see, a different child learned to walk, and was loved, and had a name that is not ${P.name}.`},{age:null,t:'What is missing',x:`Nothing is missing from this world. That is the strangest exhibit in the museum: a universe that does not notice your absence. Look at it for a while. Then remember that yours would.`}];L.chain=[long];L.verW='nothing at all';L.verM='nothing at all';L.scale='aeolian';L.root=47;L.epi='Here lies no one. The flowers grew anyway.';return L}
+ const d0=Math.max(L.divAge,0);
+ let end;
+ if(L.tragic)end=d0+4+Math.floor(r()*(arch.id==='ghost'?14:22));else end=74+Math.floor(r()*18);
+ end=Math.max(end,d0+6);L.end=end;
+ const ages=[];const n=6;for(let i=0;i<n;i++){ages.push(Math.round(d0+1+(end-d0-1)*(i/(n-1))*(.85+.15*i/(n-1))))}
+ ages[0]=Math.max(ages[0],d0+1);for(let i=1;i<n;i++)if(ages[i]<=ages[i-1])ages[i]=ages[i-1]+1;
+ const fill=s=>s.replace(/\{place\}/g,L.place).replace(/\{name\}/g,pick(r,NAMES)).replace(/\{obj\}/g,pick(r,OBJ));
+ // causal chain
+ const ch=[long];const k=2+Math.floor(r()*2);const used=new Set();
+ for(let i=0;i<k;i++){let c;do{c=pick(r,CHAIN)}while(used.has(c));used.add(c);ch.push(fill(c))}
+ ch.push(`And that is how, at ${ages[0]}, you began to become ${arch.r}.`);
+ L.chain=ch;
+ const lonely=['celeb','minister','rich','monk','keeper','novel'].includes(arch.id);
+ const C=[];
+ C.push({age:ages[0],t:'The first morning',x:pick(r,[`At ${ages[0]}, you arrive in ${L.place} with ${pick(r,OBJ)} and almost nothing else. ${pick(r,WEATHER)}. You tell yourself it is temporary. It is not.`,`You are ${ages[0]} the first time you see ${L.place}. ${pick(r,WEATHER)}. Something in you unclenches, like a fist you did not know you were making.`])});
+ C.push({age:ages[1],t:'The apprenticeship',x:pick(r,[`By ${ages[1]}, you are ${arch.w}. ${L.mentor} tells you that you have ${pick(r,QUAL)}. You do not believe it, so you practise until it is true.`,`The years around ${ages[1]} are spent ${arch.w}. Nobody would ever film them. They are the foundation of everything that follows.`])});
+ if(lonely)C.push({age:ages[2],t:'The one you let go',x:`At ${ages[2]}, you almost fall in love with ${L.partner}. They are ready; you are busy. You let the moment go past like a train you could have caught. You will think about it on certain Tuesdays for the rest of your life.`});
+ else C.push({age:ages[2],t:'Someone',x:`You meet ${L.partner} ${pick(r,MEET)}. ${pick(r,PDET)} For a long time afterwards you will measure every room by whether ${L.partner} is in it.`});
+ C.push({age:ages[3],t:'The summit',x:`At ${ages[3]}, ${arch.ach}. ${pick(r,PEAK)}`});
+ if(L.tragic){
+  const dd=end;
+  C.push({age:Math.max(ages[4]-1,ages[3]+1),t:'The gift',x:`${cap(arch.gift)}. ${arch.id==='ghost'?`${L.partner} says you live like someone reading a book they have to give back.`:'You write it in the margin of a chart: “Remember this.”'}`});
+  C.push({age:dd,t:'The last ordinary day',x:arch.id==='sailor'?`At ${dd}, the boat goes out in weather it should not have. You are not afraid. You are looking at the light on the water when it happens, and the last thing you think is not a thought but a colour.`:`At ${dd}, on an ordinary ${pick(r,['Tuesday','Thursday','Sunday'])}, your heart simply stops in the middle of a sentence about ${pick(r,['tomatoes','a film you both hated','where to go in the spring','a dog you saw that morning'])}. The sentence is never finished. Everyone who loved you finishes it differently.`});
+  C.push({age:null,t:'What remained',x:`${L.partner} keeps ${arch.obj} on a windowsill for thirty-one years. ${pick(r,['Strangers still use a word you invented.','A tree you planted is now taller than the house.','Someone you met once, for an hour, names their daughter after you.'])} A life does not have to be long to leave a shape in the air.`});
+ }else{
+  C.push({age:ages[4]-Math.round((ages[4]-ages[3])/2),t:'The price',x:`${cap(arch.cost)}. ${pick(r,COSTD)}`});
+  C.push({age:ages[4],t:'The gift',x:`${cap(arch.gift)}.`});
+  C.push({age:ages[5]-2,t:'Late light',x:`At ${ages[5]-2}, ${arch.late||'you are old, and surprised by how much of you is still young'}.`});
+  C.push({age:end,t:'The end',x:`You die at ${end}, ${pick(r,HOW)}. ${pick(r,['Afterwards, someone finds a list in your pocket of things you still wanted to see.','The last thing you said, it turns out, was “thank you”, to a nurse, about a glass of water.','Your funeral is smaller than you feared and warmer than you hoped.'])}`});
+ }
+ // inject nexus
+ if(L.nexus>=0){const i=1+Math.floor(r()*(C.length-2));C[i].x+=' '+P.nexus[L.nexus].line;C[i].nex=true}
+ L.chapters=C;
+ L.verW=L.tragic?'a tragedy':s>.8?'a triumph':s>.55?'a success':s>.3?'a modest life':'a quiet life';
+ L.verM=m>.85?'the right one':m>.7?'a good life':m>.5?'enough, mostly':m>.35?'a well-decorated mistake':'a beautiful room with nobody in it';
+ L.epi=pick(r,[`${cap(arch.r)}. ${L.tragic?'Gone too soon, and not one minute wasted.':'Lived long enough to be surprised by it.'}`,`Here lies ${P.name}, who ${short}.`,`${P.name}: ${arch.gain}. At the cost of ${arch.lost}.`]);
+ L.scale=L.tragic?'aeolian':m>.8?(r()<.5?'lydian':'ionian'):s>.8?'phryg':r()<.5?'dorian':'mixo';
+ L.root=45+Math.floor(r()*10);
+ return L}
+function lifeTitleLine(L){return L.arch.id==='unborn'?'The life where your parents never met':L.parent?'The branch where, '+L.short:'The life where '+L.short}
+
+// dialogue for the alternate self
+function selfLines(L){
+ const a=L.arch, N=P.name;
+ const greet=a.id==='unborn'?'':pick(rng(hashStr(L.key+'g')),[`Hello, ${N}. I’m you, if ${L.short.replace(/^at \d+, /,'')}.`,`Oh. It’s you. I wondered when you would come through that door.`,`Don’t be frightened. I have your hands. Look.`]);
+ const envy=L.s>.75?`I envy you, a little. You still get to decide what all this is for. I decided too early, and it decided me back.`:L.m>.8?`No. But I am glad you exist. Somebody had to live the version where ${P.wonder} went the way it went.`:`Sometimes. You still have doors. Mine are all exhibits now.`;
+ const ask=`I want to know about ${P.city}. Is the light still the same there in the evenings? Don’t tell me. I’d rather imagine it.`;
+ const qs=[
+  ['Were you happy?',a.happy],
+  ['What did it cost?',`${cap(a.lost)}. ${L.tragic?'And time. Mostly time.':'You don’t notice what a life costs while you are paying. You notice at the end, when they show you the receipt.'}`],
+  ['What do you know that I don’t?',a.wis],
+  ['Do you envy me?',envy],
+  ['Was it the small thing?',`Yes. ${cap(L.short.replace(/^at \d+, /,''))}. That was all. Nothing is small, ${N}. You are standing inside a thousand small things right now, and one of them is a door.`],
+  ['Is there anything you want to ask me?',ask]];
+ const bye=pick(rng(hashStr(L.key+'b')),[`Go on. Somebody has to live the one that isn’t finished.`,`Take care of my hands. They are your hands too.`,`Close the door gently. I’m used to the quiet.`]);
+ return {greet,qs,bye};
+}
+// ================= RENDERER =================
+const IS_TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&innerWidth<900);
+if(IS_TOUCH)document.body.classList.add('touch');
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!IS_TOUCH,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,IS_TOUCH?1.25:1.6));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,1200);
+camera.rotation.order='YXZ';
+scene.add(camera);
+let composer=null,bloom=null;
+if(THREE.EffectComposer&&THREE.UnrealBloomPass){
+ try{composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));
+ bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.85,.6,.62);composer.addPass(bloom)}catch(e){composer=null}
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth,innerHeight)});
+const clockU={value:0};
+const fogU={c:{value:new THREE.Color('#0b0912')},d:{value:.045}};
+
+// ================= GLSL =================
+const GL_N=`
+float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p*=2.03;a*=.5;}return s;}
+`;
+const GL_SKY=`
+uniform vec3 uTop,uHor,uGnd,uSunC,uSun;uniform float uStars,uGType,uTime,uNeb;
+vec3 sky(vec3 d){
+ float h=d.y;
+ vec3 c=mix(uHor,uTop,pow(clamp(h,0.,1.),.45));
+ vec3 sd=normalize(uSun);float s=max(dot(d,sd),0.);
+ c+=uSunC*(pow(s,900.)*3.+pow(s,40.)*.25+pow(s,4.)*.08);
+ if(uStars>0.){vec3 q=d*230.;float n=h3(floor(q));float tw=.55+.45*sin(uTime*2.+n*60.);c+=uStars*smoothstep(.9962,1.,n)*tw*smoothstep(-.1,.15,h)*1.6;}
+ if(uNeb>0.){vec2 q=d.xz/(abs(d.y)+.55);float n=fbm(q*2.2+vec2(uTime*.004,0.));float n2=fbm(q*4.+7.);c+=uNeb*(vec3(.55,.2,.75)*pow(n,3.)*1.8+vec3(.1,.45,.7)*pow(n2,4.)*1.4);}
+ return c;
+}
+vec3 world(vec3 ro,vec3 d){
+ if(uGType>2.5&&uGType<3.5)return sky(vec3(d.x,abs(d.y),d.z));
+ if(d.y>=-.0005)return sky(d);
+ float t=ro.y/(-d.y);vec2 p=ro.xz+d.xz*t;vec3 c;
+ if(uGType<.5){vec2 g=vec2(vn(p*.35+uTime*.25)-.5,vn(p*.3-uTime*.2+5.)-.5)+(vn(p*1.7+uTime*.6)-.5)*.4;
+  vec3 n=normalize(vec3(g.x*.35,1.,g.y*.35));vec3 r=reflect(d,n);r.y=abs(r.y);float f=pow(1.-max(dot(-d,n),0.),4.);c=mix(uGnd,sky(r),.2+.8*f);}
+ else if(uGType<1.5){float b=sin(p.x*.08+fbm(p*.03)*6.)*.5+.5;c=uGnd*(.55+.6*b);}
+ else if(uGType<2.5){c=uGnd*(.75+.25*vn(p*.5));vec2 q=fract(p*.12)-.5;c+=vec3(1.,.8,.5)*smoothstep(.06,0.,length(q))*step(.6,h1(floor(p*.12)))*2.;}
+ else if(uGType<4.5){c=uGnd*(.55+.6*fbm(p*.2));}
+ else if(uGType<5.5){c=uGnd;}
+ else{c=uGnd;vec2 cell=floor(p*.6);float k=h1(cell);vec2 f=fract(p*.6)-.5;c+=mix(vec3(1.,.72,.4),vec3(.6,.8,1.),k)*smoothstep(.14,0.,length(f))*step(.4,k)*1.6;}
+ return mix(c,uHor,1.-exp(-t*.012));
+}`;
+const V_WORLD=`varying vec3 vW;varying vec2 vL;void main(){vL=position.xy;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+function skyUniforms(pal){return{uTop:{value:new THREE.Color(pal.top)},uHor:{value:new THREE.Color(pal.hor)},uGnd:{value:new THREE.Color(pal.gnd)},uSunC:{value:new THREE.Color(pal.sunC||'#ffffff')},uSun:{value:new THREE.Vector3(...(pal.sun||[0,.2,-1]))},uStars:{value:pal.stars||0},uGType:{value:pal.g||0},uNeb:{value:pal.neb||0},uTime:clockU}}
+// portal: a window into another world, computed from the viewing ray
+function portalMat(pal,edge,shape){
+ const u=Object.assign(skyUniforms(pal),{uEdge:{value:new THREE.Color(edge)},uDis:{value:0},uHalfW:{value:shape.hw},uRise:{value:shape.rise},uTopY:{value:shape.top},uEyeY:{value:pal.eye||1.6},uFogC:fogU.c,uFogD:fogU.d,uOpen:{value:1}});
+ return new THREE.ShaderMaterial({uniforms:u,vertexShader:V_WORLD,side:shape.ds?THREE.DoubleSide:THREE.FrontSide,fragmentShader:GL_N+GL_SKY+`
+uniform vec3 uEdge,uFogC;uniform float uDis,uHalfW,uRise,uTopY,uEyeY,uFogD,uOpen;varying vec3 vW;varying vec2 vL;
+void main(){vec3 d=normalize(vW-cameraPosition);vec3 ro=vec3(vW.x*.3,uEyeY,vW.z*.3);vec3 c=world(ro,d);
+ float e=vL.y<uRise?min(uHalfW-abs(vL.x),vL.y):uHalfW-length(vec2(vL.x,vL.y-uRise));e=min(e,uTopY-vL.y);
+ float gl=exp(-max(e,0.)*6.);float sh=vn(vL*3.+uTime*.4);
+ c=mix(c,uEdge*1.5,gl*.8)+uEdge*gl*sh*.7;
+ c=mix(uEdge*.25,c,uOpen);
+ if(uDis>0.){float n=fbm(vL*2.5+uTime*.25);if(n<uDis)discard;c+=uEdge*3.*smoothstep(uDis+.07,uDis,n);}
+ float fd=length(vW-cameraPosition);c=mix(c,uFogC,(1.-exp(-pow(uFogD*fd,2.)))*.9);
+ gl_FragColor=vec4(c,1.);}`})}
+function skyDome(pal){
+ const m=new THREE.ShaderMaterial({uniforms:Object.assign(skyUniforms(pal),{uEyeY:{value:pal.eye||40}}),side:THREE.BackSide,depthWrite:false,vertexShader:V_WORLD,fragmentShader:GL_N+GL_SKY+`uniform float uEyeY;varying vec3 vW;void main(){vec3 d=normalize(vW-cameraPosition);gl_FragColor=vec4(world(vec3(0.,uEyeY,0.),d),1.);}`});
+ const s=new THREE.Mesh(new THREE.SphereGeometry(800,48,24),m);s.renderOrder=-10;s.frustumCulled=false;s.onBeforeRender=()=>s.position.copy(camera.position);return s}
+// additive soft points (lanterns, dust, figures)
+function pointsMat(col,size,extra){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:clockU,uCol:{value:new THREE.Color(col)},uSize:{value:size},uOp:{value:1},uSpeak:{value:0}},
+ vertexShader:`attribute float aR;uniform float uTime,uSize,uSpeak;varying float vA;
+ void main(){vec3 p=position;float t=uTime*.7+aR*40.;${extra||''}
+ vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uSize*(1.+uSpeak*.4)*(.6+aR*.8)/max(-mv.z,.1);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform vec3 uCol;uniform float uOp;varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=smoothstep(.5,0.,d);gl_FragColor=vec4(uCol*a*a*vA*uOp,1.);}`})}
+const FIG_EXTRA=`p+=vec3(sin(t)*.012,sin(t*1.3)*.018,cos(t*.9)*.012);float dr=fract(aR*13.+uTime*.06);float fly=step(.9,aR);p.y+=fly*dr*1.1;p.xz*=1.+fly*dr*.9;vA=(1.-fly*dr)*(.55+.45*sin(t*2.))+uSpeak*.4;`;
+
+// ================= TEXTURES =================
+function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
+function marbleTex(){const[c,x]=cv(512,512);x.fillStyle='#24212d';x.fillRect(0,0,512,512);
+ const r=rng(7);for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?'#2c2836':'#1c1a24';x.fillRect(i*256,j*256,256,256)}
+ x.globalAlpha=.22;for(let i=0;i<46;i++){x.strokeStyle=r()<.5?'#cfc8e0':'#7a7390';x.lineWidth=.5+r()*1.6;x.beginPath();let px=r()*512,py=r()*512;x.moveTo(px,py);for(let k=0;k<6;k++){px+=(r()-.5)*160;py+=(r()-.3)*120;x.quadraticCurveTo(px+(r()-.5)*80,py+(r()-.5)*80,px,py)}x.stroke()}
+ x.globalAlpha=.5;x.strokeStyle='#2c2838';x.lineWidth=2;x.strokeRect(1,1,510,510);x.strokeRect(257,1,0,510);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function wallTex(){const[c,x]=cv(256,512);const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#14121b');g.addColorStop(1,'#1d1a25');x.fillStyle=g;x.fillRect(0,0,256,512);
+ x.strokeStyle='rgba(200,190,230,.07)';x.lineWidth=2;x.strokeRect(24,150,208,320);x.strokeRect(24,30,208,90);x.fillStyle='rgba(255,255,255,.05)';x.fillRect(0,480,256,6);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+function textTex(w,h,draw){const[c,x]=cv(w,h);draw(x,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+function wrapText(x,text,X,Y,maxW,lh,maxLines){const words=String(text).split(' ');let line='',n=0;for(let i=0;i<words.length;i++){const test=line+words[i]+' ';if(x.measureText(test).width>maxW&&line){if(maxLines&&n===maxLines-1){x.fillText(line.trim()+'…',X,Y);return Y+lh}x.fillText(line,X,Y);line=words[i]+' ';Y+=lh;n++}else line=test}x.fillText(line,X,Y);return Y+lh}
+const SERIF='"Cormorant Garamond", Georgia, serif',SANS='Manrope, system-ui, sans-serif';
+
+// ================= PALETTES =================
+const PAL={
+ ocean:[{top:'#24477a',hor:'#f3b58c',gnd:'#0c2d40',sunC:'#ffd9a8',sun:[0,.05,-1],stars:0,g:0,fog:'#b39a95',fd:.004},{top:'#040a1c',hor:'#2b3b5e',gnd:'#03101c',sunC:'#d6e4ff',sun:[.35,.22,-1],stars:1,g:0,fog:'#16203a',fd:.006}],
+ desert:[{top:'#41629a',hor:'#f6c38c',gnd:'#c98a55',sunC:'#ffcf9a',sun:[-.5,.07,-1],stars:0,g:1,fog:'#dcaa7d',fd:.006},{top:'#120c26',hor:'#a65b5b',gnd:'#6e4034',sunC:'#ffc0a0',sun:[.6,.02,-1],stars:.7,g:1,fog:'#5a3240',fd:.008}],
+ snowcity:[{top:'#0b1026',hor:'#46507a',gnd:'#7f88a6',sunC:'#a8baff',sun:[.2,.35,-1],stars:.4,g:2,fog:'#353e60',fd:.022},{top:'#05060f',hor:'#272c48',gnd:'#6a7290',sunC:'#a8baff',sun:[.2,.35,-1],stars:.7,g:2,fog:'#1d2238',fd:.026}],
+ forest:[{top:'#0d1a1a',hor:'#3d5c47',gnd:'#1c2a1a',sunC:'#e8ffcc',sun:[0,.4,-1],stars:.5,g:4,fog:'#1a2b22',fd:.04},{top:'#03070a',hor:'#18302a',gnd:'#0f1a12',sunC:'#d0ffd0',sun:[0,.4,-1],stars:1,g:4,fog:'#0d1813',fd:.045}],
+ tower:[{top:'#03030b',hor:'#231c3c',gnd:'#05050a',sunC:'#ffffff',sun:[.5,.15,-1],stars:1,g:6,fog:'#120f22',fd:.0025,eye:260},{top:'#03030b',hor:'#3a1d2e',gnd:'#05050a',sunC:'#ffd0d0',sun:[.5,.05,-1],stars:1,g:6,fog:'#1b0f1c',fd:.0025,eye:260}],
+ meadow:[{top:'#4c7ab8',hor:'#ffd49c',gnd:'#5d7a2e',sunC:'#ffe2a8',sun:[.6,.1,-1],stars:0,g:4,fog:'#e3c79c',fd:.009},{top:'#1a1838',hor:'#e08a6a',gnd:'#3a4a22',sunC:'#ffb08a',sun:[.6,.02,-1],stars:.3,g:4,fog:'#8a5a5a',fd:.011}],
+ stars:[{top:'#02020a',hor:'#0c0a24',gnd:'#000000',sunC:'#aaccff',sun:[-.5,.1,-1],stars:1.5,neb:1,g:3,fog:'#05040f',fd:.002}],
+ stage:[{top:'#0b0608',hor:'#3a1a20',gnd:'#0a0507',sunC:'#ffd6b0',sun:[0,.8,-.4],stars:.2,g:6,fog:'#1a0c10',fd:.02,eye:30}],
+ recursive:[{top:'#0e0c18',hor:'#8a7cc0',gnd:'#1a1726',sunC:'#ffffff',sun:[0,1,0],stars:.6,neb:.4,g:3,fog:'#1a1628',fd:.02}],
+ stairs:[{top:'#0c0a1e',hor:'#6a5a9a',gnd:'#000000',sunC:'#ffffff',sun:[0,1,0],stars:.9,neb:.6,g:3,fog:'#1d1736',fd:.018}],
+ void:[{top:'#ffffff',hor:'#f0ede7',gnd:'#e9e7e1',sunC:'#ffffff',sun:[0,1,0],stars:0,g:5,fog:'#eeebe5',fd:.035}],
+ museum:[{top:'#0c0a14',hor:'#3a3058',gnd:'#0a0910',sunC:'#ffffff',sun:[0,1,0],stars:.8,neb:.3,g:3,fog:'#0b0912',fd:.04}]};
+const EDGE={ocean:'#9fe8ff',desert:'#ffc58a',snowcity:'#b8c8ff',forest:'#bfffa8',tower:'#ffffff',meadow:'#ffe7a0',stars:'#c7a8ff',stage:'#ff9f8f',recursive:'#e8e2ff',stairs:'#f3d9ff',void:'#ffffff',museum:'#bfe4ff'};
+function lifePal(L){const a=PAL[L.env];return L.night&&a[1]?a[1]:a[0]}
+
+// ================= SHARED GEOMETRY =================
+const ARCH_SHAPE={hw:1.1,rise:2.3,top:9};
+function archPath(hw,rise,seg){const pts=[];pts.push(new THREE.Vector3(-hw,0,0));pts.push(new THREE.Vector3(-hw,rise,0));for(let i=1;i<seg;i++){const a=Math.PI-i/seg*Math.PI;pts.push(new THREE.Vector3(Math.cos(a)*hw,rise+Math.sin(a)*hw,0))}pts.push(new THREE.Vector3(hw,rise,0));pts.push(new THREE.Vector3(hw,0,0));return pts}
+const archShape=(()=>{const s=new THREE.Shape();s.moveTo(-1.1,0);s.lineTo(-1.1,2.3);s.absarc(0,2.3,1.1,Math.PI,0,true);s.lineTo(1.1,0);s.lineTo(-1.1,0);return s})();
+const G={
+ portal:new THREE.ShapeGeometry(archShape,24),
+ frame:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPath(1.16,2.3,16),false,'catmullrom',.02),80,.045,6,false),
+ frame2:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(archPath(1.34,2.3,16),false,'catmullrom',.02),80,.02,5,false),
+ box:new THREE.BoxGeometry(1,1,1),plane:new THREE.PlaneGeometry(1,1),sphere:new THREE.SphereGeometry(1,16,12),cyl:new THREE.CylinderGeometry(1,1,1,16)};
+const M={
+ wall:new THREE.MeshStandardMaterial({map:wallTex(),roughness:.85,metalness:0}),
+ floor:new THREE.MeshStandardMaterial({map:marbleTex(),roughness:.32,metalness:.15}),
+ dark:new THREE.MeshStandardMaterial({color:'#1a1722',roughness:.7}),
+ stone:new THREE.MeshStandardMaterial({color:'#2a2633',roughness:.6}),
+ trim:new THREE.MeshBasicMaterial({color:'#d9e2f2'}),
+ lamp:new THREE.MeshBasicMaterial({color:'#fff1dc'}),
+ gold:new THREE.MeshStandardMaterial({color:'#d8b36a',roughness:.3,metalness:.9,emissive:'#3a2a08'})};
+function frameMat(c){return new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(1.6)})}
+
+// a door: arch frame + a portal into another world
+function makeDoor(pal,edge,opt={}){
+ const g=new THREE.Group();
+ const pm=portalMat(pal,edge,Object.assign({},ARCH_SHAPE,{ds:!!opt.ds}));
+ const p=new THREE.Mesh(G.portal,pm);g.add(p);
+ const fm=frameMat(edge);
+ const f=new THREE.Mesh(G.frame,fm);f.position.z=.02;g.add(f);
+ const f2=new THREE.Mesh(G.frame2,new THREE.MeshBasicMaterial({color:new THREE.Color(edge).multiplyScalar(.6)}));f2.position.z=.02;g.add(f2);
+ if(opt.ds){const fb=f.clone();fb.position.z=-.02;g.add(fb)}
+ g.userData={portal:p,pm,fm};
+ return g}
+// a placard texture
+function plaqueTex(lines){return textTex(640,360,(x,w,h)=>{x.fillStyle='rgba(14,12,22,.92)';x.fillRect(0,0,w,h);x.strokeStyle='rgba(220,215,240,.35)';x.lineWidth=2;x.strokeRect(10,10,w-20,h-20);
+ let y=62;x.fillStyle='#a9a3bb';x.font=`500 26px ${SANS}`;x.fillText(lines[0],36,y);y+=56;
+ x.fillStyle='#f1ede6';x.font=`500 46px ${SERIF}`;y=wrapText(x,lines[1],36,y,w-72,48,2)+6;
+ x.fillStyle='#cbc6d6';x.font=`italic 30px ${SERIF}`;wrapText(x,lines[2]||'',36,y,w-72,34,3)})}
+function plaque(lines,wd=.9){const t=plaqueTex(lines);const m=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:t,transparent:true,color:'#cfcad8'}));m.scale.set(wd,wd*.5625,1);return m}
+// memory panel
+function panelTex(ch,L,i){return textTex(720,960,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(18,15,28,.88)');g.addColorStop(1,'rgba(10,8,16,.94)');x.fillStyle=g;x.fillRect(0,0,w,h);
+ const e=EDGE[L.env];x.strokeStyle=e;x.globalAlpha=.55;x.lineWidth=3;x.strokeRect(14,14,w-28,h-28);x.globalAlpha=1;
+ x.fillStyle=e;x.font=`500 30px ${SANS}`;x.fillText(ch.kind==='hinge'?'The hinge':ch.kind==='epi'?'Epitaph':`Memory ${i}`,50,84);
+ if(ch.age!=null&&ch.age!==undefined){x.font=`400 150px ${SERIF}`;x.fillStyle='#f3efe8';x.fillText(String(ch.age),44,250);x.font=`500 26px ${SANS}`;x.fillStyle='#a9a3bb';x.fillText(ch.age>P.age?'years old · beyond your present':'years old',50,296)}
+ x.fillStyle='#f3efe8';x.font=`500 58px ${SERIF}`;let y=wrapText(x,ch.t,50,ch.age!=null?390:200,w-100,60,2)+16;
+ x.fillStyle='#d6d0e0';x.font=`400 34px ${SERIF}`;wrapText(x,ch.x,50,y,w-100,44,ch.age!=null?9:13);
+ x.fillStyle='#8f8a9e';x.font=`500 24px ${SANS}`;x.fillText(IS_TOUCH?'Tap Read below':'Press E to read',50,h-50)})}
+// ================= FIGURES (alternate selves) =================
+const FIG_GEO=(()=>{const r=rng(99),pos=[],ar=[];
+ const add=(x,y,z)=>{pos.push(x,y,z);ar.push(r())};
+ const ell=(cx,cy,cz,rx,ry,rz,n)=>{for(let i=0;i<n;i++){let u=r()*2-1,t=r()*Math.PI*2,s=Math.sqrt(1-u*u),k=.85+r()*.15;add(cx+rx*s*Math.cos(t)*k,cy+ry*u*k,cz+rz*s*Math.sin(t)*k)}};
+ const limb=(a,b,rad,n)=>{for(let i=0;i<n;i++){const t=r(),an=r()*Math.PI*2;add(lerp(a[0],b[0],t)+Math.cos(an)*rad,lerp(a[1],b[1],t),lerp(a[2],b[2],t)+Math.sin(an)*rad)}};
+ ell(0,1.62,0,.1,.125,.11,420);limb([0,1.44,0],[0,1.52,0],.045,40);ell(0,1.2,0,.19,.25,.11,800);ell(0,.93,0,.17,.12,.1,300);
+ for(const s of[-1,1]){limb([s*.21,1.38,0],[s*.26,1.1,.02],.045,150);limb([s*.26,1.1,.02],[s*.28,.84,.06],.04,130);ell(s*.28,.8,.06,.04,.05,.03,40);
+  limb([s*.09,.9,0],[s*.1,.5,.02],.065,220);limb([s*.1,.5,.02],[s*.1,.07,0],.05,200);ell(s*.1,.04,.05,.05,.03,.1,40)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aR',new THREE.Float32BufferAttribute(ar,1));return g})();
+function makeFigure(col){const m=pointsMat(col,24*renderer.getPixelRatio(),FIG_EXTRA);const p=new THREE.Points(FIG_GEO,m);p.frustumCulled=false;
+ const halo=new THREE.Mesh(new THREE.CircleGeometry(.6,32),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(.35),transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));halo.rotation.x=-Math.PI/2;halo.position.y=.02;
+ const g=new THREE.Group();g.add(p,halo);g.userData.mat=m;return g}
+// dust
+const dust=(()=>{const n=IS_TOUCH?900:1800,r=rng(5),p=[],a=[];for(let i=0;i<n;i++){p.push(r()*30,r()*14,r()*30);a.push(r())}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aR',new THREE.Float32BufferAttribute(a,1));
+ const m=pointsMat('#cfc6ff',5*renderer.getPixelRatio(),`vec3 c=cameraPosition;p.x+=sin(t*.3)*.4;p.y+=sin(t*.2)*.5-uTime*.05;p.xz=mod(p.xz-c.xz+15.,30.)-15.+c.xz;p.y=mod(p.y,14.);vA=.35+.3*sin(t);`);
+ const o=new THREE.Points(g,m);o.frustumCulled=false;return o})();
+
+// ================= CORRIDOR =================
+const CL=10,CH=7;
+const corridor=new THREE.Group();scene.add(corridor);
+const lights={amb:new THREE.AmbientLight('#6d6890',.5),hemi:new THREE.HemisphereLight('#9a90d0','#120f18',.45),lan:new THREE.PointLight('#ffe9cf',1.4,18,1.6),sun:new THREE.DirectionalLight('#ffffff',0)};
+scene.add(lights.amb,lights.hemi,lights.sun,lights.sun.target);camera.add(lights.lan);lights.lan.position.set(.3,-.2,.2);
+M.floor.map.repeat.set(2,2.5);M.wall.map.repeat.set(2,1);
+const chunks=new Map();
+const ribGeo=new THREE.TorusGeometry(4,.05,6,48,Math.PI);
+const chunkType=i=>{const m=((i%8)+8)%8;return m===0?'rot':(m===1||m===7)?'wing':'hall'};
+function chunkFeature(i){if(i===2)return'float';if(i===3)return'abyss';if(i===4||i===-4)return'stair';if(i===5)return'hang';const r=rng(P.seed+i*7919)();return r<.16?'stair':r<.3?'float':r<.4?'abyss':r<.48?'hang':'none'}
+function buildChunk(i){
+ const c=-i*CL,type=chunkType(i),g=new THREE.Group(),stat=new THREE.Group(),ch={i,c,type,g,doors:[],acts:[],disp:[],feat:'none',anim:[]};
+ g.add(stat);
+ if(type==='hall'){
+  const fl=new THREE.Mesh(G.plane,M.floor);fl.rotation.x=-Math.PI/2;fl.scale.set(8,CL,1);fl.position.set(0,0,c);g.add(fl);
+  for(const s of[-1,1]){
+   const w=new THREE.Mesh(G.box,M.wall);w.scale.set(.4,CH,CL);w.position.set(s*4.2,CH/2,c);stat.add(w);
+   const ce=new THREE.Mesh(G.box,M.dark);ce.scale.set(2.5,.3,CL);ce.position.set(s*2.75,CH,c);stat.add(ce);
+   const lip=new THREE.Mesh(G.box,M.trim);lip.scale.set(.04,.04,CL);lip.position.set(s*1.5,CH-.16,c);stat.add(lip);
+   const tr=new THREE.Mesh(G.box,M.trim);tr.scale.set(.06,3,.06);tr.position.set(s*3.96,1.5,c+CL/2);stat.add(tr);
+   const sk=new THREE.Mesh(G.box,M.trim);sk.scale.set(.03,.03,CL);sk.position.set(s*3.98,.12,c);stat.add(sk);
+   for(const dz of[-1.75,1.75]){const l=new THREE.Mesh(G.sphere,M.lamp);l.scale.setScalar(.065);l.position.set(s*3.85,3.95,c+dz);stat.add(l)}
+  }
+  const rib=new THREE.Mesh(ribGeo,M.trim);rib.position.set(0,3,c+CL/2);stat.add(rib);
+  // doors
+  for(const side of[0,1]){
+   const key=`D${i}${side?'R':'L'}`;const L=getLife(key);const pal=lifePal(L);
+   const d=makeDoor(pal,EDGE[L.env]);const s=side?1:-1;
+   d.position.set(s*3.98,0,c);d.rotation.y=-s*Math.PI/2;stat.add(d);
+   const pq=plaque([`No. ${fmtN(L.no)}`,L.title,L.collapse?'This timeline is collapsing.':`Divergence at ${L.divAge<0?'before birth':L.divAge}: ${L.short}`],.95);
+   pq.position.set(s*3.97,1.6,c+s*-1.95*-1);pq.rotation.y=-s*Math.PI/2;stat.add(pq);ch.disp.push(pq.material.map);
+   const pos=new THREE.Vector3(s*3.9,1.7,c);
+   const door={key,L,pos,side:s,pm:d.userData.pm,fm:d.userData.fm,dis:0,collapsed:false,g:d,kind:'door'};
+   ch.doors.push(door);ch.disp.push(d.userData.pm);
+  }
+  // feature
+  const f=chunkFeature(i);ch.feat=f;
+  if(f==='float'){const key=`F${i}`,L=getLife(key);const d=makeDoor(lifePal(L),EDGE[L.env],{ds:true});d.position.set(0,.25,c);g.add(d);
+   const pq=plaque([`No. ${fmtN(L.no)} · freestanding`,L.title,`Divergence at ${L.divAge<0?'before birth':L.divAge}: ${L.short}`],.8);pq.position.set(1.7,1.4,c+.6);pq.rotation.y=-.5;g.add(pq);ch.disp.push(pq.material.map,d.userData.pm);
+   ch.anim.push(t=>{d.rotation.y=Math.sin(t*.15+i)*.9;d.position.y=.25+Math.sin(t*.7+i)*.12});
+   ch.doors.push({key,L,pos:new THREE.Vector3(0,1.7,c),side:0,pm:d.userData.pm,fm:d.userData.fm,dis:0,g:d,kind:'door',float:true});}
+  if(f==='stair'){const n=14,im=new THREE.InstancedMesh(G.box,M.stone,n),ed=new THREE.InstancedMesh(G.box,M.trim,n),o=new THREE.Object3D();
+   for(let k=0;k<n;k++){o.position.set(0,k*.5+.25,c+4-k*.55-.275);o.scale.set(2.4,.5,.55);o.updateMatrix();im.setMatrixAt(k,o.matrix);o.position.set(0,k*.5+.5,c+4-k*.55);o.scale.set(2.4,.025,.025);o.updateMatrix();ed.setMatrixAt(k,o.matrix)}
+   g.add(im,ed);const key=`S${i}`;getLife(key);
+   const glow=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({color:'#e9dcff',transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));glow.scale.set(2.6,4,1);glow.position.set(0,8.5,c-3.6);g.add(glow);
+   const pq=plaque(['A staircase','It rises into memory',`Climb it to enter a life remembered from the inside.`],.8);pq.position.set(-1.9,1.5,c+4.2);pq.rotation.y=.35;g.add(pq);ch.disp.push(pq.material.map);
+   ch.stair={c,key}}
+  if(f==='abyss'){const pal=PAL.stars[0];const geo=new THREE.PlaneGeometry(3,4).translate(0,2,0);const pm=portalMat(pal,'#c7a8ff',{hw:1.5,rise:1e3,top:4});const m=new THREE.Mesh(geo,pm);m.rotation.x=-Math.PI/2;m.position.set(0,.012,c+2);g.add(m);ch.disp.push(pm,geo)}
+  if(f==='hang'){const n=12,im=new THREE.InstancedMesh(G.box,M.stone,n),ed=new THREE.InstancedMesh(G.box,M.trim,n),o=new THREE.Object3D();
+   for(let k=0;k<n;k++){o.position.set(2.2,CH-k*.38-.19,c+3-k*.5);o.scale.set(1.3,.38,.5);o.updateMatrix();im.setMatrixAt(k,o.matrix);o.position.y=CH-k*.38-.38;o.scale.set(1.3,.02,.02);o.updateMatrix();ed.setMatrixAt(k,o.matrix)}
+   g.add(im,ed)}
+ } else if(type==='rot'){buildRotunda(ch,stat,g)}
+ // mirrored corridor above (an upside-down museum)
+ if(type==='hall'){const mir=stat.clone();mir.scale.y=-1;mir.position.y=2*(CH+3);g.add(mir)}
+ corridor.add(g);chunks.set(i,ch);return ch}
+function disposeChunk(ch){corridor.remove(ch.g);for(const d of ch.disp)d.dispose&&d.dispose();chunks.delete(ch.i)}
+function compassTex(){return textTex(1024,1024,(x,w)=>{x.fillStyle='#2a2636';x.fillRect(0,0,w,w);x.translate(512,512);
+ for(let k=0;k<9;k++){x.strokeStyle=`rgba(225,215,250,${.14+.06*(k%3)})`;x.lineWidth=k%3?1:3;x.beginPath();x.arc(0,0,60+k*52,0,Math.PI*2);x.stroke()}
+ for(let k=0;k<48;k++){x.save();x.rotate(k/48*Math.PI*2);x.strokeStyle='rgba(225,215,250,.16)';x.lineWidth=k%4?1:2;x.beginPath();x.moveTo(0,60);x.lineTo(0,500);x.stroke();x.restore()}
+ x.fillStyle='rgba(191,228,255,.12)';x.beginPath();x.arc(0,0,50,0,Math.PI*2);x.fill()})}
+let compass=null;
+function buildRotunda(ch,stat,g){
+ const c=ch.c,i=ch.i,R=13;
+ if(!compass){compass=compassTex();compass.encoding=THREE.sRGBEncoding}
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(R,64),new THREE.MeshStandardMaterial({map:compass,roughness:.35,metalness:.1}));disc.rotation.x=-Math.PI/2;disc.position.set(0,.004,c);g.add(disc);ch.disp.push(disc.geometry,disc.material);
+ const fl=new THREE.Mesh(G.plane,M.floor);fl.rotation.x=-Math.PI/2;fl.scale.set(8,30,1);fl.position.set(0,-.003,c);g.add(fl);
+ const gap=Math.asin(4.2/R);
+ for(const t0 of[gap,Math.PI+gap]){const w=new THREE.Mesh(new THREE.CylinderGeometry(R,R,14,64,1,true,t0,Math.PI-2*gap),new THREE.MeshStandardMaterial({color:'#1c1926',roughness:.9,side:THREE.BackSide}));w.position.set(0,7,c);stat.add(w);ch.disp.push(w.geometry,w.material)}
+ const zz=Math.sqrt(R*R-4.2*4.2);
+ for(const s of[-1,1])for(const sz of[-1,1]){const w=new THREE.Mesh(G.box,M.wall);const len=15-zz+.3;w.scale.set(.4,CH,len);w.position.set(s*4.2,CH/2,c+sz*(zz+len/2-.15));stat.add(w)}
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(R,48,16,0,Math.PI*2,.2,Math.PI/2-.2),new THREE.MeshStandardMaterial({color:'#15121e',roughness:1,side:THREE.BackSide}));dome.position.set(0,14,c);stat.add(dome);ch.disp.push(dome.geometry,dome.material);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(R-.15,.05,6,96),M.trim);ring.rotation.x=Math.PI/2;ring.position.set(0,13.9,c);stat.add(ring);ch.disp.push(ring.geometry);
+ const ring2=ring.clone();ring2.position.y=.08;stat.add(ring2);
+ for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=Math.sin(a)*11.6,z=Math.cos(a)*11.6;if(Math.abs(x)<5)continue;const col=new THREE.Mesh(G.cyl,M.stone);col.scale.set(.35,14,.35);col.position.set(x,7,c+z);stat.add(col);const l=new THREE.Mesh(G.sphere,M.lamp);l.scale.setScalar(.08);l.position.set(x*.97,4.2,c+z*.97);stat.add(l)}
+ // a slow orbit of doors that lead nowhere yet
+ const orb=new THREE.Group();orb.position.set(0,8.2,c);g.add(orb);const envs=Object.keys(EDGE).filter(e=>e!=='museum');
+ for(let k=0;k<8;k++){const e=envs[(k+Math.abs(i))%envs.length];const d=makeDoor(PAL[e][0],EDGE[e],{ds:true});const a=k/8*Math.PI*2;d.position.set(Math.sin(a)*8,Math.sin(a*3)*.8,Math.cos(a)*8);d.rotation.y=a;d.scale.setScalar(.7);orb.add(d);ch.disp.push(d.userData.pm)}
+ ch.anim.push(t=>{orb.rotation.y=t*.03;orb.children.forEach((d,k)=>d.position.y=Math.sin(t*.4+k)*.8)});
+ if(i===0)buildExhibit0(ch,g);else buildLoom(ch,g);
+ const note=CURATOR[((Math.abs(i)/8|0))%CURATOR.length];
+ const pq=plaque(['A note from the curator','',note],1.2);pq.position.set(-6.5,1.5,c-6.5);pq.rotation.y=Math.PI/4;g.add(pq);ch.disp.push(pq.material.map);
+ ch.acts.push({kind:'note',pos:pq.position.clone(),r:3.5,label:'A note from the curator',sub:'',note});
+ ch.pillar={x:0,z:c,r:1.5}}
+function buildExhibit0(ch,g){
+ const c=ch.c;
+ const pm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uTime:clockU,uCol:{value:new THREE.Color('#bfe4ff')},uOp:{value:1}},vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:GL_N+`uniform vec3 uCol;uniform float uOp,uTime;varying vec2 vU;void main(){float n=fbm(vec2(vU.x*6.,vU.y*3.-uTime*.25));float a=(.25+.75*n)*smoothstep(1.,.3,vU.y)*smoothstep(0.,.05,vU.y);gl_FragColor=vec4(uCol*a*uOp*.42,1.);}`});
+ const p=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,26,32,1,true),pm);p.position.set(0,13,c);g.add(p);ch.disp.push(p.geometry,pm);
+ const core=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,26,8),new THREE.MeshBasicMaterial({color:'#9fc6e0'}));core.position.set(0,13,c);g.add(core);ch.disp.push(core.geometry,core.material);
+ const n=500,r=rng(3),pos=[],ar=[];for(let k=0;k<n;k++){const a=r()*Math.PI*2,rad=1.3+r()*1.2;pos.push(Math.cos(a)*rad,r()*9,Math.sin(a)*rad);ar.push(r())}
+ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));pg.setAttribute('aR',new THREE.Float32BufferAttribute(ar,1));
+ const pts=new THREE.Points(pg,pointsMat('#bfe4ff',9*renderer.getPixelRatio(),`float an=uTime*.15*(1.+aR);p.xz=mat2(cos(an),-sin(an),sin(an),cos(an))*p.xz;p.y=mod(p.y+uTime*.2*(.3+aR),9.);vA=.6*smoothstep(9.,6.,p.y);`));pts.position.set(0,0,c);pts.frustumCulled=false;g.add(pts);ch.disp.push(pg,pts.material);
+ const ready=(store.visited||[]).length>=6;
+ const pq=plaque(['Exhibit 0',`The Life You Are Living`,ready?`${P.name}, ${P.age}. The curator would like a word. Step into the light.`:`${P.name}, ${P.age}, born in ${P.city}. Status: in progress. The only exhibit whose doors are still open.`],1.25);
+ pq.position.set(0,1.45,c+2.4);pq.rotation.x=-.12;g.add(pq);ch.disp.push(pq.material.map);
+ ch.acts.push({kind:ready?'exhibit0':'note0',pos:new THREE.Vector3(0,1.5,c+1.6),r:3.2,label:'Exhibit 0 · The Life You Are Living',sub:ready?'Step into the light':'Status: in progress'});
+ ch.exh={pm,ready}}
+function buildLoom(ch,g){
+ const c=ch.c,vis=(store.visited||[]).map(k=>{try{return getLife(k)}catch(e){return null}}).filter(Boolean);
+ const pos=[],col=[],nodes=new Map();
+ const nodeOf=L=>{if(nodes.has(L.key))return nodes.get(L.key);const h=hashStr(L.key)/4294967296;const a=h*Math.PI*2,rad=1.4+L.s*3.6;const v=new THREE.Vector3(Math.cos(a)*rad,.6+L.m*5.2,Math.sin(a)*rad);nodes.set(L.key,v);return v};
+ const root=new THREE.Vector3(0,.2,0);
+ const seg=(a,b,cl,lift)=>{const m=a.clone().add(b).multiplyScalar(.5);m.y+=lift;let prev=a;for(let k=1;k<=12;k++){const t=k/12;const p=new THREE.Vector3().copy(a).multiplyScalar((1-t)*(1-t)).add(m.clone().multiplyScalar(2*t*(1-t))).add(b.clone().multiplyScalar(t*t));pos.push(prev.x,prev.y,prev.z,p.x,p.y,p.z);col.push(cl.r,cl.g,cl.b,cl.r,cl.g,cl.b);prev=p}};
+ const white=new THREE.Color('#ffffff');seg(root,new THREE.Vector3(0,6.5,0),white,0);
+ for(const L of vis){const cl=new THREE.Color(EDGE[L.env]);const pn=L.parent&&vis.find(v=>v.key===L.parent)?nodeOf(getLife(L.parent)):new THREE.Vector3(0,.4+Math.min(L.divAge,80)/80*6,0);seg(pn,nodeOf(L),cl,1.2)}
+ for(let a=0;a<vis.length;a++)for(let b=a+1;b<vis.length;b++)if(vis[a].nexus>=0&&vis[a].nexus===vis[b].nexus){seg(nodeOf(vis[a]),nodeOf(vis[b]),new THREE.Color('#f3b0c3').multiplyScalar(.6),2)}
+ const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ const lines=new THREE.LineSegments(gg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));lines.position.set(0,0,c);g.add(lines);ch.disp.push(gg,lines.material);
+ for(const[k,v] of nodes){const L=getLife(k);const s=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:new THREE.Color(EDGE[L.env]).multiplyScalar(1.5)}));s.scale.setScalar(.09);s.position.set(v.x,v.y,v.z+c);g.add(s);ch.disp.push(s.material)}
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.4,.3,32),M.stone);base.position.set(0,.15,c);g.add(base);ch.disp.push(base.geometry);
+ const pq=plaque(['The Loom',vis.length?`${vis.length} ${vis.length===1?'thread':'threads'} so far`:'Not yet woven',vis.length?'Each thread is a life you walked through. Height is meaning; distance is how the world would rate it. Pink threads are collisions.':'Walk through a door. Its thread will appear here.'],1.1);
+ pq.position.set(0,1.3,c+2.6);pq.rotation.x=-.12;g.add(pq);ch.disp.push(pq.material.map);
+ ch.acts.push({kind:'loom',pos:new THREE.Vector3(0,1.4,c+2),r:3,label:'The Loom',sub:'Open the Atlas of every life you have seen'})}
+function refreshRotundas(){for(const ch of[...chunks.values()])if(ch.type==='rot')disposeChunk(ch)}
+function updateChunks(pz){const ci=Math.round(-pz/CL);for(let i=ci-6;i<=ci+6;i++)if(!chunks.has(i))buildChunk(i);for(const ch of[...chunks.values()])if(Math.abs(ch.i-ci)>7)disposeChunk(ch)}
+// floor height inside the corridor (stairs)
+function corridorGround(x,z){const ci=Math.round(-z/CL);const ch=chunks.get(ci);if(ch&&ch.stair&&Math.abs(x)<1.25){const k=(ch.c+4-z)/.55;if(k>0&&k<14.2)return Math.min(14,Math.floor(k)+1)*.5}return 0}
+function corridorClamp(p){
+ const ci=Math.round(-p.z/CL);const ri=Math.round(ci/8)*8,rc=-ri*CL,dz=p.z-rc;
+ if(Math.abs(dz)<15){if(Math.abs(dz)>12.2){p.x=clamp(p.x,-3.5,3.5)}else{const r=Math.hypot(p.x,dz);if(r>12){p.x*=12/r;p.z=rc+dz*12/r}const pr=Math.hypot(p.x,p.z-rc);if(pr<1.6&&pr>0){p.x*=1.6/pr;p.z=rc+(p.z-rc)*1.6/pr}}return}
+ const ch=chunks.get(ci);const near=ch&&Math.abs(p.z-ch.c)<.95;p.x=clamp(p.x,-(near?3.95:3.5),near?3.95:3.5)}
+// ================= LIFE ENVIRONMENTS =================
+const NSLOT=10;
+function E0(){return{g:new THREE.Group(),ground:()=>0,clamp:()=>{},slots:[],alt:null,branch:[],rift:null,exit:null,spawn:null,upd:[],amb:{ocean:0,wind:0},step:'stone',disp:[]}}
+function stdMat(c,o={}){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o))}
+function lineSlots(E,z0,dz,off){for(let k=0;k<NSLOT;k++){const z=z0-k*dz,x=k%2?off:-off;E.slots.push({p:new THREE.Vector3(x,E.ground(x,z)+1.55,z),r:x<0?.45:-.45})}}
+function inst(geo,mat,list){const im=new THREE.InstancedMesh(geo,mat,list.length),o=new THREE.Object3D();list.forEach((t,k)=>{o.position.set(t[0],t[1],t[2]);o.rotation.set(t[6]||0,t[7]||0,t[8]||0);o.scale.set(t[3],t[4],t[5]);o.updateMatrix();im.setMatrixAt(k,o.matrix)});return im}
+function softPoints(n,col,size,fill,extra){const r=rng(n*13+size),p=[],a=[];for(let i=0;i<n;i++){const v=fill(r);p.push(v[0],v[1],v[2]);a.push(r())}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aR',new THREE.Float32BufferAttribute(a,1));const o=new THREE.Points(g,pointsMat(col,size*renderer.getPixelRatio(),extra||'vA=.8;'));o.frustumCulled=false;return o}
+const BUILD={
+ocean(L,pal,r){const E=E0();E.amb.ocean=1;E.amb.wind=.3;E.step='wood';
+ const wm=new THREE.ShaderMaterial({uniforms:skyUniforms(pal),vertexShader:V_WORLD,fragmentShader:GL_N+GL_SKY+`varying vec3 vW;void main(){vec3 d=normalize(vW-cameraPosition);vec2 p=vW.xz;
+  vec2 g=vec2(vn(p*.35+uTime*.3)-.5,vn(p*.3-uTime*.25+5.)-.5)+(vec2(vn(p*1.6+uTime*.7),vn(p*1.5-uTime*.6+9.))-.5)*.5+(vec2(vn(p*5.+uTime),vn(p*5.2-uTime+3.))-.5)*.15;
+  vec3 n=normalize(vec3(g.x*.5,1.,g.y*.5));vec3 rr=reflect(d,n);rr.y=abs(rr.y);float f=pow(1.-max(dot(-d,n),0.),4.);
+  vec3 c=mix(uGnd,sky(rr),.12+.88*f);c+=uSunC*pow(max(dot(rr,normalize(uSun)),0.),250.)*2.5;
+  float dist=length(vW-cameraPosition);c=mix(c,uHor,1.-exp(-dist*.0035));gl_FragColor=vec4(c,1.);}`});
+ const w=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),wm);w.rotation.x=-Math.PI/2;E.g.add(w);E.disp.push(w.geometry,wm);
+ const wood=stdMat('#5a4534',{roughness:.9});E.disp.push(wood);const pl=[];
+ for(let z=6.5;z>-60;z-=.56)pl.push([0,.8,z,3,.1,.5,0,(r()-.5)*.03,0]);
+ for(let z=-60;z>-72;z-=.56)pl.push([0,.8,z,11,.1,.5]);
+ E.g.add(inst(G.box,wood,pl));
+ const po=[];for(let z=6;z>-60;z-=4){po.push([-1.55,-1,z,.14,3.8,.14],[1.55,-1,z,.14,3.8,.14])}for(const x of[-5.4,5.4])for(let z=-60;z>-72;z-=4)po.push([x,-1,z,.16,3.8,.16]);
+ E.g.add(inst(G.cyl,wood,po));
+ for(let z=2;z>-62;z-=8)for(const x of[-1.55,1.55]){const l=new THREE.Mesh(G.sphere,M.lamp);l.scale.setScalar(.08);l.position.set(x,1.9,z);E.g.add(l);const p=new THREE.Mesh(G.cyl,wood);p.scale.set(.05,1,.05);p.position.set(x,1.35,z);E.g.add(p)}
+ // lighthouse
+ const lh=new THREE.Group();lh.position.set(70,0,-240);E.g.add(lh);
+ const tw=new THREE.Mesh(new THREE.CylinderGeometry(3,4.5,42,24),stdMat('#e9e4dc'));tw.position.y=21;lh.add(tw);
+ for(const y of[10,26]){const b=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.9,5,24),stdMat('#9b2f2f'));b.position.y=y;lh.add(b)}
+ const lamp=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:'#fff4d6'}));lamp.scale.setScalar(2.2);lamp.position.y=44;lh.add(lamp);
+ const beamG=new THREE.ConeGeometry(9,140,24,1,true).translate(0,-70,0).rotateZ(Math.PI/2);
+ const beam=new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:'#fff3d0',transparent:true,opacity:.09,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=44;lh.add(beam);
+ E.upd.push(t=>{beam.rotation.y=t*.5});
+ E.ground=(x,z)=>.86;E.clamp=p=>{p.z=clamp(p.z,-71,6.6);p.x=clamp(p.x,p.z<-59.7?-5.2:-1.3,p.z<-59.7?5.2:1.3)};
+ lineSlots(E,-3,5.7,2.15);E.slots.forEach(s=>s.p.y=1.9+r()*.3);
+ E.alt={p:new THREE.Vector3(0,.86,-69),r:0};E.branch=[{p:new THREE.Vector3(-3.8,.86,-67),r:.6},{p:new THREE.Vector3(3.8,.86,-67),r:-.6}];
+ E.rift={p:new THREE.Vector3(0,.86,-32)};E.exit={p:new THREE.Vector3(0,.86,7.2),r:Math.PI};E.spawn={p:new THREE.Vector3(0,.86,4),yaw:0};return E},
+desert(L,pal,r){const E=E0();E.amb.wind=.8;E.step='sand';
+ const h=(x,z)=>{const b=3.2*Math.sin(x*.03+Math.sin(z*.021)*2.2)+2.2*Math.sin(z*.047+x*.013)+1.2*Math.sin(x*.11+z*.07);return b*(.12+.88*Math.min(1,Math.max(0,(Math.abs(x)-3)/20)))+2};
+ const geo=new THREE.PlaneGeometry(600,600,140,140);geo.rotateX(-Math.PI/2);const pa=geo.attributes.position;for(let k=0;k<pa.count;k++)pa.setY(k,h(pa.getX(k),pa.getZ(k)-40));geo.translate(0,0,-40);geo.computeVertexNormals();
+ const sand=stdMat(pal.gnd,{roughness:1});const m=new THREE.Mesh(geo,sand);E.g.add(m);E.disp.push(geo,sand);
+ E.ground=(x,z)=>h(x,z);
+ const face=textTex(512,512,(x,w)=>{x.fillStyle='#efe6d2';x.beginPath();x.arc(256,256,250,0,7);x.fill();x.fillStyle='#3a2c20';x.font=`500 54px ${SERIF}`;x.textAlign='center';x.textBaseline='middle';const R=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];for(let k=0;k<12;k++){const a=k/12*Math.PI*2;x.fillText(R[k],256+Math.sin(a)*190,256-Math.cos(a)*190)}});E.disp.push(face);
+ const fm=new THREE.MeshStandardMaterial({map:face,roughness:.6,side:THREE.DoubleSide});const hm=stdMat('#2a1f18');
+ for(let k=0;k<11;k++){const cg=new THREE.Group();const R=1.5+r()*4;const s=r()<.5?-1:1;cg.position.set(s*(7+r()*30),4+r()*16,-r()*95+5);if(k===0){cg.position.set(-22,2,-60);}
+  const sc=k===0?9:R;const f=new THREE.Mesh(new THREE.CircleGeometry(1,48),fm);f.scale.setScalar(sc);cg.add(f);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(sc,.06*sc,8,48),M.gold);cg.add(rim);E.disp.push(rim.geometry);
+  const hh=new THREE.Mesh(G.box,hm);hh.scale.set(.05*sc,.5*sc,.02);hh.geometry=G.box;const hp=new THREE.Group();hp.add(hh);hh.position.y=.25*sc;hp.position.z=.02;cg.add(hp);
+  const mh=new THREE.Mesh(G.box,hm);mh.scale.set(.03*sc,.78*sc,.02);mh.position.y=.39*sc;const mp=new THREE.Group();mp.add(mh);mp.position.z=.03;cg.add(mp);
+  cg.rotation.set((r()-.5)*.8,r()*Math.PI*2,(r()-.5)*.6);if(k===0)cg.rotation.set(-.3,.9,.2);
+  const sp=(r()*2-1)*(1+r()*6),y0=cg.position.y,ph=r()*9;E.g.add(cg);
+  E.upd.push(t=>{mp.rotation.z=-t*sp;hp.rotation.z=-t*sp/12;if(k)cg.position.y=y0+Math.sin(t*.3+ph)*.6})}
+ E.clamp=p=>{p.x=clamp(p.x,-26,26);p.z=clamp(p.z,-92,6.6)};
+ lineSlots(E,-4,8.2,2.4);E.alt={p:new THREE.Vector3(0,h(0,-84),-84),r:0};E.branch=[{p:new THREE.Vector3(-4.5,h(-4.5,-80),-80),r:.5},{p:new THREE.Vector3(4.5,h(4.5,-80),-80),r:-.5}];
+ E.rift={p:new THREE.Vector3(0,h(0,-40),-40)};E.exit={p:new THREE.Vector3(0,h(0,7.2),7.2),r:Math.PI};E.spawn={p:new THREE.Vector3(0,h(0,4),4),yaw:0};return E},
+snowcity(L,pal,r){const E=E0();E.amb.wind=.45;E.step='snow';
+ const gm=stdMat(pal.gnd,{roughness:1});const gp=new THREE.Mesh(new THREE.PlaneGeometry(500,500),gm);gp.rotation.x=-Math.PI/2;E.g.add(gp);E.disp.push(gp.geometry,gm);
+ const win=textTex(256,512,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);const rr=rng(11);for(let yy=8;yy<h;yy+=26)for(let xx=8;xx<w;xx+=22){if(rr()<.32){x.fillStyle=rr()<.8?`rgba(255,${190+rr()*50|0},${110+rr()*60|0},${.5+rr()*.5})`:'rgba(170,200,255,.8)';x.fillRect(xx,yy,12,15)}}});win.wrapS=win.wrapT=THREE.RepeatWrapping;E.disp.push(win);
+ const bm=new THREE.MeshStandardMaterial({color:'#1d2133',roughness:.9,emissive:'#ffffff',emissiveMap:win,emissiveIntensity:1.1});E.disp.push(bm);
+ const bl=[];for(let z=12;z>-150;z-=7)for(const s of[-1,1]){const wd=5+r()*4,ht=8+r()*28,dp=5+r()*3;bl.push([s*(6+wd/2+r()*2),ht/2,z,wd,ht,dp]);if(r()<.6)bl.push([s*(16+r()*20),ht*.8,z-r()*3,wd,ht*1.6,dp])}
+ E.g.add(inst(G.box,bm,bl));
+ const pole=stdMat('#11131c');for(let z=4;z>-130;z-=10)for(const s of[-1,1]){const p=new THREE.Mesh(G.cyl,pole);p.scale.set(.06,4.2,.06);p.position.set(s*4.3,2.1,z);E.g.add(p);const l=new THREE.Mesh(G.sphere,new THREE.MeshBasicMaterial({color:'#ffd9a0'}));l.scale.setScalar(.16);l.position.set(s*4.3,4.3,z);E.g.add(l);
+  const pool=new THREE.Mesh(new THREE.CircleGeometry(3,24),new THREE.MeshBasicMaterial({color:'#ffcf8a',transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.set(s*4.3,.02,z);E.g.add(pool)}
+ E.g.add(softPoints(IS_TOUCH?1800:4200,'#e8eeff',6,r=>[r()*40,r()*30,r()*40],`vec3 c=cameraPosition;p.y=mod(p.y-uTime*(.7+aR*.8),30.);p.x+=sin(t*.5)*.6;p.xz=mod(p.xz-c.xz+20.,40.)-20.+c.xz;vA=.7;`));
+ E.clamp=p=>{p.x=clamp(p.x,-3.8,3.8);p.z=clamp(p.z,-128,6.6)};lineSlots(E,-4,9,2.3);
+ E.alt={p:new THREE.Vector3(0,0,-96),r:0};E.branch=[{p:new THREE.Vector3(-2.8,0,-92),r:.5},{p:new THREE.Vector3(2.8,0,-92),r:-.5}];E.rift={p:new THREE.Vector3(0,0,-44)};
+ E.exit={p:new THREE.Vector3(0,0,7.2),r:Math.PI};E.spawn={p:new THREE.Vector3(0,0,4),yaw:0};return E},
+forest(L,pal,r){const E=E0();E.amb.wind=.2;E.step='leaf';const px=z=>Math.sin(z*.05)*6;
+ const gm=stdMat(pal.gnd,{roughness:1});const gp=new THREE.Mesh(new THREE.PlaneGeometry(400,400),gm);gp.rotation.x=-Math.PI/2;E.g.add(gp);E.disp.push(gp.geometry,gm);
+ const tr=[];for(let k=0;k<(IS_TOUCH?320:560);k++){const z=10-r()*150,x=(r()*2-1)*70;if(Math.abs(x-px(z))<4)continue;const rad=.2+r()*.5,ht=16+r()*14;tr.push([x,ht/2,z,rad,ht,rad,(r()-.5)*.06,0,(r()-.5)*.06])}
+ const bark=stdMat('#2a2420',{roughness:1});E.disp.push(bark);E.g.add(inst(G.cyl,bark,tr));
+ E.g.add(softPoints(260,'#ffc27a',70,r=>{const z=10-r()*130;return[px(z)+(r()*2-1)*16,2+r()*8,z]},`p.y+=sin(t*.6)*.35;p.x+=sin(t*.3)*.2;vA=.85+.15*sin(t*3.);`));
+ E.g.add(softPoints(600,'#c8ff9a',10,r=>{const z=10-r()*120;return[px(z)+(r()*2-1)*20,.3+r()*4,z]},`p+=vec3(sin(t*1.3),sin(t*1.7)*.5,cos(t*1.1))*.8;vA=pow(.5+.5*sin(t*4.),3.);`));
+ E.clamp=p=>{p.z=clamp(p.z,-112,6.6);const c=px(p.z);p.x=clamp(p.x,c-3,c+3)};
+ for(let k=0;k<NSLOT;k++){const z=-4-k*10,s=k%2?1:-1,x=px(z)+s*2.3;E.slots.push({p:new THREE.Vector3(x,1.6,z),r:s<0?.45:-.45})}
+ E.alt={p:new THREE.Vector3(px(-106),0,-106),r:0};E.branch=[{p:new THREE.Vector3(px(-101)-2.6,0,-101),r:.5},{p:new THREE.Vector3(px(-101)+2.6,0,-101),r:-.5}];E.rift={p:new THREE.Vector3(px(-50),0,-50)};
+ E.exit={p:new THREE.Vector3(px(7.2),0,7.2),r:Math.PI};E.spawn={p:new THREE.Vector3(px(4),0,4),yaw:0};return E},
+tower(L,pal,r){const E=E0();E.amb.wind=1;E.step='glass';
+ const glass=new THREE.MeshStandardMaterial({color:'#8fb0ff',roughness:.05,metalness:.9,transparent:true,opacity:.16});E.disp.push(glass);
+ const fl=new THREE.Mesh(G.box,glass);fl.scale.set(28,.15,28);fl.position.y=-.08;E.g.add(fl);
+ const edges=[[0,.02,14,28,.03,.03],[0,.02,-14,28,.03,.03],[14,.02,0,.03,.03,28],[-14,.02,0,.03,.03,28]];E.g.add(inst(G.box,M.trim,edges));
+ const rail=[[0,.6,14,28,1.2,.04],[0,.6,-14,28,1.2,.04],[14,.6,0,.04,1.2,28],[-14,.6,0,.04,1.2,28]];E.g.add(inst(G.box,glass,rail));
+ E.g.add(softPoints(IS_TOUCH?14000:30000,'#ffd7a0',900,r=>{const a=r()*Math.PI*2,d=Math.pow(r(),.6)*900;return[Math.cos(a)*d+(r()-.5)*30,-260,Math.sin(a)*d]},`vA=.7+.3*sin(t*2.);`));
+ E.g.add(softPoints(4000,'#9cc4ff',900,r=>{const a=r()*Math.PI*2,d=Math.pow(r(),.5)*900;return[Math.cos(a)*d,-259,Math.sin(a)*d]},`vA=.6;`));
+ // a long table for twenty, for nobody
+ const tb=stdMat('#0e0d12',{roughness:.3,metalness:.4});E.disp.push(tb);E.g.add(inst(G.box,tb,[[0,.9,3,1.6,.08,10],[-.6,.45,-1.5,.06,.9,.06],[.6,.45,-1.5,.06,.9,.06],[-.6,.45,7.5,.06,.9,.06],[.6,.45,7.5,.06,.9,.06]]));
+ const chairs=[];for(let k=0;k<10;k++)for(const s of[-1,1])chairs.push([s*1.2,.5,-1.2+k*.9+3-4,.5,1,.5]);
+ const cm=stdMat('#1d1b24');E.disp.push(cm);E.g.add(inst(G.box,cm,chairs.map(c=>[c[0],.25,c[2],.45,.5,.45]).concat(chairs.map(c=>[c[0]+Math.sign(c[0])*.2,.75,c[2],.05,.6,.45]))));
+ const tk=new THREE.TorusKnotGeometry(.25,.07,80,10);E.disp.push(tk);
+ for(let k=0;k<7;k++){const x=-8,z=-8+k*2.6;const ped=new THREE.Mesh(G.box,M.stone);ped.scale.set(.7,1.1,.7);ped.position.set(x,.55,z);E.g.add(ped);const tro=new THREE.Mesh(tk,M.gold);tro.position.set(x,1.5,z);E.g.add(tro);E.upd.push(t=>tro.rotation.y=t*.4+k)}
+ const bb=textTex(2048,512,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font=`500 300px ${SERIF}`;x.textAlign='center';x.textBaseline='middle';x.fillText(P.name.toUpperCase(),w/2,h/2+10)});E.disp.push(bb);
+ const sign=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:bb,transparent:true,blending:THREE.AdditiveBlending,color:'#ffe6c8'}));sign.scale.set(80,20,1);sign.position.set(-60,30,-150);sign.rotation.y=.4;E.g.add(sign);
+ E.clamp=p=>{p.x=clamp(p.x,-13.5,13.5);p.z=clamp(p.z,-13.5,13.5);if(Math.abs(p.x)<1.9&&p.z>-1.9&&p.z<8.4){if(p.x<0)p.x=Math.min(p.x,-1.9);else p.x=Math.max(p.x,1.9)}};
+ for(let k=0;k<NSLOT;k++){const a=Math.PI*.62+k/(NSLOT-1)*Math.PI*1.76;const x=Math.sin(a)*12.2,z=Math.cos(a)*12.2;E.slots.push({p:new THREE.Vector3(x,1.6,z),r:a+Math.PI})}
+ E.alt={p:new THREE.Vector3(5,0,-12.4),r:0};E.branch=[{p:new THREE.Vector3(9,0,-9),r:-.8},{p:new THREE.Vector3(12,0,-4),r:-1.2}];E.rift={p:new THREE.Vector3(6,0,2)};
+ E.exit={p:new THREE.Vector3(5,0,13.6),r:Math.PI};E.spawn={p:new THREE.Vector3(5,0,11),yaw:0};return E},
+meadow(L,pal,r){const E=E0();E.amb.wind=.35;E.step='grass';
+ const gm=stdMat(pal.gnd,{roughness:1});const gp=new THREE.Mesh(new THREE.PlaneGeometry(600,600),gm);gp.rotation.x=-Math.PI/2;E.g.add(gp);E.disp.push(gp.geometry,gm);
+ const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute([-.05,0,0,.05,0,0,0,.7,0],3));
+ const gmat=new THREE.ShaderMaterial({uniforms:Object.assign({uTime:clockU,uA:{value:new THREE.Color(pal.gnd).multiplyScalar(.6)},uB:{value:new THREE.Color(pal.hor).lerp(new THREE.Color(pal.gnd),.45)}},{uFogC:fogU.c,uFogD:fogU.d}),side:THREE.DoubleSide,
+  vertexShader:`uniform float uTime;varying float vY;varying float vD;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);float s=sin(uTime*1.4+w.x*.3+w.z*.2)+.5*sin(uTime*2.3+w.z*.7);w.x+=s*position.y*.25;w.z+=s*position.y*.1;vY=position.y/.7;vec4 mv=viewMatrix*w;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform vec3 uA,uB,uFogC;uniform float uFogD;varying float vY;varying float vD;void main(){vec3 c=mix(uA,uB*.9,pow(vY,1.6));c=mix(c,uFogC,1.-exp(-pow(uFogD*vD,2.)));gl_FragColor=vec4(c,1.);}`});
+ const N=IS_TOUCH?5000:14000;const gi=new THREE.InstancedMesh(bg,gmat,N);const o=new THREE.Object3D();for(let k=0;k<N;k++){const a=r()*Math.PI*2,d=Math.sqrt(r())*55;o.position.set(Math.cos(a)*d,0,Math.sin(a)*d-35);o.rotation.y=r()*3;o.scale.setScalar(.6+r()*.9);o.updateMatrix();gi.setMatrixAt(k,o.matrix)}gi.frustumCulled=false;E.g.add(gi);E.disp.push(bg,gmat);
+ // a house with a lit window
+ const hs=new THREE.Group();hs.position.set(10,0,-44);hs.rotation.y=-.5;E.g.add(hs);const wl=stdMat('#e8dcc6');E.disp.push(wl);
+ hs.add(inst(G.box,wl,[[0,1.6,-2,6,3.2,.2],[-3,1.6,0,.2,3.2,4],[3,1.6,0,.2,3.2,4],[-2,1.6,2,2,3.2,.2],[2,1.6,2,2,3.2,.2],[0,2.8,2,2,.8,.2]]));
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(4.6,2.4,4),stdMat('#7b3b2e'));roof.rotation.y=Math.PI/4;roof.position.y=4.4;hs.add(roof);
+ const win=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({color:'#ffcf80'}));win.scale.set(1,.9,1);win.position.set(-1.6,1.9,2.11);hs.add(win);
+ // the tree and a swing
+ const tree=new THREE.Group();tree.position.set(-11,0,-30);E.g.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,7,10),stdMat('#4a3828'));trunk.position.y=3.5;tree.add(trunk);
+ const leaf=stdMat('#3f5a26',{roughness:1});for(let k=0;k<9;k++){const s=new THREE.Mesh(G.sphere,leaf);s.scale.setScalar(2+r()*1.6);s.position.set((r()-.5)*5,7+r()*2.5,(r()-.5)*5);tree.add(s)}
+ const sw=new THREE.Group();sw.position.set(1.6,5.6,0);tree.add(sw);const rope=stdMat('#ddd');sw.add(inst(G.box,rope,[[-.3,-2.2,0,.02,4.4,.02],[.3,-2.2,0,.02,4.4,.02],[0,-4.4,0,.8,.06,.3]]));E.upd.push(t=>sw.rotation.x=Math.sin(t*.9)*.25);
+ const kite=new THREE.Mesh(new THREE.CircleGeometry(1,4),new THREE.MeshBasicMaterial({color:'#e8554a',side:THREE.DoubleSide}));kite.scale.set(.8,1.2,1);E.g.add(kite);
+ const kl=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:.5}));E.g.add(kl);
+ E.upd.push(t=>{kite.position.set(6+Math.sin(t*.4)*2,17+Math.sin(t*.7)*1.5,-62);kite.rotation.z=Math.sin(t*.9)*.3;const a=kl.geometry.attributes.position;a.setXYZ(0,kite.position.x,kite.position.y,kite.position.z);a.setXYZ(1,4,1,-50);a.needsUpdate=true});
+ E.g.add(softPoints(500,'#ffe9b0',12,r=>[(r()*2-1)*40,.5+r()*6,-r()*90+10],`p+=vec3(sin(t*.4),sin(t*.6)*.4,cos(t*.3))*1.2;vA=.5+.5*sin(t*2.);`));
+ E.clamp=p=>{const dx=p.x,dz=p.z+35;const d=Math.hypot(dx,dz);if(d>52){p.x=dx*52/d;p.z=dz*52/d-35}p.z=Math.min(p.z,6.6)};
+ lineSlots(E,-4,7.6,2.5);E.alt={p:new THREE.Vector3(0,0,-76),r:0};E.branch=[{p:new THREE.Vector3(-4,0,-73),r:.5},{p:new THREE.Vector3(4,0,-73),r:-.5}];E.rift={p:new THREE.Vector3(-1,0,-38)};
+ E.exit={p:new THREE.Vector3(0,0,7.2),r:Math.PI};E.spawn={p:new THREE.Vector3(0,0,4),yaw:0};return E},
+stars(L,pal,r){const E=E0();E.step='glass';
+ const pts=[];for(let k=0;k<26;k++)pts.push(new THREE.Vector3(Math.sin(k*.38)*6,0,4-k*3.4));
+ const dm=new THREE.MeshStandardMaterial({color:'#1b1830',roughness:.4,metalness:.5,emissive:'#140f2a'});E.disp.push(dm);
+ const discs=pts.map(p=>[p.x,-.1,p.z,1.7,.2,1.7]);discs.push([pts[25].x,-.1,pts[25].z-5,5.5,.2,5.5]);E.g.add(inst(G.cyl,dm,discs));
+ const rg=new THREE.TorusGeometry(1,.025,4,48);E.disp.push(rg);const rings=discs.map(d=>[d[0],.01,d[2],d[3],d[3],1,Math.PI/2]);E.g.add(inst(rg,new THREE.MeshBasicMaterial({color:'#c7a8ff'}),rings));
+ const end=new THREE.Vector3(pts[25].x,0,pts[25].z-5);
+ const tel=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3.2,20),stdMat('#c9c2d9',{metalness:.7,roughness:.3}));tel.position.set(end.x+2.5,1.9,end.z-1.5);tel.rotation.set(.9,0,-.4);E.g.add(tel);
+ const pc=[['#c98a5a',40,[-120,30,-260]],['#7fa8d8',18,[160,-20,-200]],['#e2d3b0',70,[60,90,-520]]];
+ for(const[c,s,p] of pc){const m=new THREE.Mesh(new THREE.SphereGeometry(s,48,32),stdMat(c,{roughness:.9}));m.position.set(...p);E.g.add(m);E.disp.push(m.geometry)}
+ const ring=new THREE.Mesh(new THREE.RingGeometry(55,90,96),new THREE.MeshBasicMaterial({color:'#d9c6a0',side:THREE.DoubleSide,transparent:true,opacity:.35}));ring.position.set(-120,30,-260);ring.rotation.set(1.2,.3,0);E.g.add(ring);E.disp.push(ring.geometry);
+ const segD=(p,a,b)=>{const ab=b.clone().sub(a);const t=clamp(p.clone().sub(a).dot(ab)/ab.lengthSq(),0,1);return a.clone().add(ab.multiplyScalar(t))};
+ const path=pts.concat([end]);
+ E.clamp=p=>{const v=new THREE.Vector3(p.x,0,p.z);let best=null,bd=1e9;for(let k=0;k<path.length-1;k++){const q=segD(v,path[k],path[k+1]);const d=q.distanceTo(v);if(d<bd){bd=d;best=q}}const de=v.distanceTo(end);if(de<5.2)return;if(de<7&&bd>1.6){const k=5.2/de;p.x=end.x+(p.x-end.x)*k;p.z=end.z+(p.z-end.z)*k;return}const lim=1.6;if(bd>lim){const dir=v.sub(best).normalize().multiplyScalar(lim);p.x=best.x+dir.x;p.z=best.z+dir.z}};
+ for(let k=0;k<NSLOT;k++){const q=pts[2+k*2],nx=pts[3+k*2];const t=nx.clone().sub(q).normalize();const s=k%2?1:-1;const n=new THREE.Vector3(-t.z,0,t.x).multiplyScalar(s*2.6);E.slots.push({p:new THREE.Vector3(q.x+n.x,1.7,q.z+n.z),r:s<0?.45:-.45})}
+ E.alt={p:end.clone().add(new THREE.Vector3(0,0,-2)),r:0};E.branch=[{p:end.clone().add(new THREE.Vector3(-3.4,0,-1)),r:.5},{p:end.clone().add(new THREE.Vector3(3.4,0,-1)),r:-.5}];E.rift={p:pts[13].clone()};
+ E.exit={p:new THREE.Vector3(0,0,7),r:Math.PI};E.spawn={p:new THREE.Vector3(0,0,4),yaw:0};return E},
+stage(L,pal,r){const E=E0();E.step='wood';
+ const hall=new THREE.Mesh(new THREE.BoxGeometry(34,20,64),stdMat('#2a0f14',{side:THREE.BackSide,roughness:.95}));hall.position.set(0,10,-10);E.g.add(hall);E.disp.push(hall.geometry);
+ const fl=stdMat('#2a1a14',{roughness:.6});const fp=new THREE.Mesh(new THREE.PlaneGeometry(34,64),fl);fp.rotation.x=-Math.PI/2;fp.position.set(0,0,-10);E.g.add(fp);E.disp.push(fp.geometry,fl);
+ const sg=stdMat('#1a120e',{roughness:.5});const st=new THREE.Mesh(G.box,sg);st.scale.set(26,1.2,12);st.position.set(0,.6,-34);E.g.add(st);
+ E.g.add(inst(G.box,sg,[0,1,2,3].map(k=>[0,.15+k*.3,-25.4-k*.4,3,.3,.4])));
+ const seats=[],aud=[];for(let z=10;z>-22;z-=1.3)for(let x=-14;x<=14;x+=1.1){if(Math.abs(x)<1.7)continue;const y=Math.max(0,(z+22)*.04);seats.push([x,y+.35,z,.9,.7,.8]);if(r()<.65)aud.push([x,y+1.25,z])}
+ const sm=stdMat('#3a0b12',{roughness:1});E.disp.push(sm);E.g.add(inst(G.box,sm,seats));
+ const ai=aud.map(a=>a);E.g.add(softPoints(ai.length,'#ffd9b8',60,(()=>{let k=0;return()=>ai[k++]})(),`p.y+=sin(t*.5)*.03;vA=.45+.15*sin(t);`));
+ const pia=new THREE.Group();pia.position.set(4,1.2,-33);pia.rotation.y=-.4;E.g.add(pia);const blk=stdMat('#050505',{roughness:.15,metalness:.3});
+ pia.add(inst(G.box,blk,[[0,.95,0,1.5,.35,2.2],[-.6,.45,-.9,.1,.9,.1],[.6,.45,-.9,.1,.9,.1],[0,.45,.9,.1,.9,.1]]));const lid=new THREE.Mesh(G.box,blk);lid.scale.set(1.5,.04,2.1);lid.position.set(-.5,1.55,0);lid.rotation.z=.5;pia.add(lid);
+ const keys=new THREE.Mesh(G.box,new THREE.MeshStandardMaterial({color:'#f2efe8'}));keys.scale.set(1.4,.05,.25);keys.position.set(0,.98,1.2);pia.add(keys);
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(4,18,32,1,true).translate(0,-9,0),new THREE.MeshBasicMaterial({color:'#fff0d8',transparent:true,opacity:.08,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));cone.position.set(0,19,-32);E.g.add(cone);E.disp.push(cone.geometry);
+ const pool=new THREE.Mesh(new THREE.CircleGeometry(4,40),new THREE.MeshBasicMaterial({color:'#fff0d8',transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false}));pool.rotation.x=-Math.PI/2;pool.position.set(0,1.21,-32);E.g.add(pool);
+ E.g.add(softPoints(700,'#fff1d6',30,r=>{const a=r()*Math.PI*2,u=r()*2-1;return[Math.cos(a)*Math.sqrt(1-u*u)*3,15+u*1.8,Math.sin(a)*Math.sqrt(1-u*u)*3-6]},`vA=.6+.4*sin(t*3.);`));
+ E.ground=(x,z)=>z<-25.2?1.2:z<-23.6?(-23.6-z)/1.6*1.2:0;
+ E.clamp=p=>{p.z=clamp(p.z,-39,12.6);if(p.z>-23.6)p.x=clamp(p.x,-1.4,1.4);else p.x=clamp(p.x,-12.5,12.5)};
+ lineSlots(E,7,3.2,2.3);E.slots.forEach((s,k)=>{s.p.y=2.4+k*.04});
+ E.alt={p:new THREE.Vector3(0,1.2,-32),r:0};E.branch=[{p:new THREE.Vector3(-7.5,1.2,-33),r:.5},{p:new THREE.Vector3(9,1.2,-33),r:-.5}];E.rift={p:new THREE.Vector3(-4,1.2,-30)};
+ E.exit={p:new THREE.Vector3(0,0,13.2),r:Math.PI};E.spawn={p:new THREE.Vector3(0,0,10.5),yaw:0};return E},
+recursive(L,pal,r){const E=E0();E.step='stone';
+ const wallM=stdMat('#a79fbd',{roughness:.9,side:THREE.BackSide});const room=new THREE.Mesh(new THREE.BoxGeometry(20,9,20),wallM);room.position.y=4.5;E.g.add(room);E.disp.push(room.geometry,wallM);
+ const chk=textTex(256,256,(x)=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle=(i+j)%2?'#2b2638':'#e9e4f2';x.fillRect(i*32,j*32,32,32)}});chk.wrapS=chk.wrapT=THREE.RepeatWrapping;chk.repeat.set(2.5,2.5);E.disp.push(chk);
+ const fm=new THREE.MeshStandardMaterial({map:chk,roughness:.35});const f=new THREE.Mesh(new THREE.PlaneGeometry(20,20),fm);f.rotation.x=-Math.PI/2;f.position.y=.01;E.g.add(f);E.disp.push(f.geometry,fm);
+ const trims=[[0,1,-9.95,20,.06,.06],[0,1,9.95,20,.06,.06],[-9.95,1,0,.06,.06,20],[9.95,1,0,.06,.06,20],[0,8.9,-9.95,20,.06,.06],[0,8.9,9.95,20,.06,.06]];E.g.add(inst(G.box,new THREE.MeshBasicMaterial({color:'#6b5fa0'}),trims));
+ // the painting that contains the room that contains the painting
+ const rtA=new THREE.WebGLRenderTarget(512,320),rtB=new THREE.WebGLRenderTarget(512,320);rtA.texture.encoding=rtB.texture.encoding=THREE.sRGBEncoding;E.disp.push(rtA,rtB);
+ const pm=new THREE.MeshBasicMaterial({map:rtB.texture});const paint=new THREE.Mesh(G.plane,pm);paint.scale.set(9,5.6,1);paint.position.set(0,4.4,-9.9);E.g.add(paint);E.disp.push(pm);
+ E.g.add(inst(G.box,M.gold,[[0,7.3,-9.85,9.6,.25,.12],[0,1.5,-9.85,9.6,.25,.12],[-4.7,4.4,-9.85,.25,6,.12],[4.7,4.4,-9.85,.25,6,.12]]));
+ const pc=new THREE.PerspectiveCamera(52,9/5.6,.1,100);pc.position.set(0,4.4,4.6);pc.lookAt(0,4.4,-10);
+ let flip=false;E.pre=()=>{const a=flip?rtA:rtB,b=flip?rtB:rtA;pm.map=a.texture;renderer.setRenderTarget(b);renderer.render(scene,pc);renderer.setRenderTarget(null);pm.map=b.texture;flip=!flip};
+ // an upside-down table on the ceiling, a staircase into the wall
+ const tm=stdMat('#3a2c3c');E.disp.push(tm);E.g.add(inst(G.box,tm,[[3,8.95-.9,3,3,.1,1.6],[1.7,8.95-.45,2.4,.08,.9,.08],[4.3,8.95-.45,2.4,.08,.9,.08],[1.7,8.95-.45,3.6,.08,.9,.08],[4.3,8.95-.45,3.6,.08,.9,.08]]));
+ E.g.add(inst(G.box,M.stone,Array.from({length:10},(_,k)=>[-9.2+k*.0,.25+k*.5,-4+k*.55,1.4,.5,.55]).map(s=>[s[0]+.6,s[1],s[2],s[3],s[4],s[5],0,0,0])));
+ for(const s of[-1,1]){const d=makeDoor(PAL.recursive[0],'#e8e2ff');d.position.set(s*9.95,0,3);d.rotation.y=-s*Math.PI/2;E.g.add(d);E.disp.push(d.userData.pm)}
+ E.loop=0;E.clamp=p=>{if(Math.abs(p.z-3)<.9&&Math.abs(p.x)>9.6){p.x=-Math.sign(p.x)*9.2;E.loop++;E.onLoop&&E.onLoop(E.loop)}p.x=clamp(p.x,Math.abs(p.z-3)<.9?-9.8:-9.4,Math.abs(p.z-3)<.9?9.8:9.4);p.z=clamp(p.z,-9.3,9.6)};
+ for(let k=0;k<NSLOT;k++){const a=Math.PI*.78+k/(NSLOT-1)*Math.PI*1.44;const x=Math.sin(a)*7.2,z=Math.cos(a)*7.2-1;E.slots.push({p:new THREE.Vector3(x,1.7,z),r:a+Math.PI})}
+ E.alt={p:new THREE.Vector3(0,0,-5.5),r:0};E.branch=[{p:new THREE.Vector3(-3.4,0,-7.6),r:.3},{p:new THREE.Vector3(3.4,0,-7.6),r:-.3}];E.rift={p:new THREE.Vector3(0,0,1)};
+ E.exit={p:new THREE.Vector3(0,0,9.9),r:Math.PI};E.spawn={p:new THREE.Vector3(0,0,7.6),yaw:0};return E},
+stairs(L,pal,r){const E=E0();E.step='stone';const R0=3.3,R1=6,PITCH=3.6,TURNS=7.5,MAXT=TURNS*Math.PI*2,yAt=t=>t*PITCH/(Math.PI*2);
+ const st=[],ed=[];for(let t=0;t<MAXT+.6;t+=.26){const x=Math.cos(t)*4.65,z=Math.sin(t)*4.65;st.push([x,yAt(t)-.1,z,2.9,.2,1.3,0,-t,0]);ed.push([Math.cos(t)*6.1,yAt(t)+.01,Math.sin(t)*6.1,.04,.04,1.3,0,-t,0])}
+ const sm=stdMat('#2b2540',{roughness:.5,emissive:'#120e22'});E.disp.push(sm);E.g.add(inst(G.box,sm,st),inst(G.box,M.trim,ed));
+ const core=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,80,32,1,true),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uTime:clockU},vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:GL_N+`uniform float uTime;varying vec2 vU;void main(){float n=fbm(vec2(vU.x*8.,vU.y*20.-uTime*.3));gl_FragColor=vec4(vec3(.85,.75,1.)*(.15+.6*pow(n,2.)),1.);}`}));core.position.y=25;E.g.add(core);E.disp.push(core.geometry,core.material);
+ E.g.add(softPoints(500,'#f0dcff',26,r=>{const a=r()*Math.PI*2,d=8+r()*30;return[Math.cos(a)*d,r()*50-5,Math.sin(a)*d]},`float an=uTime*.02*(1.+aR);p.xz=mat2(cos(an),-sin(an),sin(an),cos(an))*p.xz;p.y+=sin(t*.4)*.6;vA=.5+.5*sin(t);`));
+ E.helix={R0,R1,yAt,MAXT,t:.2};E.ground=()=>yAt(E.helix.t);
+ E.clamp=p=>{const d=Math.hypot(p.x,p.z);const dd=clamp(d,R0+.15,R1-.25);if(d>0){p.x*=dd/d;p.z*=dd/d}};
+ for(let k=0;k<NSLOT;k++){const t=2.4+k*(MAXT-6)/NSLOT;E.slots.push({p:new THREE.Vector3(Math.cos(t)*7.3,yAt(t)+1.7,Math.sin(t)*7.3),r:Math.atan2(-Math.cos(t),-Math.sin(t)),t})}
+ const ta=MAXT-.6;E.alt={p:new THREE.Vector3(Math.cos(ta)*4.65,yAt(ta),Math.sin(ta)*4.65),r:Math.atan2(Math.sin(ta),-Math.cos(ta))};
+ const tb=[MAXT-2.2,MAXT-3.6];E.branch=tb.map(t=>({p:new THREE.Vector3(Math.cos(t)*7.2,yAt(t),Math.sin(t)*7.2),r:Math.atan2(-Math.cos(t),-Math.sin(t))}));
+ const tr=MAXT*.5;E.rift={p:new THREE.Vector3(Math.cos(tr)*4.65,yAt(tr),Math.sin(tr)*4.65)};
+ const te=-.35;E.exit={p:new THREE.Vector3(Math.cos(te)*4.65,yAt(0),Math.sin(te)*4.65),r:Math.atan2(-Math.sin(te),Math.cos(te))};
+ E.spawn={p:new THREE.Vector3(Math.cos(.2)*4.65,yAt(.2),Math.sin(.2)*4.65),yaw:Math.atan2(Math.sin(.2),-Math.cos(.2))};return E},
+void(L,pal,r){const E=E0();E.step='soft';
+ const gm=stdMat('#f1efea',{roughness:1});const gp=new THREE.Mesh(new THREE.PlaneGeometry(600,600),gm);gp.rotation.x=-Math.PI/2;E.g.add(gp);E.disp.push(gp.geometry,gm);
+ const cm=stdMat('#ffffff',{roughness:.9});E.disp.push(cm);
+ const chair=(x,y,z,ry,rx)=>{const c=new THREE.Group();c.position.set(x,y,z);c.rotation.set(rx||0,ry,0);c.add(inst(G.box,cm,[[0,.45,0,.5,.06,.5],[-.22,.22,-.22,.05,.45,.05],[.22,.22,-.22,.05,.45,.05],[-.22,.22,.22,.05,.45,.05],[.22,.22,.22,.05,.45,.05],[0,.8,-.23,.5,.7,.05]]));E.g.add(c);return c};
+ for(let k=0;k<40;k++){const fl=r()<.4;const c=chair((r()*2-1)*40,fl?2+r()*10:0,-r()*70+5,r()*7,fl?r()*7:0);if(fl){const y0=c.position.y,ph=r()*9;E.upd.push(t=>{c.position.y=y0+Math.sin(t*.3+ph)*.5;c.rotation.x+=.0015})}}
+ const empty=chair(0,0,-26,0);E.chair=empty;
+ E.clamp=p=>{p.x=clamp(p.x,-20,20);p.z=clamp(p.z,-40,6.6)};lineSlots(E,-4,4.4,2.3);
+ E.alt=null;E.chairPos=new THREE.Vector3(0,0,-26);E.exit={p:new THREE.Vector3(0,0,7.2),r:Math.PI};E.spawn={p:new THREE.Vector3(0,0,4),yaw:0};return E}
+};
+// ================= AUDIO =================
+const A={ctx:null,on:true};
+const MODES={ionian:[0,2,4,5,7,9,11],dorian:[0,2,3,5,7,9,10],aeolian:[0,2,3,5,7,8,10],lydian:[0,2,4,6,7,9,11],mixo:[0,2,4,5,7,9,10],phryg:[0,1,3,5,7,8,10]};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function audioInit(){
+ if(A.ctx){if(A.ctx.state==='suspended')A.ctx.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ const C=new AC();A.ctx=C;
+ const comp=C.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.connect(C.destination);
+ A.master=C.createGain();A.master.gain.value=0;A.master.connect(comp);A.master.gain.setTargetAtTime(.9,C.currentTime,2);
+ const len=C.sampleRate*4.5,ir=C.createBuffer(2,len,C.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
+ A.rev=C.createConvolver();A.rev.buffer=ir;A.revG=C.createGain();A.revG.gain.value=.75;A.rev.connect(A.revG);A.revG.connect(A.master);
+ A.bus=C.createGain();A.bus.connect(A.master);A.bus.connect(A.rev);
+ const nb=C.createBuffer(1,C.sampleRate*3,C.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;A.noise=nb;
+ // drone
+ A.dlp=C.createBiquadFilter();A.dlp.type='lowpass';A.dlp.frequency.value=650;A.dlp.Q.value=.6;
+ A.dg=C.createGain();A.dg.gain.value=.045;A.dlp.connect(A.dg);A.dg.connect(A.bus);
+ const lf=C.createOscillator(),lg=C.createGain();lf.frequency.value=.04;lg.gain.value=260;lf.connect(lg);lg.connect(A.dlp.frequency);lf.start();
+ A.vo=[];for(let i=0;i<4;i++){const o1=C.createOscillator(),o2=C.createOscillator(),g=C.createGain();o1.type='sawtooth';o2.type='triangle';o1.detune.value=-6+i*3;o2.detune.value=7-i*2;g.gain.value=i?.28:.45;o1.connect(g);o2.connect(g);g.connect(A.dlp);o1.start();o2.start();A.vo.push({o1,o2})}
+ const loop=(type,f,q)=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q||.7;const m=C.createGain(),lv=C.createGain();lv.gain.value=0;s.connect(fl);fl.connect(m);m.connect(lv);lv.connect(A.bus);s.start();return{lv,m,fl}};
+ A.ocean=loop('lowpass',480);const ol=C.createOscillator(),og=C.createGain();ol.frequency.value=.11;og.gain.value=.45;ol.connect(og);og.connect(A.ocean.m.gain);A.ocean.m.gain.value=.55;ol.start();
+ A.wind=loop('bandpass',520,.9);const wl=C.createOscillator(),wg=C.createGain();wl.frequency.value=.07;wg.gain.value=300;wl.connect(wg);wg.connect(A.wind.fl.frequency);wl.start();
+ A.room=loop('lowpass',160);
+ A.em=[];for(let i=0;i<4;i++){const p=C.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=2;p.rolloffFactor=1.3;p.maxDistance=60;p.connect(A.bus);A.em.push({p,next:C.currentTime+1+i,root:50,mode:'dorian',active:false,vol:.09})}
+ A.vp=C.createPanner();A.vp.panningModel='HRTF';A.vp.refDistance=2;A.vp.connect(A.bus);
+ setKey(50,'dorian');chordStep();setInterval(chordStep,9000);
+}
+function setKey(root,mode){A.key={root,mode};if(A.ctx)chordStep()}
+function chordStep(){if(!A.ctx)return;const C=A.ctx,sc=MODES[A.key.mode],deg=pick(Math.random,[0,0,3,4,5,2]);const notes=[0,2,4,6].map(k=>{const i=deg+k;return A.key.root-12+sc[i%7]+12*Math.floor(i/7)});
+ A.vo.forEach((v,i)=>{const f=mtof(notes[i]-(i===0?12:0));v.o1.frequency.setTargetAtTime(f,C.currentTime,1.8);v.o2.frequency.setTargetAtTime(f*1.001,C.currentTime,1.8)})}
+function pluck(f,dest,vol,dur){const C=A.ctx,t=C.currentTime;const o=C.createOscillator(),o2=C.createOscillator(),g=C.createGain(),g2=C.createGain();o.frequency.value=f;o2.frequency.value=f*2.003;o2.type='sine';g2.gain.value=.22;
+ o.connect(g);o2.connect(g2);g2.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(dest);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05)}
+function scaleNote(root,mode,oct){const sc=MODES[mode]||MODES.dorian;const d=Math.floor(Math.random()*7)+(Math.random()<.3?7:0);return mtof(root+12*oct+sc[d%7]+12*Math.floor(d/7))}
+function step(kind){if(!A.ctx||!A.on)return;const C=A.ctx,t=C.currentTime;const s=C.createBufferSource();s.buffer=A.noise;const f=C.createBiquadFilter(),g=C.createGain();
+ const cfg={stone:['bandpass',1400,1.4,.22,.08],marble:['bandpass',1900,1.6,.26,.07],wood:['bandpass',420,1.2,.5,.1],sand:['highpass',2200,.5,.08,.16],snow:['bandpass',3200,.8,.16,.14],grass:['highpass',3000,.5,.05,.12],leaf:['highpass',2600,.6,.08,.12],glass:['bandpass',2600,3,.14,.06],soft:['lowpass',500,.5,.12,.1]}[kind]||['bandpass',1400,1.4,.2,.08];
+ f.type=cfg[0];f.frequency.value=cfg[1]*(.9+Math.random()*.2);f.Q.value=cfg[2];g.gain.setValueAtTime(cfg[3],t);g.gain.exponentialRampToValueAtTime(.001,t+cfg[4]);s.connect(f);f.connect(g);g.connect(A.bus);s.start(t,Math.random()*2,cfg[4]+.02)}
+function whoosh(){if(!A.ctx)return;const C=A.ctx,t=C.currentTime;const s=C.createBufferSource();s.buffer=A.noise;const f=C.createBiquadFilter(),g=C.createGain();f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(180,t);f.frequency.exponentialRampToValueAtTime(3200,t+1.4);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.6);g.gain.exponentialRampToValueAtTime(.001,t+2);s.connect(f);f.connect(g);g.connect(A.bus);s.start(t);s.stop(t+2.1);
+ [0,4,7,11].forEach((k,i)=>setTimeout(()=>pluck(mtof(A.key.root+24+k),A.bus,.06,4),i*110))}
+function speak(text,pos,root){if(!A.ctx||!A.on)return 0;const C=A.ctx,t=C.currentTime,dur=clamp(text.length*.045,1.2,7);
+ if(pos)setPannerPos(A.vp,pos);const o=C.createOscillator();o.type='sawtooth';o.frequency.value=mtof((root||50)+12);
+ const vib=C.createOscillator(),vg=C.createGain();vib.frequency.value=5.2;vg.gain.value=4;vib.connect(vg);vg.connect(o.frequency);
+ const f1=C.createBiquadFilter(),f2=C.createBiquadFilter(),g=C.createGain();f1.type=f2.type='bandpass';f1.Q.value=f2.Q.value=9;f1.frequency.value=700;f2.frequency.value=1150;
+ o.connect(f1);o.connect(f2);f1.connect(g);f2.connect(g);g.connect(A.vp);g.gain.setValueAtTime(0,t);
+ let tt=t;const sc=MODES[A.key.mode];while(tt<t+dur){const w=.14+Math.random()*.22;const v=Math.random()<.5;f1.frequency.setTargetAtTime(v?700:380,tt,.05);f2.frequency.setTargetAtTime(v?1150:850,tt,.05);g.gain.setTargetAtTime(.5+Math.random()*.4,tt,.04);g.gain.setTargetAtTime(.08,tt+w*.8,.04);o.frequency.setTargetAtTime(mtof((root||50)+12+sc[Math.floor(Math.random()*5)]),tt,.06);tt+=w}
+ g.gain.setTargetAtTime(0,t+dur,.15);o.start(t);vib.start(t);o.stop(t+dur+1);vib.stop(t+dur+1);return dur}
+function setPannerPos(p,v){if(p.positionX){p.positionX.value=v.x;p.positionY.value=v.y;p.positionZ.value=v.z}else p.setPosition(v.x,v.y,v.z)}
+const _f=new THREE.Vector3();
+function audioUpdate(dt){if(!A.ctx)return;const C=A.ctx,l=C.listener,p=camera.position;camera.getWorldDirection(_f);
+ if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=_f.x;l.forwardY.value=_f.y;l.forwardZ.value=_f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0}else{l.setPosition(p.x,p.y,p.z);l.setOrientation(_f.x,_f.y,_f.z,0,1,0)}
+ const amb=mode==='life'&&env?env.amb:{ocean:0,wind:0};
+ A.ocean.lv.gain.setTargetAtTime(amb.ocean*.32,C.currentTime,.8);A.wind.lv.gain.setTargetAtTime(amb.wind*.16,C.currentTime,.8);A.room.lv.gain.setTargetAtTime(mode==='life'?.03:.09,C.currentTime,.8);
+ for(const e of A.em){if(!e.active||C.currentTime<e.next)continue;e.next=C.currentTime+1.4+Math.random()*3.2;pluck(scaleNote(e.root,e.mode,1+(Math.random()<.4?1:0)),e.p,e.vol,3.5)}}
+function emit(i,pos,root,mode,vol){if(!A.ctx)return;const e=A.em[i];if(!pos){e.active=false;return}e.active=true;e.root=root;e.mode=mode;e.vol=vol||.09;setPannerPos(e.p,pos)}
+
+// ================= STATE =================
+let mode='intro',busy=false,env=null,curLife=null,navStack=[],acts=[],focus=null,ghost=null,ghostNext=18,dialogOpen=false,overlayOpen=false;
+const pl={p:new THREE.Vector3(0,0,9),yaw:0,pitch:0,gy:0,bob:0,acc:0,eye:1.65};
+const keys={};
+let joy={x:0,y:0};
+function hud(a,b){$('#locA').textContent=a;$('#locB').textContent=b}
+let toastT=0;function toast(s,ms){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms||3200)}
+let subT=0;function whisper(s,ms){const e=$('#sub');e.textContent=s;e.classList.add('on');clearTimeout(subT);subT=setTimeout(()=>e.classList.remove('on'),ms||5200)}
+function visited(){return store.visited||(store.visited=[])}
+function markVisited(L){const v=visited();if(!v.includes(L.key)){v.push(L.key);save()}}
+
+// ================= TRANSITIONS =================
+function cardFade(n,h,s,mid,done,hold){const f=$('#fade');busy=true;f.classList.remove('out');f.querySelector('.n').textContent=n||'';f.querySelector('h2').textContent=h||'';f.querySelector('.s').textContent=s||'';
+ setTimeout(()=>{if(h)f.classList.add('card');setTimeout(()=>{try{mid&&mid()}catch(e){console.error(e)}setTimeout(()=>{f.classList.remove('card');setTimeout(()=>{f.classList.add('out');busy=false;done&&done()},h?700:0)},h?(hold||2600):200)},300)},1100)}
+function clearEnv(){if(!env)return;scene.remove(env.g);env.g.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine){if(o.geometry&&!Object.values(G).includes(o.geometry)&&o.geometry!==FIG_GEO&&o.geometry!==ribGeo)o.geometry.dispose()}});for(const d of env.disp)d&&d.dispose&&d.dispose();env=null;scene.fog=null}
+function setLights(pal,inside){const sky=new THREE.Color(pal.top).lerp(new THREE.Color(pal.hor),.6);lights.hemi.color.copy(sky);lights.hemi.groundColor.set(pal.gnd);lights.hemi.intensity=inside?.45:.9;lights.amb.intensity=inside?.75:.35;lights.amb.color.set(inside?'#6d6890':pal.hor);
+ lights.sun.color.set(pal.sunC||'#fff');lights.sun.intensity=inside?0:(pal.g===3?.6:1.1);lights.sun.position.set(...(pal.sun||[0,1,0])).normalize().multiplyScalar(100);lights.lan.intensity=inside?1.4:.6}
+function goCorridor(pos,yaw){clearEnv();mode='corridor';curLife=null;corridor.visible=true;if(!dust.parent)scene.add(dust);scene.background=new THREE.Color('#07060b');scene.fog=new THREE.FogExp2('#0b0912',.045);fogU.c.value.set('#0b0912');fogU.d.value=.045;
+ setLights(PAL.museum[0],true);renderer.toneMappingExposure=1.05;if(bloom){bloom.strength=.85;bloom.threshold=.62}
+ pl.p.copy(pos);pl.yaw=yaw;pl.pitch=0;pl.gy=corridorGround(pos.x,pos.z);updateChunks(pl.p.z);setKey(50,'dorian');emit(0);emit(1);emit(2);emit(3)}
+function lifeSub(L){if(L.arch.id==='unborn')return'In this one, you are not here at all.';return`In this life you become ${L.arch.r}. The world would call it ${L.verW}. You would call it ${L.verM}.`}
+function enterLife(key,push){const L=getLife(key);if(L.collapse)return;if(push)navStack.push(push);whoosh();
+ cardFade(`No. ${fmtN(L.no)} · ${L.divAge>=0?'Divergence at '+L.divAge:'Before you'}`,lifeTitleLine(L),lifeSub(L),()=>buildLife(L),()=>{
+  if(L.arch.id==='unborn')whisper('It is very quiet here. Nobody is waiting.',6000);else whisper(pick(Math.random,['Somewhere ahead, another you is standing very still.','The memories are hanging in the air. Walk to them.','This is how it went, in this one.']),5000)})}
+function buildLife(L){
+ clearEnv();corridor.visible=false;scene.remove(dust);if(ghost){scene.remove(ghost.fig);ghost=null}
+ mode='life';curLife=L;const pal=lifePal(L),r=rng(hashStr(L.key+'env'));const E=BUILD[L.env](L,pal,r);env=E;scene.add(E.g);
+ E.g.add(skyDome(pal));scene.background=new THREE.Color(pal.fog);scene.fog=new THREE.FogExp2(pal.fog,pal.fd);fogU.c.value.set(pal.fog);fogU.d.value=pal.fd*1.5;
+ const inside=['stage','recursive'].includes(L.env);setLights(pal,inside);const lum=new THREE.Color(pal.hor).getHSL({}).l;const bright=lum>.62||L.env==='void';renderer.toneMappingExposure=bright?.82:1.0;if(bloom){bloom.strength=bright?.28:.7;bloom.threshold=bright?.9:.68}
+ E.acts=[];E.panels=[];
+ const list=[{kind:'hinge',t:'How it began',x:L.chain.join(' '),age:L.divAge>=0?L.divAge:null},...L.chapters.map(c=>Object.assign({kind:'mem'},c)),{kind:'epi',t:'Epitaph',x:L.epi,age:null}];
+ list.forEach((ch,k)=>{const s=E.slots[k];if(!s)return;const tex=panelTex(ch,L,k);E.disp.push(tex);const m=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide,fog:false}));m.scale.set(1.35,1.8,1);m.position.copy(s.p);m.rotation.y=s.r;E.g.add(m);E.disp.push(m.material);
+  const y0=s.p.y,ph=k;E.upd.push(t=>{m.position.y=y0+Math.sin(t*.6+ph)*.06;const ty=Math.atan2(camera.position.x-m.position.x,camera.position.z-m.position.z);let d=ty-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*.06});E.panels.push(m);
+  E.acts.push({kind:'panel',pos:s.p.clone(),r:3.6,ch,idx:k,label:ch.kind==='hinge'?'The hinge':ch.kind==='epi'?'Epitaph':(ch.age!=null?`Memory · age ${ch.age}`:'Memory'),sub:ch.t})});
+ if(E.alt){const fig=makeFigure(EDGE[L.env]);fig.position.copy(E.alt.p);E.g.add(fig);E.fig=fig;E.disp.push(fig.userData.mat,fig.children[1].geometry,fig.children[1].material);E.acts.push({kind:'self',pos:E.alt.p.clone().add(new THREE.Vector3(0,1.3,0)),r:3.6,label:`${P.name}, in this life`,sub:'Speak to yourself'});E.greeted=false}
+ if(E.chairPos)E.acts.push({kind:'chair',pos:E.chairPos.clone().add(new THREE.Vector3(0,.8,0)),r:3.5,label:'An empty chair',sub:'Where you would have been'});
+ E.doors=[];
+ if(L.arch.id!=='unborn')E.branch.forEach((b,k)=>{const ck=L.key+'>'+k,CLf=getLife(ck);const d=makeDoor(lifePal(CLf),EDGE[CLf.env]);d.position.copy(b.p);d.rotation.y=b.r;d.scale.setScalar(.85);E.g.add(d);E.disp.push(d.userData.pm);
+  const pq=plaque([`No. ${fmtN(CLf.no)} · a branch`,CLf.title,`At ${CLf.divAge}, if ${CLf.short.replace(/^at \d+, /,'')}`],.85);pq.position.copy(b.p).add(new THREE.Vector3(0,3.55,0));pq.rotation.y=b.r;E.g.add(pq);E.disp.push(pq.material.map,pq.material);
+  E.doors.push({key:ck,base:b.p.clone()});E.acts.push({kind:'door',key:ck,L:CLf,pos:b.p.clone().add(new THREE.Vector3(0,1.5,0)),r:4.5,label:CLf.title,sub:`A branch: at ${CLf.divAge}, ${CLf.short.replace(/^at \d+, /,'')}`})});
+ if(L.nexus>=0&&E.rift){const cm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uTime:clockU},vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:GL_N+`uniform float uTime;varying vec2 vU;void main(){float x=(vU.x-.5)*2.;float c=(fbm(vec2(vU.y*6.,uTime*.3))-.5)*.9+(vn(vec2(vU.y*30.,uTime))-.5)*.15;float d=abs(x-c);float a=exp(-d*28.)*1.6+exp(-d*5.)*.35;a*=smoothstep(0.,.15,vU.y)*smoothstep(1.,.85,vU.y);gl_FragColor=vec4(vec3(1.,.7,.82)*a,1.);}`});
+  const rm=new THREE.Mesh(G.plane,cm);rm.scale.set(.9,3.2,1);rm.position.copy(E.rift.p).add(new THREE.Vector3(0,1.7,0));E.g.add(rm);E.disp.push(cm);E.upd.push(()=>rm.lookAt(camera.position.x,rm.position.y,camera.position.z));E.riftMesh=rm;
+  E.acts.push({kind:'rift',pos:rm.position.clone(),r:3.6,label:'A collision',sub:`This moment also happens in another of your lives: ${P.nexus[L.nexus].t}`})}
+ const ex=makeDoor(PAL.museum[0],EDGE.museum);ex.position.copy(E.exit.p);ex.rotation.y=E.exit.r;E.g.add(ex);E.disp.push(ex.userData.pm);E.exitBase=E.exit.p.clone();
+ E.acts.push({kind:'exit',pos:E.exit.p.clone().add(new THREE.Vector3(0,1.5,0)),r:4,label:'Back to the museum',sub:navStack.length&&navStack[navStack.length-1].type==='life'?'Return to the life this one branched from':'Return to the corridor'});
+ if(E.onLoop===undefined)E.onLoop=n=>{toast(n===1?'You walked out of the room and into the same room.':`You have entered this room ${n+1} times. It is still the same room.`)};
+ pl.p.copy(E.spawn.p);pl.yaw=E.spawn.yaw;pl.pitch=0;pl.gy=E.ground(pl.p.x,pl.p.z);if(E.helix)E.helix.t=.2;
+ setKey(L.root,L.scale);emit(0,E.alt?E.alt.p.clone().setY(E.alt.p.y+1.5):null,L.root,L.scale,.1);
+ E.doors.forEach((d,k)=>{const C=getLife(d.key);emit(1+k,d.base.clone().setY(d.base.y+1.6),C.root,C.scale,.07)});if(E.riftMesh)emit(3,E.riftMesh.position,L.root+7,'lydian',.06);else emit(3);
+ hud(`No. ${fmtN(L.no)} · ${L.place||''}`,L.title);markVisited(L);
+ if((store.visited||[]).length===6)setTimeout(()=>toast('Something has changed in the Rotunda of Origins.',5000),4000)}
+function exitLife(){const back=navStack.pop();whoosh();
+ if(back&&back.type==='life'){enterLife(back.key,null);return}
+ cardFade('','', '',()=>{goCorridor(back?back.pos:new THREE.Vector3(0,0,9),back?back.yaw:0);refreshRotundas();updateChunks(pl.p.z)},()=>{hud(...corridorLoc())})}
+function corridorLoc(){const ci=Math.round(-pl.p.z/CL);const t=chunkType(ci);if(t!=='hall'){const ri=Math.round(ci/8);return['The Museum of Unlived Lives',ri===0?'The Rotunda of Origins':`Rotunda ${ri<0?'West':'East'} ${Math.abs(ri)}`]}return['The Museum of Unlived Lives',`${ci<0?'West':'East'} Corridor · Hall ${Math.abs(ci)}`]}
+function doorReturn(i,side){const c=-i*CL;return{type:'corridor',pos:new THREE.Vector3(side*2.3,0,c),yaw:side*Math.PI/2}}
+function findCollision(L){const ci=Math.round(-pl.p.z/CL);for(let j=1;j<700;j++)for(const s of[1,-1]){const i=ci+s*j;if(chunkType(i)!=='hall')continue;for(const sd of['L','R']){const k=`D${i}${sd}`;if(k===L.key)continue;const L2=getLife(k);if(L2.nexus===L.nexus&&!L2.collapse)return{key:k,i,side:sd==='R'?1:-1}}}return null}
+
+// ================= READER / DIALOG / ATLAS =================
+function freeCursor(){if(document.pointerLockElement)document.exitPointerLock()}
+function openOv(id,html){freeCursor();for(const k of['#reader','#atlas','#help'])if(k!==id)$(k).hidden=true;const o=$(id);if(html!=null)o.querySelector('.body').innerHTML=html;o.hidden=false;overlayOpen=true;const x=o.querySelector('.x');x&&x.focus({preventScroll:true});o.querySelector('.sheet').scrollTop=0}
+function closeOv(){for(const id of['#reader','#atlas','#help'])$(id).hidden=true;overlayOpen=false;canvas.focus()}
+document.querySelectorAll('.ov').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o||e.target.closest('.x'))closeOv()})});
+function bioHTML(L){const T=s=>esc(s);
+ if(L.arch.id==='unborn')return`<p class="meta">No. ${fmtN(L.no)}</p><h2>${T(L.title)}</h2>${L.chapters.map(c=>`<div class="ch"><b>${T(c.t)}</b><p>${T(c.x)}</p></div>`).join('')}<h3>Epitaph</h3><p class="big">${T(L.epi)}</p>`;
+ return`<p class="meta">No. ${fmtN(L.no)} · Divergence at ${L.divAge}${L.parent?` · a branch of No. ${fmtN(getLife(L.parent).no)}`:''}</p><h2>${T(L.title)}</h2><p class="big">${T(lifeTitleLine(L))}.</p>
+ <div class="bars"><span>What the world would call it</span><div class="bar"><i style="width:${Math.round(L.s*100)}%"></i></div><span>${T(L.verW)}</span><span>What you would call it</span><div class="bar m"><i style="width:${Math.round(L.m*100)}%"></i></div><span>${T(L.verM)}</span></div>
+ <p><span class="tag">Gained: ${T(L.arch.gain)}</span><span class="tag f">Lost: ${T(L.arch.lost)}</span>${L.nexus>=0?`<span class="tag">Collides with: ${T(P.nexus[L.nexus].t)}</span>`:''}</p>
+ <h3>The hinge</h3><div class="chain">${L.chain.map(c=>`<p>${T(c)}</p>`).join('')}</div>
+ <h3>The life</h3>${L.chapters.map(c=>`<div class="ch"><span class="a">${c.age!=null?'Age '+c.age:'After'}</span>${c.age>P.age?'<span class="fut">beyond your present</span>':''}<br><b>${T(c.t)}</b><p>${T(c.x)}</p></div>`).join('')}
+ <h3>Epitaph</h3><p class="big">${T(L.epi)}</p>`}
+function readPanel(a){const L=curLife,c=a.ch;const T=s=>esc(s);
+ const html=`${c.age!=null?`<div class="age">${c.age}</div><p class="meta">${c.age>P.age?'years old · this is further than you have lived':'years old'}</p>`:`<p class="meta">${c.kind==='hinge'?'The hinge':c.kind==='epi'?'Epitaph':'After'}</p>`}<h2>${T(c.t)}</h2>${c.kind==='hinge'?`<div class="chain">${L.chain.map(x=>`<p class="big">${T(x)}</p>`).join('')}</div>`:`<p class="big">${T(c.x)}</p>`}${c.kind==='epi'?`<div class="bars"><span>The world would call it</span><div class="bar"><i style="width:${Math.round(L.s*100)}%"></i></div><span>${T(L.verW)}</span><span>You would call it</span><div class="bar m"><i style="width:${Math.round(L.m*100)}%"></i></div><span>${T(L.verM)}</span></div>`:''}<div class="row" style="justify-content:flex-start"><button class="btn" id="rdAll" type="button">Read the whole life</button></div>`;
+ openOv('#reader',html);$('#rdAll').onclick=()=>openOv('#reader',bioHTML(L));
+ const seen=store.seenMem||(store.seenMem={});seen[L.key+':'+a.idx]=1;save()}
+let typeT=0;function typeLine(el,text){clearInterval(typeT);el.textContent='';let i=0;const words=text.split(' ');typeT=setInterval(()=>{el.textContent=words.slice(0,++i).join(' ');if(i>=words.length)clearInterval(typeT)},70)}
+function openDialog(L,first){freeCursor();dialogOpen=true;const d=$('#dialog');d.hidden=false;const S=selfLines(L);const asked=new Set(store.asked&&store.asked[L.key]||[]);
+ d.querySelector('.who').textContent=`${P.name} · ${L.arch.r}${L.place?', '+L.place:''}`;
+ const say=t=>{typeLine(d.querySelector('.line'),t);const dur=speak(t,env&&env.fig?env.fig.position.clone().setY(env.fig.position.y+1.6):null,L.root);if(env&&env.fig){env.fig.userData.mat.uniforms.uSpeak.value=1;clearTimeout(env.fig.userData.st);env.fig.userData.st=setTimeout(()=>{if(env&&env.fig)env.fig.userData.mat.uniforms.uSpeak.value=0},(dur||3)*1000)}};
+ const opts=()=>{const o=d.querySelector('.opts');const rem=S.qs.filter(q=>!asked.has(q[0]));o.innerHTML=rem.map((q,i)=>`<button type="button" data-i="${S.qs.indexOf(q)}">${IS_TOUCH?'':`<kbd>${i+1}</kbd> `}${esc(q[0])}</button>`).join('')+`<button type="button" data-i="bye">${IS_TOUCH?'':'<kbd>Esc</kbd> '}Leave them be</button>`;
+  o.querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=b.dataset.i;if(i==='bye'){say(S.bye);o.innerHTML='';setTimeout(closeDialog,2600);return}const q=S.qs[+i];asked.add(q[0]);(store.asked||(store.asked={}))[L.key]=[...asked];if(!store.met)store.met={};store.met[L.key]=1;save();say(q[1]);opts()})};
+ say(first?S.greet:pick(Math.random,['Still here.','You came back.','Ask me anything. I have time now.']));opts()}
+function closeDialog(){$('#dialog').hidden=true;dialogOpen=false;canvas.focus()}
+function atlas(){const v=visited().map(k=>getLife(k));
+ const met=Object.keys(store.met||{}).length,col=(store.collapsed||[]).length,colli=(store.collisions||[]).length;
+ $('#stats').innerHTML=[[v.length,'lives walked through'],[met,'other selves spoken to'],[colli,'collisions crossed'],[col,'timelines seen collapsing']].map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+ const roots=v.filter(L=>!L.parent||!v.find(x=>x.key===L.parent));const kids=k=>v.filter(L=>L.parent===k);
+ const row=(L,dep)=>`<li><button type="button" data-k="${esc(L.key)}" style="padding-left:${dep*18}px"><span class="dot" style="background:${EDGE[L.env]}"></span><span><b>${esc(L.title)}</b><small>No. ${fmtN(L.no)} · ${esc(lifeTitleLine(L))}</small></span></button></li>`+kids(L.key).map(c=>row(c,dep+1)).join('');
+ $('#tree').innerHTML=v.length?roots.map(L=>row(L,0)).join(''):'<li class="empty">No lives yet. Walk into any door.</li>';
+ $('#tree').querySelectorAll('button').forEach(b=>b.onclick=()=>{openOv('#reader',bioHTML(getLife(b.dataset.k)))});
+ openOv('#atlas',null);drawAtlas(v)}
+function drawAtlas(v){const c=$('#atc'),W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
+ const pad=W<520?28:40,X=s=>pad+s*(W-pad*2),Y=m=>H-pad-m*(H-pad*2);x.clearRect(0,0,W,H);
+ x.strokeStyle='rgba(236,232,225,.1)';x.lineWidth=1;for(let k=0;k<=4;k++){x.beginPath();x.moveTo(X(k/4),Y(0));x.lineTo(X(k/4),Y(1));x.stroke();x.beginPath();x.moveTo(X(0),Y(k/4));x.lineTo(X(1),Y(k/4));x.stroke()}
+ x.fillStyle='#a19caf';x.font=`13px ${SANS}`;x.textAlign='center';x.fillText('What the world would call it →',W/2,H-10);x.save();x.translate(14,H/2);x.rotate(-Math.PI/2);x.fillText('What you would call it →',0,0);x.restore();
+ x.textAlign='left';x.font=`12px ${SANS}`;x.fillText('quiet',X(0)+4,Y(0)-6);x.textAlign='right';x.fillText('celebrated',X(1)-4,Y(0)-6);x.fillText('meaningful',X(0)+64,Y(1)+14);
+ for(let a=0;a<v.length;a++)for(let b=a+1;b<v.length;b++)if(v[a].nexus>=0&&v[a].nexus===v[b].nexus){x.strokeStyle='rgba(243,176,195,.35)';x.setLineDash([3,4]);x.beginPath();x.moveTo(X(v[a].s),Y(v[a].m));x.lineTo(X(v[b].s),Y(v[b].m));x.stroke();x.setLineDash([])}
+ for(const L of v){if(L.parent){const p=v.find(q=>q.key===L.parent);if(p){x.strokeStyle='rgba(191,228,255,.3)';x.beginPath();x.moveTo(X(p.s),Y(p.m));x.lineTo(X(L.s),Y(L.m));x.stroke()}}}
+ x.textAlign='left';for(const L of v){const px=X(L.s),py=Y(L.m);x.fillStyle=EDGE[L.env];x.beginPath();x.arc(px,py,L.tragic?6:5,0,7);x.fill();if(L.tragic){x.strokeStyle='#f3b0c3';x.lineWidth=1.5;x.beginPath();x.arc(px,py,9,0,7);x.stroke()}
+  if(W>420){x.fillStyle='rgba(236,232,225,.85)';x.font=`italic 15px ${SERIF}`;const t=L.title.replace(/^The /,'');x.fillText(t,Math.min(px+10,W-x.measureText(t).width-6),py+4)}}
+ x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=1.2;const cx=X(.5),cy=Y(.5),pr=10+Math.sin(performance.now()/300)*2;x.beginPath();x.arc(cx,cy,pr,0,7);x.stroke();x.fillStyle='#fff';x.font=`500 13px ${SANS}`;x.textAlign='center';x.fillText('You · not yet measurable',cx,cy+pr+16)}
+function ending(){const v=visited().map(k=>getLife(k)).filter(L=>L.arch.id!=='unborn');const a=v.filter(L=>L.s>.6).length,b=v.filter(L=>L.m>.82).length,t=v.filter(L=>L.tragic).length;const smalls=[...new Set(v.map(L=>L.short.replace(/^at \d+, /,'')))].slice(0,3);
+ const T=s=>esc(s);
+ openOv('#reader',`<p class="meta">Exhibit 0</p><h2>The Life You Are Living</h2>
+ <p class="big">You have walked through ${v.length} lives that were never yours. In ${a} of them you were more celebrated than you are. In ${b}, you knew exactly what your days were for.${t?` In ${t}, you did not get to grow old, and you were loved anyway.`:''}</p>
+ <p class="big">Every one of them began with something small: ${smalls.map(s=>T(s)).join('; ')}.</p>
+ <p class="big">Here is what the museum cannot exhibit: the life you are living. It has no plaque because it is not finished. It is the only one in the building where the next door has not been chosen.</p>
+ <p class="big">You are ${P.age}. Somewhere in the coming week there is a bus you will miss, a message you will or will not send, a staircase instead of a lift. One of them is a hinge. You will not know which. Nobody ever does.</p>
+ <p class="big"><em>The curator suggests you go and find out.</em></p>
+ <div class="row" style="justify-content:flex-start"><button class="btn pri" type="button" id="endBack">Keep exploring</button><button class="btn" type="button" id="endNew">Begin again with new answers</button></div>`);
+ $('#endBack').onclick=closeOv;$('#endNew').onclick=()=>{delete store.profile;store.visited=[];store.met={};store.asked={};store.collapsed=[];store.collisions=[];store.seenMem={};save();closeOv();mode='intro';introT=0;navStack=[];$('#hud').hidden=true;document.body.classList.remove('playing');const it=$('#intro');it.style.display='';it.classList.remove('gone');ans={};qi=0;renderQ()};
+ (store.ended=1)&&save()}
+
+// ================= INTERACTION =================
+const _v=new THREE.Vector3(),_d=new THREE.Vector3();
+function gatherActs(){if(mode==='life'&&env)return env.acts;const out=[];for(const ch of chunks.values()){for(const d of ch.doors)if(!d.collapsed)out.push({kind:'door',key:d.key,L:d.L,pos:d.pos,r:5.5,label:d.L.title,sub:d.L.collapse?'This timeline is collapsing':`No. ${fmtN(d.L.no)} · divergence at ${d.L.divAge<0?'before birth':d.L.divAge}: ${d.L.short}`,door:d,ch});for(const a of ch.acts)out.push(a);if(ch.stair)out.push({kind:'stair',pos:new THREE.Vector3(0,1.5,ch.c+3.5),r:4,label:'A staircase into memory',sub:'Climb it',ch})}return out}
+function updateFocus(){acts=gatherActs();camera.getWorldDirection(_d);let best=null,bs=-1e9;
+ for(const a of acts){_v.copy(a.pos).sub(camera.position);const d=_v.length();if(d>a.r)continue;_v.divideScalar(d||1);const dot=_v.dot(_d);if(dot<.6&&d>1.8)continue;const sc=dot*2-d*.25;if(sc>bs){bs=sc;best=a}}
+ focus=best;const p=$('#prompt');
+ if(!best||busy||overlayOpen||dialogOpen||mode==='intro'){p.classList.add('off');$('#cross').style.opacity=mode==='intro'?0:.5;return}
+ $('#cross').style.opacity=.9;p.classList.remove('off');
+ const verb={door:'Step through',panel:'Read',self:'Speak',rift:'Cross over',exit:'Return',note:'Read',note0:'Read',exhibit0:'Step into the light',loom:'Open the Atlas',chair:'Sit with it',stair:'Climb'}[best.kind]||'Enter';
+ if(p.dataset.k!==best.kind+best.label){p.dataset.k=best.kind+best.label;p.querySelector('.pk').textContent=best.kind==='door'&&best.L?`No. ${fmtN(best.L.no)}`:'';p.querySelector('.pt').textContent=best.label;p.querySelector('.ps').textContent=best.sub||'';p.querySelector('.pb').innerHTML=`${esc(verb)}${IS_TOUCH?'':' <kbd>E</kbd>'}`}}
+function interact(a){a=a||focus;if(!a||busy)return;audioInit();
+ if(a.kind==='door'){if(a.L&&a.L.collapse)return;if(mode==='corridor'){const d=a.door;enterLife(a.key,d.float?{type:'corridor',pos:new THREE.Vector3(0,0,d.pos.z+1.6),yaw:0}:doorReturn(d.ch.i,d.side))}else enterLife(a.key,{type:'life',key:curLife.key});return}
+ if(a.kind==='panel')return readPanel(a);
+ if(a.kind==='self'){openDialog(curLife,!env.greeted);env.greeted=true;return}
+ if(a.kind==='exit')return exitLife();
+ if(a.kind==='rift'){const hit=findCollision(curLife);if(!hit){toast('The other side of this collision has not been built yet.');return}(store.collisions||(store.collisions=[])).push([curLife.key,hit.key]);save();navStack=[doorReturn(hit.i,hit.side)];whisper(`${P.nexus[curLife.nexus].t}. It happened there too.`,5000);enterLife(hit.key,null);return}
+ if(a.kind==='note')return openOv('#reader',`<p class="meta">A note from the curator</p><p class="big" style="margin-top:14px">${esc(a.note)}</p>`);
+ if(a.kind==='note0')return openOv('#reader',`<p class="meta">Exhibit 0</p><h2>The Life You Are Living</h2><p class="big">${esc(P.name)}. ${P.age} years old. Born in ${esc(P.city)}. Once wanted to be ${esc(article(P.dream)+' '+P.dream)}. Still wonders about “${esc(P.wonder)}”.</p><p class="big">Status: in progress. This is the only exhibit in the museum whose doors are still open.</p><p class="meta">Walk through at least six other lives. Then come back here.</p>`);
+ if(a.kind==='exhibit0')return ending();
+ if(a.kind==='loom')return atlas();
+ if(a.kind==='chair'){openOv('#reader',`<p class="meta">An empty chair</p><h2>Nobody answers</h2><p class="big">You wait for a while. The chair does not become anyone.</p><p class="big">In this world, nothing is missing. That is the whole exhibit: a universe that does not notice your absence. In the one you came from, it would. People would.</p>`);return}
+ if(a.kind==='stair'){toast('Climb the steps.')}}
+
+// ================= INPUT =================
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;
+ if(e.code==='Escape'){if(dialogOpen)closeDialog();else if(overlayOpen)closeOv()}
+ if(mode==='intro')return;
+ if(dialogOpen&&/^Digit[1-7]$/.test(e.code)){const b=$('#dialog .opts').querySelectorAll('button')[+e.code.slice(5)-1];b&&b.click();return}
+ if(e.code==='KeyE'&&!overlayOpen&&!dialogOpen)interact();
+ if(e.code==='KeyT'){if(overlayOpen)closeOv();else atlas()}
+ if(['ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||mode==='intro')return;drag={x:e.clientX,y:e.clientY,m:0};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(document.pointerLockElement===canvas){pl.yaw-=e.movementX*.0022;pl.pitch=clamp(pl.pitch-e.movementY*.0022,-1.3,1.3);return}if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);pl.yaw-=dx*.004;pl.pitch=clamp(pl.pitch-dy*.004,-1.3,1.3);drag.x=e.clientX;drag.y=e.clientY}});
+canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch'||mode==='intro')return;audioInit();const moved=drag?drag.m:0;drag=null;if(moved>6)return;
+ if(document.pointerLockElement===canvas){interact();return}
+ try{const p=canvas.requestPointerLock&&canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(err){}});
+$('#prompt .pb').addEventListener('click',()=>interact());
+// touch: left thumb walks, right thumb looks, tap to act
+const T={j:null,l:null};const joyEl=$('#joy'),knob=joyEl.querySelector('.k');
+canvas.addEventListener('touchstart',e=>{audioInit();for(const t of e.changedTouches){if(t.clientX<innerWidth*.42&&!T.j){T.j={id:t.identifier,x:t.clientX,y:t.clientY};joyEl.style.left=(t.clientX-60)+'px';joyEl.style.top=(t.clientY-60)+'px';joyEl.style.bottom='auto'}else if(!T.l)T.l={id:t.identifier,x:t.clientX,y:t.clientY,m:0,t:performance.now()}}e.preventDefault()},{passive:false});
+canvas.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(T.j&&t.identifier===T.j.id){let dx=t.clientX-T.j.x,dy=t.clientY-T.j.y;const d=Math.hypot(dx,dy),m=50;if(d>m){dx*=m/d;dy*=m/d}joy.x=dx/m;joy.y=-dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`}else if(T.l&&t.identifier===T.l.id){const dx=t.clientX-T.l.x,dy=t.clientY-T.l.y;T.l.m+=Math.abs(dx)+Math.abs(dy);pl.yaw-=dx*.006;pl.pitch=clamp(pl.pitch-dy*.006,-1.3,1.3);T.l.x=t.clientX;T.l.y=t.clientY}}e.preventDefault()},{passive:false});
+const tend=e=>{for(const t of e.changedTouches){if(T.j&&t.identifier===T.j.id){T.j=null;joy.x=joy.y=0;knob.style.transform='';joyEl.style.left='26px';joyEl.style.top='auto';joyEl.style.bottom='34px'}else if(T.l&&t.identifier===T.l.id){if(T.l.m<10&&performance.now()-T.l.t<300&&focus)interact();T.l=null}}};
+canvas.addEventListener('touchend',tend);canvas.addEventListener('touchcancel',tend);
+$('#bAtlas').onclick=()=>atlas();$('#bHelp').onclick=()=>openOv('#help',null);
+$('#bSound').onclick=()=>{audioInit();A.on=!A.on;if(A.master)A.master.gain.setTargetAtTime(A.on?.9:0,A.ctx.currentTime,.3);$('#bSound').textContent=A.on?'Sound on':'Sound off'};
+
+// ================= PLAYER =================
+const _m=new THREE.Vector3();
+function updatePlayer(dt){
+ const busyNow=overlayOpen||dialogOpen;
+ let fx=0,sx=0;if(!busyNow){fx=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y;sx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;if(keys.ArrowLeft)pl.yaw+=dt*1.8;if(keys.ArrowRight)pl.yaw-=dt*1.8}
+ const sp=(keys.ShiftLeft||keys.ShiftRight)?5.8:3.2;const fw=new THREE.Vector3(-Math.sin(pl.yaw),0,-Math.cos(pl.yaw)),rt=new THREE.Vector3(Math.cos(pl.yaw),0,-Math.sin(pl.yaw));
+ _m.set(0,0,0).addScaledVector(fw,fx).addScaledVector(rt,sx);const ml=_m.length();if(ml>1)_m.divideScalar(ml);_m.multiplyScalar(sp*dt);
+ const prev=pl.p.clone();pl.p.add(_m);
+ let gy=0;
+ if(mode==='corridor'){corridorClamp(pl.p);gy=corridorGround(pl.p.x,pl.p.z)}
+ else if(env){env.clamp(pl.p);if(env.helix){const h=env.helix;const a0=Math.atan2(prev.z,prev.x),a1=Math.atan2(pl.p.z,pl.p.x);let da=a1-a0;if(da>Math.PI)da-=Math.PI*2;if(da<-Math.PI)da+=Math.PI*2;h.t+=da;if(h.t>h.MAXT){h.t-=da;pl.p.copy(prev)}if(h.t<-.32&&!busy){exitLife();h.t=0}}gy=env.ground(pl.p.x,pl.p.z)}
+ pl.gy=lerp(pl.gy,gy,1-Math.exp(-dt*(Math.abs(gy-pl.gy)>3?2:10)));
+ const moved=pl.p.distanceTo(prev);pl.acc+=moved;if(moved>.001)pl.bob+=moved*2.4;if(pl.acc>.85){pl.acc=0;step(mode==='corridor'?(corridorGround(pl.p.x,pl.p.z)>0?'stone':'marble'):env?env.step:'stone')}
+ camera.position.set(pl.p.x,pl.gy+pl.eye+Math.sin(pl.bob*2)*.03,pl.p.z);camera.rotation.set(pl.pitch,pl.yaw,0);
+ if(busy)return;
+ // walk-through doors
+ if(mode==='corridor'){const ci=Math.round(-pl.p.z/CL),ch=chunks.get(ci);if(ch){for(const d of ch.doors){if(d.collapsed||d.L.collapse)continue;if(d.float){if(Math.hypot(pl.p.x-d.pos.x,pl.p.z-d.pos.z)<.45){enterLife(d.key,{type:'corridor',pos:new THREE.Vector3(0,0,d.pos.z+(prev.z>d.pos.z?1.6:-1.6)),yaw:prev.z>d.pos.z?0:Math.PI});return}}else if(Math.abs(pl.p.z-d.pos.z)<.95&&Math.sign(pl.p.x)===d.side&&Math.abs(pl.p.x)>3.65){enterLife(d.key,doorReturn(ci,d.side));return}}
+  if(ch.stair&&pl.gy>6.2){enterLife(ch.stair.key,{type:'corridor',pos:new THREE.Vector3(0,0,ch.c+5.6),yaw:0});return}}}
+ else if(env){for(const d of env.doors)if(Math.hypot(pl.p.x-d.base.x,pl.p.z-d.base.z)<.6){enterLife(d.key,{type:'life',key:curLife.key});return}
+  if(!env.helix&&Math.hypot(pl.p.x-env.exitBase.x,pl.p.z-env.exitBase.z)<.75){exitLife();return}
+  if(env.fig&&!env.greeted&&!dialogOpen&&!overlayOpen&&camera.position.distanceTo(env.fig.position.clone().setY(env.fig.position.y+1.5))<2.7){env.greeted=true;openDialog(curLife,true)}}}
+
+// ================= CORRIDOR LIFE: collapses, wandering selves =================
+function corridorTick(dt,t){
+ for(const ch of chunks.values()){for(const f of ch.anim)f(t);for(const d of ch.doors){if(!d.L.collapse||d.collapsed)continue;const dist=camera.position.distanceTo(d.pos);if(dist<8||d.dis>0){if(d.dis===0){whisper('A timeline is collapsing. Nobody will ever live it now.',5000);if(A.ctx)pluck(mtof(38),A.bus,.18,6)}d.dis=Math.min(1.05,d.dis+dt*.18);d.pm.uniforms.uDis.value=d.dis;d.fm.color.multiplyScalar(1-dt*.3);if(d.dis>=1.05){d.collapsed=true;d.g.visible=false;const c=store.collapsed||(store.collapsed=[]);if(!c.includes(d.key)){c.push(d.key);save()}}}}
+  if(ch.exh&&ch.exh.ready)ch.exh.pm.uniforms.uOp.value=1.2+Math.sin(t*2)*.3}
+ // nearest doors hum in their own keys
+ if(A.ctx){const ds=[];for(const ch of chunks.values())for(const d of ch.doors)if(!d.collapsed)ds.push([camera.position.distanceTo(d.pos),d]);ds.sort((a,b)=>a[0]-b[0]);for(let k=0;k<4;k++){const d=ds[k];if(d)emit(k,d[1].pos,d[1].L.root,d[1].L.scale,.08);else emit(k)}}
+ // another you, crossing the corridor
+ ghostNext-=dt;
+ if(!ghost&&ghostNext<0){ghostNext=26+Math.random()*24;const ci=Math.round(-pl.p.z/CL);camera.getWorldDirection(_d);const dir=_d.z<0?1:-1;for(let k=2;k<6;k++){const i=ci+dir*k;const ch=chunks.get(i);if(ch&&ch.type==='hall'){const d=ch.doors[Math.random()<.5?0:1];if(d.L.collapse)continue;const fig=makeFigure(EDGE[d.L.env]);scene.add(fig);ghost={fig,from:new THREE.Vector3(d.side*3.6,0,d.pos.z),to:new THREE.Vector3(-d.side*3.6,0,d.pos.z+(Math.random()-.5)*4),t:0,L:d.L,said:false};break}}}
+ if(ghost){ghost.t+=dt/9;const g=ghost,k=g.t;g.fig.position.lerpVectors(g.from,g.to,k);g.fig.rotation.y=Math.atan2(g.to.x-g.from.x,g.to.z-g.from.z);const op=Math.sin(Math.PI*clamp(k,0,1));g.fig.userData.mat.uniforms.uOp.value=op;g.fig.children[1].material.opacity=.5*op;
+  if(!g.said&&camera.position.distanceTo(g.fig.position)<12){g.said=true;whisper(`“I’m the you who ${g.L.short}.”`,5200);speak('I am the you who '+g.L.short,g.fig.position.clone().setY(1.6),g.L.root)}
+  if(k>=1){scene.remove(g.fig);g.fig.userData.mat.dispose();ghost=null}}}
+
+// ================= LOOP =================
+let last=performance.now(),introT=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;clockU.value+=dt;const t=clockU.value;
+ if(mode==='intro'){introT+=dt;pl.p.set(Math.sin(introT*.05)*.6,0,-24-introT*.9);pl.yaw=Math.sin(introT*.07)*.25;pl.pitch=.05+Math.sin(introT*.05)*.06;camera.position.set(pl.p.x,1.65,pl.p.z);camera.rotation.set(pl.pitch,pl.yaw,0);updateChunks(pl.p.z);for(const ch of chunks.values())for(const f of ch.anim)f(t)}
+ else{updatePlayer(dt);if(mode==='corridor'){updateChunks(pl.p.z);corridorTick(dt,t);if(!busy&&Math.floor(t*2)%2===0){const l=corridorLoc();if($('#locB').textContent!==l[1])hud(...l)}}
+  else if(env){for(const f of env.upd)f(t);if(env.fig){const f=env.fig;f.rotation.y=Math.atan2(camera.position.x-f.position.x,camera.position.z-f.position.z)}}}
+ updateFocus();audioUpdate(dt);
+ if(env&&env.pre)env.pre();
+ if(composer)composer.render();else renderer.render(scene,camera)}
+
+// ================= INTRO =================
+const QS=[
+ {k:'name',l:'What should the museum call you?',h:'A first name is plenty.',ph:'Your name'},
+ {k:'age',l:'How many years have you lived?',h:'Every life here is hung against yours.',ph:'26',type:'number'},
+ {k:'city',l:'Where did your life begin?',h:'A town, a city, a street.',ph:'A city by a river'},
+ {k:'dream',l:'As a child, what did you want to become?',h:'Whatever you said at seven.',ph:'an astronaut'},
+ {k:'wonder',l:'Name a choice you still wonder about.',h:'A few words. The museum is discreet.',ph:'moving abroad after college'},
+ {k:'person',l:'Is there someone you lost touch with?',h:'Optional. A first name is enough.',ph:'Leave blank to skip'},
+ {k:'value',l:'Which of these matters most to you?',h:'Lives that honour it will feel more meaningful from the inside.',type:'chips'}];
+let ans=Object.assign({},store.profile||{}),qi=0;
+function renderQ(){const q=$('#q');
+ if(qi===-1){q.innerHTML=`<p class="lab">Welcome back, ${esc(store.profile.name)}.</p><p class="hint">Your other lives are where you left them. ${visited().length?`You have walked through ${visited().length}.`:''}</p><div class="row"><button class="btn pri" id="go" type="button">Return to the museum</button><button class="btn" id="again" type="button">Begin again</button></div>`;
+  $('#go').onclick=()=>begin(store.profile);$('#again').onclick=()=>{ans={};qi=0;store.visited=[];store.met={};store.asked={};store.collapsed=[];store.collisions=[];save();renderQ()};return}
+ if(qi>=QS.length){q.innerHTML=`<p class="lab">The museum has been expecting you.</p><p class="hint">It has prepared an exhibit for every life you did not live. There are more of them than there are stars. Headphones are recommended.</p><div class="row"><button class="btn pri" id="go" type="button">Enter the museum</button><button class="btn" id="back" type="button">Back</button></div>${steps()}`;$('#go').onclick=()=>begin(ans);$('#back').onclick=()=>{qi--;renderQ()};$('#go').focus();return}
+ const Q=QS[qi];
+ q.innerHTML=`<p class="lab">${Q.l}</p><p class="hint">${Q.h}</p>${Q.type==='chips'?`<div class="chips">${VALUES.map(v=>`<button type="button" class="chip" aria-pressed="${ans.value===v}" data-v="${v}">${v}</button>`).join('')}</div>`:`<input id="in" ${Q.type==='number'?'type="number" inputmode="numeric" min="8" max="110"':'type="text" maxlength="60"'} placeholder="${esc(Q.ph)}" value="${esc(ans[Q.k]||'')}" autocomplete="off">`}
+ <div class="row">${qi?'<button class="btn" id="back" type="button">Back</button>':''}<button class="btn pri" id="next" type="button">${Q.k==='person'&&!ans.person?'Skip':'Continue'}</button>${qi===0?'<button class="btn" id="rand" type="button">Surprise me</button>':''}</div>${steps()}`;
+ const inp=$('#in');if(inp){inp.focus();inp.addEventListener('keydown',e=>{if(e.key==='Enter')next()});inp.addEventListener('input',()=>{ans[Q.k]=inp.value;if(Q.k==='person')$('#next').textContent=inp.value?'Continue':'Skip'})}
+ q.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ans.value=c.dataset.v;q.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));setTimeout(next,250)});
+ const next=()=>{if(inp)ans[Q.k]=inp.value.trim();if(Q.k==='age'&&!(+ans.age>0)){inp.focus();inp.style.borderColor='#f3b0c3';return}if(Q.k==='value'&&!ans.value)ans.value='Love';qi++;renderQ()};
+ $('#next').onclick=next;const b=$('#back');if(b)b.onclick=()=>{if(inp)ans[Q.k]=inp.value.trim();qi--;renderQ()};
+ const rd=$('#rand');if(rd)rd.onclick=()=>{const r=Math.random;ans={name:inp.value.trim()||pick(r,NAMES),age:20+Math.floor(r()*40),city:pick(r,CITIES),dream:pick(r,['astronaut','musician','painter','doctor','explorer','writer','pilot']),wonder:pick(r,['moving abroad after college','not saying it','taking the safe job','leaving the band','ending it when I did']),person:'',value:pick(r,VALUES)};qi=QS.length;renderQ()}}
+function steps(){return`<div class="steps">${QS.map((_,i)=>`<i class="${i<=qi?'on':''}"></i>`).join('')}</div>`}
+function begin(p){audioInit();store.profile={name:p.name,age:p.age,city:p.city,dream:p.dream,wonder:p.wonder,person:p.person,value:p.value};save();
+ $('#intro').classList.add('gone');
+ cardFade('','The Museum of Unlived Lives',`Every door in this building opens onto a life you did not live.`,()=>{
+  setProfile(store.profile);lifeCache.clear();for(const ch of[...chunks.values()])disposeChunk(ch);
+  goCorridor(new THREE.Vector3(0,0,10.5),0);$('#hud').hidden=false;document.body.classList.add('playing');hud(...corridorLoc());$('#intro').style.display='none'},
+  ()=>{whisper(IS_TOUCH?'Left thumb to walk. Right thumb to look. Tap to read, enter, or speak.':'Click to look around. W A S D to walk. Walk into any door.',7000);setTimeout(()=>{if(!visited().length)whisper('Exhibit 0 is in front of you. Every other door is a life you did not live.',6000)},8000)},3200)}
+
+// ================= START =================
+(async()=>{
+ setProfile(store.profile||{name:'Visitor',age:30,city:'Lisbon',dream:'musician',wonder:'leaving home',value:'Love'});
+ try{await Promise.race([Promise.all([document.fonts.load(`500 46px "Cormorant Garamond"`),document.fonts.load(`italic 30px "Cormorant Garamond"`),document.fonts.load(`500 26px Manrope`)]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+ scene.background=new THREE.Color('#07060b');scene.fog=new THREE.FogExp2('#0b0912',.045);scene.add(dust);setLights(PAL.museum[0],true);
+ updateChunks(6);requestAnimationFrame(loop);
+ $('#load').remove();$('#fade').classList.add('out');
+ qi=store.profile?-1:0;renderQ();
+})();
+if(location.hash==='#dbg-muol-test')window.__muol={getLife,buildLife,enterLife,goCorridor,ARCH,P:()=>P,pl,setMode:m=>mode=m,env:()=>env,interact,openDialog,atlas,ending,store};
+
+}
+</script>
+</body>
+</html>

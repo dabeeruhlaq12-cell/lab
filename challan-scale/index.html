@@ -1,0 +1,405 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Challan Scale</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one tall column. 3D stage on top, big thumb-sized controls, then the micro-lesson as stacked panels. */
+:root{
+  --bg:#e8edf8; --surface:#ffffff; --ink:#10204d; --muted:#4f5f8a; --line:#ccd5ea;
+  --brass:#B45309; --brass-soft:#fbe9d7; --ok:#1f9d6b; --bad:#d6453d; --accent:#1E3A8A;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a1230; --surface:#11204d; --ink:#e8edfb; --muted:#9fb0dc; --line:#24366e;
+  --brass:#e8913f; --brass-soft:#3a2a1a; --ok:#35c58c; --bad:#ff6b5f; --accent:#8fa8ff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a1230; --surface:#11204d; --ink:#e8edfb; --muted:#9fb0dc; --line:#24366e;
+  --brass:#e8913f; --brass-soft:#3a2a1a; --ok:#35c58c; --bad:#ff6b5f; --accent:#8fa8ff; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px;display:flex;flex-direction:column;gap:18px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);font-weight:600}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,7vw,46px);line-height:1.05;margin:6px 0 8px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--f-display);font-weight:700;font-size:22px;margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 10px;max-width:65ch}
+.lede{font-size:17px;color:var(--muted)}
+.lede b{color:var(--ink)}
+
+.stage{position:relative;height:min(60vh,520px);min-height:340px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,var(--surface),var(--bg));border:1px solid var(--line);touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:5px 9px;font-size:12.5px;line-height:1.25;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.tag b{font-family:var(--f-mono);font-size:14px;display:block}
+.tag.gain b{color:var(--brass)} .tag.pen b{color:var(--bad)}
+.hud{position:absolute;left:12px;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 12px;pointer-events:none}
+.hud .big{font-family:var(--f-display);font-weight:800;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.hud small{display:block;color:var(--muted);font-size:12px}
+.hint{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none}
+.verdict{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-family:var(--f-mono);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px;color:#fff;white-space:nowrap}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.controls{display:flex;flex-direction:column;gap:16px}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:600}
+.ctl label span{font-family:var(--f-mono);font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+.ctl .sub{font-size:13px;color:var(--muted);margin-top:2px}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent);margin:4px 0 0}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{font:inherit;font-size:14px;font-weight:500;padding:10px 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.presets button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.formula{font-family:var(--f-mono);font-size:15px;background:var(--brass-soft);border-radius:12px;padding:12px 14px;line-height:1.7;overflow-x:auto}
+.formula .r{color:var(--bad);font-weight:600} .formula .g{color:var(--brass);font-weight:600}
+
+.lesson{display:grid;gap:14px}
+.step{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+.job{border-top:2px solid var(--brass);padding-top:8px;min-width:0}
+.job b{display:block;font-family:var(--f-display);font-size:16px}
+.job span{font-size:14px;color:var(--muted)}
+.ans{margin-top:8px}
+.ans button{font:inherit;font-weight:600;padding:10px 16px;min-height:44px;border-radius:12px;border:none;background:var(--accent);color:var(--surface);cursor:pointer}
+.ans p{margin-top:10px}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.flash{position:absolute;pointer-events:none;transform:translate(-50%,-100%);font-family:var(--f-mono);font-weight:600;font-size:13px;color:#fff;background:var(--bad);border-radius:8px;padding:4px 8px;white-space:nowrap;animation:rise 1.4s ease-out forwards}
+@keyframes rise{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-46px}}
+.ticker{position:absolute;right:12px;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 12px;pointer-events:none;text-align:right}
+.ticker b{font-family:var(--f-mono);font-size:18px;color:var(--brass);display:block;font-variant-numeric:tabular-nums}
+.ticker small{color:var(--muted);font-size:12px}
+.mission{border:2px solid var(--brass);background:var(--surface)}
+.mission .meters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.meter{background:var(--bg);border-radius:12px;padding:10px;min-width:0}
+.meter small{color:var(--muted);display:block;font-size:12px}
+.meter b{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.badge{margin-top:10px;padding:12px 14px;border-radius:12px;font-weight:600}
+.badge.win{background:var(--ok);color:#fff}.badge.warn{background:var(--brass-soft);color:var(--ink)}
+.sndrow{display:flex;gap:8px;align-items:center}
+.sndrow button{font:inherit;font-size:14px;padding:8px 12px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.err{padding:24px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Domain 10 · Rules · L1 Foothold</div>
+    <h1>Why do people actually follow rules?</h1>
+    <p class="lede"><b>Hook:</b> In 2019 India raised the no-helmet fine from ₹100 to ₹1,000. Did that alone make everyone wear a helmet? Kuch log phir bhi nahi pehente. Kyun? Because a fine on paper is not what the rider feels. What they feel is the fine <b>times the chance of actually getting caught.</b></p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="hud"><div class="big" id="hudPct">0%</div><small>riders wearing helmets</small></div>
+    <div class="ticker"><small>Challans issued</small><b id="chal">0 · ₹0</b></div>
+    <div class="tag gain" id="tagGain">Gain from breaking<b>₹60</b></div>
+    <div class="tag pen" id="tagPen">Expected penalty<b>₹0</b></div>
+    <div class="verdict" id="verdict">Breaking pays</div>
+    <div class="hint">Drag to rotate · pinch to zoom</div>
+  </div>
+
+  <section class="panel controls" aria-label="Controls">
+    <div class="ctl">
+      <label for="p">Chance of getting caught <span id="pVal">2%</span></label>
+      <div class="sub">How many no-helmet rides out of 100 end in a challan. Police nakas, CCTV, e-challan cameras all push this up.</div>
+      <input type="range" id="p" min="0" max="50" step="0.5" value="2">
+    </div>
+    <div class="ctl">
+      <label for="f">Fine on paper <span id="fVal">₹100</span></label>
+      <div class="sub">What the law says you pay when caught.</div>
+      <input type="range" id="f" min="100" max="5000" step="100" value="100">
+    </div>
+    <div class="presets" role="group" aria-label="Scenarios">
+      <button data-p="2" data-f="100">Old law · ₹100, rarely caught</button>
+      <button data-p="2" data-f="1000">2019 law · ₹1,000, rarely caught</button>
+      <button data-p="30" data-f="1000">Camera city · ₹1,000, 30% caught</button>
+      <button data-p="30" data-f="100">Cheap fine, strict policing</button>
+    </div>
+    <div class="formula" id="formula"></div>
+  </section>
+
+  <section class="panel mission" aria-label="Mission">
+    <div class="step">Mission · you are the Transport Commissioner</div>
+    <h2>Get 90% helmets under budget</h2>
+    <p>Cameras and nakas cost money (3 points per 1% catch chance). Huge fines cost political heat (1 point per ₹100). You have <b>60 points</b>. Use the sliders above and hit 90% helmets. Most people max the fine first. See if that works.</p>
+    <div class="meters">
+      <div class="meter"><small>Points spent / 60</small><b id="cost">0</b><div class="bar"><i id="costBar"></i></div></div>
+      <div class="meter"><small>Helmets on</small><b id="comp">0%</b><div class="bar"><i id="compBar"></i></div></div>
+    </div>
+    <div class="badge warn" id="mBadge">Not yet. Move the sliders.</div>
+    <div class="sndrow" style="margin-top:10px"><button id="snd" aria-pressed="false">Sound: off</button><span class="note" style="border:0;padding:0">Beep on every challan.</span></div>
+  </section>
+
+  <section class="lesson">
+    <article class="panel">
+      <div class="step">First principle</div>
+      <h2>A rule is a price tag</h2>
+      <p>Every rule has two halves: the <b>rule</b> (wear a helmet) and the <b>consequence</b> (₹1,000 challan). A rational person quietly weighs it like a shopkeeper: <i>what do I gain by breaking it, and what will it cost me?</i></p>
+      <p>The cost is never the full fine, because you are not caught every time. The real cost is the <b>expected penalty = chance of getting caught × fine</b>. If that number is smaller than the gain from breaking the rule (no helmet hair, 30 seconds saved, no sweat), breaking it "pays".</p>
+      <p>Analogy: a cricket no-ball rule that umpires check once in 50 balls. Bowlers will overstep. Check every ball with TV replay, and suddenly everyone behaves. Same rule, different enforcement.</p>
+      <p class="note">This idea came from economist Gary Becker in 1968. He was late for an exam, parked illegally, and realised he had just done the maths: fine × chance of a ticket was less than the cost of finding a legal spot. He later won the Nobel Prize, partly for this.</p>
+    </article>
+
+    <article class="panel">
+      <div class="step">See it</div>
+      <h2>What you're looking at</h2>
+      <p>The brass scale weighs the <b style="color:var(--brass)">gain from breaking the rule</b> (a typical rider values skipping the helmet at about ₹60) against the <b style="color:var(--bad)">expected penalty</b>. The 60 riders circling it each value their freedom differently, from ₹6 to ₹600. A rider puts the helmet on (turns green) the moment the expected penalty beats their personal gain.</p>
+    </article>
+
+    <article class="panel">
+      <div class="step">Try it</div>
+      <h2>Find the tipping point</h2>
+      <p>Set the fine to <b>₹1,000</b>. Now move the catch slider. At what catch chance do <b>half</b> the riders start wearing helmets? Predict first, then test.</p>
+      <p>Bonus: compare "₹5,000 fine, 1% caught" with "₹500 fine, 10% caught". Same result in this model?</p>
+      <div class="ans">
+        <button id="ansBtn" aria-expanded="false" aria-controls="ansText">Show answer</button>
+        <p id="ansText" hidden><b>About 6%.</b> ₹1,000 × 6% = ₹60, which equals the typical rider's gain, so half the crowd tips over. And yes, both bonus cases give ₹50 expected penalty, so the model treats them as identical. Real humans don't, and that's the open question below.</p>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="step">Who uses this</div>
+      <h2>People who live inside this equation</h2>
+      <div class="jobs">
+        <div class="job"><b>Policy drafters</b><span>Ministry and legislative staff decide fine sizes in Acts like the Motor Vehicles Act, then argue over whether it will change behaviour.</span></div>
+        <div class="job"><b>Regulators (SEBI, RBI)</b><span>Set penalties for insider trading or KYC lapses, and invest in surveillance so the catch chance is high enough to bite.</span></div>
+        <div class="job"><b>Compliance officers</b><span>Inside companies, they estimate "what's our exposure if we get this wrong?" and build controls before the regulator does.</span></div>
+        <div class="job"><b>Contract lawyers</b><span>Write penalty and late-delivery clauses so breaking the contract costs the other side more than keeping it.</span></div>
+        <div class="job"><b>Traffic enforcement planners</b><span>Decide where cameras and nakas go. They are literally tuning the catch-chance slider for a whole city.</span></div>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="step">Bridge</div>
+      <h2>Same maths, different worlds</h2>
+      <p><b>Money &amp; Value:</b> An insurance premium is the same formula flipped. Chance of the accident × cost of the accident ≈ what the insurer must charge you. Lawyers, insurers and casinos all run on "probability × amount".</p>
+      <p><b>Business (your world):</b> When you write an event vendor contract with a "₹10,000 per hour late" clause, you are pushing the expected penalty above whatever the vendor gains by running late for another gig.</p>
+    </article>
+
+    <article class="panel">
+      <div class="step">Simplified view</div>
+      <p class="note">This model only shows the legal lever. The fuller picture adds: people also wear helmets for their own safety and because friends do (social norms); real deterrence research finds that a <b>certain, quick</b> punishment changes behaviour more than a large, rare one; and people misjudge small probabilities. Indian context: the 2019 amendment set the no-helmet fine at ₹1,000 plus possible 3-month licence disqualification, but states apply it differently.</p>
+      <p><b>Open question for next round:</b> If ₹5,000 × 1% and ₹500 × 10% are equal on paper, why do humans fear the second one more? (That door opens into the Mind domain.)</p>
+    </article>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const GAIN = 60, N = 60;
+  const fmt = n => '₹' + Math.round(n).toLocaleString('en-IN');
+
+  // Riders: each values skipping the helmet differently. Median ₹60, range ~₹6 to ₹600.
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const hassles = [];
+  for (let i = 0; i < N; i++){ const u = (i + 0.5) / N; hassles.push(GAIN * Math.sqrt(u / (1 - u))); }
+  for (let i = N - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [hassles[i], hassles[j]] = [hassles[j], hassles[i]]; }
+
+  const state = { p: 2, f: 100 };
+  const ep = () => state.p / 100 * state.f;
+
+  // UI
+  const pIn = $('p'), fIn = $('f');
+  function readUI(){ state.p = +pIn.value; state.f = +fIn.value; updateUI(); }
+  pIn.addEventListener('input', readUI); fIn.addEventListener('input', readUI);
+  document.querySelectorAll('.presets button').forEach(b => b.addEventListener('click', () => {
+    pIn.value = b.dataset.p; fIn.value = b.dataset.f; readUI();
+  }));
+  $('ansBtn').addEventListener('click', e => {
+    const t = $('ansText'); t.hidden = !t.hidden;
+    e.currentTarget.textContent = t.hidden ? 'Show answer' : 'Hide answer';
+    e.currentTarget.setAttribute('aria-expanded', String(!t.hidden));
+  });
+
+  function compliance(){ const e = ep(); return hassles.filter(h => h < e).length / N; }
+  function updateUI(){
+    const e = ep(), c = compliance();
+    $('pVal').textContent = (state.p % 1 ? state.p.toFixed(1) : state.p) + '%';
+    $('fVal').textContent = fmt(state.f);
+    $('hudPct').textContent = Math.round(c * 100) + '%';
+    $('tagPen').querySelector('b').textContent = fmt(e);
+    const pays = e < GAIN;
+    const v = $('verdict');
+    v.textContent = pays ? 'For a typical rider, breaking pays' : 'For a typical rider, obeying pays';
+    v.style.background = pays ? 'var(--bad)' : 'var(--ok)';
+    const cost = 3 * state.p + state.f / 100, pct = Math.round(c * 100);
+    $('cost').textContent = Math.round(cost); $('comp').textContent = pct + '%';
+    $('costBar').style.width = Math.min(100, cost / 60 * 100) + '%'; $('costBar').style.background = cost > 60 ? 'var(--bad)' : 'var(--accent)';
+    $('compBar').style.width = pct + '%';
+    const mb = $('mBadge');
+    if (pct >= 90 && cost <= 60){ mb.className = 'badge win'; mb.textContent = 'Mission cleared at ' + Math.round(cost) + ' points. Notice the winning mix: a moderate fine AND real enforcement. Maxing one lever is expensive.'; }
+    else if (pct >= 90){ mb.className = 'badge warn'; mb.textContent = '90% reached, but you spent ' + Math.round(cost) + ' of 60 points. Try a different balance of catch chance and fine.'; }
+    else { mb.className = 'badge warn'; mb.textContent = 'Not yet: ' + pct + '% helmets, need 90%. Raise the expected penalty, but watch the budget.'; }
+    $('formula').innerHTML =
+      'Expected penalty = ' + (state.p % 1 ? state.p.toFixed(1) : state.p) + '% × ' + fmt(state.f) +
+      ' = <span class="r">' + fmt(e) + '</span><br>Typical gain from skipping helmet = <span class="g">₹60</span>' +
+      '<br>' + (pays ? 'Penalty &lt; gain, so most riders skip it.' : 'Penalty &gt; gain, so most riders comply.');
+  }
+  updateUI();
+  let sndOn = false, actx = null;
+  $('snd').addEventListener('click', e => { sndOn = !sndOn; e.currentTarget.textContent = 'Sound: ' + (sndOn ? 'on' : 'off'); e.currentTarget.setAttribute('aria-pressed', String(sndOn)); if (sndOn && !actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(_){} } });
+  function beep(){ if(!sndOn||!actx) return; try{ const o=actx.createOscillator(), g=actx.createGain(); o.type='square'; o.frequency.value=880; g.gain.setValueAtTime(.08,actx.currentTime); g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.18); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+.2);}catch(_){} }
+
+  if (!window.THREE){ stage.insertAdjacentHTML('beforeend','<div class="err">The 3D library did not load. Check your connection and reload.</div>'); return; }
+
+  // Scene
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  stage.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+  camera.position.set(0, 9, 17);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 2.2, 0); controls.enableDamping = true; controls.enablePan = false;
+  controls.minDistance = 8; controls.maxDistance = 30; controls.maxPolarAngle = Math.PI * 0.47;
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+  sun.position.set(6, 14, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
+  scene.add(sun);
+
+  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.1 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.35, metalness: 0.75 });
+
+  // Ground + road ring
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(11, 64), mat(0x3b5aa8));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const road = new THREE.Mesh(new THREE.RingGeometry(5.8, 8.2, 96), mat(0x101c42));
+  road.rotation.x = -Math.PI / 2; road.position.y = 0.01; road.receiveShadow = true; scene.add(road);
+  for (let i = 0; i < 40; i++){
+    const a = i / 40 * Math.PI * 2;
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.08), mat(0xf2f2f2));
+    d.rotation.x = -Math.PI / 2; d.rotation.z = -a; d.position.set(Math.cos(a) * 7, 0.02, Math.sin(a) * 7);
+    scene.add(d);
+  }
+  // Plaza under scale
+  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.25, 48), mat(0xe8dcc6));
+  plaza.position.y = 0.12; plaza.receiveShadow = true; scene.add(plaza);
+
+  // Scale
+  const scaleG = new THREE.Group(); scene.add(scaleG);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.35, 32), brass); base.position.y = 0.42; scaleG.add(base);
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 3.6, 16), brass); pillar.position.y = 2.4; scaleG.add(pillar);
+  pillar.castShadow = true;
+  const PIV = 4.25, ARM = 2.4, HANG = 1.9;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), brass); knob.position.y = PIV + 0.18; scaleG.add(knob);
+  const beam = new THREE.Group(); beam.position.y = PIV; scaleG.add(beam);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(ARM * 2 + 0.3, 0.14, 0.18), brass); bar.castShadow = true; beam.add(bar);
+  function makePan(){
+    const g = new THREE.Group();
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.75, 0.16, 32), brass); dish.castShadow = true; g.add(dish);
+    const chainMat = new THREE.LineBasicMaterial({ color: 0x7a3a08 });
+    const pts = [];
+    for (let k = 0; k < 3; k++){ const a = k / 3 * Math.PI * 2; pts.push(new THREE.Vector3(0, HANG, 0), new THREE.Vector3(Math.cos(a) * 0.9, 0.08, Math.sin(a) * 0.9)); }
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), chainMat));
+    scaleG.add(g); return g;
+  }
+  const panL = makePan(), panR = makePan();
+  // Stacks: coins (gain) on left, red challans (expected penalty) on right
+  const coinStack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1, 32), new THREE.MeshStandardMaterial({ color: 0xe08a2e, metalness: 0.8, roughness: 0.3 }));
+  coinStack.castShadow = true; panL.add(coinStack);
+  const penStack = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1, 0.6), mat(0xd6453d));
+  penStack.castShadow = true; panR.add(penStack);
+  const H = v => Math.max(0.02, Math.min(2.6, v / 60 * 0.9)); // ₹60 ≈ 0.9 units tall
+  coinStack.scale.y = H(GAIN); coinStack.position.y = 0.08 + coinStack.scale.y / 2;
+
+  // Riders
+  const riders = [];
+  const helmetMat = mat(0x1f9d6b), skin = mat(0xb07a52), okBody = mat(0x2fb57e), badBody = mat(0xd6453d), wheelMat = mat(0x22252d);
+  for (let i = 0; i < N; i++){
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.28, 0.26), badBody); body.position.y = 0.32; body.castShadow = true; g.add(body);
+    [-0.26, 0.26].forEach(x => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), wheelMat); w.rotation.x = Math.PI / 2; w.position.set(x, 0.14, 0); g.add(w); });
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.45, 10), mat(0x4a5878)); torso.position.set(-0.05, 0.68, 0); g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), skin); head.position.set(-0.05, 1.0, 0); g.add(head);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), helmetMat);
+    helmet.position.copy(head.position); helmet.position.y += 0.02; helmet.visible = false; g.add(helmet);
+    const lane = i % 2 ? 7.55 : 6.45;
+    const r = { g, body, helmet, lane, a: i / N * Math.PI * 2 + (i % 2) * 0.05, speed: (i % 2 ? 0.09 : 0.11) * (0.9 + rnd() * 0.2), on: false, pop: 0, hassle: hassles[i] };
+    scene.add(g); riders.push(r);
+  }
+
+  // Naka: police booth with camera on a pole at angle 0 (+x side). Light cone brightens with catch chance.
+  const naka = new THREE.Group(); naka.position.set(9.3, 0, 0); scene.add(naka);
+  const booth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.1), mat(0x1E3A8A)); booth.position.y = 0.65; booth.castShadow = true; naka.add(booth);
+  const roofB = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.15, 1.4), brass); roofB.position.y = 1.4; naka.add(roofB);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 10), mat(0x9aa6c8)); pole.position.set(0, 2.6, 0); naka.add(pole);
+  const cam = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), mat(0x222a44)); cam.position.set(-0.3, 3.9, 0); naka.add(cam);
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff3b30 })); lens.position.set(-0.6, 3.9, 0); naka.add(lens);
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.8, 24, 1, true), coneMat);
+  cone.position.set(-0.3, 1.9, 0); cone.rotation.z = Math.PI; naka.add(cone);
+
+  const chalEl = $('chal'); let chalN = 0, chalSum = 0, lastFlash = 0;
+  function issueChallan(){
+    chalN++; chalSum += state.f; chalEl.textContent = chalN + ' · ' + fmt(chalSum);
+    beep();
+    const el = document.createElement('div'); el.className = 'flash'; el.textContent = 'CHALLAN ' + fmt(state.f);
+    place(el, naka, 4.3); stage.appendChild(el); setTimeout(() => el.remove(), 1500);
+    lens.material.color.set(0xffffff); setTimeout(() => lens.material.color.set(0xff3b30), 120);
+  }
+
+  // Labels
+  const tagGain = $('tagGain'), tagPen = $('tagPen');
+  const v3 = new THREE.Vector3();
+  function place(el, obj, dy){
+    obj.getWorldPosition(v3); v3.y += dy; v3.project(camera);
+    const w = stage.clientWidth, h = stage.clientHeight;
+    el.style.left = ((v3.x + 1) / 2 * w) + 'px'; el.style.top = ((1 - v3.y) / 2 * h - 6) + 'px';
+    el.style.visibility = v3.z < 1 ? 'visible' : 'hidden';
+  }
+
+  function resize(){
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.position.setLength(w < 520 ? 21 : 17);
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  let tilt = 0, penH = H(0), last = performance.now();
+  function frame(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const e = ep();
+    // Heavier side goes down: positive diff tips right pan down
+    const target = -0.32 * Math.tanh((e - GAIN) / GAIN * 1.4);
+    tilt += (target - tilt) * Math.min(1, dt * 4);
+    beam.rotation.z = tilt;
+    const cs = Math.cos(tilt), sn = Math.sin(tilt);
+    panL.position.set(-ARM * cs, PIV - ARM * sn - HANG, 0);
+    panR.position.set(ARM * cs, PIV + ARM * sn - HANG, 0);
+    penH += (H(e) - penH) * Math.min(1, dt * 6);
+    penStack.scale.y = penH; penStack.position.y = 0.08 + penH / 2;
+
+    riders.forEach(r => {
+      const on = r.hassle < e;
+      if (on !== r.on){ r.on = on; r.pop = 1; r.helmet.visible = on; r.body.material = on ? okBody : badBody; }
+      const prevA = r.a % (Math.PI * 2);
+      if (!reduce) r.a += r.speed * dt;
+      const curA = r.a % (Math.PI * 2);
+      if (prevA > curA && !r.on && Math.random() < state.p / 100 * 3 && now - lastFlash > 350){ lastFlash = now; issueChallan(); r.pop = 1; }
+      r.pop = Math.max(0, r.pop - dt * 3);
+      const s = 1 + Math.sin(r.pop * Math.PI) * 0.35;
+      r.g.scale.set(s, s, s);
+      r.g.position.set(Math.cos(r.a) * r.lane, 0, Math.sin(r.a) * r.lane);
+      r.g.rotation.y = -r.a - Math.PI / 2 + Math.PI;
+    });
+
+    coneMat.opacity = 0.06 + Math.min(0.5, state.p / 50 * 0.5);
+    controls.update();
+    renderer.render(scene, camera);
+    place(tagGain, panL, 0.4 + coinStack.scale.y);
+    place(tagPen, panR, 0.4 + penH);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,476 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Carbon, Two Ways</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lab bench. The 3D crystal is the bench (sticky on wide screens), the lesson is the notebook beside it. Single dark look by choice. */
+:root{
+  --bg:#07161a; --panel:#0d2227; --panel-2:#12303a; --line:#1f4650;
+  --fg:#e6f6f4; --muted:#8fb3b5;
+  --ice:#14B8A6; --graphite:#d2bf9c; --amber:#5eead4; --stress:#ff7a59; --ok:#7fdca4;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:16px 48px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:24px;grid-template-columns:1fr}
+@media (min-width:980px){.wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.bench{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}}
+header.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,6vw,58px);line-height:1;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h1 .d{color:var(--ice)} h1 .g{color:var(--graphite)}
+.tagline{color:var(--muted);margin:0;max-width:60ch}
+
+/* Bench */
+.bench{display:flex;flex-direction:column;gap:12px;min-width:0}
+.viewer{position:relative;height:min(62vh,560px);min-height:360px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 30%, #0f3a40 0%, #07161a 70%);border:1px solid var(--line)}
+.viewer canvas{display:block;width:100%;height:100%;touch-action:none}
+.lbl{position:absolute;left:0;top:0;pointer-events:none;font-family:var(--mono);font-size:12px;line-height:1.25;
+  background:rgba(7,22,26,.82);border:1px solid var(--line);color:var(--fg);padding:5px 8px;border-radius:8px;white-space:nowrap;
+  transform:translate(-50%,-130%);transition:opacity .2s}
+.lbl.big{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.08em}
+.lbl.d{border-color:#1f7f78}.lbl.g{border-color:#6e6250}
+.hint{position:absolute;right:max(10px, env(safe-area-inset-right,0px));bottom:10px;font-size:12px;color:var(--muted);font-family:var(--mono);pointer-events:none}
+.status{position:absolute;left:10px;top:10px;right:10px;font-size:14px;font-weight:500;pointer-events:none;display:flex;justify-content:flex-start}
+.status span{background:rgba(7,22,26,.85);border:1px solid var(--line);border-radius:999px;padding:6px 12px;max-width:100%}
+.status .slip{border-color:var(--stress);color:var(--stress)}
+.status .hold{border-color:var(--ice);color:var(--ice)}
+
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg button{font:600 15px var(--body);color:var(--muted);background:transparent;border:0;border-radius:9px;padding:12px 6px;cursor:pointer;min-height:46px}
+.seg button[aria-pressed="true"]{background:var(--panel-2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.force-row{display:grid;gap:6px}
+.force-head{display:flex;justify-content:space-between;align-items:baseline}
+.force-head label{font-weight:600}
+.force-val{font-family:var(--mono);font-size:22px;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--ice),var(--amber) 60%,var(--stress))}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--ice),var(--amber) 60%,var(--stress))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;background:var(--fg);margin-top:-11px;border:3px solid var(--bg);box-shadow:0 0 0 2px var(--fg)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--fg);border:3px solid var(--bg)}
+.scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.toggles{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 14px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:9px 14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed="true"]{border-color:var(--ice);color:var(--ice)}
+.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:12px;overflow:hidden}
+.readout .cell{background:var(--panel-2);padding:10px 12px;min-width:0}
+.readout .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.readout .v{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums}
+.readout .v .dd{color:var(--ice)} .readout .v .gg{color:var(--graphite)}
+
+/* Notebook */
+.notebook{display:grid;gap:14px;min-width:0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px}
+.step h2{font-family:var(--display);font-weight:700;font-size:22px;margin:2px 0 8px;letter-spacing:-.01em;text-wrap:balance}
+.step p{margin:0 0 10px;max-width:65ch}
+.step p:last-child{margin-bottom:0}
+.step .eyebrow{display:block}
+.k1{color:var(--ice)} .k2{color:var(--graphite)} .k3{color:var(--amber)}
+.note{font-size:14px;color:var(--muted);border-left:2px solid var(--line);padding-left:12px;margin-top:10px}
+.analogy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.analogy div{background:var(--panel-2);border-radius:12px;padding:12px;font-size:14px;min-width:0}
+.analogy b{display:block;font-family:var(--display);font-size:16px;margin-bottom:4px}
+@media (max-width:460px){.analogy{grid-template-columns:1fr}}
+.nums{font-family:var(--mono);font-size:14px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 2px}
+.nums dt{color:var(--muted)} .nums dd{margin:0;font-variant-numeric:tabular-nums}
+.quiz{display:grid;gap:8px;margin:10px 0}
+.quiz .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quiz button{font:500 15px var(--body);color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;min-height:48px;text-align:left}
+.quiz button.right{border-color:var(--ok);color:var(--ok)}
+.quiz button.wrong{border-color:var(--stress);color:var(--stress)}
+.fb{font-size:14px;min-height:1.2em}
+.calc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.calc input{font:500 18px var(--mono);width:9ch;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.calc button{font:600 15px var(--body);background:var(--fg);color:var(--bg);border:0;border-radius:10px;padding:12px 16px;cursor:pointer;min-height:46px}
+.jobs{display:grid;gap:10px;margin-top:6px}
+.job{background:var(--panel-2);border-radius:12px;padding:12px 14px}
+.job b{font-family:var(--display);font-size:16px}
+.job p{font-size:14.5px;margin:4px 0 0}
+.bridge{background:linear-gradient(135deg,var(--panel) 0%, #0f2f2b 100%)}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;color:var(--muted)}
+details ol{padding-left:20px;margin:8px 0 0;font-size:14.5px}
+.open-q{font-family:var(--display);font-size:19px;font-weight:700;line-height:1.3;color:var(--fg);margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="eyebrow">Domain 1 · Matter · L1 Foothold</span>
+      <h1>Carbon, <span class="d">two</span> <span class="g">ways</span></h1>
+    </div>
+    <p class="tagline">Same atom. Same element. Push both and watch which one gives way.</p>
+  </header>
+
+  <section class="bench" aria-label="3D model">
+    <div class="viewer" id="viewer">
+      <div class="status" id="status"><span class="hold">Push with the slider below</span></div>
+      <div class="hint">drag to rotate · pinch to zoom</div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Which structure">
+        <button id="m-both" aria-pressed="true">Both</button>
+        <button id="m-dia" aria-pressed="false">Diamond</button>
+        <button id="m-gra" aria-pressed="false">Graphite</button>
+      </div>
+      <div class="force-row">
+        <div class="force-head"><label for="force">Sideways push (shear force)</label><span class="force-val" id="fval">0%</span></div>
+        <input type="range" id="force" min="0" max="100" value="0" step="1">
+        <div class="scale"><span>gentle</span><span>pencil on paper</span><span>hard shove</span></div>
+      </div>
+      <div class="force-row">
+        <div class="force-head"><label for="sq">Squeeze the graphite (pressure)</label><span class="force-val" id="sqval">0 GPa</span></div>
+        <input type="range" id="sq" min="0" max="100" value="0" step="1">
+        <div class="scale"><span>pencil</span><span>deep Earth</span><span>diamond zone</span></div>
+      </div>
+      <div class="toggles">
+        <button class="chip" id="t-lab" aria-pressed="true">Labels</button>
+        <button class="chip" id="t-ele" aria-pressed="false">Free electrons</button>
+        <button class="chip" id="t-rot" aria-pressed="false">Auto-rotate</button>
+        <button class="chip" id="t-reset" aria-pressed="false">Reset</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div class="cell"><div class="k">Bonds per atom</div><div class="v"><span class="dd">4</span> vs <span class="gg">3 + 1 free e⁻</span></div></div>
+        <div class="cell"><div class="k">Hardness (Mohs)</div><div class="v"><span class="dd">10</span> vs <span class="gg">1–2</span></div></div>
+        <div class="cell"><div class="k">Diamond strain</div><div class="v"><span class="dd" id="r-dia">0.0%</span> · 0 bonds broken</div></div>
+        <div class="cell"><div class="k">Top-layer slip</div><div class="v"><span class="gg" id="r-gra">0.00 nm</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="notebook">
+    <article class="step">
+      <span class="eyebrow k3">1 · Hook</span>
+      <h2>Your ₹5 pencil and a Surat diamond are the same stuff</h2>
+      <p>Pencil "lead" is graphite. A diamond is also pure carbon. One smudges onto paper when you barely press; the other scratches glass and sells for lakhs. Atoms same hain. So kya badla?</p>
+    </article>
+
+    <article class="step">
+      <span class="eyebrow k3">2 · First principle</span>
+      <h2>Properties come from arrangement, not just ingredients</h2>
+      <p>Carbon has 4 outer electrons, so it can make 4 bonds. What matters is <i>how</i> it spends them.</p>
+      <div class="analogy">
+        <div><b class="k1">Diamond: a human pyramid</b>Every person grips 4 others, in all three directions. Push from any side and the whole pyramid pushes back. There is no weak direction.</div>
+        <div><b class="k2">Graphite: stacked fishing nets</b>Each person holds 3 neighbours in a flat net, with one hand free. The nets just rest on each other. Push sideways and the top net slides off.</div>
+      </div>
+      <p>In diamond all 4 bonds are strong covalent bonds (two atoms sharing electrons) pointing to the corners of a tetrahedron. In graphite, 3 bonds make flat hexagon sheets, and the 4th electron roams free inside the sheet. The sheets are held together only by a weak, smeared-out pull called van der Waals attraction.</p>
+      <dl class="nums">
+        <dt>Diamond C–C bond</dt><dd>0.154 nm</dd>
+        <dt>Graphite in-sheet bond</dt><dd>0.142 nm (even shorter and tighter)</dd>
+        <dt>Gap between sheets</dt><dd>0.335 nm (more than double: a weak link)</dd>
+      </dl>
+      <p class="note">Simplified view: graphite slides partly because of water and air trapped between the sheets. In a vacuum it is a much worse lubricant, which is why spacecraft use other dry lubricants. The bonds inside a graphite sheet are actually slightly stronger than diamond's; graphite fails only between sheets.</p>
+    </article>
+
+    <article class="step">
+      <span class="eyebrow k3">3 · See it</span>
+      <h2>The model above</h2>
+      <p>Blue sticks are diamond's bonds. In graphite, the solid sticks are the strong hexagon bonds and the faint lilac threads are the weak pull between sheets. Rotate it and look for a flat plane in diamond where it could split cleanly. You won't find an easy one.</p>
+      <p>Turn on <b>Free electrons</b> to see graphite's spare electrons moving along the sheets. That is why a pencil line conducts electricity and a diamond doesn't.</p>
+    </article>
+
+    <article class="step">
+      <span class="eyebrow k3">4 · Try it</span>
+      <h2>Predict first, then push. Then squeeze.</h2>
+      <div class="quiz" id="q1">
+        <p style="margin:0">At just <b>15% push</b>, which one visibly changes shape?</p>
+        <div class="opts">
+          <button data-a="0">Diamond</button>
+          <button data-a="1">Graphite</button>
+          <button data-a="0">Both</button>
+          <button data-a="0">Neither</button>
+        </div>
+        <div class="fb" id="q1fb"></div>
+      </div>
+      <p><b>Surprise:</b> drag the <b>Squeeze</b> slider past 5 GPa on graphite and listen. Deep underground, this is how natural diamonds are born, about 150 km down.</p>
+      <p>Now set the push slider to 15% in <b>Both</b> view and check. Then go to 100%: diamond's strain stays tiny (and is exaggerated on screen so you can see it at all), while graphite's top sheets glide away.</p>
+      <p style="margin-top:14px"><b>Quick calculation.</b> A dark pencil line is roughly 100 nm thick. Each graphite sheet adds 0.335 nm. About how many carbon sheets did you just leave on the paper?</p>
+      <div class="calc">
+        <input id="calc" inputmode="numeric" placeholder="sheets" aria-label="Number of sheets">
+        <button id="calcbtn">Check</button>
+        <span class="fb" id="calcfb"></span>
+      </div>
+    </article>
+
+    <article class="step">
+      <span class="eyebrow k3">5 · Who uses this</span>
+      <h2>People who earn a living from "same atoms, new arrangement"</h2>
+      <div class="jobs">
+        <div class="job"><b class="k1">Materials engineer</b><p>Changes structure to change behaviour. Heat-treat the same steel and its crystal arrangement shifts, so a blade gets harder or tougher. Daily work: furnace schedules, microscope images of grains, hardness tests, failure reports. Think Tata Steel R&amp;D or ISRO's materials labs.</p></div>
+        <div class="job"><b class="k2">Pharma solid-state chemist</b><p>One drug molecule can pack into different crystals (called polymorphs) that dissolve at different speeds. In 1998 the HIV drug ritonavir suddenly formed a new, more stable crystal that barely dissolved, and Abbott had to pull the capsules. These chemists screen crystal forms with X-ray diffraction before a drug ships.</p></div>
+        <div class="job"><b class="k3">Battery engineer</b><p>Your phone's lithium-ion battery uses graphite as the negative electrode. When you charge, lithium ions squeeze into those weak gaps between sheets and park there. The same weakness you just pushed on is what stores your phone's energy.</p></div>
+        <div class="job"><b class="k1">Diamond technologist, Surat</b><p>Surat cuts and polishes most of the world's diamonds. Lab-grown diamonds (a fast-growing Indian export) are made by building carbon atoms up one layer at a time from methane gas, forced into the diamond arrangement.</p></div>
+      </div>
+    </article>
+
+    <article class="step bridge">
+      <span class="eyebrow k3">6 · Bridge → Rules (law)</span>
+      <h2>A crystal shape decided a Supreme Court case</h2>
+      <p>In 2013 India's Supreme Court refused Novartis a patent on a specific crystal form of its cancer drug Glivec (imatinib). Under Section 3(d) of the Patents Act, a new form of a known molecule must show better effectiveness, not just a new arrangement. That ruling kept cheap Indian generics flowing to patients worldwide. Same molecule, new packing: chemists see a new material, the law asked whether it is a new invention.</p>
+      <p class="open-q">If it's only arrangement, can you squeeze pencil lead into a diamond? And if so, why doesn't your diamond ring slowly turn back into graphite?</p>
+      <details>
+        <summary>Build it yourself in Blender (10 minutes)</summary>
+        <ol>
+          <li>Add a UV Sphere (radius 0.3) for one carbon atom.</li>
+          <li>Add a thin Cylinder as a bond; parent it to the sphere.</li>
+          <li>For graphite: duplicate into a hexagon (rotate copies 60° around Z), then use an Array modifier along X and Y to tile the sheet.</li>
+          <li>Add a second Array modifier along Z with an offset 2.4× the bond length for stacked sheets.</li>
+          <li>Keyframe the top sheet moving along X to animate the slip.</li>
+        </ol>
+      </details>
+    </article>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const viewer=document.getElementById('viewer');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+viewer.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,1,0.1,200);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.enablePan=false;controls.minDistance=5;controls.maxDistance=60;controls.autoRotateSpeed=1.2;
+
+scene.add(new THREE.HemisphereLight(0xcdfaf3,0x0d1a18,0.9));
+const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(6,10,8);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0x5eead4,0.35);dl2.position.set(-8,-4,-6);scene.add(dl2);
+
+const UP=new THREE.Vector3(0,1,0);
+const sphereGeo=new THREE.SphereGeometry(1,22,16);
+const cylGeo=new THREE.CylinderGeometry(1,1,1,10,1);
+function placeBond(mesh,a,b,r){
+  const dir=new THREE.Vector3().subVectors(b,a);const len=dir.length();
+  mesh.position.copy(a).addScaledVector(dir,0.5);
+  mesh.scale.set(r,len,r);
+  mesh.quaternion.setFromUnitVectors(UP,dir.divideScalar(len||1));
+}
+
+/* ---------- Diamond ---------- */
+const dia=new THREE.Group();scene.add(dia);
+const A=2.3,N=2;
+const basis=[[0,0,0],[0,.5,.5],[.5,0,.5],[.5,.5,0]];
+let dpts=[];const key=p=>p.map(v=>v.toFixed(3)).join(',');const seen=new Set();
+for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)for(let k=0;k<=N;k++)for(const b of basis)for(const o of [0,.25]){
+  const p=[i+b[0]+o,j+b[1]+o,k+b[2]+o];
+  if(p.some(v=>v>N+1e-6))continue;const s=key(p);if(seen.has(s))continue;seen.add(s);dpts.push(p);
+}
+const bl=Math.sqrt(3)/4;
+let dbonds=[];
+for(let i=0;i<dpts.length;i++)for(let j=i+1;j<dpts.length;j++){
+  const dx=dpts[i][0]-dpts[j][0],dy=dpts[i][1]-dpts[j][1],dz=dpts[i][2]-dpts[j][2];
+  if(Math.abs(Math.hypot(dx,dy,dz)-bl)<1e-3)dbonds.push([i,j]);
+}
+const deg=new Array(dpts.length).fill(0);dbonds.forEach(([i,j])=>{deg[i]++;deg[j]++});
+const keepIdx=[];const remap={};dpts.forEach((p,i)=>{if(deg[i]>0){remap[i]=keepIdx.length;keepIdx.push(i)}});
+const dBase=keepIdx.map(i=>new THREE.Vector3((dpts[i][0]-N/2)*A,(dpts[i][1]-N/2)*A,(dpts[i][2]-N/2)*A));
+dbonds=dbonds.map(([i,j])=>[remap[i],remap[j]]);
+const dAtomMat=new THREE.MeshStandardMaterial({color:0xd9fbf5,roughness:.25,metalness:.1,emissive:0x063a34,emissiveIntensity:.5});
+const dBondMat=new THREE.MeshStandardMaterial({color:0x2dd4bf,roughness:.35,metalness:.1});
+const dAtoms=dBase.map(p=>{const m=new THREE.Mesh(sphereGeo,dAtomMat);m.scale.setScalar(.2);m.position.copy(p);dia.add(m);return m});
+const dBondMeshes=dbonds.map(()=>{const m=new THREE.Mesh(cylGeo,dBondMat);dia.add(m);return m});
+const dCur=dBase.map(p=>p.clone());
+function updateDiamond(strain){
+  dBase.forEach((p,i)=>{dCur[i].set(p.x+strain*p.y,p.y,p.z);dAtoms[i].position.copy(dCur[i])});
+  dbonds.forEach(([i,j],k)=>placeBond(dBondMeshes[k],dCur[i],dCur[j],.065));
+}
+// pick an inner atom with 4 bonds for label
+const dDeg=new Array(dBase.length).fill(0);dbonds.forEach(([i,j])=>{dDeg[i]++;dDeg[j]++});
+let dLabelAtom=0,best=1e9;dBase.forEach((p,i)=>{if(dDeg[i]===4){const s=p.length();if(s<best){best=s;dLabelAtom=i}}});
+let dLabelBond=0;best=-1e9;dbonds.forEach(([i,j],k)=>{const y=(dBase[i].y+dBase[j].y)/2+(dBase[i].x+dBase[j].x)/2*.3;if(y>best){best=y;dLabelBond=k}});
+
+/* ---------- Graphite ---------- */
+const gra=new THREE.Group();scene.add(gra);
+const d=.82, sp=d*2.36, L=4, RX=3.9, RZ=3.0;
+const a=d*Math.sqrt(3);
+const bOff=[d*Math.sqrt(3)/2, d/2];
+const layers=[];
+const gAtomMat=new THREE.MeshStandardMaterial({color:0x9c9488,roughness:.6,metalness:.2});
+const gBondMat=new THREE.MeshStandardMaterial({color:0xd2bf9c,roughness:.5,metalness:.15});
+const vdwMat=new THREE.MeshBasicMaterial({color:0xb9a6ff,transparent:true,opacity:.55,depthWrite:false});
+const eMat=new THREE.MeshBasicMaterial({color:0xffb547});
+for(let l=0;l<L;l++){
+  const g=new THREE.Group();gra.add(g);
+  const sh=(l%2)?bOff:[0,0];
+  const pts=[];
+  for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){
+    const x0=i*a+j*a/2, z0=j*a*Math.sqrt(3)/2;
+    for(const o of [[0,0],bOff]){
+      const x=x0+o[0]+sh[0]-.3, z=z0+o[1]+sh[1]-.2;
+      if(Math.abs(x)<=RX&&Math.abs(z)<=RZ)pts.push(new THREE.Vector3(x,0,z));
+    }
+  }
+  const bonds=[];
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++)if(Math.abs(pts[i].distanceTo(pts[j])-d)<1e-3)bonds.push([i,j]);
+  const dg=new Array(pts.length).fill(0);bonds.forEach(([i,j])=>{dg[i]++;dg[j]++});
+  pts.forEach((p,i)=>{if(!dg[i])return;const m=new THREE.Mesh(sphereGeo,gAtomMat);m.scale.setScalar(.17);m.position.copy(p);g.add(m)});
+  bonds.forEach(([i,j])=>{const m=new THREE.Mesh(cylGeo,gBondMat);placeBond(m,pts[i],pts[j],.06);g.add(m)});
+  g.position.y=(l-(L-1)/2)*sp;
+  // electrons
+  const els=[];
+  for(let e=0;e<5;e++){const m=new THREE.Mesh(sphereGeo,eMat);m.scale.setScalar(.09);m.userData={z:(Math.random()*2-1)*RZ*.85,x:(Math.random()*2-1)*RX,v:.6+Math.random()*.9};m.visible=false;g.add(m);els.push(m)}
+  layers.push({g,pts,dg,bonds,els,off:0});
+}
+// vdW contacts: atoms in layer l+1 sitting right above atoms in layer l
+const contacts=[];
+for(let l=0;l<L-1;l++){
+  const lo=layers[l],hi=layers[l+1];
+  hi.pts.forEach((p,i)=>{if(!hi.dg[i])return;lo.pts.forEach((q,j)=>{if(!lo.dg[j])return;if(Math.hypot(p.x-q.x,p.z-q.z)<1e-3){const m=new THREE.Mesh(cylGeo,vdwMat);gra.add(m);contacts.push({l,p,q,m})}})});
+}
+function updateGraphite(){
+  layers.forEach(ly=>{ly.g.position.x=ly.off});
+  const A1=new THREE.Vector3(),B1=new THREE.Vector3();
+  contacts.forEach(c=>{
+    A1.set(c.q.x+layers[c.l].off,layers[c.l].g.position.y,c.q.z);
+    B1.set(c.p.x+layers[c.l+1].off,layers[c.l+1].g.position.y,c.p.z);
+    placeBond(c.m,A1,B1,.022);
+  });
+  const rel=layers[1].off-layers[0].off;
+  vdwMat.opacity=Math.max(.07,.55-Math.abs(rel)*.45);
+}
+// label anchors in graphite
+const gTop=layers[L-1];let gLabelBond=0;best=-1e9;gTop.bonds.forEach(([i,j],k)=>{const s=-(Math.abs(gTop.pts[i].x)+Math.abs(gTop.pts[i].z));if(s>best){best=s;gLabelBond=k}});
+let gLabelContact=contacts.findIndex(c=>c.l===1&&Math.abs(c.p.x)<1.6&&c.p.z>0);if(gLabelContact<0)gLabelContact=0;
+
+/* ---------- Labels ---------- */
+function mkLabel(text,cls){const el=document.createElement('div');el.className='lbl '+cls;el.textContent=text;viewer.appendChild(el);return el}
+const labels={
+  dName:mkLabel('DIAMOND','big d'),gName:mkLabel('GRAPHITE','big g'),
+  dAtom:mkLabel('Each atom grips 4 neighbours (3D)','d'),
+  dBond:mkLabel('Strong covalent C–C bond','d'),
+  gBond:mkLabel('Strong hexagon bond, 0.142 nm','g'),
+  gVdw:mkLabel('Weak pull between sheets, 0.335 nm','g')
+};
+
+/* ---------- State ---------- */
+let mode='both',force=0,showLabels=true,showE=false;
+const gTargetPerGap=f=>f<=6?f*.004:.024+Math.pow((f-6)/94,1.3)*1.7;
+const status=document.getElementById('status');
+const fval=document.getElementById('fval'),rDia=document.getElementById('r-dia'),rGra=document.getElementById('r-gra');
+let portrait=false;
+function layout(){
+  const w=viewer.clientWidth,h=viewer.clientHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  portrait=w/h<0.95;
+  if(mode==='both'){
+    if(portrait){dia.position.set(0,4.4,0);gra.position.set(0,-4.2,0)}else{dia.position.set(-5.4,0,0);gra.position.set(5.2,0,0)}
+  }else{dia.position.set(0,0,0);gra.position.set(0,0,0)}
+  dia.visible=mode!=='gra';gra.visible=mode!=='dia';
+  const R=mode==='both'?(portrait?9.2:10.5):(mode==='dia'?4.8:5.6);
+  const v=THREE.MathUtils.degToRad(camera.fov)/2;const hf=Math.atan(Math.tan(v)*camera.aspect);
+  const dist=R/Math.sin(Math.min(v,hf))*0.95;
+  const dir=camera.position.clone().sub(controls.target);if(dir.lengthSq()<1e-6)dir.set(.55,.42,.72);
+  dir.normalize();camera.position.copy(dir.multiplyScalar(dist));controls.target.set(0,0,0);controls.update();
+}
+function setMode(m){mode=m;['both','dia','gra'].forEach(k=>document.getElementById('m-'+k).setAttribute('aria-pressed',String(k===m)));layout()}
+document.getElementById('m-both').onclick=()=>setMode('both');
+document.getElementById('m-dia').onclick=()=>setMode('dia');
+document.getElementById('m-gra').onclick=()=>setMode('gra');
+const fi=document.getElementById('force');
+fi.addEventListener('input',()=>{force=+fi.value;fval.textContent=force+'%'});
+function tog(id,fn){const b=document.getElementById(id);b.onclick=()=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(v));fn(v)}}
+tog('t-lab',v=>showLabels=v);
+tog('t-ele',v=>{showE=v;layers.forEach(l=>l.els.forEach(e=>e.visible=v))});
+tog('t-rot',v=>controls.autoRotate=v);
+document.getElementById('t-reset').onclick=()=>{sqi.value=0;sq=0;born=false;sqv.textContent='0.0 GPa';fi.value=0;force=0;fval.textContent='0%';camera.position.set(.55,.42,.72);layout()};
+
+const tmp=new THREE.Vector3();
+function project(obj,local,el,show){
+  if(!show){el.style.opacity=0;return}
+  tmp.copy(local);obj.localToWorld(tmp);tmp.project(camera);
+  if(tmp.z>1||tmp.z<-1){el.style.opacity=0;return}
+  const x=(tmp.x*.5+.5)*viewer.clientWidth,y=(-tmp.y*.5+.5)*viewer.clientHeight;
+  el.style.opacity=1;el.style.left=x+'px';el.style.top=y+'px';
+}
+let sq=0,sqShown=0,burst=0,audio=null,born=false;
+const sqi=document.getElementById('sq'),sqv=document.getElementById('sqval');
+const gColA=new THREE.Color(0x9c9488),gColB=new THREE.Color(0xd9fbf5),bColA=new THREE.Color(0xd2bf9c),bColB=new THREE.Color(0x2dd4bf);
+const NP=90,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pVel=[];
+for(let i=0;i<NP;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.2,Math.random()-.5).normalize().multiplyScalar(2+Math.random()*3);pVel.push(v)}
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+const pMat=new THREE.PointsMaterial({color:0x5eead4,size:.22,transparent:true,opacity:0,depthWrite:false});
+const sparks=new THREE.Points(pGeo,pMat);sparks.frustumCulled=false;scene.add(sparks);
+function chime(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();[659.3,830.6,987.8,1318.5].forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+1)})}catch(e){}}
+sqi.addEventListener('input',()=>{sq=+sqi.value/100;sqv.textContent=(sq*10).toFixed(1)+' GPa';
+  if(sq>=.5&&!born){born=true;burst=1;chime();if(mode==='dia')setMode('both')}
+  if(sq<.45)born=false;});
+let dStrain=0;const clock=new THREE.Clock();
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05);
+  // diamond: tiny elastic strain (exaggerated ~40x on screen)
+  const dTarget=force/100*.05;dStrain+=(dTarget-dStrain)*Math.min(1,dt*8);updateDiamond(dStrain);
+  const t=force/100;dBondMat.color.setRGB(.18+.82*t,.83-.35*t,.75-.4*t);
+  // graphite: layers slip
+  const per=gTargetPerGap(force);
+  layers.forEach((ly,l)=>{const tgt=l*per;ly.off+=(tgt-ly.off)*Math.min(1,dt*3.5)});
+  updateGraphite();
+  sqShown+=(sq-sqShown)*Math.min(1,dt*5);
+  gra.scale.y=1-.42*sqShown;
+  const cm=Math.min(1,Math.max(0,(sqShown-.35)/.3));
+  gAtomMat.color.copy(gColA).lerp(gColB,cm);gBondMat.color.copy(bColA).lerp(bColB,cm);
+  vdwMat.opacity*=(1-cm*.9);
+  if(burst>0){burst=Math.max(0,burst-dt*.7);const p=1-burst;pMat.opacity=Math.min(1,burst*1.6);
+    sparks.position.copy(gra.position);
+    for(let i=0;i<NP;i++){pPos[i*3]=pVel[i].x*p*2;pPos[i*3+1]=pVel[i].y*p*2;pPos[i*3+2]=pVel[i].z*p*2}
+    pGeo.attributes.position.needsUpdate=true}
+  else pMat.opacity=0;
+  labels.gName.textContent=cm>.5?'DIAMOND?':'GRAPHITE';
+  if(showE)layers.forEach(ly=>ly.els.forEach(e=>{const u=e.userData;u.x+=u.v*dt*1.6;if(u.x>RX)u.x=-RX;e.position.set(u.x,0,u.z)}));
+  // readouts (diamond real strain at hardest push is far below 0.1%; screen exaggerates)
+  rDia.textContent=(force/100*.08).toFixed(2)+'%';
+  rGra.textContent=(layers[L-1].off*(.142/d)).toFixed(2)+' nm';
+  let html;
+  if(sq>.02&&mode!=='dia')html=sq>=.5?'<span class="hold">Atoms re-bond 3→4. Real lab: ~5 GPa + 1500°C</span>':'<span class="slip">Squeezing: '+(sq*10).toFixed(1)+' GPa, sheets crushing together</span>';
+  else if(force<=6)html='<span class="hold">Both holding. Push harder →</span>';
+  else if(mode==='dia')html='<span class="hold">Diamond holds. No weak plane to slip along.</span>';
+  else html='<span class="slip">Graphite sheets sliding! Diamond still holding.</span>';
+  if(status.dataset.h!==html){status.innerHTML=html;status.dataset.h=html}
+  controls.update();
+  renderer.render(scene,camera);
+  // labels
+  const both=mode==='both';
+  project(dia,new THREE.Vector3(0,N/2*A+.6,0),labels.dName,both&&showLabels);
+  project(gra,new THREE.Vector3(layers[L-1].off,(L-1)/2*sp+.6,0),labels.gName,both&&showLabels);
+  project(dia,dCur[dLabelAtom],labels.dAtom,mode==='dia'&&showLabels);
+  const [bi,bj]=dbonds[dLabelBond];project(dia,dCur[bi].clone().add(dCur[bj]).multiplyScalar(.5),labels.dBond,mode==='dia'&&showLabels);
+  const [gi,gj]=gTop.bonds[gLabelBond];project(gTop.g,gTop.pts[gi].clone().add(gTop.pts[gj]).multiplyScalar(.5),labels.gBond,mode==='gra'&&showLabels);
+  const c=contacts[gLabelContact];project(gra,c.m.position,labels.gVdw,mode==='gra'&&showLabels);
+  requestAnimationFrame(frame);
+}
+camera.position.set(.55,.42,.72);
+layout();window.addEventListener('resize',layout);
+if(window.ResizeObserver)new ResizeObserver(layout).observe(viewer);
+frame();
+
+/* ---------- Quiz ---------- */
+const q1=document.getElementById('q1'),q1fb=document.getElementById('q1fb');
+q1.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  q1.querySelectorAll('button').forEach(x=>x.classList.remove('right','wrong'));
+  const ok=b.dataset.a==='1';b.classList.add(ok?'right':'wrong');
+  q1fb.textContent=ok?'Sahi! Only graphite slips. Its sheets are held by a weak pull, so a small push is enough. Now test it on the slider.':'Not quite. Diamond needs an enormous force to deform at all. Try the slider at 15% and watch which one moves.';
+  q1fb.style.color=ok?'var(--ok)':'var(--stress)';
+});
+const ci=document.getElementById('calc'),cfb=document.getElementById('calcfb');
+document.getElementById('calcbtn').onclick=()=>{
+  const v=parseFloat(ci.value);
+  if(isNaN(v)){cfb.textContent='Type a number first.';cfb.style.color='var(--muted)';return}
+  const ok=v>=250&&v<=350;
+  cfb.textContent=ok?'Yes, about 300 sheets (100 ÷ 0.335). Every line you write is ~300 graphene layers.':(v<250?'Too few. Divide 100 nm by 0.335 nm.':'Too many. Divide 100 nm by 0.335 nm.');
+  cfb.style.color=ok?'var(--ok)':'var(--stress)';
+};
+})();
+</script>
+
+</body></html>

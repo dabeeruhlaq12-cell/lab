@@ -1,0 +1,656 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Halving Machine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a circuit board you hold — 3D board on top, switch panel under it, lesson cards last. Deliberate single dark "PCB at night" look. */
+:root{
+  color-scheme: dark;
+  --board:#07130c;      /* page ground, dark solder-mask green */
+  --panel:#0d2116;      /* raised panels */
+  --line:#1d4029;       /* hairlines, traces */
+  --ink:#e6f4ea;        /* main text */
+  --muted:#9bb8a4;      /* secondary text */
+  --green:#22c55e;      /* live LED: still possible */
+  --mint:#86efac;     /* mint accents, labels */
+  --cyan:#6fe3ff;       /* hint / "ask here" */
+  --font-display:"Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --font-body:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{background:var(--board);color:var(--ink)}
+body{font-family:var(--font-body);font-size:16px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:flex;flex-direction:column;gap:18px}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mint)}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(30px,6vw,46px);line-height:1.05;margin:4px 0 6px;text-wrap:balance}
+h1 b{color:var(--green);font-weight:700}
+.lede{color:var(--muted);max-width:62ch;margin:0}
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#06100a}
+#scene{position:relative;width:100%;height:min(62vh,560px);min-height:340px;touch-action:none}
+#scene canvas{display:block;width:100%;height:100%}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);font-family:var(--font-mono);font-size:11px;font-weight:600;
+  color:var(--ink);background:rgba(6,16,10,.78);border:1px solid var(--line);padding:1px 5px;border-radius:5px;white-space:nowrap}
+.lab.hot{color:#03140a;background:var(--green);border-color:var(--green)}
+.lab.hint{color:#04222b;background:var(--cyan);border-color:var(--cyan)}
+.lab.tag{color:var(--mint)}
+.hud{position:absolute;left:12px;top:12px;pointer-events:none;display:flex;flex-direction:column;gap:2px;
+  background:rgba(6,16,10,.72);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.hud .k{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hud .v{font-family:var(--font-display);font-size:28px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.hud .v small{font-size:15px;color:var(--muted);font-weight:500}
+.hud .bin{font-family:var(--font-mono);font-size:15px;color:var(--green);letter-spacing:.08em}
+.sound{position:absolute;right:12px;top:12px;font:600 13px var(--font-mono);color:var(--ink);background:rgba(6,16,10,.78);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.sound[aria-pressed="true"]{color:#03140a;background:var(--green);border-color:var(--green)}
+.hint-touch{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none}
+
+.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{flex:1 1 160px;font:600 16px var(--font-body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left}
+.tab small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.tab[aria-selected="true"]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+label.big{font-family:var(--font-mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+input[type=range]{flex:1 1 220px;min-width:0;accent-color:var(--green);height:36px}
+.readout{font-family:var(--font-display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.readout em{font-style:normal;color:var(--green)}
+.bits{display:flex;flex-wrap:wrap;gap:6px}
+.bit{width:calc((100% - 42px)/8);min-width:0;aspect-ratio:1/1.15;border-radius:10px;border:1px solid var(--line);background:#0a1d10;
+  color:var(--muted);font:700 22px var(--font-mono);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+.bit span{font:500 10px var(--font-mono);color:var(--muted)}
+.bit[data-v="1"]{background:var(--green);color:#03140a;border-color:var(--green)}
+.bit[data-v="1"] span{color:#0b4a22}
+.bit[data-v="0"]{color:var(--ink);border-color:#2f6a43;background:#12301c}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 15px var(--font-body);color:var(--ink);background:#12301c;border:1px solid #2f6a43;border-radius:10px;padding:11px 16px;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--green);color:#03140a;border-color:var(--green)}
+.btn:focus-visible,.tab:focus-visible,.bit:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.msg{font-size:16px;min-height:2.6em;color:var(--ink);margin:0}
+.msg b{color:var(--green)}
+.note{font-size:13px;color:var(--muted);margin:0}
+
+.ladder{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.ladder td{padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}
+.ladder td:first-child{font-family:var(--font-mono);color:var(--green);white-space:nowrap}
+.ladder td:nth-child(2){font-family:var(--font-mono);white-space:nowrap}
+.ladder tr.on td{background:#143a22}
+.tablewrap{overflow-x:auto}
+
+.lesson{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.lesson{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.card h2{font-family:var(--font-display);font-size:20px;margin:2px 0 8px;text-wrap:balance}
+.card p,.card li{max-width:65ch}
+.card p{margin:0 0 8px}
+.card ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.card .k{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mint)}
+.card.wide{grid-column:1/-1}
+details{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+summary{cursor:pointer;color:var(--cyan);font-weight:600}
+code,.mono{font-family:var(--font-mono);font-size:.92em}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Domain 4 · Information · L1 Foothold</div>
+    <h1>The Halving <b>Machine</b></h1>
+    <p class="lede">Ek yes/no answer = 1 bit. Har bit duniya ko aadha kar deta hai. Neeche har glowing cube ek "possibility" hai. Bits decide karo, aur dekho kitni jaldi lakhon options mein se ek bach jaata hai.</p>
+  </header>
+
+  <section class="stage" aria-label="3D board of possibilities">
+    <div id="scene">
+      <div id="labels"></div>
+      <div class="hud" aria-live="polite">
+        <span class="k" id="hudK">Still possible</span>
+        <span class="v" id="hudV">64 <small>/ 64</small></span>
+        <span class="bin" id="hudBin">? ? ? ? ? ?</span>
+      </div>
+      <button class="sound" id="soundBtn" aria-pressed="false">Sound: off</button>
+      <div class="hint-touch">Drag to rotate · pinch to zoom · tap a cube</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tabBits" role="tab" aria-selected="true">1 · Flip the bits<small>Each switch halves the glowing cubes</small></button>
+      <button class="tab" id="tabHunt" role="tab" aria-selected="false">2 · Hunt the secret<small>Find a hidden cube in as few questions as possible</small></button>
+      <button class="tab" id="tabMind" role="tab" aria-selected="false">3 · Mind reader<small>Socho ek number. Machine use padh legi.</small></button>
+    </div>
+
+    <div class="row">
+      <label class="big" for="bitsSlider">Bits</label>
+      <input type="range" id="bitsSlider" min="1" max="12" step="1" value="6">
+      <div class="readout"><em id="nOut">6</em> bits → <em id="NOut">64</em> possibilities</div>
+    </div>
+
+    <div id="bitsPanel" style="display:flex;flex-direction:column;gap:12px">
+      <div class="bits" id="bitRow"></div>
+      <div class="btns">
+        <button class="btn primary" id="demoBtn">Auto-flip, one by one</button>
+        <button class="btn" id="clearBtn">Clear all to ?</button>
+      </div>
+      <p class="msg" id="bitsMsg">Tap a switch to set it to 0 or 1 (tap again to cycle). Start from the left: the biggest bit cuts first. Or tap any cube to see its binary address.</p>
+    </div>
+
+    <div id="huntPanel" hidden style="display:flex;flex-direction:column;gap:12px">
+      <p class="msg" id="huntMsg">A secret cube is hidden. Tap any cube to ask: <b>"Is the secret at this number or after it?"</b></p>
+      <div class="readout" id="huntScore">Questions: <em>0</em> · Perfect play: <em>6</em></div>
+      <div class="btns">
+        <button class="btn primary" id="hintBtn">Show me the best question</button>
+        <button class="btn" id="newBtn">New secret</button>
+      </div>
+      <p class="note">Cubes are numbered in reading order, 0 at the back-left. Dimmed cubes are ruled out.</p>
+    </div>
+
+    <div id="mindPanel" hidden style="display:none;flex-direction:column;gap:12px">
+      <p class="msg" id="mindMsg"></p>
+      <div class="btns">
+        <button class="btn primary" id="yesBtn">Haan, it's glowing</button>
+        <button class="btn" id="noBtn">Nahi</button>
+        <button class="btn" id="mindRestart">Start over</button>
+      </div>
+      <p class="note">The trick revealed after: question k asks about one bit of your number. Every "haan" is a 1, every "nahi" is a 0. n answers = your number's full address.</p>
+    </div>
+  </section>
+
+  <section class="lesson">
+    <article class="card">
+      <div class="k">Hook</div>
+      <h2>20 sawaal mein koi bhi celebrity kaise guess ho jaata hai?</h2>
+      <p>Akinator-type games, ya "20 Questions": sirf haan/naa sun ke duniya ke kisi bhi famous insaan tak pahunch jaate hain. Aur Google arabon pages mein se tumhara page milliseconds mein dhoondh leta hai. Dono ke peeche ek hi trick hai.</p>
+    </article>
+    <article class="card">
+      <div class="k">First principle</div>
+      <h2>One bit = one yes/no. Every bit doubles what you can name.</h2>
+      <p>Ek switch: 2 options (0/1). Do switches: 4. Teen: 8. <span class="mono">n</span> switches → <span class="mono">2ⁿ</span> options. Ulta socho: kisi sorted list ke <span class="mono">N</span> items mein se ek dhoondhna ho, to har sahi sawaal aadhe options hata deta hai, so sirf <span class="mono">log₂N</span> sawaal chahiye.</p>
+      <p><b>Analogy:</b> phone book ko beech se kholo. Naam pehle wale aadhe mein hai ya baad wale mein? Phir usi aadhe ko beech se. 1,000 pages? ~10 baar.</p>
+      <p class="note">Simplified view: yeh tab perfect kaam karta hai jab data sorted ho aur har sawaal exactly aadha kaate. Real systems (hash tables, B-tree indexes) isi idea ke smart variants hain.</p>
+    </article>
+
+    <article class="card">
+      <div class="k">Try it</div>
+      <h2>Two quick challenges</h2>
+      <ul>
+        <li>Hunt mode mein slider 10 bits pe rakho (1,024 cubes). 10 se kam sawaal mein secret mil sakta hai kya? Kabhi kabhi guarantee ke saath?</li>
+        <li>India mein ~140 crore log hain. Har insaan ko ek unique binary ID dene ke liye kitne bits chahiye?</li>
+      </ul>
+      <details><summary>Answers</summary>
+        <p>1) Guarantee ke saath nahi. Har sawaal best case mein aadha kaatta hai, toh 1,024 → 1 tak exactly 10 halvings. Kam tabhi hoga jab tum luck se lucky split maaro, guarantee nahi.</p>
+        <p>2) <b>31 bits.</b> 2³⁰ ≈ 107 crore (kam pada), 2³¹ ≈ 214 crore (kaafi). Matlab perfect 31 yes/no sawaal se koi bhi Indian identify ho sakta hai.</p>
+      </details>
+    </article>
+
+    <article class="card">
+      <div class="k">Scale it up</div>
+      <h2>How fast 2ⁿ explodes</h2>
+      <div class="tablewrap">
+      <table class="ladder" id="ladder">
+        <tr data-n="8"><td>8 bits</td><td>256</td><td>One byte. Enough for every English letter and symbol (ASCII).</td></tr>
+        <tr data-n="10"><td>10 bits</td><td>1,024</td><td>Why a "kilobyte" was 1,024 bytes.</td></tr>
+        <tr data-n="20"><td>20 bits</td><td>10,48,576</td><td>20 Questions covers ~10 lakh things.</td></tr>
+        <tr data-n="31"><td>31 bits</td><td>214 crore</td><td>More than every person in India.</td></tr>
+        <tr data-n="32"><td>32 bits</td><td>429 crore</td><td>All IPv4 internet addresses. The world ran out, so IPv6 uses 128 bits.</td></tr>
+        <tr data-n="128"><td>128 bits</td><td>3.4 × 10³⁸</td><td>An AES-128 encryption key. Guessing it would outlast the universe.</td></tr>
+      </table>
+      </div>
+    </article>
+
+    <article class="card wide">
+      <div class="k">Who uses this</div>
+      <h2>People who live on halving and bits</h2>
+      <ul>
+        <li><b>Software engineers:</b> binary search, database indexes (B-trees), git bisect (bug kis commit mein aaya, halving se dhoondhte hain). Din bhar decide karte hain ki data kaise sort aur index ho taaki lookup <span class="mono">log N</span> ho, <span class="mono">N</span> nahi.</li>
+        <li><b>Chip designers (Qualcomm, Intel India in Bengaluru/Hyderabad):</b> 32 address wires = 2³² memory locations = 4 GB. Har extra wire memory double.</li>
+        <li><b>Network engineers:</b> IP addresses aur subnetting, jahan <span class="mono">/24</span> ka matlab hai "pehle 24 bits fixed, baaki 8 bits = 256 devices".</li>
+        <li><b>Security engineers:</b> password aur key strength bits mein naapte hain. Har extra random bit = attacker ka kaam double.</li>
+        <li><b>ML engineers:</b> decision trees literally yes/no sawaalon ki chain hain, aur model har split pe sabse zyada "information" dene wala sawaal chunta hai.</li>
+      </ul>
+    </article>
+
+    <article class="card">
+      <div class="k">Bridge → Life</div>
+      <h2>DNA is a 2-bit code</h2>
+      <p>DNA ke 4 letters hain (A, T, G, C) = 2 bits per letter. Insaan ka genome ~310 crore letters ka hai, yaani ~620 crore bits ≈ <b>775 MB</b>. Tumhara poora blueprint ek purani CD mein fit ho jaata hai. Life bhi information hai.</p>
+    </article>
+    <article class="card">
+      <div class="k">Open door</div>
+      <h2>The question to carry</h2>
+      <p>Agar 31 sawaal se koi bhi Indian mil jaata hai, toh tumhare body ke ~7 × 10²⁷ atoms mein se ek specific atom dhoondhne mein kitne sawaal lagenge? (Hint: <span class="mono">log₂</span>, aur jawab 100 se kam hai.) Aur agar sawaal ka jawab sirf haan/naa na ho, 3 options ho, toh kya badlega? Wahi se "information theory" shuru hoti hai.</p>
+    </article>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  const MAX = 4096;
+  const host = document.getElementById('scene');
+  const labelsEl = document.getElementById('labels');
+  const $ = id => document.getElementById(id);
+
+  // ---------- state ----------
+  let n = 6, N = 64, W = 8, H = 8, scaleK = 1;
+  let mode = 'bits';
+  let bits = [];                 // index 0 = most significant bit; null | 0 | 1
+  let lo = 0, hi = 63, secret = 0, asked = 0, done = false, hintIdx = -1, lastTap = -1;
+  let demoTimer = null, pickedIdx = -1;
+  let mindK = 0, mindDone = false;
+
+  // ---------- three setup ----------
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  host.insertBefore(renderer.domElement, labelsEl);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x06100a);
+  scene.fog = new THREE.Fog(0x06100a, 22, 42);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 12, 12.5);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.47; controls.minDistance = 5; controls.maxDistance = 45;
+  controls.target.set(0, 0, 0);
+
+  scene.add(new THREE.HemisphereLight(0xd8f5e0, 0x06100a, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(6, 12, 8); scene.add(sun);
+  const glow = new THREE.PointLight(0x22c55e, 0.0, 12); glow.position.set(0, 3, 0); scene.add(glow);
+
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(15, 15),
+    new THREE.MeshStandardMaterial({color:0x0b1d12, roughness:0.85, metalness:0.1}));
+  board.rotation.x = -Math.PI/2; board.position.y = -0.02; scene.add(board);
+  const grid = new THREE.GridHelper(15, 30, 0x86efac, 0x173a22);
+  grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
+  // mint edge trace
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(15, 0.01, 15)),
+    new THREE.LineBasicMaterial({color:0x86efac}));
+  scene.add(edge);
+
+  const group = new THREE.Group(); scene.add(group);
+  const geo = new THREE.BoxGeometry(0.8, 1, 0.8); geo.translate(0, 0.5, 0);
+  const mat = new THREE.MeshStandardMaterial({roughness:0.4, metalness:0.15});
+  const mesh = new THREE.InstancedMesh(geo, mat, MAX);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const tmpC = new THREE.Color();
+  for (let i = 0; i < MAX; i++) mesh.setColorAt(i, tmpC.setRGB(0.2,0.3,0.3));
+  group.add(mesh);
+
+  const px = new Float32Array(MAX), pz = new Float32Array(MAX);
+  const curH = new Float32Array(MAX).fill(0.4), tgtH = new Float32Array(MAX);
+  const curC = new Float32Array(MAX*3), tgtC = new Float32Array(MAX*3);
+  const dummy = new THREE.Object3D();
+
+  // ---------- effects: laser sweep, bit burst, sound ----------
+  const laserMat = new THREE.MeshBasicMaterial({color:0x22c55e, transparent:true, opacity:0, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, depthWrite:false});
+  const laser = new THREE.Mesh(new THREE.PlaneGeometry(15, 3.2), laserMat); laser.position.y = 1.6; scene.add(laser);
+  const laserLine = new THREE.Mesh(new THREE.BoxGeometry(15, 0.04, 0.04), new THREE.MeshBasicMaterial({color:0xd9ffe6, transparent:true, opacity:0}));
+  laserLine.position.y = 0.05; scene.add(laserLine);
+  let sweepT = -1, sweepDir = 1;
+  const PN = 160, pp = new Float32Array(PN*3), pv = new Float32Array(PN*3);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+  const pm = new THREE.PointsMaterial({color:0x86efac, size:0.2, transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending});
+  scene.add(new THREE.Points(pg, pm));
+  let burstT = -1; const bv = new THREE.Vector3();
+  function burst(i){
+    if (i < 0) return;
+    bv.set(px[i], 1.2, pz[i]); group.localToWorld(bv);
+    for (let j = 0; j < PN; j++){
+      pp[j*3] = bv.x; pp[j*3+1] = bv.y; pp[j*3+2] = bv.z;
+      const a = Math.random() * Math.PI * 2, r = 0.5 + Math.random() * 2.2;
+      pv[j*3] = Math.cos(a) * r; pv[j*3+1] = 3 + Math.random() * 5; pv[j*3+2] = Math.sin(a) * r;
+    }
+    pg.attributes.position.needsUpdate = true; burstT = 0;
+  }
+  let actx = null, soundOn = false;
+  function blip(frac, win){
+    if (!soundOn || !actx) return;
+    const t = actx.currentTime, notes = win ? [0, 4, 7, 12, 19] : [0];
+    notes.forEach((semi, j) => {
+      const o = actx.createOscillator(), g = actx.createGain(), at = t + j * 0.08;
+      o.type = win ? 'triangle' : 'square';
+      o.frequency.setValueAtTime(196 * Math.pow(2, frac * 2 + semi / 12), at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(win ? 0.12 : 0.06, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + (win ? 0.35 : 0.16));
+      o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + 0.4);
+    });
+  }
+  function halved(win){
+    sweepT = 0; sweepDir = -sweepDir;
+    const c = aliveCount();
+    blip(1 - Math.log2(Math.max(1, c)) / n, win);
+    if (win) burst(mode === 'hunt' ? secret : firstAlive());
+  }
+  document.getElementById('soundBtn').addEventListener('click', e => {
+    try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (err) { return; }
+    soundOn = !soundOn;
+    e.currentTarget.setAttribute('aria-pressed', soundOn); e.currentTarget.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+    if (soundOn) blip(0.5, false);
+  });
+
+  const COL = {
+    alive:[0.13,0.77,0.37], dead:[0.06,0.15,0.10], pick:[0.78,1.0,0.85],
+    hint:[0.44,0.89,1.0], mid:[0.09,0.36,0.19], win:[1.0,1.0,1.0]
+  };
+
+  function layout(){
+    N = 2 ** n; W = 2 ** Math.ceil(n/2); H = 2 ** Math.floor(n/2);
+    scaleK = Math.min(1.8, 12.5 / Math.max(W, H));
+    group.scale.set(scaleK, scaleK, scaleK);
+    mesh.count = N;
+    for (let i = 0; i < N; i++){
+      const r = Math.floor(i / W), c = i % W;
+      px[i] = c - (W-1)/2; pz[i] = r - (H-1)/2;
+      curH[i] = 0.05;
+    }
+  }
+
+  // ---------- logic ----------
+  function aliveBits(i){
+    for (let k = 0; k < n; k++){
+      if (bits[k] === null) continue;
+      if (((i >> (n-1-k)) & 1) !== bits[k]) return false;
+    }
+    return true;
+  }
+  function aliveCount(){
+    if (mode !== 'hunt') return 2 ** bits.filter(b => b === null).length;
+    return hi - lo + 1;
+  }
+
+  function computeTargets(){
+    const count = aliveCount();
+    for (let i = 0; i < N; i++){
+      let c = COL.dead, h = 0.22;
+      const wasAlive = tgtH[i] >= 0.7;
+      if (mode === 'mind'){
+        if (aliveBits(i)){
+          if (mindDone){ c = COL.pick; h = 2.4; }
+          else if ((i >> (n-1-mindK)) & 1){ c = COL.alive; h = 1.4; }
+          else { c = COL.mid; h = 0.6; }
+        }
+      } else if (mode === 'bits'){
+        if (aliveBits(i)){ c = COL.alive; h = 1; if (count === 1){ c = COL.pick; h = 2.2; } }
+      } else {
+        if (i >= lo && i <= hi){ c = COL.alive; h = 1; }
+        if (done && i === secret){ c = COL.win; h = 2.4; }
+        else if (!done && i === hintIdx){ c = COL.hint; h = 1.5; }
+      }
+      if (wasAlive && h < 0.5){ curC[i*3] = 0.85; curC[i*3+1] = 1; curC[i*3+2] = 0.9; }
+      tgtH[i] = h; tgtC[i*3] = c[0]; tgtC[i*3+1] = c[1]; tgtC[i*3+2] = c[2];
+    }
+    glow.intensity = (mode !== 'hunt' ? count === 1 : done) ? 1.2 : 0;
+  }
+
+  function fmt(x){ return x.toLocaleString('en-IN'); }
+
+  function updateHUD(){
+    const count = aliveCount();
+    $('hudV').innerHTML = fmt(count) + ' <small>/ ' + fmt(N) + '</small>';
+    if (mode !== 'hunt'){
+      $('hudK').textContent = count === 1 ? (mode === 'mind' ? 'Mind read: #' : 'Found: cube #') + firstAlive() : (mode === 'mind' ? 'Question ' + Math.min(mindK + 1, n) + ' of ' + n : 'Still possible');
+      $('hudBin').textContent = bits.map(b => b === null ? '?' : b).join(' ');
+    } else {
+      $('hudK').textContent = done ? 'Found it' : 'Still possible';
+      $('hudBin').textContent = done ? ('#' + secret + ' = ' + secret.toString(2).padStart(n,'0')) : ('range ' + lo + ' … ' + hi);
+    }
+  }
+  function firstAlive(){ for (let i = 0; i < N; i++) if (aliveBits(i)) return i; return -1; }
+
+  // ---------- bits UI ----------
+  function renderBits(){
+    const row = $('bitRow'); row.innerHTML = '';
+    for (let k = 0; k < n; k++){
+      const b = document.createElement('button');
+      b.className = 'bit'; b.id = 'bit' + k;
+      const v = bits[k];
+      b.dataset.v = v === null ? 'q' : String(v);
+      const place = 2 ** (n-1-k);
+      b.innerHTML = (v === null ? '?' : v) + '<span>' + fmt(place) + '</span>';
+      b.setAttribute('aria-label', 'Bit worth ' + place + ', currently ' + (v === null ? 'undecided' : v));
+      b.addEventListener('click', () => { stopDemo(); cycleBit(k); });
+      row.appendChild(b);
+    }
+  }
+  function cycleBit(k){
+    const before = aliveCount();
+    bits[k] = bits[k] === null ? 0 : bits[k] === 0 ? 1 : null;
+    pickedIdx = -1;
+    afterBitsChange(before, k);
+  }
+  function afterBitsChange(before, k){
+    renderBits(); computeTargets(); updateHUD();
+    const now = aliveCount();
+    const decided = bits.filter(b => b !== null).length;
+    let m;
+    if (now === 1){
+      const idx = firstAlive();
+      m = 'All ' + n + ' bits set → exactly <b>one cube: #' + fmt(idx) + '</b>. ' + n + ' yes/no answers picked 1 out of ' + fmt(N) + '. That is what a computer address is.';
+    } else if (k !== undefined && now < before){
+      m = 'Ek bit decide kiya → <b>' + fmt(before) + ' se ' + fmt(now) + '</b>. Exactly aadha. ' + (n - decided) + ' bits baaki.';
+    } else {
+      m = decided + ' of ' + n + ' bits decided → <b>' + fmt(now) + '</b> cubes still possible (that is 2^' + (n - decided) + ').';
+    }
+    $('bitsMsg').innerHTML = m;
+    if (k !== undefined && now < before) halved(now === 1);
+  }
+  function stopDemo(){ if (demoTimer){ clearInterval(demoTimer); demoTimer = null; $('demoBtn').textContent = 'Auto-flip, one by one'; } }
+  $('demoBtn').addEventListener('click', () => {
+    if (demoTimer){ stopDemo(); return; }
+    bits = Array(n).fill(null); pickedIdx = -1; afterBitsChange();
+    $('demoBtn').textContent = 'Stop';
+    let k = 0;
+    demoTimer = setInterval(() => {
+      if (k >= n){ stopDemo(); return; }
+      const before = aliveCount();
+      bits[k] = Math.random() < 0.5 ? 0 : 1;
+      afterBitsChange(before, k); k++;
+      if (k >= n) stopDemo();
+    }, 900);
+  });
+  $('clearBtn').addEventListener('click', () => { stopDemo(); bits = Array(n).fill(null); pickedIdx = -1; afterBitsChange(); });
+
+  // ---------- hunt UI ----------
+  function newHunt(){
+    secret = Math.floor(Math.random() * N); lo = 0; hi = N - 1; asked = 0; done = false; hintIdx = -1; lastTap = -1;
+    $('huntMsg').innerHTML = 'A secret cube is hidden among <b>' + fmt(N) + '</b>. Tap any cube to ask: <b>"Is the secret at this number or after it?"</b>';
+    updateScore(); computeTargets(); updateHUD();
+  }
+  function updateScore(){
+    $('huntScore').innerHTML = 'Questions: <em>' + asked + '</em> · Perfect play: <em>' + n + '</em>';
+  }
+  function ask(i){
+    if (done) return;
+    asked++; lastTap = i; hintIdx = -1;
+    const before = hi - lo + 1;
+    const yes = secret >= i;
+    if (yes) lo = Math.max(lo, i); else hi = Math.min(hi, i - 1);
+    const now = hi - lo + 1;
+    let m = (yes ? 'Haan, secret <b>#' + fmt(i) + ' ya uske baad</b> hai.' : 'Nahi, secret <b>#' + fmt(i) + ' se pehle</b> hai.');
+    if (now === before) m += ' Yeh sawaal waste gaya: kuch bhi nahi kata. Bach rahe range ke andar beech mein poocho.';
+    else m += ' ' + fmt(before) + ' → <b>' + fmt(now) + '</b> left' + (now * 2 === before ? ' (perfect half!)' : now * 2 > before ? ' (less than half cut, unlucky split)' : '') + '.';
+    if (now === 1){
+      done = true;
+      m = 'Mil gaya: <b>#' + fmt(secret) + '</b> in <b>' + asked + '</b> questions. ' +
+        (asked <= n ? 'Perfect: ' + fmt(N) + ' = 2^' + n + ', so ' + n + ' halvings is the minimum that always works.' : 'Perfect play takes ' + n + '. Har baar bache hue range ke beech mein poocho.');
+    }
+    $('huntMsg').innerHTML = m;
+    updateScore(); computeTargets(); updateHUD();
+    if (now < before) halved(now === 1);
+  }
+  $('hintBtn').addEventListener('click', () => {
+    if (done){ newHunt(); return; }
+    hintIdx = lo + Math.ceil((hi - lo + 1) / 2);
+    $('huntMsg').innerHTML = 'Best question: tap <b>#' + fmt(hintIdx) + '</b> (the cyan cube). It splits the ' + fmt(hi-lo+1) + ' remaining cubes exactly in half, so either answer removes half.';
+    computeTargets();
+  });
+  $('newBtn').addEventListener('click', newHunt);
+
+  // ---------- modes & slider ----------
+  // ---------- mind reader ----------
+  function renderMind(){
+    if (mindDone){
+      const x = firstAlive();
+      $('mindMsg').innerHTML = 'Tumhara number hai... <b>#' + fmt(x) + '</b>! Maine sirf ' + n + ' haan/naa sune. Tumhare answers ko 1/0 likho: <b>' + x.toString(2).padStart(n, '0') + '</b>. Wahi tumhare number ka binary address hai.';
+    } else {
+      $('mindMsg').innerHTML = (mindK === 0 ? 'Mann mein koi bhi number socho, <b>0 se ' + fmt(N - 1) + '</b> tak. Kisi ko mat batana. ' : '') +
+        'Sawaal ' + (mindK + 1) + ' of ' + n + ': kya tumhara number <b>bright green</b> cubes mein hai?';
+    }
+  }
+  function mindStart(){ bits = Array(n).fill(null); mindK = 0; mindDone = false; renderMind(); computeTargets(); updateHUD(); }
+  function mindAnswer(yes){
+    if (mindDone) return;
+    bits[mindK] = yes ? 1 : 0; mindK++;
+    if (mindK >= n) mindDone = true;
+    renderMind(); computeTargets(); updateHUD(); halved(mindDone);
+  }
+  $('yesBtn').addEventListener('click', () => mindAnswer(true));
+  $('noBtn').addEventListener('click', () => mindAnswer(false));
+  $('mindRestart').addEventListener('click', mindStart);
+
+  function setMode(m){
+    stopDemo(); mode = m;
+    ['bits', 'hunt', 'mind'].forEach(x => {
+      const tab = $('tab' + x[0].toUpperCase() + x.slice(1)), pnl = $(x + 'Panel');
+      tab.setAttribute('aria-selected', m === x); pnl.hidden = m !== x; pnl.style.display = m === x ? 'flex' : 'none';
+    });
+    if (m === 'hunt') newHunt();
+    else if (m === 'mind'){ if (n > 6){ $('bitsSlider').value = 5; setN(5); } else mindStart(); }
+    else afterBitsChange();
+  }
+  $('tabMind').addEventListener('click', () => setMode('mind'));
+  $('tabBits').addEventListener('click', () => setMode('bits'));
+  $('tabHunt').addEventListener('click', () => setMode('hunt'));
+
+  function setN(v){
+    stopDemo(); n = v; layout();
+    bits = Array(n).fill(null); pickedIdx = -1;
+    $('nOut').textContent = n; $('NOut').textContent = fmt(N);
+    document.querySelectorAll('#ladder tr').forEach(tr => tr.classList.toggle('on', +tr.dataset.n === n || (n === 10 && tr.dataset.n === '10')));
+    if (mode === 'hunt') newHunt(); else if (mode === 'mind') mindStart(); else afterBitsChange();
+  }
+  $('bitsSlider').addEventListener('input', e => setN(+e.target.value));
+
+  // ---------- picking ----------
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let downX = 0, downY = 0, downT = 0;
+  renderer.domElement.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; downT = performance.now(); });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8 || performance.now() - downT > 600) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(mesh)[0];
+    if (!hit || hit.instanceId === undefined || hit.instanceId >= N) return;
+    const i = hit.instanceId;
+    if (mode === 'bits'){
+      stopDemo();
+      for (let k = 0; k < n; k++) bits[k] = (i >> (n-1-k)) & 1;
+      pickedIdx = i;
+      afterBitsChange(); halved(true);
+      $('bitsMsg').innerHTML = 'Cube <b>#' + fmt(i) + '</b> ka address = <b>' + i.toString(2).padStart(n,'0') + '</b>. ' + n + ' switches, ek unique pattern. Ab ek-ek bit "?" karke dekho kitne cubes wapas jaagte hain.';
+    } else if (mode === 'hunt') ask(i);
+  });
+
+  // ---------- labels ----------
+  const pool = [];
+  function getLab(j){
+    while (pool.length <= j){ const d = document.createElement('div'); d.className = 'lab'; labelsEl.appendChild(d); pool.push(d); }
+    return pool[j];
+  }
+  const v3 = new THREE.Vector3();
+  function drawLabels(w, h){
+    const list = [];
+    if (N <= 64){ for (let i = 0; i < N; i++) list.push(i); }
+    else {
+      list.push(0, N-1);
+      if (mode !== 'hunt'){ if (aliveCount() === 1) list.push(firstAlive()); }
+      else { list.push(lo, hi); if (hintIdx >= 0) list.push(hintIdx); if (done) list.push(secret); }
+    }
+    const seen = new Set(); let j = 0;
+    for (const i of list){
+      if (seen.has(i) || i < 0 || i >= N) continue; seen.add(i);
+      v3.set(px[i], curH[i] + 0.15, pz[i]); group.localToWorld(v3); v3.project(camera);
+      if (v3.z > 1) continue;
+      const d = getLab(j++);
+      d.style.display = 'block';
+      d.style.left = ((v3.x + 1) / 2 * w) + 'px';
+      d.style.top = ((1 - v3.y) / 2 * h) + 'px';
+      let cls = 'lab';
+      const one = mode !== 'hunt' && aliveCount() === 1 && aliveBits(i);
+      if (one || (mode === 'hunt' && done && i === secret)) cls += ' hot';
+      else if (mode === 'hunt' && i === hintIdx) cls += ' hint';
+      else if (mode === 'mind' && !mindDone && aliveBits(i) && ((i >> (n-1-mindK)) & 1)) cls += ' hot';
+      else if (N > 64) cls += ' tag';
+      d.className = cls;
+      let t = '#' + i;
+      if (N > 64 && i === 0) t = 'first #0';
+      if (N > 64 && i === N-1) t = 'last #' + fmt(i);
+      if (N <= 16 && mode !== 'hunt') t = '#' + i + ' · ' + i.toString(2).padStart(n,'0');
+      d.textContent = t;
+      d.style.fontSize = N <= 16 ? '12px' : N <= 64 ? '10px' : '11px';
+    }
+    for (; j < pool.length; j++) pool[j].style.display = 'none';
+  }
+
+  // ---------- loop ----------
+  function resize(){
+    const w = host.clientWidth, h = host.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    const ta = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+    camera.position.setLength(Math.max(17.5, 8.6 / (ta * camera.aspect)));
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t0 = performance.now();
+  function frame(){
+    const now = performance.now(), t = (now - t0) / 1000;
+    const a = reduce ? 1 : 0.16;
+    for (let i = 0; i < N; i++){
+      curH[i] += (tgtH[i] - curH[i]) * a;
+      for (let c = 0; c < 3; c++){ const q = i*3+c; curC[q] += (tgtC[q] - curC[q]) * a; }
+      let hh = curH[i];
+      if (!reduce && tgtH[i] > 2) hh += Math.sin(t * 4) * 0.12;
+      dummy.position.set(px[i], 0, pz[i]); dummy.scale.set(1, Math.max(0.05, hh), 1); dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, tmpC.setRGB(curC[i*3], curC[i*3+1], curC[i*3+2]));
+    }
+    mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    const dt = Math.min(0.05, (now - (frame.last || now)) / 1000); frame.last = now;
+    if (sweepT >= 0){
+      sweepT += dt / 0.75;
+      const zz = sweepDir * (-7.5 + 15 * Math.min(1, sweepT));
+      laser.position.z = zz; laserLine.position.z = zz;
+      const o = Math.sin(Math.PI * Math.min(1, sweepT));
+      laserMat.opacity = 0.45 * o; laserLine.material.opacity = o;
+      if (sweepT >= 1){ sweepT = -1; laserMat.opacity = 0; laserLine.material.opacity = 0; }
+    }
+    if (burstT >= 0){
+      burstT += dt;
+      for (let j = 0; j < PN; j++){
+        pv[j*3+1] -= 6 * dt;
+        pp[j*3] += pv[j*3] * dt; pp[j*3+1] += pv[j*3+1] * dt; pp[j*3+2] += pv[j*3+2] * dt;
+      }
+      pg.attributes.position.needsUpdate = true;
+      pm.opacity = Math.max(0, 1 - burstT / 1.8);
+      if (burstT > 1.8){ burstT = -1; pm.opacity = 0; }
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    drawLabels(host.clientWidth, host.clientHeight);
+    requestAnimationFrame(frame);
+  }
+
+  resize(); setN(6); renderBits();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

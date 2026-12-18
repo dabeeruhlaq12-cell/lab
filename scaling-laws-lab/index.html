@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scaling Laws Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a research engineer's whiteboard: numbers first, claims labelled by how sure we are.
+   IDEA: the loss landscape over model size and data, with compute as diagonal contour lines.
+   PICTURE: a live heatmap of predicted loss with real models plotted on it and your model as a dot.
+   COLOUR and TYPE: planning-office card: stone, black, brick red, white panels; Schibsted Grotesk.
+   LAYOUT: map left with readouts right, then presets/missions, then the evidence ladder. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#111,#f1eee9);--mute:light-dark(#5e5a55,#a8a29b);--brick:#c8371e;--line:light-dark(#d4cfc7,#35302b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.06;text-wrap:balance;font-weight:700}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+.band{padding:clamp(22px,3.4vw,44px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(32px,4.6vw,50px)}
+.top p{margin:8px 0 0;max-width:72ch;color:var(--mute)}
+.lab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.map{position:relative;background:var(--panel);border-radius:14px;padding:10px}
+.fig{position:relative;height:clamp(320px,52vh,500px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.panel{background:var(--panel);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.big b{display:block;font-size:clamp(34px,4vw,48px);line-height:1}
+.big span{font-size:13px;color:var(--mute)}
+.sl label{display:flex;justify-content:space-between;font-size:15px}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--brick);min-height:32px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.kv span{display:block;font-size:12px;color:var(--mute)}
+.kv b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{min-height:42px;padding:0 14px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;font-weight:500}
+.mis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:14px}
+.mis div{background:var(--panel);border-radius:10px;padding:14px;border-left:5px solid var(--line)}
+.mis div.ok{border-left-color:var(--brick)}
+.mis b{display:block}
+.mis small{color:var(--brick);font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px;background:var(--panel)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td:first-child{font-weight:700;white-space:nowrap}
+.small{font-size:13px;color:var(--mute)}
+h2{font-size:clamp(24px,3vw,32px)}
+@media(max-width:880px){.lab{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-weight:400}}
+</style>
+</head>
+<body>
+<section class="band top">
+  <h1>Scaling Laws Lab: why AI labs buy so many GPUs</h1>
+  <p>A language model's error (its "loss") falls in a predictable way as you add parameters and training data. This map uses the fitted formula from DeepMind's Chinchilla paper (Hoffmann et al., 2022). Darker means a better model. The diagonal lines are equal training compute. Tap the map or move the sliders to place your own model.</p>
+  <div class="lab">
+    <div class="map"><div class="fig"><canvas id="cv" aria-label="Heatmap of predicted loss by model size and training tokens"></canvas></div>
+      <p class="small" style="margin:8px 4px 0">Across: training tokens · Up: parameters · Dashed brick line: the best size/data split for each compute budget, by this formula · Thin lines: compute in FLOPs.</p></div>
+    <div class="panel">
+      <div class="big"><span>Predicted loss (lower is better; floor ≈ 1.69)</span><b id="loss">–</b></div>
+      <div class="sl"><label for="sN"><span>Parameters</span><output id="oN"></output></label><input type="range" id="sN" min="8" max="12.3" step="0.01"></div>
+      <div class="sl"><label for="sD"><span>Training tokens</span><output id="oD"></output></label><input type="range" id="sD" min="9" max="14" step="0.01"></div>
+      <div class="sl"><label for="sP"><span>Price per GPU-hour (assumption)</span><output id="oP"></output></label><input type="range" id="sP" min="1" max="6" step="0.25" value="2.5"></div>
+      <div class="kv" id="kv"></div>
+      <p class="small" style="margin:0">Compute ≈ 6 × parameters × tokens. GPU time assumes an H100-class chip at about 40% of its roughly 1,000 teraFLOP/s peak. Real runs vary widely.</p>
+    </div>
+  </div>
+  <div class="chips" id="pre"></div>
+</section>
+<section class="band" style="padding-top:0">
+  <h2>Missions</h2><div class="mis" id="mis"></div>
+</section>
+<section class="band">
+  <h2>How sure are we? The evidence ladder</h2>
+  <table class="stack"><thead><tr><th>Level</th><th>Claim</th><th>Why it's at this level</th></tr></thead><tbody>
+    <tr><td data-l="Level">Demonstrated</td><td data-l="Claim">Loss falls as a smooth power law in parameters, data and compute.</td><td data-l="Why">Measured across many orders of magnitude by OpenAI (Kaplan et al., 2020) and DeepMind (2022), and relied on by every frontier lab to plan runs.</td></tr>
+    <tr><td data-l="Level">Demonstrated</td><td data-l="Claim">For a fixed budget, grow data roughly as fast as model size (~20 tokens per parameter).</td><td data-l="Why">Chinchilla (70B params, 1.4T tokens) beat the 280B Gopher model trained with the same compute.</td></tr>
+    <tr><td data-l="Level">Exists today</td><td data-l="Claim">Labs deliberately "overtrain" smaller models far past 20 tokens per parameter.</td><td data-l="Why">A smaller model is cheaper to run for millions of users; Meta's Llama 3 70B saw about 15T tokens. Training costs more, inference costs less.</td></tr>
+    <tr><td data-l="Level">Plausible</td><td data-l="Claim">Lower loss turns into more useful abilities.</td><td data-l="Why">Broadly true, but specific skills can appear unevenly, and loss on web text isn't the same as being good at your task.</td></tr>
+    <tr><td data-l="Level">Depends on scaling</td><td data-l="Claim">We'll keep finding enough good data.</td><td data-l="Why">High-quality human text is finite. Synthetic data and reinforcement learning on reasoning are the current bets; how far they stretch is open.</td></tr>
+    <tr><td data-l="Level">Speculative</td><td data-l="Claim">Scaling this curve alone reaches AGI.</td><td data-l="Why">The formula predicts loss, not capabilities. Reasoning-time compute, tools and new architectures are now separate axes of progress.</td></tr>
+  </tbody></table>
+  <p class="small" style="margin-top:12px">Formula: L(N,D) = 1.69 + 406.4/N^0.34 + 410.7/D^0.28 (Hoffmann et al., 2022, approach 3). Fitted on their own models, so treat far extrapolations as illustrative. This particular fit puts the optimum above 20 tokens per parameter; a 2024 replication attempt (Epoch AI) argued the published constants are slightly off and that roughly 20:1 holds up, which is why labs quote that rule.</p>
+</section>
+<script>
+{
+const $=id=>document.getElementById(id);
+const E=1.69,A=406.4,B=410.7,al=.34,be=.28,FLOPS=1e15*.4;
+const loss=(lN,lD)=>E+A/10**(al*lN)+B/10**(be*lD);
+const MODELS=[{n:"GPT-3",N:175e9,D:300e9},{n:"Gopher",N:280e9,D:300e9},{n:"Chinchilla",N:70e9,D:1.4e12,dy:16},{n:"Llama 2 70B",N:70e9,D:2e12},{n:"Llama 3 70B",N:70e9,D:15e12},{n:"Llama 3 8B",N:8e9,D:15e12}];
+const S={lN:Math.log10(7e9),lD:Math.log10(1.4e11),price:2.5,touched:{}};
+const fmtN=v=>v>=1e12?(v/1e12).toFixed(v>=1e13?0:1)+"T":v>=1e9?(v/1e9).toFixed(v>=1e10?0:1)+"B":(v/1e6).toFixed(0)+"M";
+const sci=v=>{const e=Math.floor(Math.log10(v));return(v/10**e).toFixed(1)+"×10^"+e};
+const usd=v=>v>=1e9?"$"+(v/1e9).toFixed(1)+" bn":v>=1e6?"$"+(v/1e6).toFixed(1)+" M":v>=1e3?"$"+(v/1e3).toFixed(0)+"k":"$"+v.toFixed(0);
+$("pre").innerHTML=MODELS.map((m,i)=>`<button class="chip" data-m="${i}">${m.n}</button>`).join("")+`<button class="chip" data-m="opt">Best model for this compute</button>`;
+const cv=$("cv"),g=cv.getContext("2d");let W=0,H=0;const X0=9,X1=14,Y0=8,Y1=12.3,ML=46,MB=28;
+const px=lD=>ML+(lD-X0)/(X1-X0)*(W-ML-8),py=lN=>(H-MB)-(lN-Y0)/(Y1-Y0)*(H-MB-8);
+function col(l){const t=Math.max(0,Math.min(1,(l-1.85)/(3.4-1.85)));const a=[29,59,83],m=[243,239,232],b=[200,55,30];const lerp=(p,q,k)=>p.map((v,i)=>Math.round(v+(q[i]-v)*k));return`rgb(${(t<.5?lerp(a,m,t*2):lerp(m,b,(t-.5)*2)).join()})`}
+function draw(){const r=cv.getBoundingClientRect(),dp=Math.min(devicePixelRatio,2);W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;g.setTransform(dp,0,0,dp,0,0);
+  const nx=90,ny=60;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const lD=X0+(i+.5)/nx*(X1-X0),lN=Y0+(j+.5)/ny*(Y1-Y0);g.fillStyle=col(loss(lN,lD));const x=px(X0+i/nx*(X1-X0)),y=py(Y0+(j+1)/ny*(Y1-Y0));g.fillRect(x,y,(W-ML-8)/nx+1,(H-MB-8)/ny+1)}
+  g.font="11px Schibsted Grotesk,sans-serif";g.fillStyle=getComputedStyle(document.body).color;
+  for(let c=18;c<=28;c++){const lc=c-Math.log10(6);g.beginPath();let first=true;for(let lD=X0;lD<=X1;lD+=.05){const lN=lc-lD;if(lN<Y0||lN>Y1)continue;const x=px(lD),y=py(lN);first?g.moveTo(x,y):g.lineTo(x,y);first=false}g.strokeStyle="rgba(255,255,255,.45)";g.lineWidth=1;g.stroke();
+    const lDl=Math.min(X1-.15,lc-Y0-.1);if(lc-lDl<=Y1&&W>500){g.fillStyle="rgba(255,255,255,.85)";g.fillText("1e"+c,px(lDl)-22,py(lc-lDl)-4)}}
+  g.setLineDash([6,5]);g.beginPath();let f1=true;for(let c=17;c<=29;c+=.1){const o=optFor(c);if(!o||o.lD>X1-.06||o.lN>Y1-.06||o.lD<X0+.06||o.lN<Y0+.06)continue;const x=px(o.lD),y=py(o.lN);f1?g.moveTo(x,y):g.lineTo(x,y);f1=false}g.strokeStyle="#c8371e";g.lineWidth=2.5;g.stroke();g.setLineDash([]);
+  g.fillStyle=getComputedStyle(document.body).color;g.textAlign="center";for(let d=9;d<=14;d++)g.fillText(fmtN(10**d),px(d),H-10);g.textAlign="right";for(let n=8;n<=12;n++)g.fillText(fmtN(10**n),ML-6,py(n)+4);g.textAlign="left";
+  MODELS.forEach(m=>{const x=px(Math.log10(m.D)),y=py(Math.log10(m.N));g.beginPath();g.arc(x,y,4.5,0,7);g.fillStyle="#fff";g.fill();g.strokeStyle="#111";g.lineWidth=1.5;g.stroke();if(W>420){g.font="600 11px Schibsted Grotesk,sans-serif";const tw=g.measureText(m.n).width;g.fillStyle="rgba(255,255,255,.88)";const dy=m.dy||0;g.fillRect(x+7,y-8+dy,tw+6,15);g.fillStyle="#111";g.fillText(m.n,x+10,y+3+dy)}});
+  const x=px(S.lD),y=py(S.lN);g.beginPath();g.arc(x,y,9,0,7);g.fillStyle="#c8371e";g.fill();g.lineWidth=3;g.strokeStyle="#fff";g.stroke()}
+const cvRO=new ResizeObserver(draw);cvRO.observe(cv);
+let dragging=false;function pick(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;S.lD=Math.max(X0,Math.min(X1,X0+(x-ML)/(W-ML-8)*(X1-X0)));S.lN=Math.max(Y0,Math.min(Y1,Y0+((H-MB)-y)/(H-MB-8)*(Y1-Y0)));S.touched.map=1;update()}
+cv.addEventListener("pointerdown",e=>{dragging=true;cv.setPointerCapture(e.pointerId);pick(e)});cv.addEventListener("pointermove",e=>{if(dragging)pick(e)});cv.addEventListener("pointerup",()=>dragging=false);
+$("sN").oninput=e=>{S.lN=+e.target.value;update()};$("sD").oninput=e=>{S.lD=+e.target.value;update()};$("sP").oninput=e=>{S.price=+e.target.value;update()};
+function optFor(lC){let best=null;for(let lN=Y0;lN<=Y1;lN+=.005){const lD=lC-Math.log10(6)-lN;if(lD<X0||lD>X1)continue;const l=loss(lN,lD);if(!best||l<best.l)best={l,lN,lD}}return best}
+$("pre").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;if(b.dataset.m==="opt"){const o=optFor(Math.log10(6)+S.lN+S.lD);if(o){S.lN=o.lN;S.lD=o.lD;S.touched.opt=1}}else{const m=MODELS[+b.dataset.m];S.lN=Math.log10(m.N);S.lD=Math.log10(m.D);S.touched["m"+b.dataset.m]=1}update()};
+const MIS=[
+ {t:"Rebuild Chinchilla",d:"Load Chinchilla, then GPT-3. Chinchilla is 2.5× smaller but has the lower predicted loss. Why? It saw almost 5× more data.",ok:()=>S.touched.m2&&S.touched.m0},
+ {t:"Same money, better model",d:"Load GPT-3, then press \"Best model for this compute\". Same FLOPs, lower loss, just a different split between size and data.",ok:()=>S.touched.m0&&S.touched.opt},
+ {t:"Why overtrain?",d:"Load Llama 3 8B. It's far past the 20:1 line, so training was inefficient. Inference is about 9× cheaper than a 70B, and that pays when millions use it.",ok:()=>S.touched.m5},
+ {t:"Hit the floor",d:"Push both sliders to the max. Loss crawls toward 1.69 but never reaches it. Each extra 0.01 costs more than the last.",ok:()=>S.lN>12.2&&S.lD>13.9},
+ {t:"Price a frontier run",d:"Find a model with compute above 10^25 FLOPs and read its GPU-days and cost. That's why labs sign multi-billion-dollar compute deals.",ok:()=>Math.log10(6)+S.lN+S.lD>25}];
+const done=new Set();
+function update(){const N=10**S.lN,D=10**S.lD,C=6*N*D,l=loss(S.lN,S.lD),gh=C/FLOPS/3600,o=optFor(Math.log10(C));
+  $("sN").value=S.lN;$("sD").value=S.lD;$("oN").textContent=fmtN(N);$("oD").textContent=fmtN(D);$("oP").textContent="$"+S.price.toFixed(2);$("loss").textContent=l.toFixed(3);
+  $("kv").innerHTML=`<div><span>Training compute</span><b>${sci(C)} FLOPs</b></div><div><span>Tokens per parameter</span><b>${(D/N).toFixed(D/N<10?1:0)}</b></div>
+   <div><span>GPU-hours</span><b>${gh>=1e6?(gh/1e6).toFixed(1)+" M":gh>=1e3?(gh/1e3).toFixed(0)+"k":gh.toFixed(0)}</b></div><div><span>Days on 10,000 GPUs</span><b>${(gh/1e4/24).toFixed(gh/1e4/24<10?1:0)}</b></div>
+   <div><span>Compute cost</span><b>${usd(gh*S.price)}</b></div><div><span>Best loss at this compute</span><b>${o?o.l.toFixed(3)+" ("+fmtN(10**o.lN)+")":"–"}</b></div>`;
+  draw();MIS.forEach((m,i)=>{if(m.ok())done.add(i)});
+  $("mis").innerHTML=MIS.map((m,i)=>`<div class="${done.has(i)?"ok":""}"><b>${m.t}</b>${m.d}<br><small>${done.has(i)?"Done ✓":""}</small></div>`).join("")}
+update();
+}
+</script>
+</body>
+</html>

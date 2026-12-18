@@ -1,0 +1,800 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rainy City Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Karla:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a night window. Rain canvas fills the glass; the room's controls sit on it like notes taped to the pane. */
+:root {
+  color-scheme: dark;
+  --night: #0b1216;
+  --glass: rgba(18, 30, 37, 0.62);
+  --glass-edge: rgba(160, 190, 200, 0.16);
+  --fg: #dde6e9;
+  --mist: #8ea2ab;
+  --sodium: #f0a24b;
+  --sodium-dim: rgba(240, 162, 75, 0.18);
+  --font-display: "Gloock", "Georgia", "Times New Roman", serif;
+  --font-body: "Karla", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+html, body { height: 100%; }
+body {
+  background: var(--night); color: var(--fg); font-family: var(--font-body); font-size: 15px;
+  line-height: 1.55; overflow-x: hidden;
+}
+#rain { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.room {
+  position: relative; min-height: 100%; box-sizing: border-box;
+  padding-inline: clamp(16px, 4vw, 48px); padding-block: clamp(20px, 4vh, 40px);
+  display: grid; grid-template-rows: auto 1fr auto; gap: 24px; max-width: 1100px; margin: 0 auto;
+}
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.name { font-family: var(--font-display); font-size: clamp(26px, 4vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance; }
+.name small { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mist); margin-top: 8px; }
+.vignette {
+  max-width: 34ch; text-align: right; background: none; border: 0; color: var(--fg); cursor: pointer;
+  font: inherit; padding: 4px 0;
+}
+.vignette .count { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--sodium); text-transform: uppercase; }
+.vignette .text { font-family: var(--font-display); font-size: 18px; line-height: 1.35; }
+.center { display: grid; place-items: center; align-content: center; gap: 18px; text-align: center; }
+.intent { width: min(420px, 100%); }
+.intent input {
+  width: 100%; box-sizing: border-box; background: transparent; border: 0; border-bottom: 1px solid var(--glass-edge);
+  color: var(--fg); font: 500 16px var(--font-body); text-align: center; padding: 8px 4px; outline: none;
+}
+.intent input::placeholder { color: var(--mist); }
+.intent input:focus-visible { border-bottom-color: var(--sodium); }
+.clock { font-family: var(--font-mono); font-weight: 400; font-size: clamp(64px, 16vw, 148px); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 0 40px rgba(240,162,75,0.15); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+button.chip, .chip {
+  background: var(--glass); border: 1px solid var(--glass-edge); color: var(--fg); border-radius: 999px;
+  padding: 8px 16px; font: 500 14px var(--font-body); cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+button.chip[aria-pressed="true"] { border-color: var(--sodium); color: var(--sodium); background: var(--sodium-dim); }
+button.chip.main { background: var(--sodium); color: #1b1206; border-color: var(--sodium); font-weight: 600; padding: 10px 24px; }
+button:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; }
+.sessions { font-family: var(--font-mono); font-size: 12px; color: var(--mist); letter-spacing: 0.06em; }
+footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 20px; align-items: end; }
+.thought { margin: 0; max-width: 52ch; cursor: pointer; }
+.thought .tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sodium); }
+.thought .line { display: block; font-family: var(--font-display); font-size: clamp(18px, 2.2vw, 22px); line-height: 1.35; text-wrap: balance; transition: opacity 0.6s; }
+.mixer {
+  background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 14px; padding: 14px 16px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: grid; gap: 10px;
+}
+.mixer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mixer-head span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mist); }
+.mixer label { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; color: var(--mist); }
+.mixer input[type=range] { width: 100%; accent-color: var(--sodium); }
+.mixer select {
+  background: transparent; color: var(--fg); border: 1px solid var(--glass-edge); border-radius: 8px; padding: 4px 6px; font: 13px var(--font-body); min-width: 0;
+}
+.mixer select option { background: var(--night); }
+.hint { font-size: 12px; color: var(--mist); margin: 0; }
+.timer-box { display: grid; place-items: center; gap: 18px; width: 100%; }
+.song { display: grid; gap: 14px; justify-items: center; width: min(760px, 100%); }
+.song-meta { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sodium); }
+.song-title { font-family: var(--font-display); font-size: clamp(34px, 6vw, 56px); margin: 0; line-height: 1; }
+.song-line { font-family: var(--font-display); font-size: clamp(24px, 4.2vw, 40px); line-height: 1.25; margin: 0; text-wrap: balance; min-height: 2.5em; display: grid; place-items: center; }
+.song-next { font-size: 16px; color: var(--mist); margin: 0; min-height: 1.6em; }
+.song-progress { width: min(420px, 100%); height: 2px; background: var(--glass-edge); border-radius: 2px; overflow: hidden; }
+.song-progress i { display: block; height: 100%; width: 0; background: var(--sodium); transition: width 0.4s linear; }
+button.chip.song-btn { width: 100%; }
+@media (max-width: 720px) {
+  footer { grid-template-columns: minmax(0, 1fr); }
+  .vignette { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) { .thought .line { transition: none; } }
+</style>
+
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="room">
+  <header>
+    <h1 class="name">Rainy City Room<small>Ujjain · monsoon · after hours</small></h1>
+    <button class="vignette" id="vignette" type="button" aria-label="Next vignette">
+      <span class="count" id="vcount">Vignette 1 / 10</span>
+      <span class="text" id="vtext">The chai stall at Freeganj, tarp bowed with water, nobody leaving.</span>
+    </button>
+  </header>
+
+  <main class="center">
+    <section class="song" id="song" hidden aria-live="polite">
+      <div class="song-meta"><span id="sSec">Intro</span> · <span id="sChord">Fm7</span> · <span id="sBpm">84</span> bpm</div>
+      <h2 class="song-title" id="sTitle">Plan A</h2>
+      <p class="song-line" id="sLine">Rain first. Then you.</p>
+      <p class="song-next" id="sNext"></p>
+      <div class="song-progress"><i id="sProg"></i></div>
+      <button class="chip" id="songStop" type="button">Stop song</button>
+    </section>
+    <div class="timer-box" id="timerBox">
+    <div class="intent"><input id="intent" type="text" placeholder="What are you working on? Breeze invoice flow" aria-label="What you are working on"></div>
+    <div class="clock" id="clock" role="timer" aria-live="off">25:00</div>
+    <div class="row" role="group" aria-label="Session length">
+      <button class="chip" type="button" data-min="25" aria-pressed="true">25 min</button>
+      <button class="chip" type="button" data-min="50" aria-pressed="false">50 min</button>
+      <button class="chip" type="button" data-min="90" aria-pressed="false">90 min</button>
+    </div>
+    <div class="row">
+      <button class="chip main" id="go" type="button">Start session</button>
+      <button class="chip" id="reset" type="button">Reset</button>
+    </div>
+    <div class="sessions" id="sessions">0 sessions today</div>
+    </div>
+  </main>
+
+  <footer>
+    <p class="thought" id="thought" title="Next thought">
+      <span class="tag" id="ttag">witness</span>
+      <span class="line" id="tline">Let the rain do the thinking for a minute. It's better at it.</span>
+    </p>
+    <div class="mixer" aria-label="Sound mixer">
+      <div class="mixer-head">
+        <span>Sound</span>
+        <button class="chip" id="sound" type="button" aria-pressed="false">Turn on sound</button>
+      </div>
+      <label for="vRain">Rain <input id="vRain" type="range" min="0" max="100" value="70"></label>
+      <label for="vKeys">Keys <input id="vKeys" type="range" min="0" max="100" value="45"></label>
+      <label for="vVinyl">Vinyl <input id="vVinyl" type="range" min="0" max="100" value="30"></label>
+      <label for="vThunder">Thunder <input id="vThunder" type="range" min="0" max="100" value="40"></label>
+      <label for="vBeat">Beat <input id="vBeat" type="range" min="0" max="100" value="65"></label>
+      <label for="vFx">Crazy <input id="vFx" type="range" min="0" max="100" value="60"></label>
+      <label for="mood">Loop
+        <select id="mood">
+          <option value="local">Mumbai local · E · C#m A E B</option>
+          <option value="chai">Late chai · D · Bm G D A</option>
+          <option value="ghat">Ghat at dawn · C · C Em F Fm</option>
+        </select>
+      </label>
+      <p class="hint">Grab the guitar and play along. The loop runs at 72 bpm.</p>
+      <label for="songPick">Song
+        <select id="songPick">
+          <optgroup label="Sohniye · verse + hook on loop">
+            <option value="drill">Verse 1 · Mahakal Drill · 142 · temple bells</option>
+            <option value="tabla">Verse 2 · Tabla Trap · 80 · tabla bols</option>
+            <option value="sarangi">Verse 3 · Sarangi Raat · 72 · sarangi slides</option>
+            <option value="chop">Verse 4 · Aah Chop · 92 · vocal chops</option>
+          </optgroup>
+          <optgroup label="Songs">
+            <option value="kinaaron">Kinaaron Mein · Am · 70 · gitaar</option>
+            <option value="planA">Plan A · Fm7 · 84</option>
+            <option value="nakhre">Nakhre · Dm7 · 90</option>
+          </optgroup>
+        </select>
+      </label>
+      <button class="chip song-btn" id="songBtn" type="button">Sing along</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v) } catch { return d } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} },
+  }
+
+  /* ---------- vignettes and thoughts ---------- */
+  const VIGNETTES = [
+    'The chai stall at Freeganj, tarp bowed with water, nobody leaving.',
+    'Shipra ghats, the steps going under one by one.',
+    'A rickshaw waiting out the shower under the flyover.',
+    'Temple bells, muffled, from three streets away.',
+    'Wet marigolds stuck to the road after the evening aarti.',
+    'Mumbai local, door seat, rain coming in sideways.',
+    "Power cut. Somebody's radio still playing.",
+    'Two kids racing paper boats down the gutter.',
+    'Bhutta smoke and petrichor fighting over the same corner.',
+    'Back home, the guitar out of tune from the damp.',
+  ]
+  const THOUGHTS = [
+    ['witness', "Let the rain do the thinking for a minute. It's better at it."],
+    ['witness', 'You are not the bug. You are the one watching the bug.'],
+    ['witness', "Rain doesn't hurry and still covers the whole city."],
+    ['witness', 'The thought "I\'m behind" is weather too. It passes.'],
+    ['riyaz', 'One true line beats four clever ones.'],
+    ['riyaz', 'Hum over the loop. Keep the worst melody. It usually knows something.'],
+    ['riyaz', "The music phase is on the calendar. Ideas don't wait for calendars."],
+    ['chess', 'Before every move: checks, captures, threats. Theirs first.'],
+    ['chess', 'A quiet move in a loud position is usually the strong one.'],
+    ['code', 'Ship the boring version. Make it beautiful on Tuesday.'],
+    ['code', "If the field team can't use it at 6am in the dust, it's not done."],
+    ['code', 'Delete one thing today: a function, a feature or a meeting.'],
+  ]
+  let vi = Math.floor(Math.random() * VIGNETTES.length)
+  let ti = Math.floor(Math.random() * THOUGHTS.length)
+  const vcount = document.getElementById('vcount'), vtext = document.getElementById('vtext')
+  const ttag = document.getElementById('ttag'), tline = document.getElementById('tline')
+  function showVignette() { vcount.textContent = `Vignette ${vi + 1} / 10`; vtext.textContent = VIGNETTES[vi] }
+  function showThought() {
+    tline.style.opacity = 0
+    setTimeout(() => { ttag.textContent = THOUGHTS[ti][0]; tline.textContent = THOUGHTS[ti][1]; tline.style.opacity = 1 }, reduce ? 0 : 300)
+  }
+  document.getElementById('vignette').onclick = () => { vi = (vi + 1) % VIGNETTES.length; showVignette() }
+  document.getElementById('thought').onclick = () => { ti = (ti + 1) % THOUGHTS.length; showThought() }
+  showVignette(); ttag.textContent = THOUGHTS[ti][0]; tline.textContent = THOUGHTS[ti][1]
+  setInterval(() => { ti = (ti + 1) % THOUGHTS.length; showThought() }, 180000)
+  setInterval(() => { vi = (vi + 1) % VIGNETTES.length; showVignette() }, 300000)
+
+  /* ---------- rain on glass ---------- */
+  const cv = document.getElementById('rain'), cx = cv.getContext('2d')
+  let W = 0, H = 0, dpr = 1, lights = [], drops = [], streaks = [], flash = 0
+  const LIGHT_COLORS = ['240,162,75', '240,162,75', '255,214,150', '120,200,210', '220,90,120', '235,235,220']
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1)
+    W = cv.clientWidth; H = cv.clientHeight
+    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const n = Math.round((W * H) / 26000)
+    lights = Array.from({ length: Math.max(18, n) }, () => ({
+      x: Math.random() * W, y: H * (0.35 + Math.random() * 0.65), r: 8 + Math.random() * 42,
+      c: LIGHT_COLORS[Math.floor(Math.random() * LIGHT_COLORS.length)], a: 0.05 + Math.random() * 0.16,
+      p: Math.random() * Math.PI * 2, s: 0.002 + Math.random() * 0.006, vx: (Math.random() - 0.5) * 0.06,
+    }))
+    drops = Array.from({ length: Math.round((W * H) / 5200) }, newDrop)
+    streaks = Array.from({ length: Math.round(W / 9) }, newStreak)
+  }
+  function newDrop() { return { x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 2.6, vy: 0, slide: Math.random() < 0.06 } }
+  function newStreak() { return { x: Math.random() * W, y: Math.random() * H, l: 10 + Math.random() * 22, v: 7 + Math.random() * 9 } }
+  function frame() {
+    const sky = cx.createLinearGradient(0, 0, 0, H)
+    sky.addColorStop(0, '#0a1115'); sky.addColorStop(0.6, '#0e1a20'); sky.addColorStop(1, '#141c1c')
+    cx.fillStyle = sky; cx.fillRect(0, 0, W, H)
+    for (const L of lights) {
+      L.p += L.s; L.x += L.vx; if (L.x < -60) L.x = W + 60; if (L.x > W + 60) L.x = -60
+      const a = L.a * (0.75 + 0.25 * Math.sin(L.p))
+      const g = cx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r)
+      g.addColorStop(0, `rgba(${L.c},${a})`); g.addColorStop(1, `rgba(${L.c},0)`)
+      cx.fillStyle = g; cx.beginPath(); cx.arc(L.x, L.y, L.r, 0, Math.PI * 2); cx.fill()
+    }
+    cx.strokeStyle = 'rgba(190,215,225,0.16)'; cx.lineWidth = 1; cx.beginPath()
+    for (const s of streaks) {
+      s.y += s.v; s.x -= s.v * 0.12
+      if (s.y > H) { s.y = -s.l; s.x = Math.random() * (W + 80) }
+      cx.moveTo(s.x, s.y); cx.lineTo(s.x + s.l * 0.12, s.y - s.l)
+    }
+    cx.stroke()
+    for (const d of drops) {
+      if (d.slide) { d.vy = Math.min(3, d.vy + 0.02 + Math.random() * 0.03); d.y += d.vy; if (Math.random() < 0.01) d.slide = false }
+      else if (Math.random() < 0.0008) d.slide = true
+      if (d.y > H + 5) Object.assign(d, newDrop(), { y: -5 })
+      if (d.slide && d.vy > 0.6) {
+        cx.strokeStyle = 'rgba(200,225,235,0.07)'; cx.lineWidth = d.r * 0.9
+        cx.beginPath(); cx.moveTo(d.x, d.y - 26); cx.lineTo(d.x, d.y); cx.stroke()
+      }
+      cx.fillStyle = 'rgba(210,230,238,0.18)'; cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, Math.PI * 2); cx.fill()
+      cx.fillStyle = 'rgba(255,255,255,0.35)'; cx.beginPath(); cx.arc(d.x - d.r * 0.3, d.y - d.r * 0.3, d.r * 0.35, 0, Math.PI * 2); cx.fill()
+    }
+    if (flash > 0) { cx.fillStyle = `rgba(200,215,255,${flash})`; cx.fillRect(0, 0, W, H); flash *= 0.86; if (flash < 0.004) flash = 0 }
+    if (!reduce) requestAnimationFrame(frame)
+  }
+  addEventListener('resize', () => { resize(); if (reduce) frame() })
+  resize(); frame()
+  if (reduce) setInterval(frame, 2000)
+
+  /* ---------- sound ---------- */
+  let ac = null, nodes = null, keysTimer = null, thunderTimer = null, crackleTimer = null
+  const vol = id => document.getElementById(id).valueAsNumber / 100
+  const MOODS = {
+    local: { bpm: 72, per: 2, chords: [[61, 64, 68, 73], [57, 61, 64, 69], [52, 56, 59, 64], [59, 63, 66, 71]] },
+    chai: { bpm: 72, per: 2, chords: [[59, 62, 66, 71], [55, 59, 62, 67], [50, 54, 57, 62], [57, 61, 64, 69]] },
+    ghat: { bpm: 72, per: 2, chords: [[48, 52, 55, 60], [52, 55, 59, 64], [53, 57, 60, 65], [53, 56, 60, 65]] },
+  }
+  const PLAN_A = [
+    ['Intro', '(rain · keys · breathe)'],
+    ['Intro', '(808 comes in)'],
+    ['Verse 1', 'Raat ki baarish, phone pe koi naam nahi'],
+    ['Verse 1', 'Ledger khula hai, gitaar pe gard jami'],
+    ['Verse 1', 'Sab kehte hain pehle paisa, phir sapne'],
+    ['Verse 1', 'Toh sapna rakh diya almaari mein, apne'],
+    ['Pre', 'Par jab bijli chamke, I remember'],
+    ['Pre', 'Jo gaana adhoora tha, woh ab bhi sunta hai'],
+    ['Chorus', 'Tu mera plan A tha, main bana raha plan B'],
+    ['Chorus', 'Invoice bhejun, phir bhi gungunaun teri melody'],
+    ['Chorus', 'Baarish mein bhi… baarish mein bhi'],
+    ['Chorus', 'Plan A kabhi backup nahi hota'],
+    ['Verse 2', 'Ujjain ki galiyaan, geeli chai, khaali ghaat'],
+    ['Verse 2', 'Spreadsheet pe columns, dil mein ek purani baat'],
+    ['Verse 2', 'June ka waada kiya hai khud se, yaad hai na'],
+    ['Verse 2', 'Tab tak har note sambhaal ke rakhna'],
+    ['Chorus', 'Tu mera plan A tha, main bana raha plan B'],
+    ['Chorus', 'Invoice bhejun, phir bhi gungunaun teri melody'],
+    ['Chorus', 'Baarish mein bhi… baarish mein bhi'],
+    ['Chorus', 'Plan A kabhi backup nahi hota'],
+    ['Outro', 'Plan A…'],
+    ['Outro', 'kabhi backup nahi hota'],
+  ]
+  const NAKHRE = [
+    ['Intro', '(haan… woh wali ladki)'],
+    ['Intro', '(hats in, sheher jaag raha)'],
+    ['Verse 1', 'Uske nakhre hain hazaar, par andaaz mein hai pyaar'],
+    ['Verse 1', 'Subah coffee pe sawaal, shaam deadlines se takraar'],
+    ['Verse 1', 'Laptop pe uske khwaab, aankhon mein poora hisaab'],
+    ['Verse 1', 'Main poochun "kaisi ho?", woh bole "baad mein, janaab"'],
+    ['Verse 1', 'Woh chale toh sheher ruke, signal bhi sharmaaye'],
+    ['Verse 1', 'Main kaafiye jodta rahun, woh agenda banaaye'],
+    ['Verse 1', 'Usko chahiye corner office, upar wali building'],
+    ['Verse 1', 'Mujhe bas uski hansi, aur thodi si feeling'],
+    ['Pre', 'Woh kehti "time nahi", main kehta "time bana lenge"'],
+    ['Pre', 'Tere sapne bhi apne hain, raaton ko jaga lenge'],
+    ['Chorus', 'Tere nakhre uthaaun, tere sapne sajaaun'],
+    ['Chorus', 'Teri meeting ke baad, tujhe ghar tak chhod aaun'],
+    ['Chorus', 'Tu jeete har race, main bas taali bajaaun'],
+    ['Chorus', 'Aur raat ko gitaar pe tera naam gungunaaun'],
+    ['Verse 2', 'Uski to-do list lambi, meri list mein sirf woh'],
+    ['Verse 2', 'Duniya bole "thodi ziddi", main bolun "perfect, so?"'],
+    ['Verse 2', 'Woh pitch deck pe fire, main sur pe thoda shy'],
+    ['Verse 2', 'Woh bole "focus, baby", main bolun "aye aye"'],
+    ['Verse 2', 'Kabhi rooth jaaye bewajah, kabhi hans de bina baat'],
+    ['Verse 2', 'Uski khaamoshi bhi shayari, uska gussa bhi saugaat'],
+    ['Verse 2', 'Woh LinkedIn ki queen, main Spotify ka faqeer'],
+    ['Verse 2', 'Par dono ki kahaani mein likhi ek hi taqdeer'],
+    ['Bridge', 'Tu bole "pehle career", main bolun "pehle tu"'],
+    ['Bridge', 'Chal dono pehle aate hain, aadha main, aadha tu'],
+    ['Chorus', 'Tere nakhre uthaaun, tere sapne sajaaun'],
+    ['Chorus', 'Teri meeting ke baad, tujhe ghar tak chhod aaun'],
+    ['Chorus', 'Tu jeete har race, main bas taali bajaaun'],
+    ['Chorus', 'Aur raat ko gitaar pe tera naam gungunaaun'],
+    ['Outro', 'Nakhre tere… sar aankhon pe'],
+    ['Outro', 'baarish mein bhi, baaton mein bhi'],
+  ]
+  const KINAARON = [
+    ['Aalaap', '(sirf gitaar… aur baarish)'],
+    ['Sher 1', 'Teri zulfon ki chhaanv mein, chaand ruka hai kinaaron mein'],
+    ['Sher 1', 'Main dhoondun tujhe sajna, in bheegi bahaaron mein'],
+    ['Sher 2', 'Tera naam likha maine, shabnam ke sitaaron mein'],
+    ['Sher 2', 'Tu hans de toh mit jaayein, jo gham the hazaaron mein'],
+    ['Sher 3', 'Ve dil mera kamla hai, behka hai khumaaron mein'],
+    ['Sher 3', 'Tere nakhre bhi shaamil hain, rab de ishaaron mein'],
+    ['Maqta', 'Tu oonchi udaanon ki, main khaak ghubaaron mein'],
+    ['Maqta', 'Phir bhi tera naam chale, meri saans ke taaron mein'],
+    ['Aakhir', '(gitaar… dheere dheere)'],
+  ]
+  const HOOK = [
+    ['Hook', 'Ve sohniye, nakhre na kar, dil mera haara'],
+    ['Hook', 'Tu chaand ka tukda, main toota sitaara'],
+    ['Hook', 'Teri ek hansi pe lut jaaye sheher saara'],
+    ['Hook', 'Ve sohniye, ve sohniye… bas ek ishaara'],
+  ]
+  const verse = (name, lines) => [...lines.map(l => [name, l]), ...HOOK]
+  const V1 = verse('Verse 1', [
+    'Teri aankhon mein toofaan, teri baaton mein rawaani',
+    'Tu sheher ki shehzaadi, main galiyon ki kahaani',
+    'Tere nakhre bhi shaahi, teri zid bhi khaandaani',
+    'Main sau baar haara, tu ek baar na maani',
+    'Ve tu chale toh tham jaaye, Shipra ka bhi paani',
+    'Tere qadmon pe likh doon main saari zindagaani',
+    'Tu sapnon ki udaan, tu khud apni nishaani',
+    'Main sajde mein jhuka, tu hansi meri nadaani',
+  ])
+  const V2 = verse('Verse 2', [
+    'Tu subah se pehle jaage, raaton ko bhi tayyaar',
+    'Tere haathon mein qalam hai, aankhon mein raftaar',
+    'Tu kehti "pehle manzil, phir dekhenge pyaar"',
+    'Main kehta "manzil tu hai, baaki sab bekaar"',
+    'Ve tere khwaabon ki imaarat, main uski deewaar',
+    'Tu jeete har baazi, main maanun apni haar',
+    'Duniya kahe "magroor hai", main kahun "khuddaar"',
+    'Teri zid pe bhi qurbaan, mera saara sansaar',
+  ])
+  const V3 = verse('Verse 3', [
+    'Teri yaad ki baarish, har shaam chali aaye',
+    'Main khidki pe baitha, koi khabar na aaye',
+    'Tu rooth gayi bewajah, ye dil kise samjhaaye',
+    'Teri chup bhi ghazal jaisi, jo koi na gaaye',
+    'Ve rab se main maangun, tu laut ke aaye',
+    'Mahakal ki ghanti bhi tera naam sunaaye',
+    'Ye chaand bhi tujh bin aadha sa sharmaaye',
+    'Har saans meri tujhko, bas tujhko bulaaye',
+  ])
+  const V4 = verse('Verse 4', [
+    'Tu nakhre dikhaaye, main hans ke sahoon',
+    'Tu chup chaap rahe, main sab kuch kahoon',
+    'Tu door bhi jaaye, main paas hi rahoon',
+    'Tu dariya bane, main saath saath bahoon',
+    'Ve tere naam ka har roz main ek geet likhoon',
+    'Tere sapnon ki raahon mein deepak sa jaloon',
+    'Tu aasmaan chhoo le, main neev ban jaaoon',
+    'Bas itni si chaahat, tera hi ho jaaoon',
+  ])
+  const SONGS = {
+    drill: {
+      title: 'Mahakal Drill', bpm: 142, per: 2, lyrics: V1, loop: true, style: 'drill', fx: 'bell',
+      chords: [[48, 51, 55, 62], [44, 48, 51, 56], [41, 48, 53, 56], [43, 47, 50, 55]],
+      names: ['Cm(add9)', 'A♭', 'Fm', 'G'],
+      bass: [48, 44, 41, 43],
+    },
+    tabla: {
+      title: 'Tabla Trap', bpm: 80, per: 1, lyrics: V2, loop: true, style: 'trap', fx: 'tabla',
+      chords: [[52, 55, 59, 62], [48, 52, 55, 59], [45, 52, 55, 60], [47, 51, 54, 57]],
+      names: ['Em7', 'Cmaj7', 'Am7', 'B7'],
+      bass: [52, 48, 45, 47],
+    },
+    sarangi: {
+      title: 'Sarangi Raat', bpm: 72, per: 1, lyrics: V3, loop: true, style: 'half', fx: 'sarangi',
+      chords: [[50, 53, 57, 62], [46, 50, 53, 58], [43, 50, 55, 58], [45, 49, 52, 57]],
+      names: ['Dm', 'B♭', 'Gm', 'A'],
+      bass: [50, 46, 43, 45],
+    },
+    chop: {
+      title: 'Aah Chop', bpm: 92, per: 1, lyrics: V4, loop: true, style: 'boom', fx: 'chop',
+      chords: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]],
+      names: ['Fmaj7', 'Em7', 'Dm7', 'Cmaj7'],
+      bass: [53, 52, 50, 48],
+    },
+    kinaaron: {
+      title: 'Kinaaron Mein', bpm: 70, per: 1, lyrics: KINAARON, instrument: 'guitar',
+      chords: [[45, 52, 57, 60, 64], [50, 57, 62, 65, 69], [43, 50, 55, 59, 62], [40, 47, 52, 56, 59]],
+      names: ['Am', 'Dm', 'G', 'E'],
+      bass: [45, 50, 43, 40],
+    },
+    planA: {
+      title: 'Plan A', bpm: 84, per: 1, lyrics: PLAN_A,
+      chords: [[53, 56, 60, 63], [49, 53, 56, 60], [48, 51, 55, 56], [51, 55, 58, 62]],
+      names: ['Fm7', 'D♭maj7', 'A♭maj7', 'E♭maj7'],
+      bass: [41, 37, 44, 39],
+    },
+    nakhre: {
+      title: 'Nakhre', bpm: 90, per: 1, lyrics: NAKHRE,
+      chords: [[50, 53, 57, 60], [46, 50, 53, 57], [53, 57, 60, 64], [48, 52, 55, 62]],
+      names: ['Dm7', 'B♭maj7', 'Fmaj7', 'Cadd9'],
+      bass: [50, 46, 41, 48],
+    },
+  }
+  let song = SONGS.planA
+  let songOn = false, songBar = 0, songTimers = []
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12)
+
+  function noiseBuffer(seconds, brown) {
+    const b = ac.createBuffer(1, ac.sampleRate * seconds, ac.sampleRate), d = b.getChannelData(0)
+    let last = 0
+    for (let i = 0; i < d.length; i++) {
+      const w = Math.random() * 2 - 1
+      if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5 } else d[i] = w
+    }
+    return b
+  }
+  function impulse() {
+    const len = ac.sampleRate * 2.6, b = ac.createBuffer(2, len, ac.sampleRate)
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4) }
+    return b
+  }
+  function startAudio() {
+    ac = new (window.AudioContext || window.webkitAudioContext)()
+    const master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination)
+    const reverb = ac.createConvolver(); reverb.buffer = impulse()
+    const wet = ac.createGain(); wet.gain.value = 0.35; reverb.connect(wet).connect(master)
+
+    const rainSrc = ac.createBufferSource(); rainSrc.buffer = noiseBuffer(3, false); rainSrc.loop = true
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.4
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 400
+    const rainLow = ac.createBufferSource(); rainLow.buffer = noiseBuffer(4, true); rainLow.loop = true
+    const lowF = ac.createBiquadFilter(); lowF.type = 'lowpass'; lowF.frequency.value = 500
+    const rainGain = ac.createGain()
+    rainSrc.connect(bp).connect(hp).connect(rainGain); rainLow.connect(lowF).connect(rainGain); rainGain.connect(master)
+    rainSrc.start(); rainLow.start()
+
+    const keysGain = ac.createGain(); const keysLP = ac.createBiquadFilter(); keysLP.type = 'lowpass'; keysLP.frequency.value = 1600
+    keysLP.connect(keysGain); keysGain.connect(master); keysGain.connect(reverb)
+    const vinylGain = ac.createGain(); vinylGain.connect(master)
+    const thunderGain = ac.createGain(); thunderGain.connect(master); thunderGain.connect(reverb)
+    const beatGain = ac.createGain(); beatGain.connect(master)
+    const beatVerb = ac.createGain(); beatVerb.gain.value = 0.25; beatGain.connect(beatVerb).connect(reverb)
+    const guitarBus = ac.createBiquadFilter(); guitarBus.type = 'lowpass'; guitarBus.frequency.value = 4200
+    const body = ac.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 220; body.Q.value = 1.2; body.gain.value = 4
+    guitarBus.connect(body).connect(keysGain)
+    const fxGain = ac.createGain(); fxGain.connect(master)
+    const fxVerb = ac.createGain(); fxVerb.gain.value = 0.5; fxGain.connect(fxVerb).connect(reverb)
+    nodes = { rainGain, keysGain, keysLP, vinylGain, thunderGain, beatGain, guitarBus, fxGain, noise: noiseBuffer(1, false) }
+    applyVolumes()
+
+    seq.bar = 0; seq.next = ac.currentTime + 0.1
+    keysTimer = setInterval(scheduler, 100)
+    crackleTimer = setInterval(() => { for (let i = 0; i < 3; i++) if (Math.random() < 0.5) click(ac.currentTime + Math.random() * 0.25) }, 250)
+    const scheduleThunder = () => { thunderTimer = setTimeout(() => { thunder(); scheduleThunder() }, 40000 + Math.random() * 80000) }
+    scheduleThunder()
+  }
+  const seq = { bar: 0, next: 0 }
+  function scheduler() {
+    while (seq.next < ac.currentTime + 0.4) {
+      const t = seq.next
+      const cfg = songOn ? song : MOODS[moodSel.value]
+      const beat = 60 / cfg.bpm
+      const ci = Math.floor(seq.bar / cfg.per) % cfg.chords.length
+      const chord = cfg.chords[ci]
+      const isGuitar = songOn && cfg.instrument === 'guitar'
+      if (seq.bar % cfg.per === 0 && !isGuitar) chord.forEach((m, i) => note(hz(m), t + i * 0.018 + Math.random() * 0.012, beat * 4 * cfg.per - 0.1, songOn ? 0.05 : 0.06))
+      if (songOn) {
+        if (isGuitar) guitarBar(t, beat, chord)
+        else {
+          drums(t, beat, cfg.bass[ci], cfg.style)
+          if (cfg.fx) crazy(cfg.fx, t, beat, chord)
+          if (Math.random() < 0.3) note(hz(chord[3] + 12), t + beat * 2.5, beat * 1.5, 0.03)
+        }
+        cueLyric(songBar, t, cfg.names[ci])
+        songBar++
+        if (!song.loop && songBar >= (song.lyrics.length * 2)) { songOn = false; songTimers.push(setTimeout(endSong, (t + beat * 4 - ac.currentTime) * 1000)) }
+      } else {
+        const pent = chord.map(m => m + 12)
+        for (let b = 0; b < 4; b++) if (Math.random() < 0.28) note(hz(pent[Math.floor(Math.random() * 4)]), t + b * beat + beat * 0.5, beat * 2, 0.035)
+      }
+      seq.next += beat * 4; seq.bar++
+    }
+  }
+  const pluckCache = {}
+  function pluckBuffer(m) {
+    if (pluckCache[m]) return pluckCache[m]
+    const sr = ac.sampleRate, n = Math.max(2, Math.round(sr / hz(m))), len = Math.floor(sr * 3)
+    const b = ac.createBuffer(1, len, sr), d = b.getChannelData(0)
+    let prev = 0
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; prev = (prev + w) / 2; d[i] = prev }
+    const decay = m < 50 ? 0.4985 : 0.4975
+    for (let i = n; i < len; i++) d[i] = decay * (d[i - n] + (i - n - 1 >= 0 ? d[i - n - 1] : d[i - n]))
+    return (pluckCache[m] = b)
+  }
+  function pluck(m, t, peak) {
+    const s = ac.createBufferSource(); s.buffer = pluckBuffer(m)
+    const g = ac.createGain(); g.gain.value = peak * 0.55
+    s.connect(g).connect(nodes.guitarBus); s.start(t + Math.random() * 0.008)
+  }
+  function guitarBar(t, beat, chord) {
+    const e = beat / 2
+    const pattern = [0, 2, 3, 4, 1, 2, 3, 4]
+    if (songBar === 0 || songBar % 4 === 0) chord.forEach((m, i) => pluck(m, t + i * 0.022, 0.32))
+    pattern.forEach((idx, i) => {
+      const swing = i % 2 ? e * 0.08 : 0
+      pluck(chord[idx], t + i * e + swing, idx < 2 ? 0.5 : 0.34 - (i % 2) * 0.06)
+    })
+    if (Math.random() < 0.35) pluck(chord[4] + 12, t + beat * 3.5, 0.18)
+  }
+  function kick(t) {
+    const o = ac.createOscillator(), g = ac.createGain()
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14)
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4)
+    o.connect(g).connect(nodes.beatGain); o.start(t); o.stop(t + 0.45)
+  }
+  function hit(t, type, freq, peak, dur, dest) {
+    if (peak <= 0) return
+    const s = ac.createBufferSource(); s.buffer = nodes.noise
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq
+    const g = ac.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)
+    s.connect(f).connect(g).connect(dest || nodes.beatGain); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02)
+  }
+  function snare(t, on) { if (on) { hit(t, 'bandpass', 1900, 0.5, 0.2); hit(t, 'highpass', 4200, 0.16, 0.08) } }
+  function slide808(f, t, dur, to) {
+    const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter()
+    o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + dur * 0.85)
+    lp.type = 'lowpass'; lp.frequency.value = 300
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.6, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur)
+    o.connect(lp).connect(g).connect(nodes.beatGain); o.start(t); o.stop(t + dur + 0.05)
+  }
+
+  /* crazy elements */
+  function bell(f, t, peak) {
+    const c = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain()
+    c.frequency.value = f; m.frequency.value = f * 1.41
+    mg.gain.setValueAtTime(f * 2.2, t); mg.gain.exponentialRampToValueAtTime(f * 0.08, t + 3)
+    m.connect(mg).connect(c.frequency)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 4.5)
+    c.connect(g).connect(nodes.fxGain); c.start(t); m.start(t); c.stop(t + 4.6); m.stop(t + 4.6)
+  }
+  function tabla(p, t) {
+    const o = ac.createOscillator(), g = ac.createGain()
+    if (p === 'na' || p === 'tin') {
+      const f0 = p === 'na' ? 520 : 690
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.96, t + 0.15)
+      g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + (p === 'na' ? 0.25 : 0.45))
+      hit(t, 'bandpass', 3200, 0.14, 0.03, nodes.fxGain)
+    } else {
+      o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(p === 'ghe' ? 155 : 105, t + 0.28)
+      g.gain.setValueAtTime(0.65, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5)
+      if (p === 'dha') tabla('na', t)
+    }
+    o.connect(g).connect(nodes.fxGain); o.start(t); o.stop(t + 0.55)
+  }
+  function sarangi(notes, t, beat) {
+    const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain()
+    const bp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain()
+    o.type = 'sawtooth'; lfo.frequency.value = 5.6
+    lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(16, t + beat * 2)
+    lfo.connect(lg).connect(o.detune)
+    bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 1.4; lp.type = 'lowpass'; lp.frequency.value = 3200
+    const step = beat * 2, end = t + notes.length * step
+    notes.forEach((m, i) => (i === 0 ? o.frequency.setValueAtTime(hz(m), t) : o.frequency.setTargetAtTime(hz(m), t + i * step, 0.07)))
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.3); g.gain.setValueAtTime(0.2, end - 0.4); g.gain.linearRampToValueAtTime(0, end)
+    o.connect(bp).connect(lp).connect(g).connect(nodes.fxGain); o.start(t); lfo.start(t); o.stop(end + 0.05); lfo.stop(end + 0.05)
+  }
+  const FORMANTS = { a: [800, 1150], o: [450, 800], e: [400, 2000] }
+  function chopNote(f, t, dur, v) {
+    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f
+    const g = ac.createGain()
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.75, t + 0.01); g.gain.setValueAtTime(0.75, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur)
+    FORMANTS[v].forEach((ff, k) => {
+      const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = ff; b.Q.value = 7
+      const bg = ac.createGain(); bg.gain.value = k ? 0.6 : 1
+      o.connect(b).connect(bg).connect(g)
+    })
+    g.connect(nodes.fxGain); o.start(t); o.stop(t + dur + 0.02)
+  }
+  const TABLA = ['dha', '', 'na', 'dha', '', 'na', 'na', '', 'dha', '', 'na', '', 'ghe', 'na', 'tin', 'na']
+  function crazy(kind, t, beat, chord) {
+    const top = chord.map(m => m + 12)
+    if (kind === 'bell') {
+      if (songBar % 2 === 0) bell(hz(top[0] + 12), t, 0.45)
+      if (Math.random() < 0.45) bell(hz(top[2] + 12), t + beat * 2.5, 0.25)
+    } else if (kind === 'tabla') {
+      if (songBar >= 1) TABLA.forEach((p, i) => p && tabla(p, t + i * beat / 4 + (i % 2 ? beat * 0.025 : 0)))
+    } else if (kind === 'sarangi') {
+      if (songBar % 2 === 0) sarangi([top[0], top[1], top[2] + (Math.random() < 0.5 ? 0 : 2), top[1]], t, beat)
+    } else if (kind === 'chop') {
+      const hits = [0, 3, 6, 8, 10, 11, 14]
+      for (let i = 0; i < 16; i++) if (hits.includes(i) && Math.random() < 0.85) chopNote(hz(top[(i * 7) % 4]), t + i * beat / 4, beat / 4 * 0.9, ['a', 'o', 'e'][(i + songBar) % 3])
+    }
+  }
+  function sub(f, t, dur) {
+    const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter()
+    o.type = 'sine'; o.frequency.setValueAtTime(f * 1.04, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06)
+    lp.type = 'lowpass'; lp.frequency.value = 260
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur)
+    o.connect(lp).connect(g).connect(nodes.beatGain); o.start(t); o.stop(t + dur + 0.05)
+  }
+  function drums(t, beat, root, style) {
+    const intro = songBar < 2, f = hz(root - 12)
+    if (style === 'drill') {
+      if (!intro) { kick(t); if (Math.random() < 0.6) kick(t + beat * 1.75); kick(t + beat * 3.5) }
+      snare(t + beat * 2, !intro); if (Math.random() < 0.4) snare(t + beat * 3.75, !intro)
+      for (let i = 0; i < 12; i++) if (i % 3 !== 2 || Math.random() < 0.5) hit(t + i * beat / 3, 'highpass', 8000, i % 3 ? 0.07 : 0.12, 0.04)
+      if (songBar >= 1) { slide808(f, t, beat * 1.7, Math.random() < 0.5 ? f * 1.5 : f); slide808(f, t + beat * 1.75, beat * 1.2, f); slide808(f, t + beat * 3, beat, f * 0.75) }
+      return
+    }
+    if (style === 'boom') {
+      if (!intro) { kick(t); kick(t + beat * 1.75); kick(t + beat * 2.5) }
+      snare(t + beat, !intro); snare(t + beat * 3, !intro)
+      for (let i = 0; i < 8; i++) hit(t + i * beat / 2 + (i % 2 ? beat * 0.12 : 0), 'highpass', 6500, i % 2 ? 0.07 : 0.12, 0.06)
+      if (songBar >= 1) { sub(f, t, beat * 1.6); sub(f, t + beat * 2.5, beat * 1.3) }
+      return
+    }
+    if (style === 'half') {
+      if (!intro) { kick(t); kick(t + beat * 3.25) }
+      snare(t + beat * 2, !intro)
+      for (let i = 0; i < 16; i++) if (i % 2 === 0 || Math.random() < 0.3) hit(t + i * beat / 4, 'highpass', 7800, i % 4 ? 0.05 : 0.1, 0.04)
+      if (songBar >= 1) sub(f, t, beat * 3.6)
+      return
+    }
+    if (!intro) { kick(t); kick(t + beat * 2.5) }
+    hit(t + beat, 'bandpass', 1900, intro ? 0 : 0.5, 0.2); hit(t + beat * 3, 'bandpass', 1900, intro ? 0 : 0.5, 0.2)
+    for (let i = 0; i < 8; i++) hit(t + i * beat / 2 + (i % 2 ? beat * 0.03 : 0), 'highpass', 7500, i % 2 ? 0.08 : 0.13, 0.05)
+    if (Math.random() < 0.45) for (let i = 0; i < 6; i++) hit(t + beat * 3.25 + i * beat / 8, 'highpass', 8000, 0.06, 0.03)
+    if (songBar >= 1) { sub(hz(root - 12), t, beat * 2.3); sub(hz(root - 12), t + beat * 2.5, beat * 1.4) }
+  }
+  const songEl = document.getElementById('song'), timerBox = document.getElementById('timerBox')
+  const sSec = document.getElementById('sSec'), sChord = document.getElementById('sChord')
+  const sLine = document.getElementById('sLine'), sNext = document.getElementById('sNext'), sProg = document.getElementById('sProg')
+  const songBtn = document.getElementById('songBtn')
+  function cueLyric(barIndex, t, chordName) {
+    songTimers.push(setTimeout(() => {
+      const total = song.lyrics.length * 2
+      const b = song.loop ? barIndex % total : barIndex
+      const li = Math.floor(b / 2)
+      sChord.textContent = chordName
+      sProg.style.width = `${((b + 1) / total) * 100}%`
+      if (b % 2 === 0 && song.lyrics[li]) {
+        sSec.textContent = song.lyrics[li][0]; sLine.textContent = song.lyrics[li][1]
+        sNext.textContent = song.lyrics[li + 1] ? song.lyrics[li + 1][1] : song.loop ? song.lyrics[0][1] : ''
+      }
+    }, Math.max(0, (t - ac.currentTime) * 1000)))
+  }
+  function startSong() {
+    if (!ac) { startAudio(); soundBtn.textContent = 'Mute'; soundBtn.setAttribute('aria-pressed', 'true') }
+    else if (ac.state !== 'running') { ac.resume(); soundBtn.textContent = 'Mute'; soundBtn.setAttribute('aria-pressed', 'true') }
+    songTimers.forEach(clearTimeout); songTimers = []
+    song = SONGS[document.getElementById('songPick').value] || SONGS.planA
+    document.getElementById('sTitle').textContent = song.title
+    document.getElementById('sBpm').textContent = song.bpm
+    songOn = true; songBar = 0; seq.bar = 0; seq.next = ac.currentTime + 0.15
+    songEl.hidden = false; timerBox.hidden = true
+    sSec.textContent = 'Intro'; sLine.textContent = 'Rain first. Then you.'; sNext.textContent = song.lyrics[0][1]; sProg.style.width = '0'
+    songBtn.textContent = 'Restart song'
+  }
+  function endSong() {
+    songOn = false; songTimers.forEach(clearTimeout); songTimers = []
+    songEl.hidden = true; timerBox.hidden = false; songBtn.textContent = 'Sing along'
+  }
+  songBtn.onclick = startSong
+  document.getElementById('songStop').onclick = endSong
+  function note(f, t, dur, peak) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + dur)
+    const a = ac.createOscillator(); a.type = 'sine'; a.frequency.value = f
+    const b = ac.createOscillator(); b.type = 'triangle'; b.frequency.value = f * 2; b.detune.value = 6
+    const bg = ac.createGain(); bg.gain.value = 0.25
+    a.connect(g); b.connect(bg).connect(g); g.connect(nodes.keysLP)
+    a.start(t); b.start(t); a.stop(t + dur + 0.1); b.stop(t + dur + 0.1)
+  }
+  function click(t) {
+    const s = ac.createBufferSource(), len = Math.floor(ac.sampleRate * 0.004), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0)
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) * (0.3 + Math.random() * 0.7)
+    s.buffer = b; const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800
+    s.connect(f).connect(nodes.vinylGain); s.start(t)
+  }
+  function thunder() {
+    if (!ac || vol('vThunder') === 0) return
+    const t = ac.currentTime, s = ac.createBufferSource(); s.buffer = noiseBuffer(7, true)
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(380, t); f.frequency.exponentialRampToValueAtTime(70, t + 6)
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.6, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 6.5)
+    s.connect(f).connect(g).connect(nodes.thunderGain); s.start(t)
+    if (!reduce) { flash = 0.22; setTimeout(() => (flash = 0.12), 160) }
+  }
+  function applyVolumes() {
+    if (!nodes) return
+    const t = ac.currentTime
+    nodes.rainGain.gain.setTargetAtTime(vol('vRain') * 0.55, t, 0.2)
+    nodes.keysGain.gain.setTargetAtTime(vol('vKeys') * 1.4, t, 0.2)
+    nodes.vinylGain.gain.setTargetAtTime(vol('vVinyl') * 0.5, t, 0.2)
+    nodes.thunderGain.gain.setTargetAtTime(vol('vThunder') * 0.9, t, 0.2)
+    nodes.beatGain.gain.setTargetAtTime(vol('vBeat') * 1.1, t, 0.2)
+    nodes.fxGain.gain.setTargetAtTime(vol('vFx') * 1.2, t, 0.2)
+  }
+  ;['vRain', 'vKeys', 'vVinyl', 'vThunder', 'vBeat', 'vFx'].forEach(id => {
+    const el = document.getElementById(id)
+    el.value = store.get('rcr.' + id, el.value)
+    el.addEventListener('input', () => { store.set('rcr.' + id, el.valueAsNumber); applyVolumes() })
+  })
+  const moodSel = document.getElementById('mood'); moodSel.value = store.get('rcr.mood', 'local')
+  moodSel.onchange = () => store.set('rcr.mood', moodSel.value)
+  const soundBtn = document.getElementById('sound')
+  soundBtn.onclick = async () => {
+    if (!ac) { startAudio(); soundBtn.textContent = 'Mute'; soundBtn.setAttribute('aria-pressed', 'true'); return }
+    if (ac.state === 'running') { await ac.suspend(); soundBtn.textContent = 'Turn on sound'; soundBtn.setAttribute('aria-pressed', 'false') }
+    else { await ac.resume(); soundBtn.textContent = 'Mute'; soundBtn.setAttribute('aria-pressed', 'true') }
+  }
+  function chime() {
+    if (!ac || ac.state !== 'running') return
+    const t = ac.currentTime
+    ;[76, 83, 88].forEach((m, i) => note(hz(m), t + i * 0.22, 3.5, 0.08))
+  }
+
+  /* ---------- timer ---------- */
+  const clock = document.getElementById('clock'), go = document.getElementById('go'), sessionsEl = document.getElementById('sessions')
+  const intent = document.getElementById('intent'); intent.value = store.get('rcr.intent', '')
+  intent.addEventListener('input', () => store.set('rcr.intent', intent.value))
+  let minutes = store.get('rcr.minutes', 25), left = minutes * 60, running = false, endAt = 0, tick = null
+  const today = new Date().toISOString().slice(0, 10)
+  let log = store.get('rcr.log', { day: today, n: 0 }); if (log.day !== today) log = { day: today, n: 0 }
+  const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+  function render() {
+    clock.textContent = fmt(left)
+    document.title = running ? `${fmt(left)} · Rainy City Room` : 'Rainy City Room'
+    sessionsEl.textContent = `${log.n} ${log.n === 1 ? 'session' : 'sessions'} today`
+  }
+  document.querySelectorAll('[data-min]').forEach(b => {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.min) === minutes))
+    b.onclick = () => {
+      minutes = Number(b.dataset.min); store.set('rcr.minutes', minutes)
+      document.querySelectorAll('[data-min]').forEach(x => x.setAttribute('aria-pressed', String(x === b)))
+      if (!running) { left = minutes * 60; render() }
+    }
+  })
+  function stop() { running = false; clearInterval(tick); go.textContent = 'Resume'; render() }
+  go.onclick = () => {
+    if (running) return stop()
+    if (left <= 0) left = minutes * 60
+    running = true; endAt = Date.now() + left * 1000; go.textContent = 'Pause'
+    tick = setInterval(() => {
+      left = Math.max(0, Math.round((endAt - Date.now()) / 1000))
+      if (left === 0) {
+        clearInterval(tick); running = false; log.n++; store.set('rcr.log', log)
+        go.textContent = 'Start another'; chime(); ti = (ti + 1) % THOUGHTS.length; showThought()
+        if (!reduce) flash = 0.08
+      }
+      render()
+    }, 250)
+    render()
+  }
+  document.getElementById('reset').onclick = () => { clearInterval(tick); running = false; left = minutes * 60; go.textContent = 'Start session'; render() }
+  render()
+})()
+</script>
+
+</body></html>

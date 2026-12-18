@@ -1,0 +1,364 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Brief Dojo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: training floor. Three-cause scoreboard, tabs for Drills / Live round / Cheat sheet, one card at a time. */
+:root{
+  --bg:#F2F0F7; --paper:#FFFFFF; --ink:#1E1A2E; --muted:#635E75; --line:#D9D4E6;
+  --teal:#0F8A7E; --teal-soft:#DAF1EE; --violet:#6B4FD8; --violet-soft:#E9E4FB; --red:#C73B3B; --red-soft:#F8E1E1;
+  --display:"Unbounded", "Arial Black", system-ui, sans-serif;
+  --body:"Figtree", system-ui, -apple-system, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13111B; --paper:#1C1928; --ink:#ECE9F5; --muted:#9C96B0; --line:#302B42;
+  --teal:#4CD0C0; --teal-soft:#123430; --violet:#A893FF; --violet-soft:#2A2350; --red:#FF7B7B; --red-soft:#3D1D22; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13111B; --paper:#1C1928; --ink:#ECE9F5; --muted:#9C96B0; --line:#302B42;
+  --teal:#4CD0C0; --teal-soft:#123430; --violet:#A893FF; --violet-soft:#2A2350; --red:#FF7B7B; --red-soft:#3D1D22; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5.5vw,48px);line-height:1;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--violet)}
+.sub{margin:8px 0 0;color:var(--muted);max-width:62ch}
+.label{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.board{grid-template-columns:minmax(0,1fr)}}
+.cause{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cause b{font-family:var(--display);font-size:15px;font-weight:600}
+.cause .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.cause .bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .4s}
+.cause .n{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.02em;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:9px 14px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{font-family:var(--mono);font-size:12px;padding:3px 10px;border-radius:999px;background:var(--violet-soft);color:var(--violet)}
+.prog{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.said{font-family:var(--mono);font-size:15px;background:var(--bg);border-left:3px solid var(--violet);border-radius:0 8px 8px 0;padding:12px 14px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ctx{margin:0;color:var(--muted)}
+.q{font-family:var(--display);font-weight:600;font-size:clamp(17px,2.8vw,21px);line-height:1.3;margin:0;text-wrap:balance}
+.choices{display:grid;gap:8px}
+.choice{text-align:left;font:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.choice:hover:not(:disabled){border-color:var(--ink)}
+.choice:focus-visible{outline:2px solid var(--violet);outline-offset:1px}
+.choice.right{background:var(--teal-soft);border-color:var(--teal)}
+.choice.wrong{background:var(--red-soft);border-color:var(--red)}
+.choice:disabled{cursor:default}
+.res{border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.res.ok{background:var(--teal-soft)} .res.no{background:var(--red-soft)}
+.res h3{margin:0;font-family:var(--display);font-size:17px;font-weight:600}
+.res p{margin:0}
+.rewrite{font-family:var(--mono);font-size:14px;white-space:pre-wrap;background:var(--paper);border-radius:8px;padding:10px 12px;margin:0;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font-family:var(--display);font-weight:600;font-size:14px;border-radius:999px;padding:11px 18px;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:var(--paper)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+textarea,select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%}
+textarea{min-height:150px;resize:vertical}
+textarea:focus-visible,select:focus-visible{outline:2px solid var(--violet);outline-offset:0}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.sc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.dots{display:flex;gap:4px}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--teal)}
+.total{font-family:var(--display);font-weight:800;font-size:34px}
+.note{font-size:14px;color:var(--muted);margin:0;max-width:65ch}
+.check{display:grid;gap:8px}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}
+.check input{margin-top:4px;accent-color:var(--teal)}
+.formula{display:grid;gap:10px}
+.part{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+@media (max-width:560px){.part{grid-template-columns:minmax(0,1fr)}}
+.part b{font-family:var(--display);font-weight:600;font-size:15px}
+.part span{color:var(--muted)}
+.part code{font-family:var(--mono);font-size:13.5px;color:var(--ink);display:block;margin-top:4px}
+.err{color:var(--red);font-size:14px;margin:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Brief <span>Dojo</span></h1>
+    <p class="sub">Most disappointing results from Claude come from one of three gaps: I <b>misread</b> what you meant, the result was <b>weak</b> because I lacked material, or it was fine but <b>not your pick</b>. Train each one here.</p>
+  </header>
+
+  <div class="board" aria-label="Your scores by cause">
+    <div class="cause"><span class="label">Gap 1</span><b>Misread</b><div class="bar"><i id="bar-a"></i></div><span class="n" id="n-a">not played</span></div>
+    <div class="cause"><span class="label">Gap 2</span><b>Weak result</b><div class="bar"><i id="bar-b"></i></div><span class="n" id="n-b">not played</span></div>
+    <div class="cause"><span class="label">Gap 3</span><b>Not your pick</b><div class="bar"><i id="bar-c"></i></div><span class="n" id="n-c">not played</span></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="drill" id="tab-drill">Drills</button>
+    <button role="tab" aria-selected="false" data-tab="live" id="tab-live">Live round</button>
+    <button role="tab" aria-selected="false" data-tab="sheet" id="tab-sheet">Cheat sheet</button>
+  </div>
+
+  <section id="p-drill" role="tabpanel" aria-labelledby="tab-drill"><div class="card" id="drill" aria-live="polite"></div></section>
+
+  <section id="p-live" role="tabpanel" aria-labelledby="tab-live" hidden>
+    <div class="card">
+      <div class="top"><span class="pill">Live round</span><button class="btn ghost" type="button" id="newTask">New situation</button></div>
+      <p class="label">The situation</p>
+      <p class="q" id="task"></p>
+      <label for="brief" class="label">Write the message you'd send Claude</label>
+      <textarea id="brief" placeholder="Write it the way you'd actually type it. Short is fine."></textarea>
+      <div class="row">
+        <button class="btn" type="button" id="grade">Grade my brief</button>
+        <button class="btn ghost" type="button" id="stop" hidden>Stop</button>
+        <span class="note" id="status"></span>
+      </div>
+      <div id="out"></div>
+    </div>
+  </section>
+
+  <section id="p-sheet" role="tabpanel" aria-labelledby="tab-sheet" hidden>
+    <div class="card">
+      <span class="label">The six-part brief</span>
+      <p class="note">You don't need all six every time. A one-line question needs none. A task that takes Claude more than a few minutes, or that you'll send to someone else, needs most of them.</p>
+      <div class="formula">
+        <div class="part"><b>Goal</b><div><span>What you want and why. The why lets Claude make the small choices you didn't specify.</span><code>Rate sheet for Breeze, to get event planners to WhatsApp me for a quote</code></div></div>
+        <div class="part"><b>Output</b><div><span>The shape: message, page, doc, sheet, code, list of options. And roughly how long.</span><code>One page, phone-friendly, I'll share the link</code></div></div>
+        <div class="part"><b>Material</b><div><span>The real facts only you have: numbers, names, files, an example you like. This fixes weak results more than anything else.</span><code>2-ton ₹X/day, 4-ton ₹Y/day, min 3 days, Ujjain to Indore delivery free</code></div></div>
+        <div class="part"><b>Done when</b><div><span>How you'll judge it. Something you could check in a minute.</span><code>A planner can see the price for 10 ACs for 2 days without calling me</code></div></div>
+        <div class="part"><b>Don't</b><div><span>Hard limits and things you already rejected.</span><code>No "tent house" look. Don't invent prices.</code></div></div>
+        <div class="part"><b>Who decides</b><div><span>Say whether Claude should pick or show you options. Pick for reversible, low-stakes choices; options for taste, names and anything hard to undo.</span><code>Pick the layout yourself. Give me 3 headline options.</code></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store = { get(k,d){ try{ const v = localStorage.getItem('dojo.'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+                set(k,v){ try{ localStorage.setItem('dojo.'+k, JSON.stringify(v)); }catch(e){} } };
+
+// ---------- drills: a = misread, b = weak, c = not your pick ----------
+const DRILLS = [
+ {c:'a', said:"make a website for GSE", ctx:"Claude made a nice-looking site. It wasn't what you needed.",
+  q:"Which one detail would have changed the result the most?",
+  opts:["The colour scheme","Who the site is for and what they should do on it","How many pages it should have","Which font to use"], a:1,
+  why:"Colours and fonts are easy to fix later. A site for government tender officers who need proof of capacity is completely different from one for wedding planners who want photos and a WhatsApp button.",
+  rw:"Website for GSE aimed at corporate and government event organisers. Goal: they trust our scale and send an enquiry. Must show dome capacity, past big events and a WhatsApp/phone contact."},
+ {c:'a', said:"summarize this tender", ctx:"You got a neat summary of the whole document. You still had to read it again.",
+  q:"What was missing from the request?",
+  opts:["How long the summary should be","The decision the summary is for","Which language to write it in","Whether to use bullet points"], a:1,
+  why:"A summary for deciding whether to bid pulls out eligibility, EMD, deadline, scope and penalty clauses. A general summary treats every section as equally important.",
+  rw:"Summarise this tender so I can decide today whether to bid. Pull out: eligibility, EMD amount, submission deadline, scope we'd supply, penalties. Flag anything that would rule us out."},
+ {c:'a', said:"make it better", ctx:"You'd asked for a WhatsApp message to a client. The new version was longer and more formal. You wanted the opposite.",
+  q:"What's the most useful fix?",
+  opts:["Ask again: 'no, better than that'","Say what 'better' means: shorter, warmer, a clearer ask","Ask for five more versions","Ask Claude to explain its choices"], a:1,
+  why:"'Better' has no direction. Claude has to guess, and a common guess is more polished, which often means longer and stiffer. Naming the direction gets it right in one go.",
+  rw:"Make it shorter (under 40 words) and warmer, like a message to someone I've worked with before. End with one clear question they can answer yes or no."},
+
+ {c:'b', said:"write a caption for my Short about AI agents", ctx:"The caption was correct but generic. It could have been about anyone's video.",
+  q:"What would most improve the next attempt?",
+  opts:["Ask it to be more viral","Give the one specific thing from your video: the real example, number or opinion","Ask for more emojis and hashtags","Ask for 20 options instead of 1"], a:1,
+  why:"Generic output usually means generic input. Claude can't invent your specific story. The one concrete detail you give it is what makes the caption yours.",
+  rw:"Caption for my Short. The point: I tried an AI agent on our real GSE dispatch sheet and it got 3 of 10 entries wrong. Tone: honest, slightly funny. Under 15 words, no hashtags."},
+ {c:'b', said:"make a quotation for 2 domes and 50 ACs for the Indore event", ctx:"The quote looked professional. Two rates were made up.",
+  q:"What's the real fix?",
+  opts:["Tell it to 'be accurate'","Give it the rate card or Workbook as the source, and ask it to list which figure came from where","Try again and hope","Make the numbers yourself afterwards"], a:1,
+  why:"'Be accurate' doesn't give Claude the missing facts. A source of truth plus asking for sources makes any invented number visible straight away.",
+  rw:"Quotation for Indore, 3 days: 2 × 30m dome, 50 × 2-ton AC. Use only the rates in the attached rate card. Under the table, list each rate and where it came from. If a rate is missing, leave the cell blank and tell me."},
+ {c:'b', said:"build me a tracker for client dues", ctx:"It looked done. Two days later, entries disappeared when you reopened it.",
+  q:"What would have caught this before you relied on it?",
+  opts:["Asking for a nicer design","A 'done when' you can test: add entries, close, reopen, check they're still there","Asking it to use React","Asking for more features"], a:1,
+  why:"'Build me X' lets 'looks finished' count as done. A concrete test you can run in a minute forces Claude to check the part that matters.",
+  rw:"Tracker for client dues. Done when: I add 3 dues on my phone, close the page, reopen it tomorrow, and they're still there, sorted by days overdue. Please test that before you tell me it's done."},
+
+ {c:'c', said:"suggest a name for my civic app", ctx:"You got one name with a nice explanation. You didn't like it, and the conversation stalled.",
+  q:"What's the better way to ask?",
+  opts:["Ask again until you like one","Ask for 6 names in clearly different directions, and say what the name must do","Pick a name yourself and ask Claude to approve it","Ask for the single best name with more reasoning"], a:1,
+  why:"Names come down to taste. When the choice is yours, ask for a spread of options plus the criterion. You react faster to options than you can describe your taste up front.",
+  rw:"6 names for an open-source civic app for Indian tier-2 cities. It should sound trustworthy, work in Hindi and English, and say 'accountability' without sounding political. Give 2 Hindi, 2 English, 2 mixed."},
+ {c:'c', said:"plan how GSE should prepare for Simhastha 2028", ctx:"The plan was sensible: buy more domes, hire a site team. But you'd already decided not to buy inventory.",
+  q:"What should you have said up front?",
+  opts:["Nothing, just correct it after","Your standing rule and priority: no new inventory, maximise use of what we have","Ask for a longer plan","Ask Claude to be more creative"], a:1,
+  why:"Claude fills missing priorities with sensible defaults, and 'buy more capacity' is a sensible default. Your rule is a value judgement only you can supply. One line of it changes the whole plan.",
+  rw:"Plan GSE's prep for Simhastha 2028. Rule: no new inventory; maximise utilisation of current stock. Priorities: cash flow first, then reputation with government clients. Give 3 options with trade-offs, then your pick."},
+ {c:'c', said:"(Claude is building your rate-sheet page and needs a font)", ctx:"You're asked to choose between two fonts you've never heard of.",
+  q:"What's the best rule for who decides?",
+  opts:["Always make Claude ask you","Let Claude pick reversible, low-stakes choices; ask for options on taste and anything hard to undo","Always let Claude decide everything","Ask for 10 font options"], a:1,
+  why:"Being asked about every small choice wastes your time and attention. A font is easy to change later. A business name, a price or a message to a client is not.",
+  rw:"Pick fonts, colours and layout yourself; I'll flag anything I dislike. Ask me before: the headline, prices, and anything that goes to a client."},
+];
+
+let stats = store.get('stats', {a:[0,0], b:[0,0], c:[0,0]});
+function board(){
+  ['a','b','c'].forEach(k=>{ const [ok,n] = stats[k];
+    $('bar-'+k).style.width = n ? `${Math.round(100*ok/n)}%` : '0';
+    $('n-'+k).textContent = n ? `${ok} of ${n} right` : 'not played'; });
+}
+
+let order = [], di = 0, roundOk = 0;
+function startDrills(){
+  // one of each cause per block of three, shuffled within cause
+  const by = k => DRILLS.map((d,i)=>[d,i]).filter(([d])=>d.c===k).map(x=>x[1]).sort(()=>Math.random()-.5);
+  const A = by('a'), B = by('b'), C = by('c'); order = [];
+  for (let i=0;i<3;i++) order.push(A[i], B[i], C[i]);
+  di = 0; roundOk = 0; drill();
+}
+const causeName = {a:'Gap 1 · Misread', b:'Gap 2 · Weak result', c:'Gap 3 · Not your pick'};
+function drill(){
+  const d = DRILLS[order[di]];
+  $('drill').innerHTML = `
+    <div class="top"><span class="pill">${causeName[d.c]}</span><span class="prog">Drill ${di+1} of ${order.length}</span></div>
+    <span class="label">You typed</span>
+    <p class="said">${esc(d.said)}</p>
+    <p class="ctx">${esc(d.ctx)}</p>
+    <p class="q">${esc(d.q)}</p>
+    <div class="choices">${d.opts.map((o,j)=>[o,j]).sort(()=>Math.random()-.5).map(([o,j])=>`<button class="choice" type="button" data-j="${j}">${esc(o)}</button>`).join('')}</div>`;
+  $('drill').querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>answer(d,+b.dataset.j)));
+}
+function answer(d,j){
+  const ok = j===d.a; stats[d.c][1]++; if(ok){ stats[d.c][0]++; roundOk++; } store.set('stats',stats); board();
+  $('drill').querySelectorAll('.choice').forEach(b=>{ const k = +b.dataset.j; b.disabled=true; if(k===d.a) b.classList.add('right'); else if(k===j) b.classList.add('wrong'); });
+  const last = di===order.length-1;
+  $('drill').insertAdjacentHTML('beforeend', `
+    <div class="res ${ok?'ok':'no'}">
+      <h3>${ok?'Right.':'Not quite.'}</h3>
+      <p>${esc(d.why)}</p>
+      <span class="label">A brief that would have worked</span>
+      <p class="rewrite">${esc(d.rw)}</p>
+    </div>
+    <div class="row"><button class="btn" type="button" id="nx">${last?'Finish':'Next drill'}</button></div>`);
+  $('nx').onclick = ()=>{ if(last) done(); else { di++; drill(); } }; $('nx').focus();
+}
+function done(){
+  const weakest = ['a','b','c'].map(k=>[k, stats[k][1] ? stats[k][0]/stats[k][1] : 1]).sort((x,y)=>x[1]-y[1])[0][0];
+  const tip = {a:"Your weakest gap is Misread. Habit: before sending, add who it's for and what decision it feeds.",
+               b:"Your weakest gap is Weak result. Habit: add one real fact, number or example only you have.",
+               c:"Your weakest gap is Not your pick. Habit: say your rule or priority, and whether Claude picks or shows options."}[weakest];
+  $('drill').innerHTML = `
+    <div class="top"><span class="pill">Round done</span><span class="prog">${roundOk} of ${order.length}</span></div>
+    <p class="q">${roundOk>=8?'Sharp.':roundOk>=6?'Solid.':'Useful round.'} ${roundOk} of ${order.length} right.</p>
+    <p>${esc(tip)}</p>
+    <p class="note">Drills train recognition. The Live round trains the real skill: writing the brief yourself.</p>
+    <div class="row"><button class="btn" type="button" id="toLive">Try a live round</button><button class="btn ghost" type="button" id="again">Drills again</button></div>`;
+  $('again').onclick = startDrills; $('toLive').onclick = ()=>tab('live');
+}
+function intro(){
+  $('drill').innerHTML = `
+    <div class="top"><span class="pill">9 drills · about 4 minutes</span></div>
+    <p class="q">Each drill is a real request and a result that disappointed. Find the fix.</p>
+    <p class="note">Three drills per gap. Your scoreboard above shows which gap you fall into most.</p>
+    <div class="row"><button class="btn" type="button" id="go">Start drills</button></div>`;
+  $('go').onclick = startDrills;
+}
+
+// ---------- tabs ----------
+function tab(name){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.tab===name)));
+  ['drill','live','sheet'].forEach(t=>$('p-'+t).hidden = t!==name);
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
+
+// ---------- live round ----------
+const TASKS = [
+  "You want a one-page rate sheet for Breeze AC rental to send to event planners.",
+  "You want help deciding whether GSE should buy a forklift.",
+  "You want a 45-second YouTube Short script about something you learned this week.",
+  "You want a follow-up email to an NGO that didn't reply about Jawabdeh.",
+  "You want a 20-minute learning session on SQL JOINs.",
+  "You want a tracker for which client owes GSE how much, and since when.",
+  "You want a WhatsApp message asking a corporate client for a site visit.",
+  "You want to understand if a solar dealership could make money around Ujjain.",
+];
+let taskIx = Math.floor(Math.random()*TASKS.length);
+function setTask(){ $('task').textContent = TASKS[taskIx]; }
+$('newTask').onclick = ()=>{ taskIx = (taskIx+1) % TASKS.length; setTask(); $('out').innerHTML=''; $('status').textContent=''; };
+setTask();
+
+const PARTS = [['goal','Goal'],['output','Output'],['material','Material'],['done','Done when'],['dont','Don\'t'],['decides','Who decides']];
+let sample = null, ctl = null;
+function prompt(task, brief){
+  return `You are coaching a small-business owner in India on writing clear requests to an AI assistant.
+
+Situation he is in: ${task}
+The request he would send:
+"""${brief.slice(0,4000)}"""
+
+Score the request on six parts, each 0, 1 or 2:
+- goal: says what he wants AND why (2), only what (1), unclear (0)
+- output: says the shape and rough size of the result (message, page, doc, list, options...)
+- material: gives real facts only he has (numbers, names, examples, files) instead of leaving the AI to invent them
+- done: gives a way to judge success he could check quickly
+- dont: states limits or things to avoid, where they matter
+- decides: says whether the AI should choose or offer options, where that matters
+Score fairly for the situation: a part that genuinely doesn't matter for this situation gets 2. Be strict about material and goal.
+
+Also give:
+- misread: the most likely way an AI would misunderstand this exact request, in one sentence
+- strongest: what he did well, one short sentence
+- fix: the single change that would improve it most, one sentence
+- rewrite: an improved version in his own voice, short, plain English, no more than 70 words. Where you need facts he didn't give, use a placeholder like [rate per day] instead of inventing them.
+
+Reply with only JSON:
+{"goal":2,"output":1,"material":0,"done":0,"dont":1,"decides":2,"misread":"...","strongest":"...","fix":"...","rewrite":"..."}`;
+}
+function selfCheck(){
+  $('out').innerHTML = `
+    <div class="res ok"><h3>Check it yourself</h3>
+      <p>Live grading isn't available in this view. Tick what your brief has. Four or more is a strong brief for a real task.</p>
+      <div class="check">${PARTS.map(([k,n])=>`<label><input type="checkbox" data-k="${k}"> <span><b>${n}</b></span></label>`).join('')}</div>
+      <p class="note" id="selfScore"></p></div>`;
+  $('out').querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{
+    const n = $('out').querySelectorAll('input:checked').length; $('selfScore').textContent = `${n} of 6.`; }));
+}
+function show(r){
+  const total = PARTS.reduce((s,[k])=>s+Math.max(0,Math.min(2,Number(r[k])||0)),0);
+  $('out').innerHTML = `
+    <div class="row" style="align-items:baseline"><span class="total">${total}/12</span><span class="note">${total>=10?'Strong brief.':total>=7?'Good, with one gap to close.':'Claude would have to guess a lot here.'}</span></div>
+    <div class="scores">${PARTS.map(([k,n])=>{ const v = Math.max(0,Math.min(2,Number(r[k])||0));
+      return `<div class="sc"><span class="label">${n}</span><div class="dots"><i class="${v>=1?'on':''}"></i><i class="${v>=2?'on':''}"></i></div></div>`; }).join('')}</div>
+    <div class="res no"><h3>How it could be misread</h3><p>${esc(r.misread||'')}</p></div>
+    <div class="res ok"><h3>What worked</h3><p>${esc(r.strongest||'')}</p>
+      <span class="label">Biggest single fix</span><p>${esc(r.fix||'')}</p>
+      <span class="label">Rewritten</span><p class="rewrite">${esc(r.rewrite||'')}</p></div>
+    <div class="row"><button class="btn ghost" type="button" id="useRw">Edit the rewrite</button><button class="btn ghost" type="button" id="cpRw">Copy rewrite</button><span class="note" id="cpMsg"></span></div>`;
+  $('useRw').onclick = ()=>{ $('brief').value = r.rewrite||''; $('brief').focus(); };
+  $('cpRw').onclick = ()=>{ const t = r.rewrite||''; const ok=()=>$('cpMsg').textContent='Copied';
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,()=>$('cpMsg').textContent='Select the text above to copy.');
+    else $('cpMsg').textContent='Select the text above to copy.'; };
+}
+const ERR = {not_granted:'Grading needs your permission to use Claude. You can still self-check.', sampling_disabled:'Claude isn\'t available on this account here.',
+  rate_limited:'Too many requests just now. Try again in a minute.', session_expired:'Please sign in again to grade.', invalid_json:'The grade came back garbled. Press Grade again.',
+  refused:'Claude declined to grade this text. Try rewording it.', empty_completion:'No grade came back. Press Grade again.'};
+$('grade').onclick = async ()=>{
+  const brief = $('brief').value.trim();
+  if (brief.length < 8){ $('status').textContent = 'Write the message first. A sentence or two is enough.'; $('brief').focus(); return; }
+  if (!sample){ selfCheck(); return; }
+  ctl = new AbortController();
+  $('grade').disabled = true; $('stop').hidden = false; $('status').textContent = 'Grading… (about 10–30 seconds)'; $('out').innerHTML='';
+  try{
+    const r = await sample.json(prompt(TASKS[taskIx], brief), {signal: ctl.signal});
+    if (!r || typeof r !== 'object') throw {code:'invalid_json'};
+    $('status').textContent = ''; show(r);
+    const hist = store.get('live', []); hist.unshift({t:Date.now(), task:taskIx}); store.set('live', hist.slice(0,50));
+  }catch(e){
+    const code = e && e.code;
+    if (code === 'cancelled'){ $('status').textContent = 'Stopped.'; }
+    else if (code === 'not_granted' || code === 'sampling_disabled' || code === 'capability_disabled' || code === 'not_declared'){ sample = null; $('status').textContent = ERR[code] || ''; selfCheck(); }
+    else $('status').textContent = ERR[code] || 'Something went wrong. Press Grade to try again.';
+  }finally{ $('grade').disabled = false; $('stop').hidden = true; }
+};
+$('stop').onclick = ()=> ctl && ctl.abort();
+
+(async()=>{ try{ sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; }catch(e){ sample = null; }
+  if(!sample) $('grade').textContent = 'Check my brief'; })();
+
+board(); intro();
+})();
+</script>
+
+</body></html>

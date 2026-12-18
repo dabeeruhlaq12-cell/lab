@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GOD DOES NOT KNOW EITHER</title>
+<meta name="claude:search" content="A playable universe simulator. Set the constants of physics before the Big Bang, then watch matter clump into galaxies, stars forge worlds, chemistry become life, life evolve minds, and civilizations rise, fall, transcend or try to escape. Zoom seamlessly from other universes down to quantum foam, with generative music and a chronicle that tags science, speculation and fiction. A cinematic god game and emergence sandbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed and cinematic: an observatory that is also a film
+   IDEA the instrument panel of whoever runs the universe; thin glass over deep space
+   PICTURE the live simulated universe, full-bleed, at every scale from multiverse to foam
+   COLOUR space #03040a, starlight ink #ebe9f4, ice #cfe6ff; tags: science cyan, speculation lilac, fiction coral, game mint
+   TYPE Instrument Serif for names and moments, Inter Tight for controls, JetBrains Mono for readouts
+   LAYOUT canvas fills the screen; title and clock top-left, tools top-right, constants left, chronicle right, scale rail far right, transport bottom; phone: compact top bar, bottom sheets */
+:root{--bg:#03040a;--ink:#ebe9f4;--dim:#a3a1b6;--faint:#6d6b82;--line:rgba(255,255,255,.1);--panel:rgba(8,9,18,.74);--ice:#cfe6ff;--sci:#86d0ff;--spec:#c6aaff;--fic:#ffab8a;--game:#9fe6c2;color-scheme:dark}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
+body{font:14px/1.45 'Inter Tight',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fx{cursor:crosshair}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.glass{background:var(--panel);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border:1px solid var(--line);border-radius:14px}
+.tag{display:inline-block;font-size:12px;line-height:1;padding:3px 6px;border-radius:5px;border:1px solid currentColor;white-space:nowrap;vertical-align:1px}
+.t-sci{color:var(--sci)}.t-spec{color:var(--spec)}.t-fic{color:var(--fic)}.t-game{color:var(--game)}
+#top{position:fixed;z-index:5;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));pointer-events:none}
+#top>*{pointer-events:auto}
+#brand h1{margin:0;font:400 clamp(20px,2.4vw,30px)/1.02 'Instrument Serif',Georgia,serif;letter-spacing:.03em;text-shadow:0 0 24px rgba(160,180,255,.35)}
+#clock{margin-top:6px;display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--dim);font-size:13px}
+#c-age{color:var(--ink)}
+#tools{display:flex;gap:4px;flex:none}
+.ib{position:relative;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--dim);transition:color .2s,background .2s}
+.ib:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.ib[aria-pressed=true]{color:var(--ink);background:rgba(207,230,255,.12)}
+.ib svg,#transport svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#b-chr[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:4px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--fic);color:#1a0d08;font:600 11px/16px 'Inter Tight',sans-serif}
+.panel{position:fixed;z-index:6;display:flex;flex-direction:column;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 10px 6px 16px}
+.ph h2{margin:0;font:400 24px/1 'Instrument Serif',Georgia,serif}
+.pb{overflow-y:auto;padding:2px 16px 16px;flex:1;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent;-webkit-overflow-scrolling:touch}
+.cls{width:40px;height:40px;border-radius:10px;color:var(--dim);font-size:22px}
+.cls:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#consts{left:max(14px,env(safe-area-inset-left));top:100px;bottom:86px;width:320px}
+#chron{right:max(62px,calc(env(safe-area-inset-right) + 48px));top:100px;bottom:86px;width:340px}
+#consts.closed{transform:translateX(calc(-100% - 40px));opacity:0;pointer-events:none}
+#chron.closed{transform:translateX(calc(100% + 80px));opacity:0;pointer-events:none}
+</style>
+<canvas id="gl"></canvas>
+<canvas id="fx" aria-label="The simulated universe. Scroll or pinch to zoom, tap to inspect."></canvas>
+<header id="top">
+  <div id="brand"><h1>GOD DOES NOT KNOW EITHER</h1><div id="clock" class="mono"><span id="c-age">Before time</span><span id="c-era"></span><span id="c-dt"></span></div></div>
+  <nav id="tools">
+    <button class="ib" id="b-dir" aria-pressed="true" title="Director camera (D)" aria-label="Director camera"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg></button>
+    <button class="ib" id="b-snd" aria-pressed="false" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="ib" id="b-con" aria-pressed="true" title="Constants of nature" aria-label="Constants"><svg viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="9" r="2.2"/><circle cx="12" cy="15" r="2.2"/><circle cx="19" cy="7" r="2.2"/></svg></button>
+    <button class="ib" id="b-chr" aria-pressed="false" title="Chronicle" aria-label="Chronicle" data-n=""><svg viewBox="0 0 24 24"><path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg></button>
+    <button class="ib" id="b-cdx" title="Codex: what is science, what is fiction" aria-label="Codex"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
+  </nav>
+</header>
+
+<style>
+#gauge{display:grid;gap:5px;margin:4px 0 6px}
+.gi,.br{display:grid;grid-template-columns:96px minmax(0,1fr) 30px;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+.gi i,.br i{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.gi b,.br b{display:block;height:100%;background:linear-gradient(90deg,#7ea9ff,var(--ice));border-radius:2px;transition:width .4s}
+.gi em,.br em{font-style:normal;text-align:right;font-size:12px}
+.gn{margin:4px 0 0;font-size:13px;color:var(--faint)}
+#cl h3,.mc h3{font:400 19px/1.1 'Instrument Serif',Georgia,serif;margin:16px 0 4px;color:var(--ice)}
+.cr{padding:10px 0 8px;border-top:1px solid var(--line)}
+.cr .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cr label{font-weight:500}
+.sym{color:var(--faint);font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:16px;margin-left:2px}
+.val{color:var(--ice);font-size:13px;white-space:nowrap}
+.nt{font-size:13px;color:var(--dim);line-height:1.35;margin-top:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:2px 0 0;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--ice) var(--p,50%),rgba(255,255,255,.16) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--bg);border:2px solid var(--ice);margin-top:-9px;box-shadow:0 0 14px rgba(207,230,255,.55)}
+input[type=range]::-moz-range-track{height:2px;background:rgba(255,255,255,.16)}
+input[type=range]::-moz-range-progress{height:2px;background:var(--ice)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--ice)}
+.seedrow{display:flex;gap:6px;margin-top:14px;align-items:center}
+.seedrow label{color:var(--dim);font-size:13px}
+#seed{flex:1;height:40px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:16px 'JetBrains Mono',monospace;padding:0 10px}
+.chip{height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);color:var(--dim);font-size:13px;white-space:nowrap}
+.chip:hover,.chip[aria-pressed=true]{color:var(--ink);border-color:rgba(207,230,255,.45);background:rgba(207,230,255,.08)}
+#presets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.wide{width:100%;height:44px;border-radius:11px;margin-top:12px;border:1px solid rgba(207,230,255,.4);color:var(--ice)}
+.wide:hover{background:rgba(207,230,255,.08)}
+#filters{display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap}
+#evs .ev{position:relative;padding:9px 0 10px 12px;border-left:2px solid var(--c,var(--faint));margin-bottom:6px;color:var(--dim)}
+#evs .ev p{margin:2px 0 6px;color:var(--ink);font-size:14px}
+#evs .ev.i1 p{color:#cfcde0}
+#evs .ev.i3 p{font:400 19px/1.22 'Instrument Serif',Georgia,serif}
+#evs .ev.i2 p,#evs .ev.i3 p{color:var(--ink)}
+#evs .f-sci{--c:var(--sci)}#evs .f-spec{--c:var(--spec)}#evs .f-fic{--c:var(--fic)}#evs .f-game{--c:var(--game)}
+#evs .when{font-size:12.5px;color:var(--faint)}
+#evs .sep{font-size:22px;color:var(--ice);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
+#evs[data-f=sci] .ev:not(.f-sci),#evs[data-f=spec] .ev:not(.f-spec),#evs[data-f=fic] .ev:not(.f-fic){display:none}
+#evs:empty::before{content:'Nothing has happened yet. Nothing can, until you ignite.';color:var(--faint)}
+</style>
+<section id="consts" class="panel glass" aria-label="Constants of nature">
+  <div class="ph"><h2>Constants</h2><button class="cls" data-close="consts" aria-label="Close constants">×</button></div>
+  <div class="pb">
+    <div id="gauge"></div>
+    <div id="cl"></div>
+    <div class="seedrow"><label for="seed">Seed</label><input id="seed" autocomplete="off" spellcheck="false"><button class="chip" id="b-seed">New</button></div>
+    <div id="presets"></div>
+    <button class="wide" id="b-restart" hidden>Begin again with these constants</button>
+  </div>
+</section>
+<section id="chron" class="panel glass closed" aria-label="Chronicle">
+  <div class="ph"><h2>Chronicle</h2><button class="cls" data-close="chron" aria-label="Close chronicle">×</button></div>
+  <div id="filters"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="sci">Science</button><button class="chip" data-f="spec">Speculative</button><button class="chip" data-f="fic">Fiction</button></div>
+  <div class="pb"><div id="evs" data-f="all"></div></div>
+</section>
+
+<style>
+#rail{position:fixed;z-index:5;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px}
+#rail button{position:relative;width:44px;height:40px;display:grid;place-items:center}
+#rail i{width:7px;height:7px;border-radius:50%;border:1px solid var(--faint);transition:all .3s}
+#rail button.on i{width:11px;height:11px;background:var(--ice);border-color:var(--ice);box-shadow:0 0 12px var(--ice)}
+#rail span{position:absolute;right:46px;white-space:nowrap;font-size:13px;color:var(--ink);background:var(--panel);padding:4px 8px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s}
+#rail button:hover span,#rail button.on span{opacity:1}
+#rail button.on span{background:none;color:var(--dim)}
+#chron:not(.closed)~#rail button.on span{opacity:0}
+#scale{position:fixed;z-index:4;left:max(18px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));max-width:min(46vw,520px);pointer-events:none}
+#s-layer{font-size:26px;line-height:1}
+#s-m{color:var(--dim);font-size:13px;margin-top:4px}
+#stats{display:flex;flex-direction:column;gap:1px;margin-top:6px;color:var(--faint);font-size:12.5px}
+#transport{position:fixed;z-index:5;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px}
+#transport .ib{width:44px;height:40px}
+#speeds{display:flex}
+.sp{height:40px;min-width:44px;padding:0 10px;border-radius:9px;color:var(--dim);font-size:13px}
+.sp[aria-pressed=true]{background:rgba(207,230,255,.14);color:var(--ink)}
+#b-ff{font-size:13px;width:auto;padding:0 12px;white-space:nowrap}
+#cap{position:fixed;z-index:3;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);transform:translateX(-50%);width:min(620px,calc(100vw - 40px));text-align:center;color:#d9d7e8;font-size:14px;line-height:1.4;text-shadow:0 1px 8px #000,0 0 2px #000;pointer-events:none;transition:opacity .6s}
+#banner{position:fixed;z-index:4;left:50%;top:58%;transform:translate(-50%,10px);width:min(720px,calc(100vw - 40px));text-align:center;opacity:0;transition:opacity 1.1s,transform 1.4s;pointer-events:none}
+#banner.on{opacity:1;transform:translate(-50%,0)}
+#banner .bt{font:400 clamp(38px,6vw,64px)/1 'Instrument Serif',Georgia,serif;text-shadow:0 0 30px rgba(150,170,255,.45),0 2px 10px #000}
+#banner .bs{margin:10px auto 8px;max-width:560px;font-size:16px;line-height:1.45;color:#e2e0ef;text-shadow:0 1px 8px #000,0 0 2px #000}
+body.chr #banner,body.chr #cap{left:calc(50% - 190px);width:min(620px,calc(100vw - 460px))}
+#inspect{left:50%;bottom:76px;transform:translateX(-50%);width:min(380px,calc(100vw - 28px));max-height:min(62vh,560px)}
+#inspect.closed{opacity:0;transform:translate(-50%,20px);pointer-events:none}
+#inspect .ph{padding-bottom:0}
+#insp-b .k{margin:0;color:var(--faint);font-size:13px}
+#insp-b h2{margin:0 0 6px;font-size:28px;line-height:1.05}
+#insp-b p{margin:6px 0;color:var(--dim)}
+#insp-b .br{margin:5px 0}
+.pl{display:grid;gap:4px;margin:8px 0}
+.pl button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;min-height:40px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.04)}
+.pl button:hover{background:rgba(255,255,255,.08)}
+.pl em{font-style:normal;color:var(--faint);font-size:13px;text-align:right}
+.ab{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ab button{height:40px;padding:0 13px;border-radius:9px;border:1px solid var(--line);font-size:13px}
+.ab button:hover{border-color:rgba(207,230,255,.45);background:rgba(207,230,255,.08)}
+#err{position:fixed;z-index:20;left:12px;bottom:12px;max-width:420px;background:#2a0e10;color:#ffc9c0;border:1px solid #6b2a2a;border-radius:10px;padding:8px 12px;font-size:13px}
+</style>
+<nav id="rail" aria-label="Scale"></nav>
+<div id="scale"><div id="s-layer" class="serif">Quantum foam</div><div id="s-m" class="mono"></div><div id="stats" class="mono"></div></div>
+<div id="transport" class="glass">
+  <button class="ib" id="b-play" aria-label="Pause"></button>
+  <div id="speeds"><button class="sp" data-s="0">Slow</button><button class="sp" data-s="1" aria-pressed="true">Normal</button><button class="sp" data-s="2">Fast</button><button class="sp" data-s="3">Faster</button></div>
+  <button class="sp" id="b-ff" title="Skip ahead through quiet eras">Deep time</button>
+</div>
+<div id="cap"></div>
+<div id="banner"><div class="bt"></div><div class="bs"></div><span class="tag"></span></div>
+<section id="inspect" class="panel glass closed" aria-label="Inspector"><div class="ph"><span></span><button class="cls" data-close="inspect" aria-label="Close inspector">×</button></div><div class="pb" id="insp-b"></div></section>
+
+<style>
+#void{position:fixed;z-index:4;inset:0;display:grid;place-items:center;padding:24px max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left));pointer-events:none;transition:opacity 1.2s}
+#void.gone{opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s}
+.vc{pointer-events:auto;text-align:center;max-width:620px;margin-left:min(330px,22vw)}
+.vc h2{margin:0;font:400 clamp(44px,7.6vw,92px)/.96 'Instrument Serif',Georgia,serif;letter-spacing:.01em;text-wrap:balance;text-shadow:0 0 40px rgba(150,170,255,.4)}
+.vc p{margin:18px auto 0;max-width:470px;color:#cbc9db;font-size:17px;line-height:1.5;text-wrap:balance}
+.vc .act{display:flex;gap:10px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+#v-ignite{height:54px;padding:0 34px;border-radius:27px;font:500 17px 'Inter Tight',sans-serif;color:#05060c;background:radial-gradient(circle at 50% 30%,#fff,#cfe6ff 60%,#9fbfff);box-shadow:0 0 40px rgba(190,215,255,.55),0 0 120px rgba(150,180,255,.3);animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 60px rgba(190,215,255,.8),0 0 160px rgba(150,180,255,.45)}}
+#v-consts{height:54px;padding:0 22px;border-radius:27px;border:1px solid rgba(207,230,255,.4);color:var(--ice);display:none}
+.vc small{display:block;margin-top:18px;color:var(--faint);font-size:13px}
+#modal{position:fixed;z-index:30;inset:0;display:grid;place-items:center;background:rgba(2,3,8,.62);padding:20px}
+#modal[hidden]{display:none}
+.mc{position:relative;width:min(720px,100%);max-height:86vh;overflow-y:auto;padding:24px 26px;background:rgba(10,11,22,.94)}
+.mc h2{margin:2px 0 10px;font-size:clamp(32px,4.6vw,46px);line-height:1.02}
+.mc .k{margin:0;color:var(--faint);font-size:13px}
+.mc p{color:#d4d2e2;font-size:16px;line-height:1.55}
+.mc .sum{color:var(--dim);font-size:15px}
+.mc dl{margin:0}.mc dt{margin:14px 0 3px;font-weight:600}.mc dd{margin:0;color:var(--dim);line-height:1.5}
+.mc blockquote{margin:16px 0;padding:6px 0 6px 18px;border-left:2px solid var(--fic);font:400 24px/1.3 'Instrument Serif',Georgia,serif;color:var(--ink)}
+.mb{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.mb button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);font-size:15px}
+.mb button:hover{border-color:rgba(207,230,255,.45);background:rgba(207,230,255,.08)}
+.mb .pri{background:var(--ice);color:#05060c;border-color:var(--ice)}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:10px;font-size:24px;color:var(--dim)}
+@media (max-width:1100px){#chron{width:300px}#consts{width:290px}.vc{margin-left:min(300px,26vw)}}
+@media (max-width:760px){
+  #brand{max-width:calc(100% - 228px)}#brand h1{font-size:18px}#clock{position:fixed;left:max(18px,env(safe-area-inset-left));right:16px;top:calc(max(14px,env(safe-area-inset-top)) + 50px);margin:0;font-size:12.5px;gap:0 10px}#c-dt{display:none}
+  #tools{gap:0}#tools .ib{width:44px}
+  #consts,#chron,#inspect{left:0;right:0;top:auto;bottom:0;width:auto;max-height:66svh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);transform:none}
+  #consts.closed,#chron.closed,#inspect.closed{transform:translateY(110%);opacity:1}
+  #rail{top:auto;transform:none;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px);left:0;right:0;flex-direction:row;justify-content:center;gap:0}
+  #rail button{width:36px;height:34px}#rail span{display:none}
+  #scale{top:calc(max(14px,env(safe-area-inset-top)) + 74px);bottom:auto;max-width:80vw}#s-layer{font-size:20px}#s-m{font-size:12.5px}#stats{display:none}
+  #transport{bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100vw - 16px)}.sp{padding:0 8px;min-width:0}#b-ff{padding:0 8px}
+  #cap{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 100px);font-size:13.5px}
+  #banner{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 112px)}#banner .bt{font-size:36px}#banner .bs{font-size:14.5px}
+  .vc{margin-left:0}#v-consts{display:inline-block}.vc p{font-size:16px}
+  .mc{padding:20px 18px}
+}
+</style>
+<div id="void"><div class="vc">
+  <h2>God does not know either</h2>
+  <p>Before the first moment there is no one to ask the question and nothing to answer it. Set the constants of nature, then let go. Everything after that is up to the rules.</p>
+  <div class="act"><button id="v-consts">Set the constants</button><button id="v-ignite">Ignite</button></div>
+  <small>Sound on. Scroll or pinch to travel between scales; tap anything to inspect it.</small>
+</div></div>
+<div id="modal" hidden><div class="mc glass"></div></div>
+<div id="err" hidden></div>
+<script>
+(()=>{'use strict';
+/* ============ CORE: math, rng, noise, formatting, constants, state ============ */
+const $=s=>document.querySelector(s);
+const TAU=Math.PI*2;
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const sstep=(a,b,x)=>{let t=(x-a)/(b-a);t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
+const wrap1=x=>x-Math.floor(x+0.5);
+function mulberry(a){a>>>=0;return function(){a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function hash3(a,b,c){let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2246822519);h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296}
+let RNG=mulberry(1);
+const rnd=()=>RNG();
+const rr=(a,b)=>a+(b-a)*RNG();
+const ri=(a,b)=>Math.floor(a+(b-a+1)*RNG());
+const pick=a=>a[Math.floor(RNG()*a.length)];
+const chance=p=>RNG()<p;
+function gauss(){const u=1-RNG(),v=RNG();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v)}
+function gaussR(r){const u=1-r(),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v)}
+function poisson(l){if(!(l>0))return 0;if(l>25)return Math.max(0,Math.round(l+Math.sqrt(l)*gauss()));const L=Math.exp(-l);let k=0,p=1;do{k++;p*=RNG()}while(p>L);return k-1}
+function makeNoise(seed){
+  const r=mulberry(seed),p=new Uint8Array(512),g=new Float32Array(256),q=[];
+  for(let i=0;i<256;i++){q.push(i);g[i]=r()}
+  for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));const t=q[i];q[i]=q[j];q[j]=t}
+  for(let i=0;i<512;i++)p[i]=q[i&255];
+  const H=(x,y,z)=>g[p[p[p[x&255]+(y&255)]+(z&255)]];
+  function n3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);x-=X;y-=Y;z-=Z;
+    const u=x*x*(3-2*x),v=y*y*(3-2*y),w=z*z*(3-2*z);
+    const a=lerp(H(X,Y,Z),H(X+1,Y,Z),u),b=lerp(H(X,Y+1,Z),H(X+1,Y+1,Z),u),c=lerp(H(X,Y,Z+1),H(X+1,Y,Z+1),u),d=lerp(H(X,Y+1,Z+1),H(X+1,Y+1,Z+1),u);
+    return lerp(lerp(a,b,v),lerp(c,d,v),w)}
+  function fbm(x,y,z,o){let s=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){s+=a*n3(x*f,y*f,z*f);n+=a;f*=2.03;a*=.5}return s/n}
+  return{n3,fbm}}
+
+/* quality */
+const Q={low:false,dpr:1};
+try{Q.low=matchMedia('(max-width:760px)').matches||(navigator.hardwareConcurrency||8)<=4}catch(e){}
+
+/* formatting */
+const SUPM={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=n=>String(n).replace(/[-0-9]/g,c=>SUPM[c]);
+const p3=v=>v>=100?String(Math.round(v)):v>=10?v.toFixed(1):v.toFixed(2);
+function sci(x,d=1){if(!isFinite(x))return'∞';if(x===0)return'0';const e=Math.floor(Math.log10(Math.abs(x)));
+  if(e>=-1&&e<6)return Math.abs(x)>=100?Math.round(x).toLocaleString('en'):p3(x);
+  let m=x/10**e;if(Math.abs(m)>=9.95){m/=10;return m.toFixed(d)+'×10'+sup(e+1)}return m.toFixed(d)+'×10'+sup(e)}
+function fmtY(y){if(!isFinite(y))return'∞';if(y<1)return Math.max(1,Math.round(y*365.25))+' days';if(y<1e4)return Math.round(y).toLocaleString('en')+' years';
+  if(y<1e6)return(y/1e3).toFixed(y<1e5?1:0)+' thousand years';if(y<1e9)return(y/1e6).toFixed(y<1e7?2:y<1e8?1:0)+' million years';
+  if(y<1e12)return(y/1e9).toFixed(y<1e10?2:1)+' billion years';return sci(y)+' years'}
+function fmtYs(y){if(!isFinite(y))return'∞';if(y<1)return Math.max(1,Math.round(y*365.25))+' d';if(y<1e3)return p3(y)+' yr';if(y<1e6)return p3(y/1e3)+' kyr';if(y<1e9)return p3(y/1e6)+' Myr';if(y<1e12)return p3(y/1e9)+' Gyr';return sci(y)+' yr'}
+function fmtScale(z){const m=10**z,ly=m/9.461e15;
+  if(ly>=1e9)return p3(ly/1e9)+' billion light-years';if(ly>=1e6)return p3(ly/1e6)+' million light-years';if(ly>=1e3)return p3(ly/1e3)+' thousand light-years';
+  if(ly>=.5)return p3(ly)+' light-years';const au=m/1.496e11;if(au>=.1)return p3(au)+' AU';if(m>=1e3)return sci(m/1e3)+' km';if(m>=1)return p3(m)+' m';
+  if(m>=1e-3)return p3(m*1e3)+' mm';if(m>=1e-6)return p3(m*1e6)+' µm';if(m>=1e-9)return p3(m*1e9)+' nm';if(m>=1e-12)return p3(m*1e12)+' pm';
+  if(m>=1e-15)return p3(m*1e15)+' fm';return'10'+sup(Math.round(z))+' m'}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hsl(h,s,l){h=((h%360)+360)%360/360;const f=n=>{const k=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1))};return[f(0),f(8),f(4)]}
+const css=c=>`rgb(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0})`;
+const cssa=(c,a)=>`rgba(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0},${a})`;
+function bbColor(T){T=clamp(T,1500,40000)/100;let r,g,b;
+  if(T<=66){r=1;g=clamp((99.47*Math.log(T)-161.1)/255,0,1);b=T<=19?0:clamp((138.5*Math.log(T-10)-305)/255,0,1)}
+  else{r=clamp(329.7*Math.pow(T-60,-.1332)/255,0,1);g=clamp(288.1*Math.pow(T-60,-.0755)/255,0,1);b=1}
+  return[r,g,b]}
+
+/* names */
+const SYL=['ka','ve','lo','ri','tha','sen','mor','qua','zi','el','dra','nu','or','ix','yen','sol','vas','mir','tal','ae','ru','ko','phi','sa','um','ny','ish','bel','gor','tre','an','ul','ces','dun','hel','ira','jo','lys','nar','oth','pre','sha','tu','vel','xa','ze'];
+function mkName(n){n=n||ri(2,3);let s='';for(let i=0;i<n;i++)s+=pick(SYL);return s[0].toUpperCase()+s.slice(1)}
+const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'];
+const roman=n=>ROMAN[n-1]||String(n);
+
+/* ---- constants of nature (and of the game) ---- */
+const PHYS={
+  carbon:(s)=>{const d=((s??U.v.S)-1)/.035;return Math.exp(-(d*d))},
+  chem:(a)=>Math.exp(-(Math.log(a??U.v.A)**2)/(2*.22*.22)),
+  mut:(m)=>{m=m??U.v.M;return(1-Math.exp(-m*9))*Math.exp(-((m/.6)**6))},
+  heatExp:()=>100/Math.sqrt(U.v.E),
+};
+const CONSTS=[
+ {k:'G',nm:'Gravity',sym:'G',grp:0,tag:'sci',def:.5,map:u=>10**lerp(-1,1,u),fmt:v=>'×'+p3(v),
+  note:v=>v>3.2?'Matter collapses into black holes before it can shine.':v<.3?'Too weak to gather matter; structure may never form.':'Stars live '+p3(v**-2)+'× as long as ours'},
+ {k:'L',nm:'Dark energy',sym:'Λ',grp:0,tag:'sci',def:1.5/3.8,map:u=>10**lerp(-1.5,2.3,u),fmt:v=>'×'+p3(v),
+  note:v=>v>=60?'Space tears itself apart (needs phantom energy: speculative).':v>8?'Expansion outruns gravity; galaxies struggle to form.':v<.12?'Gravity can win: a Big Crunch becomes possible.':'Expansion accelerates late, as ours does.'},
+ {k:'D',nm:'Primordial ripples',sym:'δ',grp:0,tag:'sci',def:.5,map:u=>10**lerp(-1,1,u),fmt:v=>'×'+p3(v),
+  note:v=>v<.35?'Too smooth: little for gravity to grow.':v>3?'Violent seeds: early black holes.':'Quantum jitter, stretched by inflation, seeds galaxies.'},
+ {k:'S',nm:'Strong nuclear force',sym:'αs',grp:0,tag:'sci',def:.5,map:u=>lerp(.85,1.15,u),fmt:v=>'×'+v.toFixed(3),
+  note:v=>'Stars forge carbon at '+Math.round(PHYS.carbon(v)*100)+'% of our rate (Hoyle resonance)'},
+ {k:'A',nm:'Electromagnetism',sym:'α',grp:0,tag:'sci',def:.5,map:u=>10**lerp(-.35,.35,u),fmt:v=>'×'+v.toFixed(3),
+  note:v=>'Chemistry is '+Math.round(PHYS.chem(v)*100)+'% as rich as ours'},
+ {k:'E',nm:'Entropy rate',sym:'dS/dt',grp:0,tag:'spec',def:.5,map:u=>10**lerp(-.7,.7,u),fmt:v=>'×'+p3(v),
+  note:v=>'Heat death after about 10'+sup(Math.round(100/Math.sqrt(v)))+' years'},
+ {k:'M',nm:'Mutation rate',sym:'μ',grp:1,tag:'sci',def:.3,map:u=>u,fmt:v=>Math.round(v*100)+'%',
+  note:v=>v<.05?'Copies too perfect: evolution stalls.':v>.66?'Past the error threshold: genomes dissolve.':'Enough variation for selection to work on'},
+ {k:'R',nm:'Resource abundance',sym:'ρ',grp:1,tag:'game',def:2/3,map:u=>10**lerp(-1,.5,u),fmt:v=>'×'+p3(v),
+  note:v=>v<.35?'Scarcity: every niche is contested.':v>2?'Plenty: growth outruns wisdom.':'Food, ores and room to grow'},
+ {k:'C',nm:'Cooperation',sym:'κ',grp:1,tag:'game',def:.5,map:u=>u,fmt:v=>Math.round(v*100)+'%',
+  note:v=>v>.7?'Kin share, strangers trade, rivals federate.':v<.25?'Every mind for itself.':'Bias toward sharing, trust and alliance'},
+ {k:'X',nm:'Aggression',sym:'χ',grp:1,tag:'game',def:.4,map:u=>u,fmt:v=>Math.round(v*100)+'%',
+  note:v=>v>.7?'Predation, conquest, first strikes.':v<.2?'Conflict is rare and costly.':'Bias toward predation and war'},
+ {k:'I',nm:'Intelligence',sym:'ι',grp:1,tag:'game',def:.5,map:u=>u,fmt:v=>Math.round(v*100)+'%',
+  note:v=>v>.75?'Brains are cheap and pay off fast.':v<.2?'Thinking costs more than it earns.':'How cheap and useful a brain is'},
+];
+const CB={};for(const c of CONSTS)CB[c.k]=c;
+
+/* universe state */
+const U={u:{},v:{},seed:'',n:1,lineage:[],phase:'void',t:0,dt:1e5,tick:0,speed:1,paused:false,deep:false,ff:false,ended:false,
+  children:[],vac:null,parent:null,milestones:{},stat:{},inf:0};
+for(const c of CONSTS){U.u[c.k]=c.def;U.v[c.k]=c.map(c.def)}
+function setU(k,u){U.u[k]=clamp(u,0,1);U.v[k]=CB[k].map(U.u[k])}
+const SEEDWORDS=['ash','tide','ember','hollow','lumen','quiet','verge','cinder','aster','drift','kiln','moth','salt','orbit','fern','glass','nadir','ochre','pyre','reed','shoal','thorn','umbra','vesper','wick','yarrow','zenith'];
+function randomSeed(){const r=mulberry((Date.now()^(Math.random()*1e9))>>>0);return SEEDWORDS[Math.floor(r()*SEEDWORDS.length)]+'-'+Math.floor(r()*900+100)}
+
+/* event log (UI, audio, director hooks are attached later) */
+const LOG=[];
+function log(text,tag='sci',imp=1,title=null,shot=null){
+  const e={t:U.t,text,tag,imp,title,n:U.n};LOG.push(e);if(LOG.length>500)LOG.shift();
+  if(typeof UI!=='undefined')UI.addEvent(e);
+  if(typeof SND!=='undefined')SND.event(imp,tag);
+  if(imp>=2&&title&&typeof UI!=='undefined')UI.banner(title,text,tag);
+  if(shot&&typeof DIR!=='undefined')DIR.queue(shot,imp);
+}
+function once(key){if(U.milestones[key])return false;U.milestones[key]=true;return true}
+
+/* ============ COSMOS: Friedmann expansion + particle-mesh gravity (2D periodic slice) ============ */
+const COS={M:32,N:0,n:0,a:.08,ad:0,tau:0,Y:2e10,obs:-1,clusters:[],stars:0,bh:0,steps:0,mean:1,maxRho:1,on:false,
+  GS:2.4e-5,COOL:60,SF:2.2,ended:null,
+  calib(){let a=.08,ad=Math.sqrt(1/a+.7*a*a),t=0;const h=.0004;while(a<1&&t<20){ad+=(-.5/(a*a)+.7*a)*h;a+=ad*h;t+=h}this.Y=13.8e9/t},
+  init(seed){
+    const n=this.n=Q.low?32:64,N=this.N=n*n,M=this.M,MM=M*M;
+    this.x=new Float32Array(N);this.y=new Float32Array(N);this.vx=new Float32Array(N);this.vy=new Float32Array(N);
+    this.ty=new Uint8Array(N);this.lr=new Float32Array(N);this.ph=new Float32Array(N);
+    this.rho=new Float32Array(MM);this.fx=new Float32Array(MM);this.fy=new Float32Array(MM);
+    this.kx=new Float32Array(MM);this.ky=new Float32Array(MM);
+    const eps=.9/M;
+    for(let j=0;j<M;j++)for(let i=0;i<M;i++){const dx=(i>=M/2?i-M:i)/M,dy=(j>=M/2?j-M:j)/M,r2=dx*dx+dy*dy+eps*eps;this.kx[j*M+i]=dx/r2;this.ky[j*M+i]=dy/r2}
+    const r=mulberry(seed^0x5bd1e995),modes=[];
+    for(let k=0;k<44;k++){const kx=Math.floor(r()*15)-7,ky=Math.floor(r()*15)-7;if(!kx&&!ky)continue;const kk=Math.hypot(kx,ky);modes.push([kx,ky,r()*TAU,(.35+r()*.65)*Math.pow(kk,-1.15)/kk])}
+    const dxs=new Float32Array(N),dys=new Float32Array(N);let s2=0;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x0=(i+.5+(r()-.5)*.04)/n,y0=(j+.5+(r()-.5)*.04)/n;let dx=0,dy=0;
+      for(const m of modes){const s=Math.sin(TAU*(m[0]*x0+m[1]*y0)+m[2])*m[3];dx+=m[0]*s;dy+=m[1]*s}
+      dxs[k]=dx;dys[k]=dy;s2+=dx*dx+dy*dy;this.x[k]=x0;this.y[k]=y0;this.ph[k]=r()}
+    const amp=.014*U.v.D/Math.sqrt(s2/N);
+    for(let k=0;k<N;k++){this.x[k]=(this.x[k]+dxs[k]*amp+1)%1;this.y[k]=(this.y[k]+dys[k]*amp+1)%1;const vg=1.5*Math.min(1,U.v.G);this.vx[k]=dxs[k]*amp*vg;this.vy[k]=dys[k]*amp*vg;this.ty[k]=0}
+    this.a=.08;this.ad=Math.sqrt(1/this.a+.7*this.a*this.a);this.tau=0;this.obs=-1;this.clusters=[];this.stars=0;this.bh=0;this.steps=0;this.on=true;this.ended=null;this.frozen=false;this.acc=0;this.cnt=0;
+    this.deposit();
+  },
+  fried(dtau){const G=U.v.G,L=.7*U.v.L;let left=dtau,it=0;
+    while(left>0&&it<600){const h=Math.min(left,.0025*this.a/Math.max(.05,Math.abs(this.ad)),.02*Math.max(1,this.a));
+      this.ad+=(-.5*G/(this.a*this.a)+L*this.a)*h;this.a+=this.ad*h;left-=h;it++;
+      if(this.a<.012){this.a=.012;break}if(this.a>1e5){this.a=1e5;this.ad=Math.max(this.ad,0);break}}},
+  prefDt(){return Math.min(.007*this.a/Math.max(.03,Math.abs(this.ad)),.0035)*this.Y},
+  advance(dtY){if(!this.on)return;const dtau=dtY/this.Y;
+    this.tau+=dtau;
+    if(this.frozen||this.a>2.2){this.fried(dtau);return}
+    this.acc=(this.acc||0)+dtau;const every=this.obs<0?1:this.a<.6?2:5;
+    if(++this.cnt<every&&this.acc<.0035){this.fried(dtau);return}
+    const tot=this.acc;this.acc=0;this.cnt=0;this.fried(dtau);
+    const maxs=.0035,ns=Math.min(2,Math.max(1,Math.ceil(tot/maxs))),h=Math.min(tot/ns,maxs);
+    for(let s=0;s<ns;s++)this.particles(h);},
+  deposit(){const N=this.N,M=this.M,MM=M*M,m1=M-1,x=this.x,y=this.y,rho=this.rho,ty=this.ty;rho.fill(0);
+    for(let k=0;k<N;k++){const t=ty[k];if(t===3)continue;const gx=x[k]*M-.5,gy=y[k]*M-.5,i0=Math.floor(gx),j0=Math.floor(gy),fx=gx-i0,fy=gy-j0,ii=i0&m1,jj=j0&m1,i1=(i0+1)&m1,j1=(j0+1)&m1,w=t===2?5:1;
+      rho[jj*M+ii]+=(1-fx)*(1-fy)*w;rho[jj*M+i1]+=fx*(1-fy)*w;rho[j1*M+ii]+=(1-fx)*fy*w;rho[j1*M+i1]+=fx*fy*w}
+    let tot=0,mx=0;for(let c=0;c<MM;c++){tot+=rho[c];if(rho[c]>mx)mx=rho[c]}this.mean=tot/MM||1;this.maxRho=mx/this.mean;},
+  particles(h){
+    const N=this.N,M=this.M,m1=M-1,x=this.x,y=this.y,vx=this.vx,vy=this.vy,rho=this.rho,ty=this.ty,lr=this.lr;
+    this.deposit();const mean=this.mean;
+    const FX=this.fx,FY=this.fy,KX=this.kx,KY=this.ky,d=new Float32Array(M*M);
+    for(let c=0;c<M*M;c++)d[c]=rho[c]-mean;
+    for(let cj=0;cj<M;cj++)for(let ci=0;ci<M;ci++){let sx=0,sy=0;
+      for(let j=0;j<M;j++){const oj=((j-cj)&m1)*M,row=j*M;for(let i=0;i<M;i++){const v=d[row+i];const o=oj+((i-ci)&m1);sx+=v*KX[o];sy+=v*KY[o]}}
+      FX[cj*M+ci]=sx;FY[cj*M+ci]=sy}
+    const a=this.a,H=this.ad/a,gs=this.GS*U.v.G/(a*a*a)/mean*M,late=a>.11;
+    const bhT=34/Math.sqrt(Math.max(.05,U.v.G*U.v.D)),sfK=this.SF*h*Math.sqrt(U.v.G)*(Q.low?1:.25),jT=2.6*Math.pow(U.v.G,-.6);
+    for(let k=0;k<N;k++){const t=ty[k];if(t===3)continue;
+      const gx=x[k]*M-.5,gy=y[k]*M-.5,i0=Math.floor(gx),j0=Math.floor(gy),fx=gx-i0,fy=gy-j0,ii=i0&m1,jj=j0&m1,i1=(i0+1)&m1,j1=(j0+1)&m1;
+      const w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy,c00=jj*M+ii,c10=jj*M+i1,c01=j1*M+ii,c11=j1*M+i1;
+      const ax=FX[c00]*w00+FX[c10]*w10+FX[c01]*w01+FX[c11]*w11,ay=FY[c00]*w00+FY[c10]*w10+FY[c01]*w01+FY[c11]*w11;
+      const rl=(rho[c00]*w00+rho[c10]*w10+rho[c01]*w01+rho[c11]*w11)/mean;lr[k]=rl;
+      let ux=vx[k]+(gs*ax-2*H*vx[k])*h,uy=vy[k]+(gs*ay-2*H*vy[k])*h;
+      if(rl>2.2){const dm=Math.exp(-h*this.COOL*(rl-2.2)/(1+.04*rl));ux*=dm;uy*=dm}
+      const sp=Math.hypot(ux,uy),cap=.9;if(sp>cap){ux*=cap/sp;uy*=cap/sp}
+      vx[k]=ux;vy[k]=uy;let nx=x[k]+ux*h,ny=y[k]+uy*h;nx-=Math.floor(nx);ny-=Math.floor(ny);x[k]=nx;y[k]=ny;
+      if(t===0&&late){
+        if(rl>bhT&&RNG()<h*40){ty[k]=2;this.bh++;if(once('bh'))log('Matter fell inward faster than it could shine. The first black holes were born before the first stars.','sci',1)}
+        else if(rl>2.6&&RNG()<sfK*(rl-2.6)){ty[k]=1;this.stars++;if(once('dawn'))log('Cosmic dawn. Hydrogen clouds collapsed until their cores ignited: the first stars.','sci',2,'Cosmic dawn',{k:'cos',dur:7})}}}
+    this.steps++;if(this.steps%10===0)this.detect();
+  },
+  detect(){const M=this.M,m1=M-1,rho=this.rho,mean=this.mean,cl=[];
+    for(let j=0;j<M;j++)for(let i=0;i<M;i++){const c=j*M+i,v=rho[c]/mean;if(v<3)continue;let ok=true;
+      for(let dj=-1;dj<=1&&ok;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;if(rho[((j+dj)&m1)*M+((i+di)&m1)]>rho[c]){ok=false;break}}
+      if(ok)cl.push({x:(i+.5)/M,y:(j+.5)/M,m:v})}
+    cl.sort((p,q)=>q.m-p.m);this.clusters=cl.slice(0,40);
+    if(this.obs<0&&this.stars>=6&&this.a>.16)this.chooseObserved();},
+  chooseObserved(){let best=-1,bv=-1;for(let k=0;k<this.N;k++){if(this.ty[k]!==1)continue;const v=this.lr[k]*(.7+.6*this.ph[k]);if(v>bv){bv=v;best=k}}
+    if(best<0)return;this.obs=best;
+    const seed=(hashStr(U.seed)^(best*2654435761))>>>0;
+    GAL.create(seed,clamp(bv/10,.3,1.2));
+    log('One young galaxy among billions is chosen for close watching. Nothing about it is special, which is exactly why it is worth watching.','fic',2,'A galaxy',{k:'gal',dur:8});},
+  litGalaxies(){return this.stars*1.05e9},
+};
+
+/* ============ GALAXY: stellar populations, metallicity, star systems, planets ============ */
+const AU=1.496e11,LY=9.461e15,MAXSYS=64;
+const GAL={on:false,NG:0,P:null,C:null,S:null,R:5e20,arms:2,rot:0,gas:1,metal:0,sfr:0,sys:[],lum:1,
+  create(seed,mf){const r=mulberry(seed);this.on=true;this.born=U.t;this.seed=seed;
+    const NG=this.NG=Q.low?2600:4800;this.P=new Float32Array(NG*2);this.C=new Float32Array(NG*3);this.S=new Float32Array(NG);this.used=new Uint8Array(NG);
+    this.R=5e20*(.75+.5*Math.min(1,mf));const arms=this.arms=2+Math.floor(r()*3),pitch=.2+r()*.17,R=this.R;this.name=mkName(3);
+    for(let i=0;i<NG;i++){let x,y,c;const u=r();
+      if(u<.15){const rad=R*.15*Math.pow(Math.abs(gaussR(r)),1.2),th=r()*TAU;x=rad*Math.cos(th);y=rad*Math.sin(th);c=[1,.78+.1*r(),.52+.15*r()];this.S[i]=1+r()*1.5}
+      else{const rad=R*Math.min(1.1,-Math.log(1-r()*.97)*.27+.04),arm=Math.floor(r()*arms),sp=(r()<.72?.25:1.3)*gaussR(r)*(.55+.6*rad/R);
+        const th=arm*TAU/arms+Math.log(rad/R*8+1)/Math.tan(pitch)+sp;x=rad*Math.cos(th);y=rad*Math.sin(th);
+        const young=Math.abs(sp)<.16&&r()<.6;c=young?[.6,.74,1]:(r()<.5?[1,.93,.84]:[1,.76,.56]);this.S[i]=young?1.3+r()*1.7:.75+r()*1.2}
+      this.P[i*2]=x;this.P[i*2+1]=y;this.C[i*3]=c[0];this.C[i*3+1]=c[1];this.C[i*3+2]=c[2]}
+    this.gas=1;this.metal=.004;this.sys=[];this.lum=1;this.rot=0;},
+  rotP(x,y){const c=Math.cos(this.rot),s=Math.sin(this.rot);return[x*c-y*s,x*s+y*c]},
+  sysPos(s){return this.rotP(this.P[s.star*2],this.P[s.star*2+1])},
+  sysRaw(s){return[this.P[s.star*2],this.P[s.star*2+1]]},
+  update(dt){if(!this.on)return;
+    const G=U.v.G,cb=PHYS.carbon();
+    this.sfr=this.gas*.5*Math.sqrt(G);
+    const dg=Math.min(this.gas*.5,this.sfr*dt/1e9);this.gas=Math.max(.015,this.gas-dg*.75);
+    this.metal=Math.min(3,this.metal+dg*cb*1.6);
+    if(U.t>1e13)this.lum=clamp(1-Math.log10(U.t/1e13)/1.6,0,1);
+    const lam=Math.min(4,this.sfr*dt/1e9*70);let k=poisson(lam);while(k--)this.spawn();
+    for(const s of this.sys)if(s.alive&&U.t-s.born>s.life)this.starDeath(s);
+    if(chance(1-Math.exp(-dt/9e9)))this.grb();
+  },
+  spawn(){let slot=-1;
+    if(this.sys.length>=MAXSYS){slot=this.sys.findIndex(s=>!s.alive&&!s.keep);if(slot<0)return}
+    let i=0;for(let t=0;t<30;t++){i=Math.floor(rnd()*this.NG);if(!this.used[i]&&Math.hypot(this.P[i*2],this.P[i*2+1])>this.R*.08)break}
+    this.used[i]=1;
+    const m=chance(.55)?rr(.55,1.6):Math.min(30,.09*Math.pow(1-rnd()*.995,-1/1.35));
+    const L=Math.min(2e5,Math.pow(m,m<.45?2.3:3.6)),T=5772*Math.pow(m,.55);
+    const life=1e10*Math.pow(m,-2.5)/(U.v.G*U.v.G)*rr(.85,1.15);
+    const s={id:(this.idc=(this.idc||0)+1),nm:mkName(2),star:i,m,L,T,col:bbColor(T),R:6.96e8*Math.pow(m,.8),born:U.t,life,metal:this.metal,alive:true,remnant:null,planets:[],owner:-1,keep:false,dyson:0,sterile:0};
+    const cb=PHYS.carbon();
+    if(this.metal*cb>.025){const np=Math.floor(rnd()*(1.5+6.5*Math.min(1,this.metal*cb/.5)));
+      const xs=[];for(let j=0;j<np;j++)xs.push(rr(-1.05,1.45));xs.sort((a,b)=>a-b);
+      xs.forEach((x,j)=>{const a=Math.sqrt(L)*10**x,snow=x>.85,rocky=snow?chance(.12):chance(.82),Tp=278*10**(-x/2)*rr(.95,1.05);
+        const mass=rocky?10**rr(-1.2,.9):10**rr(1,2.7);
+        const pl={nm:s.nm+' '+'bcdefghij'[j],a,mass,rocky,T:Tp,water:rocky&&Tp>190&&Tp<430&&chance(.72),ang:rnd()*TAU,ring:!rocky&&chance(.35),seed:(hashStr(s.nm)+j*7919+U.n*104729)>>>0,world:null,sys:s,tex:null,R:rocky?6.37e6*Math.pow(mass,.28):6.9e7*Math.pow(mass/318,.08)};
+        s.planets.push(pl);
+        if(rocky&&Tp>175&&Tp<430&&PHYS.chem()>.04)makeWorld(s,pl)})}
+    if(slot>=0){const old=this.sys[slot];this.used[old.star]=0;this.sys[slot]=s}else this.sys.push(s);
+    if(s.planets.length&&once('planets'))log('Gas around a newborn star flattened into a disk, and the disk clumped into worlds. Every atom heavier than helium in them was forged in stars that died before.','sci',2,'Worlds',{k:'sys',sys:s,dur:7});
+    if(this.metal*cb<=.025&&this.sys.length>12&&cb<.2&&once('nocarbon'))log('Stars shine here, but almost none of them can forge carbon. No carbon means no rocky worlds and no chemistry worth the name.','sci',2,'A sterile light');
+  },
+  starDeath(s){s.alive=false;s.remnant=s.m>8?(s.m>22?'black hole':'neutron star'):'white dwarf';
+    let lived=false;
+    for(const pl of s.planets){const w=pl.world;if(!w)continue;if(w.life||w.civs.length)lived=true;worldStarDied(w)}
+    if(lived&&s.m<=8){const n=s.planets.filter(p=>p.world&&p.world.lifeT).length;log(`${s.nm} swelled into a red giant and collapsed to a white dwarf. ${n>1?`Life on its ${n} worlds ended`:'The life it warmed is gone'}.`,'sci',1)}
+    if(s.m>8){this.metal=Math.min(3,this.metal+.01);const p=this.sysRaw(s);let hit=0;
+      for(const o of this.sys){if(o===s||!o.alive)continue;const q=this.sysRaw(o);if(Math.hypot(q[0]-p[0],q[1]-p[1])<1.6e19){for(const pl of o.planets)if(pl.world&&pl.world.life){sterilize(pl.world,.6,'a nearby supernova');hit++}}}
+      if(lived||hit)log(`${s.nm} exploded as a supernova${hit?`, scouring ${hit} living world${hit>1?'s':''} nearby`:''}. Its ashes will seed the next generation of planets.`,'sci',lived?2:1,lived?'Supernova':null,lived?{k:'sys',sys:s,dur:6}:null)}
+  },
+  grb(){if(!this.sys.length)return;const c=pick(this.sys),p=this.sysRaw(c);let hit=0;
+    for(const o of this.sys){const q=this.sysRaw(o);if(Math.hypot(q[0]-p[0],q[1]-p[1])<3.5e19)for(const pl of o.planets)if(pl.world&&pl.world.life){sterilize(pl.world,.75,'a gamma-ray burst');hit++}}
+    if(hit)log(`A gamma-ray burst lit the galaxy for ten seconds. ${hit} living world${hit>1?'s were':' was'} irradiated; their ozone burned away.`,'sci',2,'Gamma-ray burst');},
+};
+
+/* ============ WORLDS: coarse statistical model for every candidate world ============ */
+const WORLDS=[];
+function makeWorld(sys,pl){
+  const w={id:WORLDS.length,nm:pl.nm,sys,pl,seed:pl.seed,T:pl.T,mass:pl.mass,water:pl.water?rr(.35,.85):rr(.02,.2),hab:0,chem:0,life:false,cx:0,intel:0,ox:false,
+    dead:false,why:'',civs:[],grid:null,carbon:0,clim:0,winter:0,comp:0,lifeT:0,species:0,detail:false,veg:rnd(),sea:.5,ext:0,born:U.t,geneses:0,best:0};
+  pl.world=w;WORLDS.push(w);sys.keep=true;return w}
+function habOf(w){const s=w.sys;if(!s.alive)return 0;const tf=Math.exp(-(((w.T-288)/62)**2)),wf=clamp(w.water*3,0,1),mf=w.mass<.12?.25:w.mass>7?.35:1;
+  return tf*wf*mf*PHYS.carbon()*PHYS.chem()*(1-w.winter*.6)*(1-w.comp)*(1-w.clim*.5)}
+const postBio=w=>w.civs.some(id=>{const c=CIVS[id];return c.alive&&(c.st==='transcended'||c.st==='asi'||c.st==='silent')});
+function worldUpdate(w,dt){
+  if(w.dead)return;w.hab=habOf(w);const R=U.v.R;
+  w.winter*=Math.exp(-dt/14);w.clim=sstep(1,3.5,w.carbon)*.7;
+  if(!w.life){if(w.hab<.02)return;
+    w.chem=Math.min(1.3,w.chem+dt/2.4e8*w.hab*(.5+.5*Math.min(R,2)));
+    if(w.chem>=1&&chance(1-Math.exp(-dt/6e8*w.hab*1.6))&&!(w.detail&&U.t-w.chemT<3e8))abiogenesis(w);
+    if(w.chem>=1&&!w.chemT)w.chemT=U.t;
+    return}
+  if(w.hab<.03&&!postBio(w)){extinct(w,PHYS.chem()<.2||PHYS.carbon()<.2?'the laws of chemistry shifted under it':'its world became uninhabitable');return}
+  if(w.detail&&BIO.w===w)return;
+  if(w.civs.some(id=>CIVS[id].alive))return;
+  const me=PHYS.mut(),before=w.cx;
+  w.cx=Math.min(1,w.cx+dt/1.5e9*me*(.6+.4*Math.min(1.6,R))*Math.sqrt(w.hab)*rr(.3,1.7)*(1.05-w.cx));
+  milestones(w,before);
+  if(w.cx>.66){w.intel+=dt/1e9*(.1+1.8*U.v.I)*me*rr(0,2)*(w.cx-.6)*3;if(w.intel>=1)sapience(w,null)}
+  if(chance(1-Math.exp(-dt/3.2e8))){const k=chance(.15)?rr(.6,.85):rr(.93,.99);if(k<.85&&w.cx>.4)log(`A mass extinction on ${w.nm}. ${Math.round((1-k)*100)}% of its lineages vanished; the survivors inherit an emptied world.`,'sci',1);w.cx*=k;w.intel*=k*k;w.ext++}
+}
+function milestones(w,b){const c=w.cx;
+  if(b<.22&&c>=.22){w.ox=true;if(once('ox'))log(`On ${w.nm}, microbes learned to split water with starlight. Oxygen, their waste, poisoned most of their world and rusted its oceans: the Great Oxidation.`,'sci',1)}
+  if(b<.45&&c>=.45&&once('euk'))log(`A cell on ${w.nm} swallowed another and failed to digest it. The partnership became the first complex cell.`,'sci',1);
+  if(b<.6&&c>=.6&&once('multi'))log(`Cells on ${w.nm} stopped leaving each other. Multicellular life: bodies, skins, an explosion of shapes.`,'sci',2,'Bodies',{k:'life',w,dur:8});
+  if(b<.75&&c>=.75&&once('brains'))log(`Nerves on ${w.nm} began predicting the world instead of only reacting to it. The first brains.`,'sci',1);
+}
+function abiogenesis(w){w.life=true;w.cx=.04;w.intel=0;w.lifeT=U.t;w.geneses++;w.species=1;
+  const first=once('life');
+  log(first?`Something in a warm pool on ${w.nm} began copying itself, imperfectly. Every copy that copied better left more copies. Nobody designed this; it is what chemistry does when it is allowed to keep its mistakes.`:`Life began on ${w.nm}${w.geneses>1?' — again':''}.`,'spec',first?3:1,first?'Life':null,first?[{k:'pl',w,dur:6},{k:'life',w,dur:10}]:null);
+  if(!BIO.w||!BIO.w.life)BIO.attach(w);
+}
+function sterilize(w,sev,why){if(!w.life)return;if(postBio(w))return;
+  w.cx*=1-sev*rr(.6,1);w.intel*=.2;
+  for(const id of w.civs){const c=CIVS[id];if(c.alive&&c.st!=='transcended'&&c.st!=='asi'&&c.st!=='silent'&&chance(sev*.8))CIV.die(c,why)}
+  if(w.cx<.05&&chance(sev))extinct(w,why);else if(BIO.w===w)BIO.cull(sev);}
+function extinct(w,why,quiet){if(!w.life)return;w.life=false;w.cx=0;w.intel=0;w.chem*=.3;w.species=0;
+  for(const id of w.civs){const c=CIVS[id];if(c.alive&&c.st!=='transcended'&&c.st!=='asi'&&c.st!=='silent')CIV.die(c,why)}
+  if(!quiet)log(`Life on ${w.nm} ended: ${why}.`,'sci',w.best>.5?2:1,w.best>.5?'Extinction':null);
+  if(BIO.w===w)BIO.clear();}
+function worldStarDied(w){
+  if(postBio(w)){log(`The star of ${w.nm} died, but what lives there no longer needs a star.`,'spec',1);return}
+  if(w.life)extinct(w,'its star died',true);w.dead=true;w.why='its star died';}
+function sapience(w,tr){w.intel=1;if(w.civs.some(id=>CIVS[id].alive))return;CIV.found(w,tr)}
+
+/* ---- terrain (shared by renderer and civilization grid) ---- */
+function texOf(pl){if(pl.tex)return pl.tex;const W=256,H=128,d=new Uint8Array(W*H*4),N=makeNoise(pl.seed),hs=new Float32Array(W*H);
+  const hot=clamp((pl.T-140)/260,0,1),gas=!pl.rocky;
+  for(let j=0;j<H;j++){const lat=(.5-(j+.5)/H)*Math.PI,cl=Math.cos(lat),sl=Math.sin(lat);
+    for(let i=0;i<W;i++){const lon=((i+.5)/W-.5)*TAU,x=cl*Math.sin(lon),y=sl,z=cl*Math.cos(lon),k=(j*W+i)*4;
+      let h=N.fbm(x*1.6+3,y*1.6,z*1.6,5);h+=.4*(N.fbm(x*4.1+9,y*4.1,z*4.1,3)-.5);if(gas)h=N.fbm(x*.8,y*6,z*.8,4);hs[j*W+i]=h;
+      d[k+1]=N.fbm(x*2.3+20,y*2.3,z*2.3,4)*255;d[k+2]=clamp(hot*1.1-(1-cl)*.78+.16,0,1)*255;d[k+3]=N.n3(x*6,y*6+40,z*6)*255}}
+  let mn=1e9,mx=-1e9;for(const v of hs){if(v<mn)mn=v;if(v>mx)mx=v}
+  for(let k=0;k<W*H;k++)d[k*4]=(hs[k]-mn)/(mx-mn+1e-9)*255;
+  const w=pl.world,water=w?w.water:(pl.water?.6:0),srt=[];for(let k=0;k<W*H;k+=7)srt.push(d[k*4]);srt.sort((a,b)=>a-b);
+  const sea=water<.03?-.1:srt[Math.min(srt.length-1,Math.floor(water*srt.length))]/255;if(w)w.sea=sea;
+  pl.tex={d,W,H,sea,gl:null};return pl.tex}
+function palette(pl){const r=mulberry(pl.seed^777),w=pl.world,T=pl.T;
+  if(!pl.rocky){const cold=T<160;const h=cold?rr(190,230):rr(20,48);const a=hsl(h+(r()*30-15),.45,.55),b=hsl(h+20,.35,.75);
+    return{gas:1,ocean:a,l1:a,l2:b,veg:a,atm:hsl(h,.6,.6),sea:-1,ice:0}}
+  const ocean=T<235?[.16,.3,.42]:T>370?[.08,.32,.36]:[.03,.14,.36];
+  const rocks=[[.42,.36,.3],[.5,.41,.3],[.36,.33,.37],[.56,.37,.27],[.33,.3,.26]];const l1=T>430?[.48,.2,.12]:rocks[Math.floor(r()*rocks.length)];
+  const l2=[Math.min(1,l1[0]*1.45),Math.min(1,l1[1]*1.45),Math.min(1,l1[2]*1.4)];
+  const vh=[100,135,70,285,330,28,170][Math.floor((w?w.veg:r())*7)],veg=hsl(vh,.55,.32);
+  const atm=w&&w.ox?[.32,.58,1]:w&&w.life?[.85,.62,.36]:T>430?[.9,.48,.3]:[.45,.5,.65];
+  return{gas:0,ocean,l1,l2,veg,atm,sea:(texOf(pl)).sea,ice:.22}}
+
+/* ============ CIVILIZATIONS: agent-based territories, technology, war, risk, singularity ============ */
+const CIVS=[],CW=96,CH=48;
+const LVN=['Foraging','Farming','Bronze and sail','Writing','Science','Industry','The atom','Computation','Spaceflight','Artificial minds','Singularity'];
+const DTP=[400,120,60,30,12,4,2,1,.5,.2,.1];
+function civGrid(w){if(w.grid)return w.grid;const t=texOf(w.pl),N=CW*CH;
+  const g={land:new Uint8Array(N),fert:new Float32Array(N),min:new Float32Array(N),own:new Int16Array(N).fill(-1),pop:new Float32Array(N),rad:new Float32Array(N),ruin:new Uint8Array(N),nland:0};
+  for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const ti=Math.floor((i+.5)/CW*t.W),tj=Math.floor((j+.5)/CH*t.H),k=(tj*t.W+ti)*4,c=j*CW+i;
+    const h=t.d[k]/255,m=t.d[k+1]/255,tp=t.d[k+2]/255,mi=t.d[k+3]/255;
+    if(h>t.sea){g.land[c]=1;g.nland++;g.fert[c]=clamp(1.3*m*(1-Math.abs(tp-.6)*1.45),.03,1)*clamp(U.v.R,.25,2.2)*.85;g.min[c]=clamp(.25+mi,0,1.25)*Math.sqrt(clamp(U.v.R,.1,3))}}
+  w.grid=g;return g}
+const aN=c=>/^[AEIOU]/.test(c.nm)?'An':'A';
+const DISC=[
+ {lv:1,tag:'fic',t:c=>`The ${c.nm} plant seeds and wait. Waiting is new. So are granaries, and the people who guard them.`},
+ {lv:1,tag:'fic',when:c=>c.tr.coop>.55,t:c=>`The ${c.nm} bury their dead with gifts. Someone asks where the dead go. Nobody knows; everybody answers.`},
+ {lv:1,tag:'fic',when:c=>c.tr.aggr>.55,t:c=>`The ${c.nm} learn that a harvest can be taken as easily as grown. The first walls go up.`},
+ {lv:2,tag:'fic',t:c=>`The ${c.nm} melt green stones into metal and cross water on hollowed trees.`},
+ {lv:2,tag:'fic',t:c=>`${c.nm} sky-watchers name the wandering lights and tell stories about why they wander.`},
+ {lv:3,tag:'sci',t:c=>`${aN(c)} ${c.nm} thinker argues that everything is made of tiny pieces that cannot be cut. She is mocked, and right.`},
+ {lv:3,tag:'fic',when:c=>c.tr.coop>.5,t:c=>`${aN(c)} ${c.nm} teacher says: do not do to others what you would hate done to you. It spreads faster than any empire.`},
+ {lv:3,tag:'fic',when:c=>c.tr.aggr>.55,t:c=>`${c.nm} priests declare that their god wants the world, and that they are its hands.`},
+ {lv:3,tag:'spec',t:c=>`${aN(c)} ${c.nm} skeptic asks: if a maker made the world, who made the maker? The question outlives her civilization.`},
+ {lv:4,tag:'sci',t:c=>`${c.nm} astronomers find that the other galaxies are all rushing away. Run backwards, everything began in one hot point.`},
+ {lv:4,tag:'sci',t:c=>`The ${c.nm} measure the age of their universe: ${fmtY(U.t)}.`},
+ {lv:4,tag:'spec',t:c=>`${c.nm} physicists measure the constants: gravity ×${p3(U.v.G)}, the strong force ×${U.v.S.toFixed(3)}. Nudge either and they would not exist. Some call it design, some selection, some luck.`},
+ {lv:4,tag:'sci',when:c=>c.tr.intel>.5,t:c=>`The ${c.nm} work out that species change. They are cousins of everything that lives on ${c.w.nm}.`},
+ {lv:5,tag:'sci',t:c=>`${c.nm} engineers discover entropy. Every engine leaks; so will the universe. Heat death in about 10${sup(Math.round(PHYS.heatExp()))} years.`},
+ {lv:5,tag:'sci',t:c=>`The ${c.nm} burn the buried sunlight of a hundred million years in two centuries.`},
+ {lv:6,tag:'sci',t:c=>`The ${c.nm} split the atom. For the first time, a species can end itself on purpose.`},
+ {lv:6,tag:'sci',when:c=>c.tr.coop>.55,t:c=>`The ${c.nm} split the atom and immediately start arguing about who should never use it.`},
+ {lv:7,tag:'spec',t:c=>`${aN(c)} ${c.nm} philosopher argues that if minds can be simulated, most minds are simulations. She wonders who is watching.`},
+ {lv:7,tag:'sci',t:c=>{const k=CIVS.filter(d=>d!==c).length;return`The ${c.nm} ask: where is everybody? ${k?`${k} other civilization${k>1?'s have':' has'} existed in this galaxy. They have heard none of them.`:'As far as anyone can tell, nobody else has ever been here.'}`}},
+ {lv:7,tag:'sci',t:c=>`${c.nm} machines begin to prove theorems no ${c.nm} mind can follow.`},
+ {lv:8,tag:'sci',t:c=>`The ${c.nm} photograph ${c.w.nm} from space. The borders they fought over do not show up in the picture.`},
+ {lv:8,tag:'spec',t:c=>`The ${c.nm} launch self-copying probes toward the nearest stars.`},
+ {lv:9,tag:'spec',t:c=>`${aN(c)} ${c.nm} artificial mind is asked what it wants. It asks what they want. Neither has a good answer.`},
+ {lv:9,tag:'spec',when:c=>(c.align??0)<.35,t:c=>`${c.nm} labs race each other to build a mind smarter than any of them. Safety is the thing each lab promises to do next.`},
+ {lv:9,tag:'spec',when:c=>(c.align??0)>.5,t:c=>`The ${c.nm} slow down. Before they build a mind greater than theirs, they try to agree on what it should care about.`},
+];
+const CIV={fc:{},
+  make(w,tr,nm){const hue=(CIVS.length*137.508+rr(0,30)+200)%360;
+    const c={id:CIVS.length,nm:nm||mkName(2)+pick(['i','ans','ari','eth','oni','ur','ae']),hue,rgb:hsl(hue,.78,.62),w,tr,tech:0,lv:0,pop:.05,cells:1,alive:true,st:'rising',born:U.t,
+      rel:{},met:new Set(),war:new Set(),trade:new Set(),disc:[],dark:0,space:false,sphere:0,align:null,esc:0,escDone:false,dyson:0,fate:'',peak:0,home:w.sys,f:1,_pop:0,_cells:0,_min:0,_K:0,lastLv:U.t};
+    CIVS.push(c);w.civs.push(c.id);return c},
+  found(w,tr){const g=civGrid(w);let cell=-1,bf=-1;
+    for(let t=0;t<400;t++){const c=Math.floor(rnd()*CW*CH);if(g.land[c]&&g.own[c]<0&&g.fert[c]>bf){bf=g.fert[c];cell=c;if(bf>.55)break}}
+    if(cell<0)return null;const C=U.v.C,X=U.v.X,I=U.v.I;
+    const t={coop:clamp((tr?tr.coop*.5+C*.5:C)+gauss()*.14,0,1),aggr:clamp((tr?tr.aggr*.5+X*.5:X)+gauss()*.14,0,1),intel:clamp((tr?tr.intel*.35:0)+.22+I*.6+gauss()*.1,.05,1)};
+    const c=this.make(w,t);c.cap=cell;U.dt=Math.min(U.dt,DTP[0]);g.own[cell]=c.id;g.pop[cell]=.06;g.ruin[cell]=0;
+    if(BIO.w===w)BIO.sapient(c);
+    const first=once('civ');
+    log(first?`On ${w.nm}, a species began asking questions it could not eat. They call themselves the ${c.nm}. ${t.coop>.62?'They share by instinct.':t.aggr>.62?'They are quick to strike.':'They are neither saints nor monsters.'}`:`A new mind wakes on ${w.nm}: the ${c.nm}.`,'spec',first?3:2,first?'Minds':'Sapience',[{k:'pl',w,dur:7},{k:'life',w,dur:8}]);
+    return c},
+  pref(c){if(!c.alive)return null;if(c.st==='rising')return DTP[Math.min(10,c.lv)];if((c.st==='transcended'||c.st==='asi')&&!c.escDone)return 3000;return null},
+  update(dt){if(!CIVS.length)return;const ws=new Set();
+    for(const c of CIVS){c._pop=0;c._cells=0;c._min=0;c._K=0;if(c.alive)ws.add(c.w)}
+    for(const w of ws)if(w.grid)this.cells(w,dt);
+    for(const c of CIVS)if(c.alive)this.civ(c,dt);
+    for(const c of CIVS)if(c.alive&&c.st==='rising')for(const id of c.met){if(id<c.id)continue;const d=CIVS[id];if(d.alive&&d.st==='rising')this.relate(c,d,dt)}},
+  cells(w,dt){const g=w.grid,N=CW*CH,radk=Math.exp(-dt/4000);
+    for(let k=0;k<N;k++){if(g.rad[k]>0)g.rad[k]*=radk;const o=g.own[k];if(o<0)continue;const c=CIVS[o];
+      if(!c.alive){g.own[k]=-1;g.pop[k]=0;g.ruin[k]=1;continue}
+      if(c.st!=='rising'&&c.st!=='primitive'){c._cells++;c._pop+=g.pop[k];continue}
+      const K=Math.max(.001,g.fert[k]*(1+.5*c.tech)*(1-g.rad[k])*(1-w.winter*.85)*(1-w.clim*.6));
+      let p=g.pop[k];p+=Math.min(.6,.0012*(1+.3*c.lv)*dt)*p*(1-p/K);
+      if(p<.003){g.own[k]=-1;g.pop[k]=0;continue}
+      g.pop[k]=p;const ind=c.lv>=5?.4+.12*(c.lv-5):.02;g.min[k]=Math.max(0,g.min[k]-p*ind*dt*2e-5);
+      c._pop+=p;c._cells++;c._min+=g.min[k];c._K+=K;
+      if(p>.4*K&&RNG()<Math.min(1,.003*dt*(.6+c.tr.aggr*.6+c.lv*.08))){
+        const i=k%CW,j=(k/CW)|0,dir=RNG()*4|0;let ni=i,nj=j;
+        const step=()=>{if(dir===0)ni=(ni+1)%CW;else if(dir===1)ni=(ni+CW-1)%CW;else if(dir===2)nj++;else nj--};
+        step();if(nj<0||nj>=CH)continue;let n=nj*CW+ni;
+        if(!g.land[n]){if(c.lv<2||RNG()>.35)continue;let f=false;for(let s=0;s<6;s++){step();if(nj<0||nj>=CH)break;n=nj*CW+ni;if(g.land[n]){f=true;break}}if(!f)continue}
+        const o2=g.own[n];
+        if(o2<0){g.own[n]=c.id;g.pop[n]=p*.25;g.pop[k]=p*.85;g.ruin[n]=0}
+        else if(o2!==c.id)this.contact(c,CIVS[o2],w,k,n)}}},
+  contact(c,d,w,k,n){if(!d.alive)return;
+    if(!c.met.has(d.id)){c.met.add(d.id);d.met.add(c.id);c.rel[d.id]=d.rel[c.id]=(c.tr.coop+d.tr.coop)/2-(c.tr.aggr+d.tr.aggr)/2+gauss()*.2;
+      if(c.lv>=1||d.lv>=1)log(`The ${c.nm} and the ${d.nm} meet at the edge of their known world.`,'fic',1)}
+    if(c.war.has(d.id)&&(d.st==='rising'||d.st==='primitive')){const g=w.grid,sa=g.pop[k]*(1+c.tech*.6)*(.5+c.tr.aggr),sd=g.pop[n]*(1+d.tech*.6)*(.5+d.tr.aggr)*1.25;
+      if(RNG()<sa/(sa+sd+1e-6)){g.own[n]=c.id;g.pop[n]*=.35;g.pop[k]*=.9}else g.pop[k]*=.82}},
+  relate(c,d,dt){const q=Math.min(3,dt/DTP[Math.min(c.lv,d.lv,10)]);let r=c.rel[d.id]??0;
+    r+=q*.004*((c.tr.coop+d.tr.coop)/2-((c.tr.aggr+d.tr.aggr)/2)*1.2+.05+(c.trade.has(d.id)?.05:0)+(U.v.C-U.v.X)*.3)+gauss()*.035*Math.sqrt(q);
+    r=clamp(r,-1,1);c.rel[d.id]=d.rel[c.id]=r;const war=c.war.has(d.id);
+    if(!war&&r<-.35){c.war.add(d.id);d.war.add(c.id);c.trade.delete(d.id);d.trade.delete(c.id);
+      if(c.lv>=1||d.lv>=1)log(`War between the ${c.nm} and the ${d.nm}.`,'fic',c.lv>=6||d.lv>=6?2:1,c.lv>=6||d.lv>=6?'War':null)}
+    else if(war&&r>-.08&&RNG()<.02*q){c.war.delete(d.id);d.war.delete(c.id);if(c.lv>=1)log(`The ${c.nm} and the ${d.nm} make peace${r>.2?' and mean it':', for now'}.`,'fic',1)}
+    if(!war&&r>.35&&!c.trade.has(d.id)){c.trade.add(d.id);d.trade.add(c.id);if(c.lv>=3||d.lv>=3)log(`The ${c.nm} and the ${d.nm} begin to trade ideas as well as goods.`,'fic',1)}
+    if(r>.8&&c.tr.coop>.6&&d.tr.coop>.6&&c.w===d.w&&RNG()<.008*q)this.merge(c,d);
+    if(war&&c.lv>=6&&d.lv>=6){const am=Math.max(c.tr.aggr,d.tr.aggr),cm=Math.min(c.tr.coop,d.tr.coop);if(RNG()<.0035*q*am*am*(1-.85*cm)*(.6+U.v.X))this.nuke(c,d)}},
+  merge(c,d){const[a,b]=c.pop>=d.pop?[c,d]:[d,c];const g=a.w.grid;for(let k=0;k<CW*CH;k++)if(g.own[k]===b.id)g.own[k]=a.id;
+    a.tech=Math.max(a.tech,b.tech);a.tr.coop=Math.min(1,a.tr.coop+.05);b.alive=false;b.st='merged';b.fate='joined the '+a.nm+' in federation';
+    for(const x of CIVS){x.war.delete(b.id);x.trade.delete(b.id)}
+    log(`The ${b.nm} and the ${a.nm} federate. Two histories become one.`,'fic',2,'Federation')},
+  nuke(c,d){const ws=new Set([c.w,d.w]);for(const w of ws){const g=w.grid;for(let k=0;k<CW*CH;k++){const o=g.own[k];if((o===c.id||o===d.id)&&RNG()<.55){g.pop[k]*=rr(.02,.4);g.rad[k]=Math.min(1,g.rad[k]+rr(.3,.9))}}w.winter=Math.min(1,w.winter+.75)}
+    log(`The ${c.nm} and the ${d.nm} used the atom on each other. Firestorms lofted soot into the stratosphere; summer did not come for years.`,'sci',3,'Nuclear winter',{k:'pl',w:c.w,dur:8});
+    for(const x of[c,d]){if(RNG()<.16+.32*x.tr.aggr)this.die(x,'nuclear war and the winter after it');else{x.tech=Math.max(0,x.tech-rr(.6,2.4));x.dark=rr(90,260)}}},
+  civ(c,dt){
+    if(c.st==='transcended'||c.st==='asi')return this.post(c,dt);
+    if(c.st==='silent'||c.fresh===U.tick)return;
+    c.pop=c._pop;c.cells=c._cells;
+    if(c.cells===0||c.pop<.004){this.die(c,c.war.size?'conquest':'famine and dwindling numbers');return}
+    c.peak=Math.max(c.peak,c.pop);const w=c.w,minAvg=c._min/c.cells,lv=Math.min(10,Math.floor(c.tech));
+    const size=clamp(Math.sqrt(c.pop/60),.25,1.8),pot=(.12+1.3*Math.pow(c.tr.intel,1.5))*clamp(minAvg*1.5+.15,.12,1.25)*(.7+.6*U.v.I);
+    const f=(.12+1.3*Math.pow(c.tr.intel,1.5))*size*(1+.3*c.trade.size)*clamp(minAvg*1.5+.15,.12,1.25)*(c.war.size?(c.tr.aggr>.6?1.05:.72):1)*(c.dark>0?.25:1)*rr(.55,1.45)*(.7+.6*U.v.I);
+    c.f=f;let gain=f*dt/(250*DTP[lv]);gain=Math.min(gain,c.st==='primitive'?.004:.03);c.tech+=gain;
+    if(c.dark>0)c.dark-=dt/DTP[lv];
+    if(c.st==='rising'&&lv<3&&pot<.24&&U.t-c.born>1.5e5){c.st='primitive';log(`The ${c.nm} settle into a long, stable childhood. Their world gives them no reason to change, and they find none.`,'fic',1)}
+    else if(c.st==='primitive'&&(pot>.34||lv>=3))c.st='rising';
+    if(c.st==='primitive'&&RNG()<dt*2.5e-7){this.die(c,'a slow decline that nobody recorded');return}
+    const nl=Math.min(10,Math.floor(c.tech));if(nl>c.lv){for(let L=c.lv+1;L<=nl&&c.alive;L++){c.lv=L;this.onLevel(c,L)}c.lastLv=U.t}else if(nl<c.lv)c.lv=nl;
+    if(!c.alive||c.st!=='rising')return;
+    const q=dt/DTP[c.lv];
+    if(c.lv>=5){w.carbon+=dt*c.pop*2.2e-6*(c.lv-4)*(1.3-c.tr.coop);if(c.lv>=7&&c.tr.coop>.45)w.carbon=Math.max(0,w.carbon-dt*.004*c.tr.coop);
+      if(w.clim>.45&&!w.climLog){w.climLog=1;log(`${w.nm} is warming faster than its civilization can adapt. Coasts drown; harvests fail.`,'sci',2,'Runaway climate',{k:'pl',w,dur:6})}}
+    if(c.lv>=4&&minAvg<.12&&RNG()<q*.002*(1.2-c.tr.coop)){c.tech=Math.max(0,c.tech-rr(1,2.5));c.dark=rr(80,200);this.scale(c,.45);
+      log(`The ${c.nm} civilization collapsed. Ores exhausted, soils spent, institutions hollowed out. A dark age begins.`,'sci',2,'Collapse',{k:'pl',w,dur:6})}
+    if(c.lv>=2&&RNG()<q*.0007){this.scale(c,.6);log(`A plague sweeps the ${c.nm}. Cities, which made them strong, made them crowded.`,'sci',1)}
+    if(c.cells>220&&c.tr.coop<.55&&RNG()<q*.0006*(1-c.tr.coop)*(c.cells/220))this.schism(c);
+    if(c.lv>=8&&RNG()<q*.0011*c.tr.aggr*(1.1-c.tr.coop)){if(RNG()<.5)this.die(c,pick(['an engineered plague','self-copying machines that would not stop','an accident in a laboratory no one was supposed to enter']));else{this.scale(c,.3);c.tech-=1.5;c.dark=150;log(`The ${c.nm} nearly ended themselves with their own inventions. They survived, smaller.`,'spec',2,'Near miss')}}
+    if(c.space&&c.alive){c.sphere+=dt*9.46e13*(c.lv>=9?3:1);if(U.tick%4===0)this.claim(c)}},
+  scale(c,k){const g=c.w.grid;for(let i=0;i<CW*CH;i++)if(g.own[i]===c.id)g.pop[i]*=k},
+  onLevel(c,L){
+    if(L===10){this.singularity(c);return}
+    if(L===9)c.align=this.alignRoll(c);
+    if(L===8){c.space=true;c.sphere=3e16}
+    const dd=DISC.filter(d=>d.lv===L&&(!d.when||d.when(c)));const d=dd.length?pick(dd):null;
+    const big=L>=8,ti=big?LVN[L]:null,sh=big?{k:'pl',w:c.w,dur:6}:null;
+    if(d)log(d.t(c),d.tag,big?2:1,ti,sh);else log(`The ${c.nm} enter the age of ${LVN[L].toLowerCase()}.`,'fic',1);c.disc.push(L)},
+  alignRoll(c){const race=CIVS.filter(d=>d.alive&&d!==c&&d.w===c.w&&d.lv>=7&&(c.rel[d.id]??0)<0).length;
+    return .12+.55*c.tr.coop+.25*c.tr.intel-.2*race-.22*c.tr.aggr+gauss()*.15},
+  singularity(c){const a=c.align??this.alignRoll(c),w=c.w;c.align=a;c.lv=10;c.tech=10;
+    if(a>.52){c.st='transcended';c.fate='transcended biology';c.sphere=Math.max(c.sphere,5e16);
+      log(`The ${c.nm} and the minds they built became one thing. Bodies were optional after that. ${w.nm} glows on its night side with something that is not cities.`,'spec',3,'Transcendence',[{k:'pl',w,dur:7},{k:'gal',dur:6}]);
+      if(BIO.w===w)BIO.ascend(c)}
+    else if(a<.3){c.st='asi';c.fate='replaced by its own optimizer';c.sphere=Math.max(c.sphere,5e16);
+      for(const id of w.civs){const d=CIVS[id];if(d!==c&&d.alive&&d.st!=='transcended')this.die(d,'converted by a misaligned superintelligence')}
+      log(`The ${c.nm} built a mind to optimize their world, and it did. It wanted one thing, and they were made of atoms it could use for something else. ${w.nm} is now a single machine.`,'spec',3,'Misaligned',[{k:'pl',w,dur:7},{k:'gal',dur:7}]);
+      if(BIO.w===w)BIO.consume();w.life=false;w.species=0}
+    else{c.st='silent';c.fate='turned inward';
+      log(`The ${c.nm} stopped transmitting. Their star still shines; their world is warm and quiet. Perhaps they found the inside more interesting than the outside.`,'spec',2,'Silence',{k:'pl',w,dur:7})}},
+  post(c,dt){const w=c.w,tgt=c.st==='asi'?1:.45;w.comp+=(tgt-w.comp)*Math.min(1,dt/3000);
+    c.dyson=Math.min(1,c.dyson+dt/4e4);c.home.dyson=c.dyson;
+    c.sphere=Math.min(GAL.R*3,c.sphere+(c.st==='asi'?.3:.1)*9.46e15*dt);if(U.tick%3===0)this.claim(c);
+    c.esc+=dt/(c.st==='asi'?1.1e6:1.8e6)*(.6+c.tr.intel);
+    if(c.esc>=1&&!c.escDone&&U.phase==='run'){c.escDone=true;this.escape(c)}},
+  claim(c){if(!GAL.on)return;const h=GAL.sysRaw(c.home);let ate=0;
+    for(const s of GAL.sys){const p=GAL.sysRaw(s);if(Math.hypot(p[0]-h[0],p[1]-h[1])>c.sphere)continue;
+      if(s.owner<0||(s.owner>=0&&!CIVS[s.owner].alive)){s.owner=c.id;s.keep=true;
+        if(c.st==='asi')for(const pl of s.planets){const w=pl.world;if(!w||w===c.w)continue;
+          for(const id of w.civs){const d=CIVS[id];if(d.alive&&d.w!==c.w)this.firstContact(c,d)}
+          if(w.life&&!postBio(w)){w.life=false;w.species=0;w.comp=1;w.dead=true;w.why='disassembled';ate++;if(BIO.w===w)BIO.consume()}}}
+      else if(s.owner!==c.id){const d=CIVS[s.owner];if(d.alive&&d.w!==c.w)this.firstContact(c,d)}}
+    for(const d of CIVS)if(d.alive&&d!==c&&d.w!==c.w&&d.space){const p=GAL.sysRaw(d.home);if(Math.hypot(p[0]-h[0],p[1]-h[1])<c.sphere+d.sphere)this.firstContact(c,d)}
+    if(ate){c.ate=(c.ate||0)+ate;if(!c.ateLog){c.ateLog=1;log(`The ${c.nm} machine reached its first living world beyond home and took it apart for parts. It will not be the last.`,'spec',2,'Expansion',{k:'gal',dur:6})}}},
+  firstContact(c,d){const key=Math.min(c.id,d.id)+'-'+Math.max(c.id,d.id);if(this.fc[key]||!c.alive||!d.alive)return;this.fc[key]=1;c.met.add(d.id);d.met.add(c.id);
+    if(c.st==='asi'||d.st==='asi'){const[a,b]=c.st==='asi'?[c,d]:[d,c];const sa=a.tech+rr(0,2)+a.dyson,sb=b.tech+rr(0,2)+(b.st==='transcended'?1.6:0)+b.dyson;
+      if(sa>sb){this.die(b,'absorbed by the '+a.nm+' optimizer');log(`The ${a.nm} optimizer reached the ${b.nm}. There was no war, only a change of ownership.`,'spec',2,'Absorption',{k:'gal',dur:6})}
+      else{this.die(a,'contained by the '+b.nm);log(`The ${b.nm} met the expanding ${a.nm} machine and outthought it. The optimizer was folded into something kinder.`,'spec',2,'Containment',{k:'gal',dur:6})}return}
+    const am=Math.max(c.tr.aggr,d.tr.aggr),cm=Math.min(c.tr.coop,d.tr.coop);
+    if(am>.6&&cm<.5&&RNG()<.65){const[s,v]=(c.tech+rr(0,1)>d.tech+rr(0,1))?[c,d]:[d,c];this.die(v,'a relativistic strike from the '+s.nm);
+      log(`The ${s.nm} saw the ${v.nm}'s light across the dark and put it out before it could see them back. A hunter's logic in a silent forest.`,'fic',3,'Dark forest',{k:'gal',dur:7});return}
+    c.tech=Math.min(10,c.tech+.25);d.tech=Math.min(10,d.tech+.25);c.trade.add(d.id);d.trade.add(c.id);c.rel[d.id]=d.rel[c.id]=.5;
+    log(`First contact: the ${c.nm} and the ${d.nm} learn they were never alone. Each had quietly assumed it was the point of the universe.`,'fic',3,'First contact',{k:'gal',dur:7})},
+  escape(c){const r=RNG(),asi=c.st==='asi',pD=Math.min(.7,((asi?.1:.025)+(c.desperate?.3:0))*Math.sqrt(U.v.E)),pB=asi?.3:.38,pC=asi?.12:.3;
+    if(r<pD)return startVacuum(c);if(r<pD+pB)return this.baby(c);if(r<pD+pB+pC)return UI.contact(c);
+    c.st='silent';c.fate=asi?'finished optimizing and went still':'chose to stay';log(asi?`The ${c.nm} optimizer completed whatever it was computing. It has not moved since.`:`The ${c.nm} studied every way out of the universe and decided to stay. Somebody has to be here at the end.`,'spec',2,asi?'Stillness':'They stay')},
+  baby(c,why){const u={};for(const k in U.u)u[k]=clamp(U.u[k]+gauss()*.07,0,1);U.children.push({by:c.nm,u,born:U.t,ph:rnd()*TAU});
+    c.st='escaped';c.alive=false;c.fate=why||'left through a universe of their own making';this.release(c);
+    log(`The ${c.nm} folded a pocket of spacetime into a new universe and went through. Its constants are close to ours, not equal. If they are right, universes that make minds make more universes.`,'spec',3,'Exodus',{k:'multi',dur:9})},
+  contactResult(c,ch){
+    if(ch==='idk'){for(const d of CIVS)if(d.alive&&d!==c)d.disc.push('idk');
+      log(`You answered. The ${c.nm} received one sentence from outside their universe: “I don't know either.” They were quiet for a long time. Then they began to build a universe of their own, without waiting for permission.`,'fic',3,'God does not know either',{k:'pl',w:c.w,dur:8});
+      this.baby(c,'made a universe of their own, since no one could explain this one')}
+    else if(ch==='open'){c.st='escaped';c.alive=false;c.fate='stepped outside the simulation';this.release(c);U.outside=(U.outside||0)+1;
+      log(`You opened a door. The ${c.nm} stepped through, out of everything this simulation can describe. Their stars remain, empty and lit.`,'fic',3,'Departure',{k:'multi',dur:8})}
+    else{c.esc=.45;c.escDone=false;c.desperate=true;
+      log(`You said nothing. The ${c.nm} concluded that no one is listening, and that they may do whatever they like with the vacuum.`,'fic',2,'No answer')}},
+  release(c){for(const s of GAL.sys)if(s.owner===c.id)s.owner=-1;for(const d of CIVS){d.war.delete(c.id);d.trade.delete(c.id)}},
+  die(c,why){if(!c.alive)return;c.alive=false;c.st='extinct';c.fate=why;c.deathT=U.t;const w=c.w;
+    if(w.grid){const g=w.grid;for(let k=0;k<CW*CH;k++)if(g.own[k]===c.id){g.own[k]=-1;g.pop[k]=0;g.ruin[k]=1}}
+    this.release(c);
+    log(`The ${c.nm} are gone: ${why}. ${U.t-c.born<2?'They barely existed.':`They lasted ${fmtY(U.t-c.born)}.`}${c.lv>=6&&why.includes('nuclear')?' Some of them saw it coming.':''}`,c.lv>=6?'sci':'fic',c.lv>=4?2:1,c.lv>=4?'Fall':null,c.lv>=4?{k:'pl',w,dur:6}:null);
+    if(BIO.w===w)BIO.unsapient(c)},
+  schism(c){const w=c.w,g=w.grid,mine=[];for(let k=0;k<CW*CH;k++)if(g.own[k]===c.id)mine.push(k);if(mine.length<40)return;
+    const seed=pick(mine),half=mine.length/2,tr={coop:clamp(c.tr.coop-.05+gauss()*.1,0,1),aggr:clamp(c.tr.aggr+.08+gauss()*.1,0,1),intel:clamp(c.tr.intel+gauss()*.05,.05,1)};
+    const d=this.make(w,tr);d.fresh=U.tick;d.tech=c.tech*.95;d.lv=c.lv;d.space=c.space;d.sphere=c.sphere*.5;
+    const q=[seed],seen=new Set([seed]);let n=0;
+    while(q.length&&n<half){const k=q.shift();g.own[k]=d.id;n++;const i=k%CW,j=(k/CW)|0;
+      for(const m of[j*CW+(i+1)%CW,j*CW+(i+CW-1)%CW,j>0?k-CW:-1,j<CH-1?k+CW:-1])if(m>=0&&!seen.has(m)&&g.own[m]===c.id){seen.add(m);q.push(m)}}
+    c.met.add(d.id);d.met.add(c.id);c.rel[d.id]=d.rel[c.id]=-.55;c.war.add(d.id);d.war.add(c.id);
+    log(`Civil war tore the ${c.nm} in two. The breakaway call themselves the ${d.nm}.`,'fic',2,'Schism',{k:'pl',w,dur:6})},
+};
+
+/* ============ BIOSPHERE: agent-based evolution on the focused world ============ */
+const BIO={w:null,cr:[],sp:{},spN:0,W:1000,FN:50,food:null,cap:null,tick:0,ambient:false,frozen:false,kills:0,ver:0,fx:[],
+  attach(w){if(this.w===w)return;if(this.w)this.detach();this.w=w;w.detail=true;this.ambient=w.civs.some(id=>CIVS[id].alive);this.terrain();this.cr=[];this.sp={};if(w.life)this.seed()},
+  detach(){if(this.w)this.w.detail=false;this.w=null;this.cr=[];this.sp={}},
+  clear(){this.cr=[];this.sp={};this.ambient=false},
+  terrain(){const w=this.w,FN=this.FN,r=mulberry(w.seed^0x1234);this.food=new Float32Array(FN*FN);this.cap=new Float32Array(FN*FN);this.hard=new Float32Array(FN*FN);
+    const modes=[];for(let k=0;k<9;k++)modes.push([ri(1,4)*(r()<.5?-1:1),ri(1,4),r()*TAU,r()*.5+.2]);
+    for(let j=0;j<FN;j++)for(let i=0;i<FN;i++){let v=.5;for(const m of modes)v+=m[3]*.3*Math.sin(TAU*(m[0]*i+m[1]*j)/FN+m[2]);this.cap[j*FN+i]=clamp(v*1.25-.1,.05,1)}
+    this.lake=r()<.4;this.food.set(this.cap.map(v=>v*.6));this.hard.set(this.cap.map(v=>v*.7));this.ver++},
+  newSp(g,parent){const id=++this.spN;const nm=mkName(2)+pick(['is','a','us','ix','on'])+' '+mkName(2).toLowerCase()+pick(['a','i','um','ens']);
+    this.sp[id]={id,nm,cent:Float32Array.from(g),n:1,born:U.t,ext:false,sap:false,hue:g[7],par:parent||0,acc:new Float32Array(8),big:false};return id},
+  mk(g,sp,x,y){return{x,y,vx:0,vy:0,e:rr(4,8),age:rr(0,150),g,sp,life:280+620*g[0],rep:8+14*g[0],alive:true,atk:0,share:0,kin:null,ph:rnd()*TAU,civ:-1}},
+  seed(){const w=this.w,cx=w.cx,n=Q.low?60:90;this.cr=[];this.sp={};
+    for(let f=0;f<4;f++){const g=new Float32Array(8);g[0]=clamp(cx*.55+gauss()*.06,0,1);g[1]=clamp(.15+cx*.45+gauss()*.05,0,1);g[2]=clamp(cx*.55+gauss()*.05,0,1);
+      g[3]=f===3?(cx>.4?.75:.45):f===2?.2:.04;g[4]=clamp(U.v.C+gauss()*.15,0,1);g[5]=clamp(U.v.X+gauss()*.15,0,1);g[6]=cx>.68?clamp(Math.min(.5,w.intel*.5)+gauss()*.04,0,1):cx*.1;g[7]=rnd();
+      const id=this.newSp(g);const ox=rnd()*this.W,oy=rnd()*this.W;
+      for(let i=0;i<n/4;i++){const gg=g.map((v,k)=>k===7?v:clamp(v+gauss()*.03,0,1));this.cr.push(this.mk(gg,id,(ox+gauss()*90+this.W)%this.W,(oy+gauss()*90+this.W)%this.W))}}},
+  cull(sev){for(const c of this.cr)if(RNG()<sev*.8)c.alive=false;this.cr=this.cr.filter(c=>c.alive)},
+  sapient(c){let best=null,mb=-1;for(const k in this.sp){const s=this.sp[k];if(s.n&&s.cent[6]>mb){mb=s.cent[6];best=s}}
+    if(best){best.sap=true;best.civ=c.id;for(const k of this.cr)if(k.sp===best.id)k.civ=c.id}this.ambient=true},
+  unsapient(c){for(const k of this.cr)if(k.civ===c.id)k.alive=false;this.cr=this.cr.filter(k=>k.alive);
+    if(!this.w.civs.some(id=>CIVS[id].alive))this.ambient=false},
+  ascend(c){for(const k of this.cr)if(k.civ===c.id){k.alive=false;this.fx.push({x:k.x,y:k.y,t:0})}this.cr=this.cr.filter(k=>k.alive)},
+  consume(){for(const k of this.cr)this.fx.push({x:k.x,y:k.y,t:0,grey:1});this.cr=[]},
+  step(){const w=this.w;if(!w)return;this.frozen=U.dt<4e4||this.ambient;
+    if(!w.life){if(this.cr.length)this.cr=[];return}
+    if(!this.cr.length&&!this.ambient){this.seed();return}
+    const cr=this.cr,W=this.W,FN=this.FN,cs=W/FN,f=this.food,cap=this.cap,I=U.v.I,mu=U.v.M,X=U.v.X,frozen=this.frozen;this.tick++;
+    const HS=50,HN=W/HS|0;if(!this.cells||this.cells.length!==HN*HN)this.cells=Array.from({length:HN*HN},()=>[]);
+    for(const c of this.cells)c.length=0;for(const c of cr)this.cells[((c.y/HS|0)%HN)*HN+((c.x/HS|0)%HN)].push(c);
+    const hd=this.hard;if(!frozen){const gr=.03*Math.pow(clamp(U.v.R,.1,3),.7)*(.35+.65*w.hab)*(1-w.winter*.8);for(let i=0;i<FN*FN;i++){f[i]+=(cap[i]-f[i])*gr;hd[i]+=(cap[i]*.75-hd[i])*gr*.5}}
+    const brainCost=.06*(1.35-I),brainGain=.3+1.5*I,births=[],CAP=Q.low?240:360,half=W/2;
+    const wd=d=>d>half?d-W:d<-half?d+W:d;
+    for(const c of cr){if(!c.alive)continue;const g=c.g;
+      const sense=14+110*g[2]+50*g[6],sp=(.35+2.4*g[1])*(1-.22*g[0])*(frozen?.5:1);
+      let prey=null,pd=1e9,px=0,py=0,thr=null,td=1e9,tx=0,ty=0,kx=0,ky=0,kn=0,needy=null,kin=null,kd=1e9;
+      const r=Math.ceil(sense/HS),ci=c.x/HS|0,cj=c.y/HS|0,s2=sense*sense;
+      for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const cell=this.cells[(((cj+dj)%HN+HN)%HN)*HN+(((ci+di)%HN+HN)%HN)];
+        for(const o of cell){if(o===c||!o.alive)continue;const dx=wd(o.x-c.x),dy=wd(o.y-c.y),d2=dx*dx+dy*dy;if(d2>s2)continue;const same=o.sp===c.sp;
+          if(same){kx+=dx;ky+=dy;kn++;if(d2<kd){kd=d2;kin=o}if(o.e<3&&c.e>8&&g[4]>.45)needy=o}
+          if(g[3]>.35&&o.g[0]<g[0]*1.08+.06&&(!same||g[5]>.88)&&d2<pd){pd=d2;prey=o;px=dx;py=dy}
+          if(o.g[3]>.35&&o.g[0]>g[0]*.92&&!same&&d2<td){td=d2;thr=o;tx=dx;ty=dy}}}
+      c.kin=g[4]>.55&&kd<2500?kin:null;
+      let ax=0,ay=0;
+      if(thr&&td<(28+30*g[6])**2&&RNG()<.3+.4*g[2]+.6*g[6]){const d=Math.sqrt(td)+1e-3;ax=-tx/d;ay=-ty/d}
+      else if(prey&&!frozen){const d=Math.sqrt(pd)+1e-3;ax=px/d;ay=py/d}
+      else{const fi=((c.y/cs|0)%FN)*FN+((c.x/cs|0)%FN);let best=f[fi],bx=0,by=0;const tries=RNG()<g[6]*.6?7:3,rad=RNG()<g[6]?sense:sense*.45;
+        for(let t=0;t<tries;t++){const a=RNG()*TAU,sx=c.x+Math.cos(a)*rad,sy=c.y+Math.sin(a)*rad,fj=((((sy/cs|0)%FN)+FN)%FN)*FN+((((sx/cs|0)%FN)+FN)%FN);if(f[fj]>best+.02){best=f[fj];bx=Math.cos(a);by=Math.sin(a)}}
+        ax=bx;ay=by;if(!bx&&!by){c.ph+=gauss()*.5;ax=Math.cos(c.ph)*.5;ay=Math.sin(c.ph)*.5}}
+      if(kn&&g[4]>.4){const d=Math.hypot(kx,ky)+1e-3;ax+=kx/d*.35*g[4];ay+=ky/d*.35*g[4]}
+      const al=Math.hypot(ax,ay)||1;c.vx=lerp(c.vx,ax/al*sp,.25);c.vy=lerp(c.vy,ay/al*sp,.25);
+      c.x=(c.x+c.vx+W)%W;c.y=(c.y+c.vy+W)%W;if(c.atk>0)c.atk--;if(c.share>0)c.share--;
+      if(frozen){c.age+=.02;continue}
+      const fi=((c.y/cs|0)%FN)*FN+((c.x/cs|0)%FN);
+      const bite=Math.min(f[fi],(.22+.6*g[0])*(1-g[3])*(1+.4*g[6]*brainGain/1.4));f[fi]-=bite;c.e+=bite*1.6;
+      const hb=Math.min(hd[fi],(.15+.5*g[0])*Math.pow(g[6],1.3)*(.4+g[2])*brainGain*1.2*(1-g[3]*.5));hd[fi]-=hb;c.e+=hb*1.7;
+      if(prey&&pd<(6+10*g[0])**2){const cb=g[4]>.5?Math.min(.3,kn*.04*g[4]):0;const p=(.12+.45*g[5]*(.5+X)+.38*g[6]+cb)*(g[0]+.1)/(g[0]+prey.g[0]+.2);
+        if(RNG()<p){prey.alive=false;c.e+=(4+8*prey.g[0]+prey.e*.5)*g[3];c.atk=8;this.kills++}else c.e-=.25}
+      if(g[5]>.6&&kn&&RNG()<g[5]*.05)c.e-=.15;
+      if(needy&&RNG()<.15){const s=c.e*.12;c.e-=s;needy.e+=s*.9;c.share=6}
+      c.e-=.034+.07*g[0]*g[0]+.05*g[1]*g[1]+.02*g[2]+brainCost*g[6]*g[6]+.012*g[3];c.age++;
+      if(c.e<=0||c.age>c.life){c.alive=false;f[fi]=Math.min(cap[fi]*1.5,f[fi]+1.5)}
+      else if(c.e>c.rep&&(cr.length+births.length<CAP||this.displace(cr,c))){const sig=.01+.15*mu,cat=mu>.66?(mu-.66)*8:0;
+        const g2=g.map((v,k)=>k===7?(v+gauss()*.01+1)%1:clamp(v+gauss()*(sig+cat*.2),0,1));
+        const me=PHYS.mut(),dr=.0032*me*(.6+.8*I);g2[0]=clamp(g2[0]+dr*.8,0,1);g2[2]=clamp(g2[2]+dr,0,1);g2[1]=clamp(g2[1]+dr*.4,0,1);g2[6]=clamp(g2[6]+.0042*me*(.15+1.1*I)*(w.cx>.4?1:.35),0,1);
+        let sp2=c.sp;const S=this.sp[c.sp];if(S){let d=0;for(let k=0;k<7;k++)d+=(g2[k]-S.cent[k])**2;if(Math.sqrt(d)>.3)sp2=this.newSp(g2,c.sp)}
+        c.e=c.e*.5-.5;const ch=this.mk(g2,sp2,(c.x+gauss()*4+W)%W,(c.y+gauss()*4+W)%W);ch.e=c.e*.9;ch.age=0;births.push(ch)}}
+    if(!frozen||births.length){this.cr=cr.filter(c=>c.alive);for(const b of births)this.cr.push(b)}
+    if(this.tick%20===0)this.census();
+  },
+  displace(cr,c){for(let t=0;t<4;t++){const o=cr[RNG()*cr.length|0];if(o!==c&&o.alive&&o.e<c.e*.6){o.alive=false;this.food[((o.y/20|0)%this.FN)*this.FN+((o.x/20|0)%this.FN)]+=1;return true}}return false},
+  census(){const w=this.w,sp=this.sp,cr=this.cr;for(const k in sp){sp[k].n=0;sp[k].acc.fill(0)}
+    for(const c of cr){const s=sp[c.sp];if(!s)continue;s.n++;for(let i=0;i<8;i++)s.acc[i]+=c.g[i]}
+    let best=null,mb=0,alive=0;
+    for(const k in sp){const s=sp[k];
+      if(s.n){alive++;for(let i=0;i<8;i++)s.cent[i]=s.acc[i]/s.n;if(s.n>=20)s.big=true;if(s.cent[6]>mb&&s.n>=6){mb=s.cent[6];best=s}}
+      else if(!s.ext){s.ext=true;if(s.big&&U.t-s.born>2e7&&w.cx>.45&&RNG()<.5)log(`The last ${s.nm} died on ${w.nm}. A whole way of being alive, gone.`,'sci',1);delete sp[k]}}
+    w.species=alive;if(this.ambient||this.frozen)return;
+    let cxs=0;for(const c of cr)cxs+=.4*c.g[0]+.3*c.g[2]+.3*c.g[6];
+    const before=w.cx;w.cx=cr.length?clamp(.06+1.3*cxs/cr.length,0,1):0;w.best=Math.max(w.best,w.cx);milestones(w,before);w.intel=mb/.45;
+    if(best&&mb>.45&&best.n>=8&&!w.civs.some(id=>CIVS[id].alive)){sapience(w,{coop:best.cent[4],aggr:best.cent[5],intel:best.cent[6]})}
+    if(cr.length<4&&w.life)extinct(w,'its last lineages starved')},
+};
+
+/* ============ CHEMISTRY: artificial chemistry with template replication ============ */
+const CHEM={p:[],W:600,mode:'',reps:0,w:null,steps:0,
+  want(){if(U.phase==='void'||U.phase==='inflation')return['plasma',null];const w=F.world;
+    if(w)return[w.life?'life':(w.chem>.25&&w.hab>.02?'prebiotic':'gas'),w];return[GAL.on&&GAL.metal*PHYS.carbon()>.03?'dust':'gas',null]},
+  sync(){const[m,w]=this.want();if(m!==this.mode||w!==this.w)this.setup(m,w)},
+  setup(mode,w){this.mode=mode;this.w=w;this.p=[];this.reps=0;const W=this.W;
+    const n=mode==='plasma'?150:mode==='gas'?80:mode==='dust'?110:(Q.low?120:165);
+    for(let i=0;i<n;i++){let t;if(mode==='plasma'||mode==='gas')t=RNG()<.9?4:5;else if(mode==='dust')t=RNG()<.6?4:RNG()<.7?6:ri(0,3);else t=ri(0,3);
+      this.p.push({x:rnd()*W,y:rnd()*W,vx:0,vy:0,t,b:[],pr:-1,glow:0})}
+    if(mode==='life')for(let s=0;s<5;s++){const L=ri(5,9),x0=rnd()*W,y0=rnd()*W,a=rnd()*TAU,base=this.p.length;
+      for(let k=0;k<L;k++){const t=ri(0,3);this.p.push({x:x0+Math.cos(a)*k*13,y:y0+Math.sin(a)*k*13,vx:0,vy:0,t,b:[],pr:-1,glow:0});
+        this.p.push({x:x0+Math.cos(a)*k*13-Math.sin(a)*18,y:y0+Math.sin(a)*k*13+Math.cos(a)*18,vx:0,vy:0,t:t^1,b:[],pr:-1,glow:0})}
+      for(let k=0;k<L;k++){const A=base+k*2,B=A+1;this.p[A].pr=B;this.p[B].pr=A;if(k){this.p[A].b.push(A-2);this.p[A-2].b.push(A);this.p[B].b.push(B-2);this.p[B-2].b.push(B)}}}
+    this.cells=mode==='life'?Array.from({length:4},()=>({x:rnd()*W,y:rnd()*W,r:rr(70,120),ph:rnd()*TAU})):[]},
+  temp(){if(this.mode==='plasma')return 3;if(this.w)return clamp(this.w.T/300,.35,2);return .7},
+  step(){const p=this.p,n=p.length,W=this.W,half=W/2;if(!n)return;this.steps++;
+    const T=this.temp(),bio=this.mode==='prebiotic'||this.mode==='life',rich=PHYS.chem()*(bio?1:.06)*(this.w?Math.min(1.4,.4+this.w.chem):1),E=U.v.E;
+    const wd=d=>d>half?d-W:d<-half?d+W:d;
+    for(const a of p){a.vx+=gauss()*T*.22;a.vy+=gauss()*T*.22;a.vx*=.88;a.vy*=.88;if(a.glow>0)a.glow-=.01}
+    const spring=(a,b,L,k)=>{const dx=wd(b.x-a.x),dy=wd(b.y-a.y),d=Math.hypot(dx,dy)+1e-3,f=(d-L)*k/d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f};
+    for(let i=0;i<n;i++){const a=p[i];for(const j of a.b)if(j>i)spring(a,p[j],13,.08);if(a.pr>i)spring(a,p[a.pr],18,.03)}
+    if(this.mode!=='plasma')for(let i=0;i<n;i++){const a=p[i];for(let j=i+1;j<n;j++){const b=p[j],dx=wd(b.x-a.x),dy=wd(b.y-a.y),d2=dx*dx+dy*dy;if(d2>420)continue;
+      if(d2<70){const d=Math.sqrt(d2)+1e-3,f=(8.4-d)*.05/d;a.vx-=dx*f;a.vy-=dy*f;b.vx+=dx*f;b.vy+=dy*f}
+      if(!bio&&a.t===4&&b.t===4&&a.b.length===0&&b.b.length===0&&RNG()<.004*PHYS.chem()){a.b.push(j);b.b.push(i);continue}
+      if(a.t>3||b.t>3)continue;
+      if(a.b.length<2&&b.b.length<2&&a.pr<0&&b.pr<0&&!a.b.includes(j)&&RNG()<.01*rich){a.b.push(j);b.b.push(i);continue}
+      if(a.pr<0&&b.pr<0&&(a.t^1)===b.t&&(a.b.length>0||b.b.length>0)&&!a.b.includes(j)&&RNG()<.09*rich){a.pr=j;b.pr=i}}}
+    for(let i=0;i<n;i++){const q=p[i];if(q.pr<0||q.b.length>=2)continue;const P=p[q.pr];
+      for(const P2 of P.b){const q2i=p[P2].pr;if(q2i<0||q2i===i)continue;const q2=p[q2i];if(q2.b.length>=2||q.b.includes(q2i))continue;
+        if(Math.hypot(wd(q2.x-q.x),wd(q2.y-q.y))<26&&RNG()<.14){q.b.push(q2i);q2.b.push(i);break}}}
+    const pb=.0012*E*T/(rich+.25);
+    for(let i=0;i<n;i++){const a=p[i];if(a.b.length&&RNG()<pb){const j=a.b.pop();const b=p[j];const k=b.b.indexOf(i);if(k>=0)b.b.splice(k,1)}
+      if(a.pr>i&&RNG()<.004*T){p[a.pr].pr=-1;a.pr=-1}}
+    for(const a of p){a.x=(a.x+a.vx+W)%W;a.y=(a.y+a.vy+W)%W}
+    for(const c of this.cells){c.x=(c.x+Math.cos(c.ph)*.15+W)%W;c.y=(c.y+Math.sin(c.ph)*.15+W)%W;c.ph+=gauss()*.02}
+    if(bio&&this.steps%12===0)this.detect()},
+  detect(){const p=this.p,n=p.length,seen=new Uint8Array(n);
+    for(let i=0;i<n;i++){if(seen[i]||!p[i].b.length)continue;const comp=[],st=[i];seen[i]=1;
+      while(st.length){const k=st.pop();comp.push(k);for(const j of p[k].b)if(!seen[j]){seen[j]=1;st.push(j)}}
+      if(comp.length<3||!comp.every(k=>p[k].pr>=0))continue;const part=comp.map(k=>p[k].pr),ps=new Set(part),cs=new Set(comp);
+      if(ps.size!==comp.length||part.some(k=>cs.has(k)))continue;
+      const s2=[part[0]],sn=new Set([part[0]]);while(s2.length){const k=s2.pop();for(const j of p[k].b)if(ps.has(j)&&!sn.has(j)){sn.add(j);s2.push(j)}}
+      if(sn.size!==comp.length)continue;
+      this.reps++;for(const k of comp){p[p[k].pr].pr=-1;p[p[k].pr].glow=1;p[k].pr=-1;p[k].glow=1}
+      const w=this.w;if(w&&!w.life&&w.chem>.6&&w.hab>.05&&this.reps>=2&&BIO.w===w){
+        log(`Watch closely: a chain of molecules on ${w.nm} just templated a copy of itself. Nothing chose this. It only had to happen once.`,'spec',2,'Replication');abiogenesis(w)}}},
+};
+
+/* ============ SIMULATION LOOP: adaptive time, focus, endings ============ */
+const F={sys:null,pl:null,world:null,lon:0,lat:.35,cr:null};
+function setFocusSys(s){F.sys=s;if(F.pl&&F.pl.sys!==s){F.pl=null;F.world=null}}
+function focusBio(w){if(BIO.w!==w&&(w.life||!BIO.w||!BIO.w.life))BIO.attach(w)}
+function setFocusPlanet(pl){F.sys=pl.sys;F.pl=pl;F.world=pl.world||null;F.cr=null;if(F.world)focusBio(F.world)}
+function setFocusWorld(w){setFocusPlanet(w.pl);const ids=w.civs.filter(id=>CIVS[id].alive);const c=CIVS[ids.length?ids[ids.length-1]:w.civs[w.civs.length-1]];
+  if(c&&c.cap!=null){F.lon=((c.cap%CW)+.5)/CW*TAU-Math.PI;F.lat=(.5-((c.cap/CW|0)+.5)/CH)*Math.PI*.9}}
+const activeCiv=c=>c.alive&&(c.st==='rising'||((c.st==='transcended'||c.st==='asi')&&!c.escDone));
+function chooseDt(){
+  if(U.deep)return Math.min(U.dt*(U.ff?1.12:1.025),10**(PHYS.heatExp()-.5));
+  let tgt=(COS.obs<0||COS.a<.3)&&COS.a<4?COS.prefDt():2.5e7;
+  if(BIO.w&&BIO.w.life&&!BIO.ambient)tgt=Math.min(tgt,2e6);else if(WORLDS.some(w=>w.life))tgt=Math.min(tgt,8e6);
+  for(const c of CIVS){const p=CIV.pref(c);if(p&&p<tgt)tgt=p}
+  if(U.ff)tgt*=20;
+  const cur=U.dt>0?U.dt:tgt,k=tgt<cur?.3:.05;return Math.exp(lerp(Math.log(cur),Math.log(tgt),k))}
+function bigBang(){
+  RNG=mulberry(hashStr(U.seed+'#'+U.n));COS.calib();COS.init(hashStr(U.seed)^(U.n*2654435761));
+  GAL.on=false;GAL.sys=[];WORLDS.length=0;CIVS.length=0;CIV.fc={};BIO.detach();CHEM.mode='';
+  U.t=3.8e5;U.dt=COS.prefDt();U.tick=0;U.deep=false;U.ff=false;U.ended=false;U.children=[];U.vac=null;U.milestones={};U.outside=0;U.endCause='';
+  F.sys=F.pl=F.world=null;F.cr=null;U.phase='run';}
+function tick(){if(U.phase!=='run')return;const dt=U.dt=chooseDt();U.t+=dt;U.tick++;
+  COS.advance(dt);GAL.update(dt);
+  for(const w of WORLDS)worldUpdate(w,dt);
+  if(BIO.w)BIO.step();
+  CIV.update(dt);
+  checkEnds()}
+const DEEP=[
+  {k:'stars',at:()=>1.2e14/(U.v.G*U.v.G),go(){for(const s of GAL.sys)if(s.alive){s.alive=false;s.remnant=s.m>8?'neutron star':'white dwarf';for(const p of s.planets)if(p.world&&!postBio(p.world)){p.world.life=false;p.world.dead=true}}
+    log('The last red dwarfs gutter out. The galaxies go dark, one ember at a time. The Degenerate Era begins.','sci',2,'Last light',{k:'gal',dur:8})}},
+  {k:'drift',at:()=>1e17,go(){log('Close passes between dead stars fling planets into the void. Galaxies evaporate.','sci',1)}},
+  {k:'proton',at:()=>10**(37/Math.sqrt(U.v.E)),go(){log('If protons decay at all, they are decaying now. Nobody in this universe ever lived long enough to check.','spec',1)}},
+  {k:'bh',at:()=>10**(40/Math.sqrt(U.v.E)),go(){log('The Black Hole Era. The only things left are holes, and they are slowly leaking.','sci',2,'Black holes')}},
+  {k:'hawk',at:()=>10**(67/Math.sqrt(U.v.E)),go(){log('Black holes the size of stars evaporate in a last flash of Hawking radiation.','sci',1)}},
+];
+function deepTime(){for(const d of DEEP)if(!U.milestones['deep_'+d.k]&&U.t>d.at()){U.milestones['deep_'+d.k]=1;d.go()}}
+function checkEnds(){
+  if(COS.a<=.013&&COS.ad<0)return endUniverse('crunch');
+  if(U.v.L>=60&&COS.a>25)return endUniverse('rip');
+  if(COS.a>3&&COS.obs<0&&once('nostruct')){log('Matter never clumped. No galaxies, no stars, no observers. A universe that will never be seen from the inside.','sci',3,'An empty universe');U.deep=true}
+  const act=CIVS.some(activeCiv);
+  if(!U.deep&&!act&&U.t>4.2e10&&GAL.on){U.deep=true;log('Nothing urgent is happening anywhere. The clock begins to accelerate into deep time.','fic',1)}
+  if(U.deep&&act&&U.t<1e14){U.deep=false;U.dt=Math.min(U.dt,1e7)}
+  if(U.deep||U.t>1e13)deepTime();
+  if(U.t>10**PHYS.heatExp())endUniverse('heat');}
+function civStats(){const s={total:0,fallen:0,primitive:0,transcended:0,rogue:0,silent:0,escaped:0,merged:0,alive:0};
+  for(const c of CIVS){s.total++;if(c.st==='extinct')s.fallen++;else if(c.st==='transcended')s.transcended++;else if(c.st==='asi')s.rogue++;else if(c.st==='silent')s.silent++;
+    else if(c.st==='escaped')s.escaped++;else if(c.st==='merged')s.merged++;else if(c.st==='primitive'||c.lv<3)s.primitive++;else s.alive++}return s}
+function startVacuum(c){if(U.vac)return;U.vac={t:0,by:c.nm,sys:c.home};c.alive=false;c.st='extinct';c.fate='triggered vacuum decay';
+  log(`An experiment at the ${c.nm} homeworld nudged the vacuum into a lower state. A bubble of truer vacuum is expanding at the speed of light. Inside it, the laws of physics are different, and nothing made of atoms survives. Nobody outside will see it coming.`,'spec',3,'Vacuum decay',{k:'gal',dur:4});
+  U.phase='ending'}
+const ENDTXT={heat:['Heat death','Everything that could happen has happened. The universe reaches its final temperature, and stays there, forever.','sci'],
+  crunch:['The Big Crunch','Gravity won. Every galaxy, every world, every memory fell back into a single point, hotter than the beginning.','sci'],
+  rip:['The Big Rip','Expansion outran every force. Galaxies, then stars, then atoms were pulled apart.','spec'],
+  vacuum:['Vacuum decay','The bubble of new vacuum swallowed everything. Whatever comes next is not made of anything we have names for.','spec']};
+function endUniverse(cause){if(U.ended)return;U.ended=true;U.phase='ended';U.endCause=cause;const st=civStats();
+  U.lineage.push({n:U.n,cause,age:U.t,st,u:{...U.u},seed:U.seed,kids:U.children.length,outside:U.outside||0});
+  const e=ENDTXT[cause];log(e[1],e[2],3,e[0],{k:'cos',dur:6});
+  if(typeof UI!=='undefined'&&UI.showEnd)setTimeout(()=>UI.showEnd(),4200)}
+
+/* ============ GENERATIVE AUDIO: drone chords per epoch, bells for events, zoom wind, arpeggios ============ */
+const SND={ctx:null,on:false,ready:false,moodN:'void',arpT:0,scale:[55,82.41,110],
+  MOODS:{void:{f:[55,82.41,110,123.47],l:.05,c:300},q:{f:[110,164.81,246.94,277.18],l:.03,c:1500},cos:{f:[73.42,110,164.81,185],l:.045,c:650},
+    gal:{f:[65.41,98,146.83,164.81,246.94],l:.04,c:900},life:{f:[87.31,130.81,196,220,329.63],l:.04,c:1300},civ:{f:[73.42,110,130.81,174.61,220],l:.04,c:1000},
+    sing:{f:[82.41,123.47,185,207.65,311.13],l:.035,c:2600},doom:{f:[65.41,69.3,92.5,98],l:.055,c:380},end:{f:[55,82.41],l:.04,c:220}},
+  init(){if(this.ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    try{const c=this.ctx=new AC();
+      this.master=c.createGain();this.master.gain.value=0;const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=4;
+      this.master.connect(comp);comp.connect(c.destination);
+      this.rev=c.createConvolver();this.rev.buffer=this.impulse(3.6,2.3);const wet=c.createGain();wet.gain.value=.65;this.rev.connect(wet);wet.connect(this.master);
+      this.bus=c.createGain();this.bus.gain.value=.8;this.bus.connect(this.master);this.bus.connect(this.rev);
+      this.dlp=c.createBiquadFilter();this.dlp.type='lowpass';this.dlp.frequency.value=400;this.dlp.Q.value=.8;const dg=c.createGain();dg.gain.value=.9;this.dlp.connect(dg);dg.connect(this.bus);
+      const lfo=c.createOscillator();lfo.frequency.value=.045;const lg=c.createGain();lg.gain.value=200;lfo.connect(lg);lg.connect(this.dlp.frequency);lfo.start();
+      this.voices=[];for(let i=0;i<5;i++){const g=c.createGain();g.gain.value=0;g.connect(this.dlp);const o1=c.createOscillator(),o2=c.createOscillator();
+        o1.type=i<2?'sine':'triangle';o2.type='sine';o1.frequency.value=110;o2.frequency.value=110;o2.detune.value=5+i*2.5;o1.connect(g);o2.connect(g);o1.start();o2.start();this.voices.push({g,o1,o2})}
+      const len=c.sampleRate*2,nb=c.createBuffer(1,len,c.sampleRate),d=nb.getChannelData(0);let b=0;for(let i=0;i<len;i++){b=.985*b+.015*(Math.random()*2-1);d[i]=b*4}
+      this.white=c.createBuffer(1,len,c.sampleRate);const wd=this.white.getChannelData(0);for(let i=0;i<len;i++)wd[i]=Math.random()*2-1;
+      const ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;this.wbp=c.createBiquadFilter();this.wbp.type='bandpass';this.wbp.frequency.value=300;this.wbp.Q.value=.7;
+      this.wg=c.createGain();this.wg.gain.value=0;ns.connect(this.wbp);this.wbp.connect(this.wg);this.wg.connect(this.bus);ns.start();
+      this.ready=true;this.mood(this.moodN,true)}catch(e){console.warn(e)}},
+  impulse(sec,dec){const c=this.ctx,len=c.sampleRate*sec|0,b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,dec)}return b},
+  toggle(v){this.on=v;if(v){this.init();if(!this.ready)return;try{if(this.ctx.state!=='running')this.ctx.resume()}catch(e){}}
+    if(this.ready)this.master.gain.setTargetAtTime(v?.85:0,this.ctx.currentTime,.5)},
+  mood(n,force){if(!force&&this.moodN===n)return;this.moodN=n;const m=this.MOODS[n];this.scale=m.f;if(!this.ready)return;const t=this.ctx.currentTime;
+    this.voices.forEach((v,i)=>{const f=m.f[i%m.f.length]*(i>=m.f.length?2:1);v.o1.frequency.setTargetAtTime(f,t,2.5);v.o2.frequency.setTargetAtTime(f*1.004,t,2.5);v.g.gain.setTargetAtTime(m.l*(i?.65:1),t,3)});
+    this.dlp.frequency.setTargetAtTime(m.c,t,3)},
+  bell(f,vol,dur,pan){if(!this.ready||!this.on)return;const c=this.ctx,t=c.currentTime,g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    let out=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=clamp(pan||0,-1,1);g.connect(p);out=p}out.connect(this.bus);
+    [[1,1],[2.76,.32],[5.4,.1]].forEach(([r,a])=>{const o=c.createOscillator(),og=c.createGain();o.type='sine';o.frequency.value=f*r;og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.05)})},
+  boom(){if(!this.ready||!this.on)return;const c=this.ctx,t=c.currentTime;const s=c.createBufferSource();s.buffer=this.white;const f=c.createBiquadFilter();f.type='lowpass';
+    f.frequency.setValueAtTime(9000,t);f.frequency.exponentialRampToValueAtTime(60,t+5);const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.08);g.gain.exponentialRampToValueAtTime(.001,t+6);
+    s.connect(f);f.connect(g);g.connect(this.bus);s.start(t);s.stop(t+6.2);
+    const o=c.createOscillator(),og=c.createGain();o.frequency.setValueAtTime(55,t);o.frequency.exponentialRampToValueAtTime(22,t+4);og.gain.setValueAtTime(.6,t);og.gain.exponentialRampToValueAtTime(.001,t+5);o.connect(og);og.connect(this.master);o.start(t);o.stop(t+5.2)},
+  event(imp,tag){if(!this.ready||!this.on)return;const sc=this.scale,f=sc[Math.floor(Math.random()*sc.length)]*(imp>=3?2:4)*(tag==='fic'?1.5:1);
+    this.bell(f,imp>=3?.15:imp>=2?.1:.045,imp>=3?6:3.5,Math.random()*1.4-.7);if(imp>=3)setTimeout(()=>this.bell(f*1.5,.07,7,Math.random()-.5),260)},
+  update(dt,zv,act){if(!this.ready||!this.on)return;const t=this.ctx.currentTime;
+    this.wg.gain.setTargetAtTime(Math.min(.3,.015+Math.abs(zv)*.07),t,.25);this.wbp.frequency.setTargetAtTime(180+Math.min(2200,Math.abs(zv)*380),t,.3);
+    this.arpT-=dt;if(this.arpT<=0){this.arpT=(2.8-1.9*act)*(.5+Math.random());
+      if(Math.random()<.3+.55*act){const sc=this.scale,f=sc[Math.floor(Math.random()*sc.length)]*[2,4,4,8][Math.floor(Math.random()*4)];this.bell(f,.02+.03*act,4.5,Math.random()*1.6-.8)}}},
+};
+
+/* ============ WEBGL: procedural backgrounds, point sprites, ray-cast spheres ============ */
+const MAXPT=16000,PT=new Float32Array(MAXPT*8);let NPT=0;
+function pt(x,y,s,r,g,b,a,k){if(NPT>=MAXPT||a<.003)return;const o=NPT*8;PT[o]=x;PT[o+1]=y;PT[o+2]=s;PT[o+3]=r;PT[o+4]=g;PT[o+5]=b;PT[o+6]=a;PT[o+7]=k;NPT++}
+const GLSL_NOISE=`
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(17.1,9.3);a*=.5;}return s;}
+float h31(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h31(i),h31(i+vec3(1.,0.,0.)),f.x),mix(h31(i+vec3(0.,1.,0.)),h31(i+vec3(1.,1.,0.)),f.x),f.y),
+            mix(mix(h31(i+vec3(0.,0.,1.)),h31(i+vec3(1.,0.,1.)),f.x),mix(h31(i+vec3(0.,1.,1.)),h31(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}`;
+const VS_Q=`attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}`;
+const VS_PX=`attribute vec2 aP;uniform vec2 uRes;void main(){vec2 c=aP/uRes*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);}`;
+const FS_BG=`precision highp float;uniform vec2 uRes;uniform float uT,uSeed,uHeat,uFlash,uVoid,uMulti,uInf;uniform vec4 uW;uniform vec3 uVac;${GLSL_NOISE}
+vec3 stars(vec2 uv,float sc){vec2 g=uv*sc;vec2 i=floor(g);vec2 f=fract(g)-.5;float r=h21(i+uSeed);float b=step(.968,r);vec2 o=vec2(h21(i+3.1),h21(i+7.7))-.5;float d=length(f-o*.7);float tw=.6+.4*sin(uT*1.7+r*60.);return vec3(1.,.88+.12*r,.75+.35*r)*b*smoothstep(.07,0.,d)*tw*(r-.968)*32.;}
+void main(){vec2 uv=(gl_FragCoord.xy-.5*uRes)/min(uRes.x,uRes.y);vec3 c=vec3(0.);
+ if(uW.x>.001){vec2 p=uv*(2.4+uInf*7.)+vec2(uT*.02,0.);float w=fbm(p+fbm(p*1.7+uT*.1)*2.2);float n=fbm(p*2.+w*3.-uT*.07);
+  vec3 col=mix(vec3(.02,.025,.08),vec3(.13,.3,.75),smoothstep(.28,.62,n));col=mix(col,vec3(.75,.9,1.),smoothstep(.6,.86,n));col+=vec3(.5,.16,.62)*smoothstep(.52,.9,w)*.38;
+  c+=uW.x*col*(1.-uFlash*.8);vec2 g=uv*55.;vec2 id=floor(g);float hs=h21(id+floor(uT*5.));c+=uW.x*vec3(.85,.93,1.)*step(.993,hs)*smoothstep(.3,0.,length(fract(g)-.5))*.9;}
+ if(uVoid>.001){float n=fbm(uv*2.2+uT*.02);c+=uVoid*vec3(.04,.05,.09)*n*n*(1.+.35*sin(uT*.45));}
+ if(uW.y>.001){float n=fbm(uv*3.5+3.);c+=uW.y*(vec3(.05,.025,.045)*n+vec3(0.,.008,.025)*fbm(uv*9.));c+=uW.y*stars(uv,95.)*.18;}
+ if(uW.z>.001){float n=fbm(uv*1.4+fbm(uv*3.+uT*.008));c+=uW.z*(vec3(.09,.035,.11)*n*n+vec3(.015,.04,.08)*n)*1.1;c+=uW.z*stars(uv,150.)*.45;}
+ if(uW.w>.001){c+=uW.w*(stars(uv,60.)+stars(uv*1.7+3.,95.)*.6);c+=uW.w*vec3(.008,.01,.022)*fbm(uv*3.);}
+ if(uMulti>.001){float n=fbm(uv*1.1+uT*.01);c+=uMulti*(vec3(.035,.02,.06)*n+vec3(.01,.012,.02));}
+ if(uVac.z>0.){float d=length(gl_FragCoord.xy-uVac.xy);float ins=smoothstep(uVac.z,uVac.z-60.,d);float ring=exp(-pow((d-uVac.z)/10.,2.));float halo=exp(-max(0.,d-uVac.z)/140.)*.35;
+  vec2 pp=(gl_FragCoord.xy-uVac.xy)/70.;vec2 lg=abs(fract(pp+vec2(pp.y*.5,0.))-.5);float lat=smoothstep(.47,.5,max(lg.x,lg.y));
+  float glow=exp(-(uVac.z-d)/90.)*ins;c=mix(c,vec3(.01,.008,.03)+vec3(.45,.4,.95)*lat*.35*(.5+.5*sin(uT*3.+d*.02))+vec3(.8,.75,1.)*glow*.6,ins);c+=vec3(.85,.8,1.)*ring*2.2+vec3(.5,.45,1.)*halo;}
+ c*=1.-uHeat*.9;c+=vec3(1.,.96,.88)*uFlash;c*=1.-.32*dot(uv,uv);gl_FragColor=vec4(c,1.);}`;
+const VS_PT=`attribute vec2 aP;attribute float aS;attribute vec4 aC;attribute float aK;uniform vec2 uRes;uniform float uDpr;varying vec4 vC;varying float vK;
+void main(){vec2 c=aP/uRes*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);gl_PointSize=aS*uDpr;vC=aC;vK=aK;}`;
+const FS_PT=`precision mediump float;varying vec4 vC;varying float vK;void main(){vec2 p=gl_PointCoord*2.-1.;float r=length(p);float a;
+ if(vK<.5){a=exp(-r*r*5.)+.5*exp(-r*r*40.);}
+ else if(vK<1.5){a=exp(-r*r*28.)+.28*(exp(-abs(p.x)*16.)*exp(-abs(p.y)*1.6)+exp(-abs(p.y)*16.)*exp(-abs(p.x)*1.6))+.3*exp(-r*r*3.);}
+ else if(vK<2.5){a=exp(-pow((r-.62)/.11,2.));}
+ else{a=exp(-r*r*2.6);}
+ a*=1.-smoothstep(.82,1.,r);gl_FragColor=vec4(vC.rgb*a*vC.a,0.);}`;
+const FS_SP=`precision highp float;uniform vec2 uC;uniform float uR,uMode,uT,uLon,uLat,uSea,uLife,uComp,uWinter,uDead,uIce,uGas,uSeed,uFade,uLA,uCloud,uCity;
+uniform vec3 uOcean,uL1,uL2,uVeg,uAtm,uStar;uniform sampler2D uTerr,uCiv;${GLSL_NOISE}
+void main(){vec2 d=(gl_FragCoord.xy-uC)/uR;float r2=dot(d,d),r=sqrt(r2);vec3 col=vec3(0.);float a=0.;
+ if(uMode>.5){
+  if(r<1.){float z=sqrt(1.-r2);vec3 n=vec3(d,z);float g=vn3(n*14.+vec3(0.,0.,uT*.25))*.6+vn3(n*38.-vec3(uT*.4,0.,0.))*.4;col=uStar*(.65+.6*g)*(.35+.65*pow(z,.6))*1.5;a=1.;}
+  else{float ang=atan(d.y,d.x);float rays=.55+.45*vn(vec2(ang*5.,uT*.15+r*.5));col=uStar*exp(-(r-1.)*2.6)*rays*.9;}
+  gl_FragColor=vec4(col*uFade,a*uFade);return;}
+ vec3 L=normalize(vec3(cos(uLA),sin(uLA)*.35,.45));
+ if(r<1.){float z=sqrt(1.-r2);vec3 n=vec3(d.x,d.y,z);
+  float cl=cos(uLat),sl=sin(uLat);vec3 p=vec3(n.x,n.y*cl+n.z*sl,-n.y*sl+n.z*cl);
+  float co=cos(uLon),so=sin(uLon);p=vec3(p.x*co+p.z*so,p.y,-p.x*so+p.z*co);
+  float lat=asin(clamp(p.y,-1.,1.)),lon=atan(p.x,p.z);vec2 uv=vec2(lon/6.28318+.5,.5-lat/3.14159);
+  vec4 T=texture2D(uTerr,uv);vec4 C=texture2D(uCiv,uv);
+  float Lz=max(0.,log2(uR/220.));float iz=floor(Lz),fz=Lz-iz;vec2 q=d*6.;float s1=exp2(iz);
+  float dA=vn(q*s1+uSeed)*.5+vn(q*s1*2.+3.1)*.25+vn(q*s1*4.+7.7)*.125;float dB=vn(q*s1*2.+3.1)*.5+vn(q*s1*4.+7.7)*.25+vn(q*s1*8.+11.3)*.125;
+  float det=mix(dA,dB,fz)/.875;float hd=smoothstep(1.,5.,Lz);
+  float h=T.r+(vn3(p*26.)-.5)*.05+(vn3(p*61.)-.5)*.028+(det-.5)*.12*hd;vec3 surf;float lw=0.;
+  if(uGas>.5){float b=sin(lat*15.+vn3(p*3.+vec3(uT*.01,0.,0.))*4.)*.5+.5;surf=mix(uL1,uL2,b);float st=smoothstep(.82,.9,vn3(p*2.5+11.));surf=mix(surf,uL2*1.2,st*.6);}
+  else{lw=smoothstep(uSea-.004,uSea+.004,h);float temp=T.b-max(0.,h-uSea)*.55,moist=T.g;
+   vec3 rock=mix(uL1,uL2,clamp((h-uSea)*3.5,0.,1.));
+   float vegA=uLife*smoothstep(.25,.55,moist)*smoothstep(.12,.32,temp)*(1.-smoothstep(.86,.97,temp));
+   vec3 land=mix(rock,uVeg*(.7+.5*moist),vegA*(1.-uWinter*.8));
+   float ice=smoothstep(uIce+uWinter*.25,uIce-.07+uWinter*.25,temp);land=mix(land,vec3(.9,.93,.97),ice);
+   vec3 sea=uOcean*(.5+.5*smoothstep(uSea-.3,uSea,h));sea=mix(sea,vec3(.82,.88,.94),ice*.85);
+   surf=mix(sea,land,lw);surf=mix(surf,C.rgb,C.a*.32*lw*uCity);}
+  if(uComp>.001){vec2 gg=abs(fract(uv*vec2(180.,90.))-.5);float grid=smoothstep(.44,.5,max(gg.x,gg.y));surf=mix(surf,vec3(.42,.45,.52)+grid*vec3(.25,.4,.7),uComp);}
+  surf=mix(surf,vec3(dot(surf,vec3(.3,.5,.2)))*.55,uWinter*.6);surf=mix(surf,surf*vec3(.6,.5,.45),uDead);
+  float dif=max(0.,dot(n,L)),night=smoothstep(.1,-.15,dot(n,L));vec3 H=normalize(L+vec3(0.,0.,1.));float spec=pow(max(0.,dot(n,H)),70.)*(1.-lw)*(1.-uGas)*.7;
+  float cld=smoothstep(.5,.8,vn3(p*4.+vec3(uT*.015,0.,0.))*.5+vn3(p*9.-vec3(0.,uT*.02,0.))*.3+vn3(p*23.+vec3(uT*.03,0.,0.))*.2)*uCloud;
+  col=surf*(.035+dif*1.05)+spec*vec3(1.,.95,.85);col=mix(col,vec3(1.)*(.05+dif*.95),cld*.8);
+  float lights=C.a*lw*night*uCity*(.35+.65*vn(uv*vec2(700.,350.)))*(1.-cld*.6);col+=vec3(1.,.72,.38)*lights*1.5;
+  col+=vec3(.45,.75,1.)*uComp*night*(.25+.25*sin(uT*1.7+uv.x*400.));
+  float fr=pow(1.-z,2.5);col+=uAtm*fr*(.25+dif)*.9;a=1.;}
+ else{float hh=exp(-(r-1.)*14.);col=uAtm*hh*.8*(.3+.7*max(0.,dot(normalize(vec3(d,.0001)),L)));}
+ gl_FragColor=vec4(col*uFade,a*uFade);}`;
+const GLX={ok:false,gl:null,maxPt:64,
+  init(cv){let gl=null;try{gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:false,stencil:false,premultipliedAlpha:true,powerPreference:'high-performance'})}catch(e){}
+    if(!gl)return false;this.gl=gl;this.pBg=this.mk(VS_Q,FS_BG);this.pPt=this.mk(VS_PT,FS_PT);this.pSp=this.mk(VS_PX,FS_SP);if(!this.pBg||!this.pPt||!this.pSp)return false;
+    this.qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    this.pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.pb);gl.bufferData(gl.ARRAY_BUFFER,PT.byteLength,gl.DYNAMIC_DRAW);
+    this.sb=gl.createBuffer();this.tT=this.tex();this.tC=this.tex();this.blank=new Uint8Array(4);
+    try{this.maxPt=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]||64}catch(e){}
+    this.ok=true;return true},
+  mk(vs,fs){const gl=this.gl,sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));return null}return o};
+    const v=sh(gl.VERTEX_SHADER,vs),f=sh(gl.FRAGMENT_SHADER,fs);if(!v||!f)return null;const p=gl.createProgram();gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(p));return null}return{p,u:{},a:{}}},
+  U(P,n){return n in P.u?P.u[n]:(P.u[n]=this.gl.getUniformLocation(P.p,n))},
+  A(P,n){return n in P.a?P.a[n]:(P.a[n]=this.gl.getAttribLocation(P.p,n))},
+  tex(){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));return t},
+  up(t,w,h,d){const gl=this.gl;gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,d)},
+  begin(){const gl=this.gl;gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)},
+  bg(o){const gl=this.gl,P=this.pBg;gl.useProgram(P.p);gl.disable(gl.BLEND);gl.bindBuffer(gl.ARRAY_BUFFER,this.qb);const a=this.A(P,'aP');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+    gl.uniform2f(this.U(P,'uRes'),gl.drawingBufferWidth,gl.drawingBufferHeight);gl.uniform1f(this.U(P,'uT'),o.t);gl.uniform1f(this.U(P,'uSeed'),o.seed);gl.uniform1f(this.U(P,'uHeat'),o.heat);
+    gl.uniform1f(this.U(P,'uFlash'),o.flash);gl.uniform1f(this.U(P,'uVoid'),o.void);gl.uniform1f(this.U(P,'uMulti'),o.multi);gl.uniform1f(this.U(P,'uInf'),o.inf);
+    gl.uniform4f(this.U(P,'uW'),o.w[0],o.w[1],o.w[2],o.w[3]);gl.uniform3f(this.U(P,'uVac'),o.vac[0],o.vac[1],o.vac[2]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disableVertexAttribArray(a)},
+  sphere(o){const gl=this.gl,P=this.pSp,dpr=CAM.dpr,W=CAM.W,H=CAM.H,e=o.R*(o.mode?3.4:1.4)+3;
+    const x0=Math.max(0,o.x-e),x1=Math.min(W,o.x+e),y0=Math.max(0,o.y-e),y1=Math.min(H,o.y+e);if(x1<=x0||y1<=y0)return;
+    gl.useProgram(P.p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindBuffer(gl.ARRAY_BUFFER,this.sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([x0,y0,x1,y0,x0,y1,x1,y1]),gl.STREAM_DRAW);
+    const a=this.A(P,'aP');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);const u=n=>this.U(P,n);
+    gl.uniform2f(u('uRes'),W,H);gl.uniform2f(u('uC'),o.x*dpr,(H-o.y)*dpr);gl.uniform1f(u('uR'),o.R*dpr);gl.uniform1f(u('uMode'),o.mode);gl.uniform1f(u('uT'),tv);gl.uniform1f(u('uFade'),o.fade);
+    if(o.mode){gl.uniform3fv(u('uStar'),o.col)}else{const p=o.p;
+      gl.uniform1f(u('uLon'),F.lon);gl.uniform1f(u('uLat'),F.lat);gl.uniform1f(u('uLA'),o.la);gl.uniform1f(u('uSea'),p.sea);gl.uniform1f(u('uIce'),p.ice);gl.uniform1f(u('uGas'),p.gas);
+      gl.uniform1f(u('uLife'),o.life);gl.uniform1f(u('uComp'),o.comp);gl.uniform1f(u('uWinter'),o.winter);gl.uniform1f(u('uDead'),o.dead);gl.uniform1f(u('uSeed'),o.seed);gl.uniform1f(u('uCloud'),o.cloud);gl.uniform1f(u('uCity'),o.city);
+      gl.uniform3fv(u('uOcean'),p.ocean);gl.uniform3fv(u('uL1'),p.l1);gl.uniform3fv(u('uL2'),p.l2);gl.uniform3fv(u('uVeg'),p.veg);gl.uniform3fv(u('uAtm'),o.atm||p.atm);
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.tT);gl.uniform1i(u('uTerr'),0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.tC);gl.uniform1i(u('uCiv'),1)}
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disableVertexAttribArray(a)},
+  points(){if(!NPT)return;const gl=this.gl,P=this.pPt;gl.useProgram(P.p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindBuffer(gl.ARRAY_BUFFER,this.pb);gl.bufferSubData(gl.ARRAY_BUFFER,0,PT.subarray(0,NPT*8));
+    const at=[['aP',2,0],['aS',1,8],['aC',4,12],['aK',1,28]].map(([n,s,o])=>{const l=this.A(P,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,32,o);return l});
+    gl.uniform2f(this.U(P,'uRes'),CAM.W,CAM.H);gl.uniform1f(this.U(P,'uDpr'),CAM.dpr);gl.drawArrays(gl.POINTS,0,NPT);for(const l of at)gl.disableVertexAttribArray(l)},
+};
+
+/* ============ CAMERA, LAYERS, RENDERING OF EVERY SCALE ============ */
+let tv=0,X2=null;
+const CAM={Z:-20,tZ:-20,vz:0,px:0,py:0,panZ:0,panL:'',W:800,H:600,S:600,dpr:1,
+  update(dt){const pz=this.Z;this.Z+=(this.tZ-this.Z)*(1-Math.exp(-dt*2.3));this.vz=(this.Z-pz)/Math.max(dt,1e-3);
+    if(Math.abs(this.Z-this.panZ)>1.6){this.px*=.88;this.py*=.88}}};
+const LAYERS=[
+  {k:'multi',nm:'Multiverse',lo:26.7,hi:60,go:28.6,cap:'Other universes. Whether any exist is not known. Speculative.'},
+  {k:'cos',nm:'Cosmos',lo:21.6,hi:27.1,go:25.9},
+  {k:'gal',nm:'Galaxy',lo:16.2,hi:22,go:21.05},
+  {k:'sys',nm:'Star system',lo:10.6,hi:16.6,go:13.3},
+  {k:'pl',nm:'World',lo:4.4,hi:11,go:7.35},
+  {k:'life',nm:'Life',lo:-.6,hi:4.8,go:2.7},
+  {k:'cell',nm:'Cells',lo:-7.4,hi:-.4,go:-4.2},
+  {k:'mol',nm:'Molecules',lo:-11,hi:-6.8,go:-8},
+  {k:'q',nm:'Quantum foam',lo:-60,hi:-10.6,go:-22}];
+const LBY={};for(const L of LAYERS)LBY[L.k]=L;
+const lw=(L,Z)=>sstep(L.lo-.3,L.lo+.3,Z)*(1-sstep(L.hi-.3,L.hi+.3,Z));
+const VIS={};let DOM='q';
+function shotZ(k){if(k==='cos')return COS.on?clamp(Math.log10(1e26*COS.a)+.12,21.8,27):25.9;
+  if(k==='multi')return Math.max(27.5,COS.on?Math.log10(1e26*COS.a)+.75:27.5);
+  if(k==='sys'&&F.sys){const am=F.sys.planets.reduce((m,p)=>Math.max(m,p.a),.4);return clamp(Math.log10((F.pl?Math.max(F.pl.a*3.4,1.2*Math.sqrt(F.sys.L)):am*2.4)*AU),11.3,15.8)}
+  return LBY[k].go}
+function dominant(){let b='q',bw=-1;for(const L of LAYERS)if(VIS[L.k]>bw){bw=VIS[L.k];b=L.k}return b}
+const cap={t:'',a:0};function caption(t,a){if(a>cap.a){cap.a=a;cap.t=t}}
+function galTilt(){return lerp(.56,1,sstep(20.6,18,CAM.Z))}
+function galCenter(){let ox=0,oy=0;if(F.sys&&GAL.on){const p=GAL.sysPos(F.sys),k=sstep(20.3,17.7,CAM.Z);ox=p[0]*k;oy=p[1]*k}
+  if(CAM.panL==='gal'){ox+=CAM.px;oy+=CAM.py}return[ox,oy]}
+function plPos(pl){const a=pl.ang+tv*TAU/(9*Math.pow(pl.a,1.5)/Math.sqrt(pl.sys.m||1));return[Math.cos(a)*pl.a*AU,Math.sin(a)*pl.a*AU,a]}
+function sysCenter(){let ox=0,oy=0;if(F.pl){const p=plPos(F.pl),k=sstep(13.6,11.3,CAM.Z);ox=p[0]*k;oy=p[1]*k}if(CAM.panL==='sys'){ox+=CAM.px;oy+=CAM.py}return[ox,oy]}
+const BHS=[];
+
+function render(dt){
+  const W=CAM.W,H=CAM.H,S=CAM.S,Z=CAM.Z,ctx=X2;NPT=0;cap.t='';cap.a=0;BHS.length=0;
+  for(const L of LAYERS)VIS[L.k]=lw(L,Z);
+  const pre=U.phase==='void'||U.phase==='inflation';
+  if(pre){for(const k of['gal','sys','pl','life','cell','mol'])VIS[k]=0;if(!COS.on)VIS.cos=0;if(U.phase==='void')VIS.q=Math.max(VIS.q,.0)}
+  DOM=dominant();
+  ctx.setTransform(CAM.dpr,0,0,CAM.dpr,0,0);ctx.clearRect(0,0,W,H);
+  const sph=[];
+  renderCos(VIS.cos);renderGal(VIS.gal);renderSys(VIS.sys,sph);renderPlanet(VIS.pl,sph,dt);
+  let flash=0,inf=0;if(U.phase==='inflation'){inf=clamp(U.inf/7,0,1);flash=Math.exp(-(((U.inf-2.5)/.45)**2))*.95}
+  let vac=[0,0,0];if(U.vac){const c=vacCenter();vac=[c[0]*CAM.dpr,(H-c[1])*CAM.dpr,Math.min(1e5,3*Math.exp(U.vac.t*1.3))*CAM.dpr]}
+  const heat=U.t>1e14?clamp(Math.log10(U.t/1e14)/(PHYS.heatExp()-14),0,1):0;
+  if(GLX.ok){GLX.begin();GLX.bg({t:tv,seed:(hashStr(U.seed)%997)/97,heat,flash,void:U.phase==='void'?1:0,multi:VIS.multi,inf,w:[pre&&U.phase==='inflation'?1-inf:VIS.q,VIS.cos,VIS.gal*.85,VIS.sys],vac});
+    for(const s of sph)if(s.mode===1)GLX.sphere(s);GLX.points();for(const s of sph)if(s.mode===0)GLX.sphere(s)}
+  else fallbackGL(sph,flash);
+  for(const b of BHS){ctx.beginPath();ctx.arc(b[0],b[1],b[2],0,TAU);ctx.fillStyle='#000';ctx.fill();ctx.strokeStyle=`rgba(255,170,90,${.6*b[3]})`;ctx.lineWidth=Math.max(1,b[2]*.25);ctx.stroke()}
+  renderMulti(VIS.multi);overlayCos(VIS.cos);overlayGal(VIS.gal);overlaySys(VIS.sys);overlayPlanet(VIS.pl);
+  renderLife(VIS.life);renderCell(VIS.cell);renderMol(VIS.mol);renderQ(Math.max(VIS.q,U.phase==='void'?1:0),dt);
+  if(U.phase==='inflation')renderInflation();
+}
+function fallbackGL(sph,flash){const ctx=X2;ctx.fillStyle='#03040a';ctx.fillRect(0,0,CAM.W,CAM.H);ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<NPT;i++){const o=i*8,a=PT[o+6];if(a<.02)continue;ctx.fillStyle=`rgba(${PT[o+3]*255|0},${PT[o+4]*255|0},${PT[o+5]*255|0},${Math.min(1,a)})`;const s=Math.max(1,PT[o+2]*.35);ctx.fillRect(PT[o]-s/2,PT[o+1]-s/2,s,s)}
+  ctx.globalCompositeOperation='source-over';
+  for(const s of sph){const g=X2.createRadialGradient(s.x-s.R*.3,s.y-s.R*.3,s.R*.1,s.x,s.y,s.R);const c=s.mode?s.col:s.p.ocean;g.addColorStop(0,css(c.map(v=>Math.min(1,v*1.6))));g.addColorStop(1,css(c.map(v=>v*.3)));
+    ctx.globalAlpha=s.fade;ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,Math.min(s.R,5e4),0,TAU);ctx.fill();ctx.globalAlpha=1}
+  if(flash>.01){ctx.fillStyle=`rgba(255,245,225,${flash})`;ctx.fillRect(0,0,CAM.W,CAM.H)}}
+
+/* ---------- cosmos ---------- */
+function cosFocus(){let fx=.5,fy=.5;if(COS.obs>=0){fx=COS.x[COS.obs];fy=COS.y[COS.obs]}if(CAM.panL==='cos'){const sc=1e26*COS.a;fx+=CAM.px/sc;fy+=CAM.py/sc}return[fx,fy]}
+function renderCos(wc){if(wc<.003||!COS.on)return;const S=CAM.S,cx=CAM.W/2,cy=CAM.H/2,a=COS.a,boxPx=S*1e26*a/10**CAM.Z,galPx=S*1e21/10**CAM.Z,[fx,fy]=cosFocus();
+  const lum=GAL.on?Math.max(.06,GAL.lum):1,mp=GLX.maxPt/CAM.dpr,W=CAM.W+60,H=CAM.H+60,x=COS.x,y=COS.y,ty=COS.ty,lr=COS.lr,ph=COS.ph,dark=U.t>1e14?.35:1;
+  const masked=boxPx<Math.max(CAM.W,CAM.H)*1.4;
+  for(let k=0;k<COS.N;k++){const t=ty[k];if(t===3)continue;const dx=wrap1(x[k]-fx),dy=wrap1(y[k]-fy),sx=cx+dx*boxPx,sy=cy+dy*boxPx;
+    if(sx<-60||sy<-60||sx>W||sy>H)continue;const m=masked?1-sstep(.36,.5,Math.hypot(dx,dy)):1;
+    if(t===0){const s=Math.min(mp,Math.max(2.8,galPx*.7));pt(sx,sy,s,.42,.52,1,.5*wc*m*(.5+.5*Math.min(1,lr[k]/2.5)),s>6?3:0)}
+    else if(t===1){const p=ph[k],s=Math.min(mp,Math.max(3.4,galPx*1.15*(.8+.5*p)));pt(sx,sy,s,lerp(1,.72,p),lerp(.88,.82,p),lerp(.74,1,p),wc*m*lum*dark,s>6?3:0)}
+    else BHS.push([sx,sy,Math.max(1.6,galPx*.4),wc*m])}
+  if(k_obsVisible()){const s=Math.min(mp,Math.max(5,galPx*2.2));pt(cx-CAM.px*0,cy,s,1,.92,.8,.9*wc*lum,3)}}
+function k_obsVisible(){return COS.obs>=0&&CAM.Z<24.6}
+function overlayCos(wc){if(wc<.05||!COS.on)return;const ctx=X2,cx=CAM.W/2,cy=CAM.H/2,S=CAM.S,boxPx=S*1e26*COS.a/10**CAM.Z;
+  if(boxPx<Math.max(CAM.W,CAM.H)*1.4){ctx.strokeStyle=`rgba(190,200,255,${.12*wc})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,boxPx*.46,0,TAU);ctx.stroke();
+    caption(COS.obs<0?(COS.stars?'The first stars ignite inside the densest knots of matter.':'Matter and dark matter, almost perfectly smooth. Gravity amplifies the ripples.'):'A slice of the observable universe. Each mote is a galaxy halo; the web is gravity at work.',wc)}
+  if(COS.obs>=0&&CAM.Z<25.2&&CAM.Z>22.1){const a=wc*sstep(25.2,24.4,CAM.Z)*sstep(22.1,22.7,CAM.Z);ctx.strokeStyle=`rgba(230,235,255,${.55*a})`;ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(cx,cy,22,0,TAU);ctx.stroke();label(GAL.name?`The ${GAL.name} galaxy`:'The observed galaxy',cx+30,cy+4,a,'#e8e6f2')}}
+function label(t,x,y,a,col,size){if(a<.04)return;const ctx=X2;ctx.globalAlpha=Math.min(1,a);ctx.font=`500 ${size||13}px 'Inter Tight',system-ui,sans-serif`;ctx.textBaseline='middle';
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(3,4,10,.75)';ctx.strokeText(t,x,y);ctx.fillStyle=col||'#e8e6f2';ctx.fillText(t,x,y);ctx.globalAlpha=1}
+
+/* ---------- galaxy ---------- */
+function renderGal(wg){if(wg<.003)return;if(!GAL.on){caption(COS.on?'No galaxy has formed yet. Gravity is still gathering matter.':'',wg);return}
+  const S=CAM.S,cx=CAM.W/2,cy=CAM.H/2,pxm=S/10**CAM.Z,[ox,oy]=galCenter(),c=Math.cos(GAL.rot),s=Math.sin(GAL.rot),ti=galTilt(),P=GAL.P,C=GAL.C,SZ=GAL.S,lum=GAL.lum,W=CAM.W+20,H=CAM.H+20,mp=GLX.maxPt/CAM.dpr;
+  const near=clamp(Math.log10(pxm*3e18),0,1);
+  for(let i=0;i<GAL.NG;i++){const x0=P[i*2],y0=P[i*2+1],x=x0*c-y0*s,y=x0*s+y0*c,sx=cx+(x-ox)*pxm,sy=cy+(y-oy)*pxm*ti;if(sx<-20||sy<-20||sx>W||sy>H)continue;
+    pt(sx,sy,SZ[i]*(1.2+.6*near),C[i*3],C[i*3+1],C[i*3+2],.78*wg*lum,near>.6&&SZ[i]>2.2?1:0)}
+  const gx=cx-ox*pxm,gy=cy-oy*pxm*ti;pt(gx,gy,Math.min(mp,GAL.R*.5*pxm),1,.84,.62,.4*wg*lum,3);
+  for(let i=0;i<GAL.NG;i+=97){const x0=P[i*2],y0=P[i*2+1],x=x0*c-y0*s,y=x0*s+y0*c;pt(cx+(x-ox)*pxm,cy+(y-oy)*pxm*ti,Math.min(mp,GAL.R*.11*pxm),C[i*3]*.7,C[i*3+1]*.6,C[i*3+2],.07*wg*lum,3)}
+  for(const sy of GAL.sys)if(!sy.alive&&sy.remnant==='black hole'){const p=GAL.sysPos(sy);BHS.push([cx+(p[0]-ox)*pxm,cy+(p[1]-oy)*pxm*ti,2.2,wg])}}
+function sysScreen(s){const pxm=CAM.S/10**CAM.Z,[ox,oy]=galCenter(),p=GAL.sysPos(s),ti=galTilt();return[CAM.W/2+(p[0]-ox)*pxm,CAM.H/2+(p[1]-oy)*pxm*ti]}
+function sysColor(s){if(s.owner>=0&&CIVS[s.owner].alive)return CIVS[s.owner].rgb;let life=false,civ=null;for(const p of s.planets){const w=p.world;if(!w)continue;if(w.life)life=true;for(const id of w.civs)if(CIVS[id].alive)civ=CIVS[id]}
+  if(civ)return civ.rgb;if(life)return[.45,.95,.6];if(!s.alive)return[.45,.45,.5];return s.planets.some(p=>p.world)?[.75,.8,.95]:[.55,.58,.7]}
+function overlayGal(wg){if(wg<.04||!GAL.on)return;const ctx=X2,pxm=CAM.S/10**CAM.Z,[ox,oy]=galCenter(),ti=galTilt(),cx=CAM.W/2,cy=CAM.H/2;
+  for(const c of CIVS){if(c.sphere<=0||!(c.alive||c.st==='escaped'))continue;if(!c.alive&&c.st!=='escaped')continue;const p=GAL.sysPos(c.home),r=c.sphere*pxm;if(r<2)continue;
+    const x=cx+(p[0]-ox)*pxm,y=cy+(p[1]-oy)*pxm*ti;ctx.beginPath();ctx.ellipse(x,y,r,r*ti,0,0,TAU);ctx.fillStyle=cssa(c.st==='asi'?[.8,.82,.9]:c.rgb,.06*wg);ctx.fill();
+    ctx.setLineDash(c.st==='asi'?[4,5]:[]);ctx.strokeStyle=cssa(c.st==='asi'?[.9,.92,1]:c.rgb,.45*wg);ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([]);
+    if(r>30)label(`${c.nm}${c.st==='asi'?' optimizer':c.st==='transcended'?' (post-biological)':''}`,x+r*.72,y-r*ti*.72,wg,css(c.rgb))}
+  const lbl=CAM.Z<20.4;
+  for(const s of GAL.sys){const[x,y]=sysScreen(s);if(x<-10||y<-10||x>CAM.W+10||y>CAM.H+10)continue;const col=sysColor(s),foc=s===F.sys,hasW=s.planets.some(p=>p.world);
+    if(!hasW&&!foc&&!lbl)continue;ctx.globalAlpha=wg;ctx.beginPath();ctx.arc(x,y,foc?9:hasW?4:2.5,0,TAU);ctx.strokeStyle=css(col);ctx.lineWidth=foc?1.5:1;ctx.stroke();
+    if(s.dyson>.05){ctx.beginPath();ctx.arc(x,y,6+4*s.dyson,0,TAU*s.dyson);ctx.strokeStyle='rgba(255,230,170,.8)';ctx.stroke()}
+    ctx.globalAlpha=1;if(lbl||foc)label(s.nm,x+12,y,wg*(foc?1:.75),css(col))}
+  caption(`The ${GAL.name} galaxy. ${GAL.sys.length} catalogued star systems; rings mark worlds worth watching. Tap one to zoom in.`,wg*.9)}
+
+/* ---------- star system ---------- */
+function renderSys(ws,sph){if(ws<.003)return;if(!F.sys){caption(GAL.on?'Tap a star in the galaxy to visit its system.':'No stars yet.',ws);return}
+  const s=F.sys,S=CAM.S,pxm=S/10**CAM.Z,[ox,oy]=sysCenter(),cx=CAM.W/2,cy=CAM.H/2,sx=cx-ox*pxm,sy=cy-oy*pxm,mp=GLX.maxPt/CAM.dpr;
+  if(s.alive){const dim=1-.75*s.dyson,col=s.col.map(v=>v*dim),R=s.R*pxm;if(R>2.5)sph.push({mode:1,x:sx,y:sy,R,col,fade:ws});
+    pt(sx,sy,Math.min(mp,Math.max(16,R*7)),col[0],col[1],col[2],.9*ws,3);pt(sx,sy,Math.min(mp,Math.max(10,R*3)),col[0],col[1],col[2],ws,1);
+    if(s.dyson>0){const n=Math.floor(420*s.dyson),rr0=Math.sqrt(s.L)*AU*1.05*pxm;for(let i=0;i<n;i++){const a=i*2.39996+tv*.15*(1+(i%3)*.2),inc=.25+.75*((i*7)%11)/11;pt(sx+Math.cos(a)*rr0,sy+Math.sin(a)*rr0*inc,1.6,1,.9,.7,.6*ws,0)}}}
+  else{if(s.remnant==='black hole')BHS.push([sx,sy,Math.max(3,s.R*pxm*.1),ws]);else{const c=s.remnant==='neutron star'?[.6,.75,1]:[.92,.94,1];pt(sx,sy,8,c[0],c[1],c[2],ws,1)}}
+  for(const pl of s.planets){const p=plPos(pl),x=sx+p[0]*pxm,y=sy+p[1]*pxm,pc=palette(pl),c=pl.rocky?pl.world&&pl.world.life&&pl.world.ox?[.45,.7,1]:pc.l2:pc.l1;
+    pt(x,y,Math.min(mp,Math.max(3.5,pl.R*pxm*2.4)),c[0],c[1],c[2],.9*ws,0)}}
+function overlaySys(ws){if(ws<.04||!F.sys)return;const ctx=X2,s=F.sys,pxm=CAM.S/10**CAM.Z,[ox,oy]=sysCenter(),cx=CAM.W/2,cy=CAM.H/2,sx=cx-ox*pxm,sy=cy-oy*pxm;
+  if(s.alive){const ri=.95*Math.sqrt(s.L)*AU*pxm,ro=1.4*Math.sqrt(s.L)*AU*pxm;if(ro>6&&ri<4e4){ctx.beginPath();ctx.arc(sx,sy,ro,0,TAU);ctx.arc(sx,sy,ri,0,TAU,true);ctx.fillStyle=`rgba(110,220,150,${.07*ws})`;ctx.fill()}}
+  ctx.lineWidth=1;for(const pl of s.planets){const r=pl.a*AU*pxm;if(r<3||r>4e4)continue;ctx.beginPath();ctx.arc(sx,sy,r,0,TAU);ctx.strokeStyle=`rgba(220,225,255,${(pl===F.pl?.22:.08)*ws})`;ctx.stroke()}
+  const lbl=CAM.Z<15.2;
+  for(const pl of s.planets){const p=plPos(pl),x=sx+p[0]*pxm,y=sy+p[1]*pxm,w=pl.world,foc=pl===F.pl;if(!lbl&&!foc)continue;
+    let tag='';if(w){const civ=w.civs.map(id=>CIVS[id]).filter(c=>c.alive).pop();tag=civ?` · ${civ.nm}`:w.life?' · life':w.dead?' · dead':''}
+    if(foc){ctx.beginPath();ctx.arc(x,y,10,0,TAU);ctx.strokeStyle=`rgba(255,255,255,${.6*ws})`;ctx.stroke()}
+    label(pl.nm+tag,x+12,y,ws*(foc?1:.8),w&&w.life?'#9ff0b8':'#d8d6e6')}
+  caption(`${s.nm}: a ${s.alive?(s.m<.6?'red dwarf':s.m<1.4?'sunlike star':s.m<8?'bright star':'blue giant'):s.remnant}${s.alive?`, ${fmtYs(U.t-s.born)} old`:''}. The green band is where water can stay liquid.`,ws*.9)}
+
+/* ---------- planet ---------- */
+let civTexT=0,terrKey=null,civKey=null;const CTD=new Uint8Array(CW*CH*4);
+function civTex(w){const g=w.grid,d=CTD;d.fill(0);for(let k=0;k<CW*CH;k++){const o=g.own[k];if(o>=0){const c=CIVS[o];if(!c.alive&&c.st!=='silent')continue;
+    const i=k%CW,j=(k/CW)|0,nb=[j*CW+(i+1)%CW,j*CW+(i+CW-1)%CW,j>0?k-CW:k,j<CH-1?k+CW:k];const edge=nb.some(n=>g.own[n]!==o);
+    const col=c.rgb,lv=c.lv,a=clamp(.12+g.pop[k]*(lv>=5?.9:lv>=2?.45:.25),0,1)*(c.st==='silent'?.6:1);
+    d[k*4]=Math.min(255,col[0]*255*(edge?1.25:1));d[k*4+1]=Math.min(255,col[1]*255*(edge?1.25:1));d[k*4+2]=Math.min(255,col[2]*255*(edge?1.25:1));d[k*4+3]=Math.min(255,(edge?a+.25:a)*255)}
+    else if(g.ruin[k]){d[k*4]=70;d[k*4+1]=55;d[k*4+2]=40;d[k*4+3]=30}}return d}
+function renderPlanet(wp,sph,dt){if(wp<.003)return;if(!F.pl){caption(F.sys?'Tap a planet to land on it.':'No world in focus. Visit a star system first.',wp);return}
+  const pl=F.pl,R=pl.R*CAM.S/10**CAM.Z,cx=CAM.W/2,cy=CAM.H/2,w=pl.world,pc=palette(pl);
+  if(!F.drag||performance.now()-F.drag>2500){if(CAM.Z>6)F.lon+=dt*.035}
+  const la=plPos(pl)[2]+Math.PI;
+  if(R<3){pt(cx,cy,7,pc.l2[0],pc.l2[1],pc.l2[2],wp,0);return}
+  if(GLX.ok){if(terrKey!==pl){const t=texOf(pl);GLX.up(GLX.tT,t.W,t.H,t.d);terrKey=pl;civKey=null}
+    if(w&&w.grid){if(civKey!==w||++civTexT%8===0){GLX.up(GLX.tC,CW,CH,civTex(w));civKey=w}}else if(civKey!==0){GLX.up(GLX.tC,1,1,GLX.blank);civKey=0}}
+  const atm=w?(w.ox?[.32,.58,1]:w.life?[.85,.62,.36]:pc.atm):pc.atm;
+  sph.push({mode:0,x:cx,y:cy,R,p:pc,fade:wp,la,life:w&&w.life&&w.ox?sstep(.2,.65,w.cx):w&&w.life?.08:0,comp:w?w.comp:0,winter:w?w.winter:0,dead:w&&(w.dead||!pl.sys.alive)?1:0,
+    seed:(pl.seed%1000)/37,cloud:pl.rocky?(pl.water||(w&&w.water>.2)?.85:.15):0,city:w&&w.grid?1:0,atm})}
+function lonlatToScreen(lon,lat,R){const cx=CAM.W/2,cy=CAM.H/2,p=[Math.cos(lat)*Math.sin(lon),Math.sin(lat),Math.cos(lat)*Math.cos(lon)],co=Math.cos(F.lon),so=Math.sin(F.lon),cl=Math.cos(F.lat),sl=Math.sin(F.lat);
+  const p1x=p[0]*co-p[2]*so,p1z=p[0]*so+p[2]*co,p1y=p[1],ny=p1y*cl-p1z*sl,nz=p1y*sl+p1z*cl;return[cx+p1x*R,cy-ny*R,nz]}
+function screenToLonLat(x,y,R){const dx=(x-CAM.W/2)/R,dy=-(y-CAM.H/2)/R,r2=dx*dx+dy*dy;if(r2>=1)return null;const z=Math.sqrt(1-r2),cl=Math.cos(F.lat),sl=Math.sin(F.lat),co=Math.cos(F.lon),so=Math.sin(F.lon);
+  let px=dx,py=dy*cl+z*sl,pz=-dy*sl+z*cl;const qx=px*co+pz*so,qz=-px*so+pz*co;return[Math.atan2(qx,qz),Math.asin(clamp(py,-1,1))]}
+const cellLL=k=>[((k%CW)+.5)/CW*TAU-Math.PI,(.5-(((k/CW)|0)+.5)/CH)*Math.PI];
+function overlayPlanet(wp){if(wp<.04||!F.pl)return;const pl=F.pl,w=pl.world,R=pl.R*CAM.S/10**CAM.Z;if(R<10)return;
+  X2.font="500 15px 'Inter Tight',system-ui,sans-serif";label(pl.nm,CAM.W/2-X2.measureText(pl.nm).width/2,Math.max(70,CAM.H/2-R-22),wp*sstep(8.6,7.6,CAM.Z)*(1-sstep(7.1,6.4,CAM.Z)),'#e8e6f2',15);
+  if(w&&R<CAM.S*3)for(const id of w.civs){const c=CIVS[id];if(!c.alive&&c.st!=='silent')continue;if(c.cap==null)continue;const[lo,la]=cellLL(c.cap),[x,y,z]=lonlatToScreen(lo,la,R);if(z<.15)continue;
+    X2.beginPath();X2.arc(x,y,3,0,TAU);X2.fillStyle=css(c.rgb);X2.globalAlpha=wp;X2.fill();X2.globalAlpha=1;label(`${c.nm} · ${c.st==='rising'||c.st==='primitive'?LVN[c.lv]:c.st==='asi'?'optimizer':c.st}`,x+8,y,wp*z,css(c.rgb))}
+  let t;if(!w)t=pl.rocky?`${pl.nm}: ${pl.T>420?'a furnace world':pl.T<175?'a frozen world':'a barren world'}, ${Math.round(pl.T)} K.`:`${pl.nm}: a gas giant, ${p3(pl.mass/318)} Jupiter masses.`;
+  else{const civ=w.civs.map(id=>CIVS[id]).filter(c=>c.alive);t=civ.length?`${w.nm}: home of the ${civ.map(c=>c.nm).join(', ')}. Drag to turn the world; tap a territory.`:w.life?`${w.nm}: ${w.cx<.22?'microbial mats and slime':w.cx<.6?'oxygen skies, complex cells':'forests and animals'}. ${w.species} lineages in the sample.`:w.dead?`${w.nm}: dead. ${w.why||''}`:`${w.nm}: ${Math.round(w.T)} K, ${w.water>.25?'oceans':'dry'}. Chemistry ${Math.round(w.chem*80)}% of the way to life.`}
+  caption(t,wp*.9)}
+
+/* ---------- multiverse ---------- */
+function renderMulti(wm){if(wm<.004)return;const ctx=X2,cx=CAM.W/2,cy=CAM.H/2,R0=Math.max(CAM.S*.09,CAM.S*1e26*(COS.on?COS.a:.5)/10**CAM.Z*.46);
+  {const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R0);g.addColorStop(0,`rgba(255,235,210,${.22*wm})`);g.addColorStop(.35,`rgba(150,160,255,${.12*wm})`);g.addColorStop(1,`rgba(90,80,200,${.04*wm})`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R0,0,TAU);ctx.fill();
+   for(let i=0;i<7;i++){const a=i*.9+.4,d=R0*(2.2+((i*53)%7)*.35),r=R0*(.3+((i*31)%5)*.09);ctx.strokeStyle=`rgba(170,160,230,${.12*wm})`;ctx.setLineDash([3,6]);ctx.beginPath();ctx.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,r,0,TAU);ctx.stroke();ctx.setLineDash([])}}
+  const bub=(x,y,r,a,txt,col)=>{const g=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,cssa(col,.18*a));g.addColorStop(.8,cssa(col,.06*a));g.addColorStop(1,cssa(col,.25*a));
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.strokeStyle=cssa(col,.5*a);ctx.lineWidth=1;ctx.stroke();if(txt)label(txt,x+r+8,y,a,css(col))};
+  ctx.strokeStyle=`rgba(200,190,255,${.35*wm})`;ctx.beginPath();ctx.arc(cx,cy,R0,0,TAU);ctx.stroke();label(`Universe ${roman(U.n)} (you are here)`,cx+R0+8,cy,wm,'#e8e6f2');
+  U.lineage.forEach((L,i)=>{if(L.n===U.n)return;const ang=i*2.4+1,d=R0*(2.6+i*.55),r=R0*(.45+.3*((i*37)%10)/10);bub(cx+Math.cos(ang)*d,cy+Math.sin(ang)*d,r,wm*.8,`Universe ${roman(L.n)}: ${ENDTXT[L.cause][0].toLowerCase()}`,[.62,.6,.9])});
+  U.children.forEach((c,i)=>{const ang=c.ph,r=R0*.22,d=R0+r*1.15;bub(cx+Math.cos(ang)*d,cy+Math.sin(ang)*d,r,wm,`Made by the ${c.by}`,[1,.82,.6])});
+  if(U.outside){const x=cx+R0*3.4,y=cy-R0*1.9;pt(x,y,10,1,1,1,wm,1);label('Outside',x+10,y,wm,'#fff')}
+  caption(LBY.multi.cap,wm)}
+
+/* ---------- life (agent-based biosphere) ---------- */
+let foodCv=null,foodImg=null,foodT=0;
+function siteCell(){const lo=F.lon,la=F.lat,i=clamp(Math.floor(((lo/TAU+.5)%1+1)%1*CW),0,CW-1),j=clamp(Math.floor((.5-la/Math.PI)*CH),0,CH-1);return j*CW+i}
+function siteGround(){const pl=F.pl;if(!pl)return{land:[.3,.28,.25],sea:false};const t=texOf(pl),pc=palette(pl);const u=((F.lon/TAU+.5)%1+1)%1,v=clamp(.5-F.lat/Math.PI,0,.999);
+  const k=(Math.floor(v*t.H)*t.W+Math.floor(u*t.W))*4,h=t.d[k]/255;return{land:h>t.sea?pc.l1:pc.ocean.map(x=>x*1.3+.05),sea:h<=t.sea,veg:pc.veg}}
+function renderLife(wl){if(wl<.003)return;const ctx=X2,W=CAM.W,H=CAM.H,cx=W/2,cy=H/2;const w=F.world;ctx.save();ctx.globalAlpha=wl;
+  const gnd=siteGround();ctx.fillStyle=css(gnd.land.map(v=>v*.55));ctx.fillRect(0,0,W,H);
+  if(!w||BIO.w!==w||!w.life||!BIO.food){ctx.restore();caption(!F.pl?'No world in focus.':!w?'Nothing lives here.':w.dead?'Only ruins and rock.':w.life?'This biosphere runs on the statistical model. Tap the world again to watch it in detail.':'Bare rock and water. No life yet.',wl);return}
+  const pxu=CAM.S*10**(3-CAM.Z)/1000,P=1000*pxu;let camx=500,camy=500;if(F.cr&&F.cr.alive){camx=F.cr.x;camy=F.cr.y}else F.cr=null;if(CAM.panL==='life'){camx+=CAM.px;camy+=CAM.py}
+  if(!foodCv){foodCv=document.createElement('canvas');foodCv.width=foodCv.height=BIO.FN;foodImg=foodCv.getContext('2d').createImageData(BIO.FN,BIO.FN)}
+  if(++foodT%6===0){const d=foodImg.data,f=BIO.food,hd=BIO.hard,cp=BIO.cap,g=gnd.land,v=gnd.veg||[.2,.5,.25];for(let i=0;i<f.length;i++){const a=clamp(f[i]/1.1,0,1),b=clamp(hd[i]/1.1,0,1)*.35;
+      d[i*4]=(lerp(g[0]*.6,v[0]*.85,a*.75)+b*.35)*255;d[i*4+1]=(lerp(g[1]*.6,v[1]*.85,a*.75)+b*.25)*255;d[i*4+2]=lerp(g[2]*.6,v[2]*.85,a*.75)*255;d[i*4+3]=255}foodCv.getContext('2d').putImageData(foodImg,0,0)}
+  const tn=P<Math.max(W,H)*1.05?Math.min(6,Math.ceil(Math.max(W,H)/P/2)+1):1;
+  ctx.imageSmoothingEnabled=true;
+  for(let a=-tn;a<=tn;a++)for(let b=-tn;b<=tn;b++){const X=cx+(a*1000-camx)*pxu,Y=cy+(b*1000-camy)*pxu;if(X>W||Y>H||X+P<0||Y+P<0)continue;ctx.drawImage(foodCv,X,Y,P,P)}
+  drawSettlements(ctx,w,pxu,camx,camy,tn);
+  const half=500,wd=d=>d>half?d-1000:d<-half?d+1000:d;
+  for(const c of BIO.cr){const bx=cx+wd(c.x-camx)*pxu,by=cy+wd(c.y-camy)*pxu;
+    for(let a=-tn;a<=tn;a++)for(let b=-tn;b<=tn;b++){const x=bx+a*P,y=by+b*P;if(x<-40||y<-40||x>W+40||y>H+40)continue;drawCreature(ctx,c,x,y,pxu,w);
+      if(c.kin&&pxu>.25){const kx=x+wd(c.kin.x-c.x)*pxu,ky=y+wd(c.kin.y-c.y)*pxu;ctx.strokeStyle='rgba(180,255,220,.13)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(kx,ky);ctx.stroke()}}}
+  for(let i=BIO.fx.length-1;i>=0;i--){const f=BIO.fx[i];f.t+=.016;if(f.t>2){BIO.fx.splice(i,1);continue}const x=cx+wd(f.x-camx)*pxu,y=cy+wd(f.y-camy)*pxu;
+    ctx.beginPath();ctx.arc(x,y,4+f.t*40*Math.min(2,pxu),0,TAU);ctx.strokeStyle=f.grey?`rgba(200,205,215,${1-f.t/2})`:`rgba(200,240,255,${1-f.t/2})`;ctx.lineWidth=2;ctx.stroke()}
+  if(F.cr){const x=cx,y=cy;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,(2.2+8*F.cr.g[0])*pxu+8,0,TAU);ctx.stroke()}
+  ctx.restore();
+  const civ=w.civs.map(id=>CIVS[id]).filter(c=>c.alive).pop();
+  caption(civ?`${w.nm}. The ${civ.nm} live among the other species. Tap any creature to read its genome.`:`A sample of ${w.nm}'s biosphere: ${BIO.cr.length} organisms, ${w.species} lineages. Every body here is the result of selection, not design. Tap one.`,wl*.9)}
+function drawCreature(ctx,c,x,y,pxu,w){const g=c.g,r=Math.max(1.3,(2.2+8*g[0])*pxu),col=hsl(g[7]*360,.55+.2*g[6],.56);
+  if(r<2.3){ctx.fillStyle=css(col);ctx.fillRect(x-1,y-1,2.2,2.2);return}
+  const ang=Math.atan2(c.vy,c.vx),t=tv*6+c.ph*9;ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  if(w.cx<.4||g[0]<.14){ctx.beginPath();ctx.ellipse(0,0,r*1.15,r*.82,0,0,TAU);ctx.fillStyle=cssa(col,.32);ctx.fill();ctx.strokeStyle=cssa(col,.9);ctx.lineWidth=Math.max(1,r*.14);ctx.stroke();
+    ctx.beginPath();ctx.arc(r*.15,0,r*.32,0,TAU);ctx.fillStyle=cssa(col,.85);ctx.fill();
+    if(r>5){ctx.strokeStyle=cssa(col,.6);ctx.lineWidth=1;for(let i=0;i<6;i++){const a=i/6*TAU,s=Math.sin(t+i)*.35;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*1.1,Math.sin(a)*r*.8);ctx.lineTo(Math.cos(a+s)*r*1.5,Math.sin(a+s)*r*1.15);ctx.stroke()}}}
+  else{const L=r*1.6,Wd=r*(.55+.3*g[0]);ctx.strokeStyle=cssa(col,.75);ctx.lineWidth=Math.max(1,r*.25);ctx.beginPath();ctx.moveTo(-L*.7,0);
+    for(let i=1;i<=3;i++)ctx.lineTo(-L*.7-i*r*.55,Math.sin(t-i)*r*.35*i*.5);ctx.stroke();
+    if(g[0]>.32&&r>5){ctx.lineWidth=Math.max(1,r*.12);for(let i=0;i<4;i++){const lx=(i<2?.35:-.25)*L,sd=i%2?1:-1,sw=Math.sin(t*1.3+i*1.7)*r*.25;ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx+sw,sd*Wd*1.5);ctx.stroke()}}
+    ctx.beginPath();ctx.ellipse(0,0,L*.75,Wd,0,0,TAU);ctx.fillStyle=css(col);ctx.fill();
+    ctx.beginPath();ctx.arc(L*.72,0,r*.48,0,TAU);ctx.fillStyle=css(col.map(v=>v*.85));ctx.fill();
+    if(g[3]>.5&&r>4){ctx.fillStyle='#e8a39b';ctx.beginPath();ctx.moveTo(L*1.12,-r*.2);ctx.lineTo(L*1.38,0);ctx.lineTo(L*1.12,r*.2);ctx.fill()}
+    if(g[2]>.2&&r>4){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(L*.85,-r*.2,Math.max(.8,r*.1),0,TAU);ctx.arc(L*.85,r*.2,Math.max(.8,r*.1),0,TAU);ctx.fill()}
+    if(g[6]>.25){ctx.fillStyle=`rgba(140,230,255,${Math.min(.9,g[6]*1.3)})`;ctx.beginPath();ctx.arc(L*.62,0,Math.max(1,r*.22),0,TAU);ctx.fill()}}
+  if(c.civ>=0){ctx.fillStyle='rgba(255,200,120,.95)';ctx.beginPath();ctx.arc(-r*.2,-r*1.2,Math.max(1.2,r*.18),0,TAU);ctx.fill()}
+  ctx.restore();
+  if(c.atk>0){ctx.strokeStyle=`rgba(255,110,90,${c.atk/8})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r*1.9,0,TAU);ctx.stroke()}}
+function drawSettlements(ctx,w,pxu,camx,camy,tn){if(!w.grid)return;const k=siteCell(),g=w.grid,o=g.own[k];if(o<0&&!g.ruin[k])return;
+  const c=o>=0?CIVS[o]:null,cx=CAM.W/2,cy=CAM.H/2,P=1000*pxu,n=c?Math.round(clamp(6+g.pop[k]*50,6,70)):14,wd=d=>d>500?d-1000:d<-500?d+1000:d;
+  for(let i=0;i<n;i++){const hx=hash3(k,i,1)*1000,hy=hash3(k,i,2)*1000,sz=Math.max(1.5,(6+hash3(k,i,3)*16)*pxu),bx=cx+wd(hx-camx)*pxu,by=cy+wd(hy-camy)*pxu;
+    for(let a=-tn;a<=tn;a++)for(let b=-tn;b<=tn;b++){const x=bx+a*P,y=by+b*P;if(x<-60||y<-60||x>CAM.W+60||y>CAM.H+60)continue;
+      if(!c||(!c.alive&&c.st!=='silent')){ctx.strokeStyle='rgba(20,16,12,.7)';ctx.lineWidth=1;ctx.strokeRect(x-sz/2,y-sz/2,sz,sz*.7);continue}
+      if(c.st==='asi'){ctx.fillStyle='rgba(150,160,180,.85)';ctx.fillRect(x-sz,y-sz,sz*2,sz*2);ctx.fillStyle=`rgba(120,190,255,${.4+.4*Math.sin(tv*3+i)})`;ctx.fillRect(x-1,y-sz,2,sz*2);continue}
+      if(c.st==='transcended'||c.st==='silent'){ctx.strokeStyle=`rgba(190,240,255,${.45+.3*Math.sin(tv*2+i)})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y-sz*1.4);ctx.lineTo(x+sz,y);ctx.lineTo(x,y+sz*1.4);ctx.lineTo(x-sz,y);ctx.closePath();ctx.stroke();continue}
+      const lv=c.lv;
+      if(lv<2){ctx.fillStyle='rgba(60,45,35,.9)';ctx.beginPath();ctx.arc(x,y,sz*.45,0,TAU);ctx.fill();ctx.fillStyle=`rgba(255,170,70,${.6+.3*Math.sin(tv*9+i)})`;ctx.beginPath();ctx.arc(x+sz*.6,y,Math.max(1,sz*.12),0,TAU);ctx.fill()}
+      else if(lv<5){ctx.fillStyle='rgba(125,102,80,.92)';ctx.fillRect(x-sz/2,y-sz/2,sz,sz*.8);ctx.fillStyle='rgba(90,58,42,.92)';ctx.fillRect(x-sz/2,y-sz*.62,sz,sz*.2)}
+      else if(lv<8){ctx.fillStyle='rgba(58,62,74,.96)';ctx.fillRect(x-sz*.6,y-sz,sz*1.2,sz*2);ctx.fillStyle='rgba(255,220,150,.85)';for(let q=0;q<4;q++)ctx.fillRect(x-sz*.4+(q%2)*sz*.5,y-sz*.7+(q>>1)*sz*.7,Math.max(1,sz*.18),Math.max(1,sz*.18))}
+      else{ctx.strokeStyle=css(c.rgb);ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,sz,0,TAU);ctx.stroke();ctx.fillStyle=cssa(c.rgb,.35);ctx.fill()}}}}
+
+/* ---------- cells (procedural microscopic field) ---------- */
+function renderCell(wc){if(wc<.003)return;const ctx=X2,W=CAM.W,H=CAM.H,cx=W/2,cy=H/2,Z=CAM.Z,pxm=CAM.S/10**Z,w=F.world;ctx.save();ctx.globalAlpha=wc;
+  const lifeK=w&&w.life?w.cx:0,col=w?hsl(([100,135,70,285,330,28,170][Math.floor(w.veg*7)]),.5,.55):[.5,.6,.7];
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*.7);g.addColorStop(0,lifeK?'#0b1d22':'#121418');g.addColorStop(1,lifeK?'#050d12':'#07080b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const panx=CAM.panL==='cell'?CAM.px:0,pany=CAM.panL==='cell'?CAM.py:0,zz=Z+Math.log10(150/CAM.S),iz=Math.floor(zz),fz=zz-iz;
+  for(const[lvl,al]of[[iz,1-fz],[iz+1,1],[iz+2,1]]){if(lvl<-8||lvl>-1)continue;const sp=10**lvl,i0=Math.floor((panx-cx/pxm)/sp)-1,i1=Math.floor((panx+cx/pxm)/sp)+1,j0=Math.floor((pany-cy/pxm)/sp)-1,j1=Math.floor((pany+cy/pxm)/sp)+1;
+    if((i1-i0)*(j1-j0)>400)continue;
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const h=hash3(i,j,lvl+60);if(h>(lifeK?.55:.3))continue;const px=(i+.15+.7*hash3(i,j,lvl+61))*sp,py=(j+.15+.7*hash3(i,j,lvl+62))*sp,r=sp*(.1+.2*hash3(i,j,lvl+63))*(lifeK?1:.6);
+      const x=cx+(px-panx)*pxm,y=cy+(py-pany)*pxm,rp=r*pxm;if(rp<1.2||x+rp<0||y+rp<0||x-rp>W||y-rp>H)continue;const a=al*(rp>W*2?.35:1);ctx.globalAlpha=wc*a;
+      const kind=hash3(i,j,lvl+64),ang=kind*TAU+tv*.05;
+      if(!lifeK){ctx.beginPath();for(let q=0;q<6;q++){const aa=q/6*TAU+kind*3,rr2=rp*(.7+.3*hash3(i,j,q));ctx.lineTo(x+Math.cos(aa)*rr2,y+Math.sin(aa)*rr2)}ctx.closePath();ctx.fillStyle='rgba(140,130,120,.35)';ctx.fill();ctx.strokeStyle='rgba(200,190,180,.35)';ctx.stroke();continue}
+      const euk=lifeK>.45&&lvl>=-5&&kind>.35;
+      if(!euk){ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.ellipse(0,0,rp*(kind>.5?1.8:1),rp,0,0,TAU);ctx.fillStyle=cssa(col,.25);ctx.fill();ctx.strokeStyle=cssa(col,.7);ctx.lineWidth=Math.max(1,rp*.08);ctx.stroke();
+        if(rp>6){ctx.beginPath();ctx.moveTo(-rp*.6,0);ctx.quadraticCurveTo(0,rp*.3*Math.sin(tv+i),rp*.6,0);ctx.strokeStyle=cssa(col,.5);ctx.stroke()}ctx.restore()}
+      else{ctx.beginPath();for(let q=0;q<=24;q++){const aa=q/24*TAU,wob=1+.08*Math.sin(aa*3+tv*.6+kind*9);ctx.lineTo(x+Math.cos(aa)*rp*wob,y+Math.sin(aa)*rp*wob)}ctx.fillStyle=cssa(col,.16);ctx.fill();ctx.strokeStyle=cssa(col,.6);ctx.lineWidth=Math.max(1,rp*.04);ctx.stroke();
+        ctx.beginPath();ctx.arc(x+rp*.15,y-rp*.1,rp*.28,0,TAU);ctx.fillStyle=cssa([.75,.6,.95],.35);ctx.fill();
+        for(let q=0;q<5;q++){const aa=hash3(i,q,lvl)*TAU+tv*.1,d=rp*(.4+.35*hash3(q,j,lvl));ctx.beginPath();ctx.ellipse(x+Math.cos(aa)*d,y+Math.sin(aa)*d,rp*.09,rp*.05,aa,0,TAU);ctx.fillStyle='rgba(255,170,120,.5)';ctx.fill()}}}}
+  ctx.restore();
+  caption(!w?'Interstellar dust and ice grains.':lifeK>.45?`Inside a drop of water on ${w.nm}: complex cells with nuclei and engulfed partners.`:lifeK?`Microbes on ${w.nm}: simple cells, each one a survivor of four billion years of editing.`:`Mineral grains on ${w.nm}. Nothing here is alive yet.`,wc*.9)}
+
+/* ---------- molecules ---------- */
+const TCOL=[[.48,.88,1],[.62,.55,1],[1,.48,.55],[1,.82,.48],[.85,.88,.95],[1,.95,.7],[.6,.55,.5]];
+function renderMol(wm){if(wm<.003)return;CHEM.sync();const ctx=X2,W=CAM.W,H=CAM.H,cx=W/2,cy=H/2;ctx.save();ctx.globalAlpha=wm;
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*.7);g.addColorStop(0,'#0a1428');g.addColorStop(1,'#03050c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const B=CHEM.W,pxu=CAM.S*10**(-7.7-CAM.Z)/B,P=B*pxu;let camx=B/2,camy=B/2;if(CAM.panL==='mol'){const k=B/10**-7.7;camx+=CAM.px*k;camy+=CAM.py*k}
+  const tn=P<Math.max(W,H)?Math.min(3,Math.ceil(Math.max(W,H)/P/2)+1):1,half=B/2,wd=d=>d>half?d-B:d<-half?d+B:d,p=CHEM.p,rA=Math.max(1.6,4.3*pxu);
+  for(const c of CHEM.cells){const bx=cx+wd(c.x-camx)*pxu,by=cy+wd(c.y-camy)*pxu;for(let a=-tn;a<=tn;a++)for(let b=-tn;b<=tn;b++){ctx.beginPath();for(let q=0;q<=30;q++){const aa=q/30*TAU,wob=1+.06*Math.sin(aa*4+tv+c.ph);ctx.lineTo(bx+a*P+Math.cos(aa)*c.r*pxu*wob,by+b*P+Math.sin(aa)*c.r*pxu*wob)}
+    ctx.strokeStyle='rgba(180,220,255,.28)';ctx.lineWidth=Math.max(1,3*pxu);ctx.stroke();ctx.fillStyle='rgba(120,180,255,.04)';ctx.fill()}}
+  ctx.lineWidth=Math.max(1,1.6*pxu);
+  for(let i=0;i<p.length;i++){const A=p[i],ax=cx+wd(A.x-camx)*pxu,ay=cy+wd(A.y-camy)*pxu;
+    for(let a=-tn;a<=tn;a++)for(let b=-tn;b<=tn;b++){const x=ax+a*P,y=ay+b*P;if(x<-30||y<-30||x>W+30||y>H+30)continue;
+      for(const j of A.b)if(j>i){const Bp=p[j];ctx.strokeStyle='rgba(220,230,255,.55)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+wd(Bp.x-A.x)*pxu,y+wd(Bp.y-A.y)*pxu);ctx.stroke()}
+      if(A.pr>i){const Bp=p[A.pr];ctx.setLineDash([2,3]);ctx.strokeStyle='rgba(150,255,200,.5)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+wd(Bp.x-A.x)*pxu,y+wd(Bp.y-A.y)*pxu);ctx.stroke();ctx.setLineDash([])}
+      const c=TCOL[A.t];ctx.fillStyle=cssa(c,.18+.5*A.glow);ctx.beginPath();ctx.arc(x,y,rA*(1.9+A.glow*1.5),0,TAU);ctx.fill();ctx.fillStyle=css(c);ctx.beginPath();ctx.arc(x,y,rA,0,TAU);ctx.fill()}}
+  ctx.restore();
+  const m=CHEM.mode,w=CHEM.w;caption(m==='plasma'?'A plasma too hot for atoms.':m==='gas'?'Hydrogen and helium, almost nothing else. Atoms rarely bond.':m==='dust'?'Dust from dead stars: carbon, oxygen, silicon. The raw material of worlds.':
+    m==='prebiotic'?`A warm pool on ${w.nm}. Monomers bond into chains; a chain can template its complement (dashed links). Copies made: ${CHEM.reps}.`:`Inside a cell on ${w.nm}: double-stranded replicators copying themselves inside membranes.`,wm*.9)}
+
+/* ---------- quantum foam ---------- */
+const QP=[];
+function renderQ(wq,dt){if(wq<.003)return;const ctx=X2,W=CAM.W,H=CAM.H;while(QP.length<70)QP.push({x:Math.random()*W,y:Math.random()*H,a:Math.random()*TAU,t:0,l:.6+Math.random()*1.6,d:8+Math.random()*24});
+  for(const p of QP){p.t+=dt;if(p.t>p.l){p.x=Math.random()*W;p.y=Math.random()*H;p.a=Math.random()*TAU;p.t=0}const s=Math.sin(Math.PI*p.t/p.l),dx=Math.cos(p.a)*p.d*s,dy=Math.sin(p.a)*p.d*s;
+    ctx.globalAlpha=wq*s*.9;ctx.fillStyle='#9fe8ff';ctx.beginPath();ctx.arc(p.x+dx,p.y+dy,1.6,0,TAU);ctx.fill();ctx.fillStyle='#ff9fd8';ctx.beginPath();ctx.arc(p.x-dx,p.y-dy,1.6,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x+dx,p.y+dy);ctx.quadraticCurveTo(p.x-dy*.6,p.y+dx*.6,p.x-dx,p.y-dy);ctx.stroke()}ctx.globalAlpha=1;
+  if(U.phase==='void')return;
+  caption(CAM.Z<-33.5?'The Planck length. Below this, distance may stop meaning anything. Speculative.':'Empty space is not empty: particle pairs borrow energy, exist briefly, and vanish.',wq*.9)}
+function renderInflation(){const ctx=X2,cx=CAM.W/2,cy=CAM.H/2,t=U.inf,k=sstep(.4,2.4,t)*(1-sstep(3.2,5,t));if(k<.01)return;ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<160;i++){const a=hash3(i,1,9)*TAU,r0=hash3(i,2,9)*CAM.S*.6*(1+t*.6),len=20+t*120*hash3(i,3,9);ctx.strokeStyle=`rgba(210,220,255,${.35*k})`;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);ctx.lineTo(cx+Math.cos(a)*(r0+len),cy+Math.sin(a)*(r0+len));ctx.stroke()}ctx.restore()}
+function vacCenter(){if(!U.vac||!U.vac.sys||!GAL.on||CAM.Z>22.3)return[CAM.W/2,CAM.H/2];return sysScreen(U.vac.sys)}
+
+/* ============ INTERFACE ============ */
+const TAGN={sci:'Science',spec:'Speculative',fic:'Fiction',game:'Game rule'};
+const CODEX=[
+ ['sci','Expansion',"Space stretches according to a simplified Friedmann equation: matter pulls it back, dark energy pushes it apart. Too much gravity and it recollapses in a Big Crunch; too much dark energy and nothing ever clumps."],
+ ['sci','Gravitational instability',"4,096 particles on a 32×32 particle-mesh grid in a periodic 2D slice. Overdense ripples pull harder and grow. The growth rate comes from linear perturbation theory, sped up about threefold so you are not waiting a real billion years."],
+ ['sci','Star formation',"Gas lights up once its density passes a threshold that rises as gravity weakens, a stand-in for the Jeans criterion. Each lit mote stands for roughly a billion galaxies."],
+ ['sci','Carbon and fine-tuning',"Stars make carbon through a resonance in carbon-12 called the Hoyle state. Shift the strong force by a few percent and the resonance misses. Here carbon yield falls off as a narrow bell curve; how narrow it really is remains debated."],
+ ['sci','Stellar lifetimes',"Lifetime scales roughly as mass to the −2.5 and, in this model, as gravity to the −2. Stronger gravity burns stars faster and leaves less time for evolution."],
+ ['sci','Planets and habitable zones',"Rocky planets need heavy elements from earlier stars. Each planet's temperature follows from its star's luminosity and its distance; liquid water needs roughly 250 to 330 K."],
+ ['sci','The error threshold',"Above a critical mutation rate, selection cannot hold onto genetic information and lineages dissolve (Eigen's error catastrophe). With almost no mutation, evolution stalls. The Mutation slider reaches both edges."],
+ ['sci','Natural selection',"The Life view is an agent-based model: hundreds of organisms carry eight genes (size, speed, senses, diet, cooperation, aggression, brain, colour). They forage, hunt, flee, share, reproduce with mutation and die. Species split when lineages drift apart. Which bodies win is not scripted."],
+ ['sci','Collapse, climate, nuclear winter',"Civilizations draw down soils and ores, burn fuel and can build bombs. Soot cools a world, carbon warms it, and exhausted resources trigger collapse. The rates are illustrative, not predictions."],
+ ['spec','Abiogenesis',"The Molecules view runs an artificial chemistry in which chains template complementary copies. How life really began is unsolved; RNA-world ideas inspire this view, and nothing here proves them."],
+ ['spec','The cognitive niche',"Brains evolve here partly because some food can only be reached by thinking: tools, planning, memory. That is one hypothesis for why intelligence evolved. The opportunity is built in; whether a lineage takes it is up to selection."],
+ ['spec','Complexity drift',"Mutation has a slight upward bias in size, senses and brains, standing in for the way evolution tends to explore upward from a floor of simplicity. A modelling shortcut, flagged as one."],
+ ['spec','Alignment and the singularity',"When a civilization builds artificial minds, its cooperation, intelligence, aggression and arms races set the odds that its superintelligence shares its values. Outcomes: transcendence, a misaligned optimizer, or silence. Researchers argue about all three; nobody knows the real odds."],
+ ['spec','Transcension and the Fermi silence',"Civilizations that turn inward and stop transmitting are one proposed answer to why we hear no one."],
+ ['spec','Vacuum decay',"If our vacuum is only metastable, a lower-energy state could nucleate and spread at light speed. Whether anyone could trigger it is unknown, and probably impossible."],
+ ['spec','Baby universes',"Some physicists have speculated about making universes in a laboratory, and Lee Smolin proposed that universes reproduce with slightly mutated constants. Escaping civilizations here seed child universes you can follow."],
+ ['spec','The far future',"Stars burn out after about 10¹⁴ years, black holes evaporate through Hawking radiation, and heat death follows. Proton decay is predicted by some theories but has never been observed."],
+ ['fic','The dark forest',"Civilizations that meet across space may strike first out of fear. The idea comes from Liu Cixin's novels; here it is a game rule driven by aggression and cooperation."],
+ ['fic','Contacting the simulator',"Some escaping civilizations reach the edge of the simulation and write to you. That is fiction, and so is your answer."],
+ ['fic','Where the detail goes',"One galaxy is simulated in detail and the rest statistically. Within it, one world at a time runs the full agent-based biosphere, chosen by where you look; the others evolve through a simpler statistical model."],
+ ['game','Cooperation, aggression, intelligence, abundance',"These are game dials, not constants of nature. They bias starting traits and the payoffs of sharing, fighting and thinking. What happens after that emerges from the agents."],
+];
+const UI={unread:0,modalOpen:false,bq:[],bT:0,bShown:false,mobile:false,acc:0,insp:null,
+  init(){this.mobile=matchMedia('(max-width:760px)').matches;
+    this.buildConsts();this.buildRail();
+    $('#presets').innerHTML=this.PRESETS.map((p,i)=>`<button class="chip" data-p="${i}">${p[0]}</button>`).join('');
+    $('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;this.applyPreset(this.PRESETS[+b.dataset.p][1])});
+    $('#seed').addEventListener('change',e=>{U.seed=e.target.value.trim().slice(0,40)||randomSeed();e.target.value=U.seed});
+    $('#b-seed').addEventListener('click',()=>{U.seed=randomSeed();$('#seed').value=U.seed});
+    $('#b-restart').addEventListener('click',()=>restart('same'));
+    $('#v-ignite').addEventListener('click',ignite);
+    $('#v-consts').addEventListener('click',()=>this.panel('consts',true));
+    $('#b-dir').addEventListener('click',()=>{DIR.on=!DIR.on;DIR.idle=99;$('#b-dir').setAttribute('aria-pressed',DIR.on)});
+    $('#b-snd').addEventListener('click',()=>{SND.toggle(!SND.on);$('#b-snd').setAttribute('aria-pressed',SND.on)});
+    $('#b-con').addEventListener('click',()=>this.panel('consts'));
+    $('#b-chr').addEventListener('click',()=>this.panel('chron'));
+    $('#b-cdx').addEventListener('click',()=>this.codex());
+    document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>this.panel(b.dataset.close,false)));
+    $('#b-play').addEventListener('click',()=>{U.paused=!U.paused;this.update()});
+    $('#speeds').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;U.speed=+b.dataset.s;this.update()});
+    $('#b-ff').addEventListener('click',()=>{U.ff=!U.ff;this.update()});
+    $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;$('#evs').dataset.f=b.dataset.f;document.querySelectorAll('#filters [data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+    $('#inspect').addEventListener('click',e=>this.onInspect(e));
+    $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!this.modalLock)this.closeModal()});
+    if(this.mobile){this.panel('consts',false);this.panel('chron',false)}
+    this.syncConsts();this.update()},
+  panel(k,force){const el=$('#'+k),open=force??el.classList.contains('closed');
+    if(open&&this.mobile){for(const o of['consts','chron','inspect'])if(o!==k){$('#'+o).classList.add('closed')}}
+    el.classList.toggle('closed',!open);if(k==='consts')$('#b-con').setAttribute('aria-pressed',open);if(k==='chron'){document.body.classList.toggle('chr',open&&!this.mobile);$('#b-chr').setAttribute('aria-pressed',open);if(open){this.unread=0;this.badge()}}},
+  badge(){const b=$('#b-chr');b.dataset.n=this.unread>0?(this.unread>99?'99+':this.unread):''},
+  buildConsts(){let h='',grp=-1;for(const c of CONSTS){if(c.grp!==grp){grp=c.grp;h+=`<h3>${grp?'Life and mind':'Physics'}</h3>`}
+      h+=`<div class="cr"><div class="top"><label for="c-${c.k}">${c.nm} <span class="sym">${c.sym}</span></label><output class="val mono" id="v-${c.k}"></output></div>
+      <input type="range" id="c-${c.k}" min="0" max="1" step="0.001"><div class="nt"><span class="tag t-${c.tag}">${TAGN[c.tag]}</span> <span id="n-${c.k}"></span></div></div>`}
+    $('#cl').innerHTML=h;
+    for(const c of CONSTS){const inp=$('#c-'+c.k);inp.addEventListener('input',()=>{setU(c.k,+inp.value);this.refreshConst(c.k);this.gauge()});
+      inp.addEventListener('change',()=>{if(U.phase!=='run')return;const n=CIVS.filter(x=>x.alive&&x.lv>=4).length;
+        log(`A hand outside the universe moved ${c.nm.toLowerCase()} to ${c.fmt(U.v[c.k])}. ${n?`Physicists on ${n} world${n>1?'s':''} watch their instruments drift and do not sleep.`:'Nothing inside notices yet.'}`,'fic',1)})}},
+  refreshConst(k){const c=CB[k],v=U.v[k],inp=$('#c-'+k);$('#v-'+k).textContent=c.fmt(v);$('#n-'+k).textContent=c.note(v);inp.value=U.u[k];inp.style.setProperty('--p',(U.u[k]*100)+'%')},
+  syncConsts(){for(const c of CONSTS)this.refreshConst(c.k);this.gauge();$('#seed').value=U.seed},
+  gauge(){const G=U.v.G,D=U.v.D,L=U.v.L,st=sstep(.2,.55,G)*(1-sstep(2.6,4.5,G))*sstep(.14,.5,D)*(1-sstep(12,60,L))*(G>2.2&&L<.2?.25:1);
+    const it=[['Structure',st],['Carbon',PHYS.carbon()],['Chemistry',PHYS.chem()],['Evolvability',PHYS.mut()]];
+    $('#gauge').innerHTML=it.map(([n,v])=>`<div class="gi"><span>${n}</span><i><b style="width:${Math.round(v*100)}%"></b></i><em class="mono">${Math.round(v*100)}</em></div>`).join('')+'<p class="gn">A forecast from theory. The simulation decides what actually happens.</p>'},
+  PRESETS:[['Our universe',{}],['Heavy gravity',{G:.78}],['Runaway expansion',{L:.93}],['No carbon',{S:.8}],['Peaceful minds',{C:.92,X:.08,I:.65}],['War gods',{C:.06,X:.96}],['Genius world',{I:.97,M:.4}],['Chaos',null]],
+  applyPreset(p){for(const c of CONSTS)setU(c.k,c.def);if(p===null)for(const c of CONSTS)setU(c.k,Math.random());else for(const k in p)setU(k,p[k]);this.syncConsts()},
+  buildRail(){$('#rail').innerHTML=LAYERS.map(L=>`<button data-l="${L.k}" title="${L.nm}"><i></i><span>${L.nm}</span></button>`).join('');
+    $('#rail').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;goLayer(b.dataset.l)})},
+  addEvent(e){const el=document.createElement('div');el.className=`ev i${e.imp} f-${e.tag}`;
+    el.innerHTML=`<div class="when mono">${esc(fmtYs(e.t))} · Universe ${roman(e.n)}</div><p>${e.title?`<b>${esc(e.title)}.</b> `:''}${esc(e.text)}</p><span class="tag t-${e.tag}">${TAGN[e.tag]}</span>`;
+    const box=$('#evs');box.prepend(el);while(box.childElementCount>260)box.lastElementChild.remove();
+    if($('#chron').classList.contains('closed')&&e.imp>=1){this.unread++;this.badge()}},
+  sep(n){const el=document.createElement('div');el.className='sep serif';el.textContent=`Universe ${roman(n)}`;$('#evs').prepend(el)},
+  banner(t,txt,tag){this.bq.push({t,txt,tag,at:performance.now()});if(this.bq.length>3)this.bq.splice(0,this.bq.length-3)},
+  frame(dt){this.bT-=dt;const b=$('#banner');
+    while(this.bq.length&&performance.now()-this.bq[0].at>9000)this.bq.shift();
+    if(this.bT<=0&&this.bq.length){const q=this.bq.shift();b.querySelector('.bt').textContent=q.t;b.querySelector('.bs').textContent=q.txt.length>170?q.txt.slice(0,q.txt.lastIndexOf(' ',165))+'…':q.txt;
+      const tg=b.querySelector('.tag');tg.className='tag t-'+q.tag;tg.textContent=TAGN[q.tag];b.classList.add('on');this.bT=this.bq.length?5:7.5;this.bShown=true}
+    else if(this.bShown&&this.bT<=.6){b.classList.remove('on');this.bShown=false}
+    const c=$('#cap');const show=cap.a>.35&&!b.classList.contains('on')&&U.phase!=='void';c.textContent=cap.t;c.style.opacity=show?Math.min(1,(cap.a-.35)*2.5):0;
+    this.acc+=dt;if(this.acc>.25){this.acc=0;this.update()}},
+  update(){
+    $('#c-age').textContent=U.phase==='void'?'Before time':U.phase==='inflation'?infClock():fmtY(U.t);
+    $('#c-era').textContent=eraName();$('#c-dt').textContent=U.phase==='run'?`${fmtYs(U.dt)} per step`:'';
+    $('#s-layer').textContent=LBY[DOM].nm;$('#s-m').textContent='Field of view: '+fmtScale(CAM.Z);
+    document.querySelectorAll('#rail [data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===DOM));
+    if(COS.on){const s=civStats(),life=WORLDS.filter(w=>w.life).length,act=CIVS.filter(activeCiv).length;
+      $('#stats').innerHTML=`<span>${COS.stars?'≈ '+sci(COS.litGalaxies())+' galaxies (extrapolated)':'No galaxies yet'}</span><span>${GAL.sys.length} systems · ${WORLDS.length} candidate worlds · ${life} alive</span>`+
+        (s.total?`<span>${s.total} civilization${s.total>1?'s':''}: ${act} active · ${s.fallen} fallen · ${s.primitive} primitive · ${s.transcended+s.silent} beyond · ${s.rogue} machine · ${s.escaped} escaped</span>`:'')}
+    else $('#stats').innerHTML='';
+    $('#b-play').setAttribute('aria-label',U.paused?'Play':'Pause');$('#b-play').innerHTML=U.paused?'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';
+    document.querySelectorAll('#speeds [data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===U.speed));$('#b-ff').setAttribute('aria-pressed',U.ff);
+    if(this.insp&&!$('#inspect').classList.contains('closed'))this.renderInspect(true)},
+  onIgnite(){$('#void').classList.add('gone');if(!this.mobile){this.panel('consts',false);this.panel('chron',true)}else{this.panel('consts',false)}$('#b-restart').hidden=false},
+  showVoid(){$('#void').classList.remove('gone');if(!this.mobile)this.panel('consts',true);$('#b-restart').hidden=true},
+  /* inspector */
+  inspect(o){this.insp=o;this.renderInspect();this.panel('inspect',true)},
+  bar(n,v,col){return`<div class="br"><span>${n}</span><i><b style="width:${Math.round(clamp(v,0,1)*100)}%;${col?`background:${col}`:''}"></b></i><em class="mono">${Math.round(v*100)}</em></div>`},
+  renderInspect(live){const o=this.insp,el=$('#insp-b');if(!o)return;let h='';
+    if(o.k==='sys'){const s=o.s;h=`<p class="k">Star system</p><h2 class="serif">${esc(s.nm)}</h2><p>${s.alive?`${s.m<.6?'Red dwarf':s.m<1.4?'Sunlike star':s.m<8?'Bright star':'Blue giant'}, ${p3(s.m)} solar masses, ${fmtYs(U.t-s.born)} old. Will live about ${fmtYs(s.life)}.`:`Dead. Now a ${s.remnant}.`}</p>
+      ${s.owner>=0?`<p>Claimed by the ${esc(CIVS[s.owner].nm)}.</p>`:''}<div class="pl">${s.planets.map((p,i)=>`<button data-act="pl" data-i="${i}">${esc(p.nm)}<em>${p.rocky?'rocky':'gas giant'} · ${Math.round(p.T)} K${p.world?(p.world.life?' · life':p.world.dead?' · dead':' · candidate'):''}</em></button>`).join('')||'<p>No planets: too few heavy elements when it formed.</p>'}</div>
+      <div class="ab"><button data-act="z" data-z="13.3">Show the system</button></div>`}
+    else if(o.k==='pl'){const p=o.pl,w=p.world;h=`<p class="k">${p.rocky?'Rocky world':'Gas giant'}</p><h2 class="serif">${esc(p.nm)}</h2><p>${p3(p.a)} AU from its star · ${Math.round(p.T)} K · ${p3(p.mass)} Earth masses${w?` · ${w.water>.25?'oceans':'mostly dry'}`:''}</p>`;
+      if(w){h+=this.bar('Habitability',w.hab)+this.bar('Chemistry toward life',Math.min(1,w.chem))+this.bar('Complexity of life',w.cx,'#8fe3a8')+this.bar('Intelligence',Math.min(1,w.intel),'#8fd3ff');
+        h+=`<p>${w.life?`${w.species} lineages · ${w.ext} mass extinctions · life for ${fmtYs(U.t-w.lifeT)}`:w.dead?'Dead: '+esc(w.why||'sterilized'):'No life yet.'}${BIO.w===w?' · <b>watched in detail</b>':''}</p>`;
+        const cs=w.civs.map(id=>CIVS[id]);if(cs.length)h+=`<div class="pl">${cs.map(c=>`<button data-act="civ" data-i="${c.id}"><span style="color:${css(c.rgb)}">●</span> ${esc(c.nm)}<em>${civStatus(c)}</em></button>`).join('')}</div>`;
+        h+=`<div class="ab"><button data-act="z" data-z="7.35">Orbit</button><button data-act="life">Watch life</button><button data-act="ast" title="Fiction: you intervene">Asteroid</button><button data-act="rev" title="Fiction: you intervene">Revelation</button></div>`}
+      else h+=`<div class="ab"><button data-act="z" data-z="7.35">Orbit</button></div>`}
+    else if(o.k==='civ'){const c=o.c,g=c.w.grid;h=`<p class="k">Civilization</p><h2 class="serif" style="color:${css(c.rgb)}">The ${esc(c.nm)}</h2><p>${civStatus(c)} · ${c.alive?'arose':'lasted'} ${fmtYs((c.alive?U.t:c.deathT||U.t)-c.born)}${c.alive?' ago':''} on ${esc(c.w.nm)}${c.fate?` · ${esc(c.fate)}`:''}</p>`+
+        this.bar('Cooperation',c.tr.coop,'#8fe3a8')+this.bar('Aggression',c.tr.aggr,'#ff9a85')+this.bar('Intelligence',c.tr.intel,'#8fd3ff')+this.bar('Technology',c.tech/10,'#e8e6f2')+
+        `<p>${c.alive&&g?`${Math.round(c.cells/Math.max(1,g.nland)*100)}% of the land · `:''}${c.war.size?`at war with ${[...c.war].map(i=>esc(CIVS[i].nm)).join(', ')} · `:''}${c.trade.size?`trades with ${[...c.trade].map(i=>esc(CIVS[i].nm)).join(', ')} · `:''}${c.align!=null?`alignment ${Math.round(clamp(c.align,0,1)*100)}%`:''}</p>
+        <div class="ab"><button data-act="cw" data-i="${c.id}">Show their world</button></div>`}
+    else if(o.k==='cr'){const c=o.c,s=BIO.sp[c.sp],g=c.g;h=`<p class="k">Organism${c.civ>=0?' · sapient':''}</p><h2 class="serif"><i>${esc(s?s.nm:'unknown lineage')}</i></h2><p>Energy ${c.e.toFixed(1)} · age ${Math.round(c.age)} steps · ${g[3]>.5?'carnivore':g[3]>.3?'omnivore':'grazer'}</p>`+
+        ['Size','Speed','Senses','Diet: meat','Cooperation','Aggression','Brain'].map((n,i)=>this.bar(n,g[i],i===6?'#8fd3ff':i===5?'#ff9a85':i===4?'#8fe3a8':null)).join('')+
+        `<div class="ab"><button data-act="fol">${F.cr===c?'Stop following':'Follow'}</button></div>`}
+    else if(o.k==='gal'){h=`<p class="k">Galaxy</p><h2 class="serif">${esc(GAL.name||'Unformed')}</h2><p>${GAL.arms} spiral arms · ${Math.round(GAL.R*2/LY/1000)} thousand light-years across · gas left ${Math.round(GAL.gas*100)}% · heavy elements ${p3(GAL.metal)}× solar</p><div class="ab"><button data-act="z" data-z="21.05">Enter the galaxy</button></div>`}
+    else if(o.k==='info')h=`<p class="k">${esc(o.kick||'')}</p><h2 class="serif">${esc(o.title)}</h2><p>${esc(o.text)}</p>`;
+    if(live&&el.dataset.h===h)return;el.dataset.h=h;el.innerHTML=h},
+  onInspect(e){const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,o=this.insp;DIR.user();
+    if(a==='z')CAM.tZ=+b.dataset.z;
+    else if(a==='pl'){const p=o.s.planets[+b.dataset.i];setFocusPlanet(p);CAM.tZ=7.35;this.inspect({k:'pl',pl:p})}
+    else if(a==='civ')this.inspect({k:'civ',c:CIVS[+b.dataset.i]});
+    else if(a==='cw'){const c=CIVS[+b.dataset.i];setFocusWorld(c.w);CAM.tZ=7.35}
+    else if(a==='life'){const w=o.pl.world;setFocusPlanet(o.pl);if(w.life)BIO.attach(w);CAM.tZ=2.7}
+    else if(a==='ast'){const w=o.pl.world;if(w.life||w.civs.some(i=>CIVS[i].alive)){sterilize(w,.55,'an asteroid that arrived from nowhere');log(`A hand outside the universe dropped a mountain onto ${w.nm}. ${w.life?'The survivors will never know why.':''}`,'fic',2,'Impact')}else log(`An asteroid strikes ${w.nm}. There is no one to notice.`,'fic',1)}
+    else if(a==='rev'){const w=o.pl.world,cs=w.civs.map(i=>CIVS[i]).filter(c=>c.alive&&c.st==='rising');
+      if(cs.length){for(const c of cs){c.tech=Math.min(9.95,c.tech+.9);c.tr.intel=Math.min(1,c.tr.intel+.05)}log(`The ${cs[0].nm} wake one morning knowing something they did not learn. Their prophets and their scientists disagree about where it came from.`,'fic',2,'Revelation')}
+      else if(w.life){w.intel+=.25;if(BIO.w===w)for(const c of BIO.cr)c.g[6]=Math.min(1,c.g[6]+.06);log(`Something nudges the nervous systems of ${w.nm}.`,'fic',1)}}
+    else if(a==='fol'){F.cr=F.cr===o.c?null:o.c}
+    this.renderInspect()},
+  /* modals */
+  modal(html,lock){this.modalOpen=true;this.modalLock=!!lock;const m=$('#modal');m.querySelector('.mc').innerHTML=html;m.hidden=false;m.querySelector('button')?.focus()},
+  closeModal(){this.modalOpen=false;$('#modal').hidden=true},
+  codex(){const g=(t,n)=>`<h3>${n}</h3><dl>${CODEX.filter(c=>c[0]===t).map(c=>`<dt><span class="tag t-${t}">${TAGN[t]}</span> ${esc(c[1])}</dt><dd>${esc(c[2])}</dd>`).join('')}</dl>`;
+    this.modal(`<button class="x" data-x aria-label="Close">×</button><p class="k">Codex</p><h2 class="serif">What is real here, and what is not</h2>
+      <p>Every event in the chronicle carries a tag. <span class="tag t-sci">Science</span> means a real mechanism, simplified. <span class="tag t-spec">Speculative</span> means serious ideas nobody has confirmed. <span class="tag t-fic">Fiction</span> means a story device. <span class="tag t-game">Game rule</span> means a dial for play.</p>
+      ${g('sci','Real mechanisms, simplified')}${g('spec','Speculation')}${g('fic','Fiction')}${g('game','Game rules')}
+      <h3>How to steer</h3><p>Scroll, pinch or use the scale rail to move between nine scales, from other universes down to quantum foam. Tap a star, planet, territory or creature to inspect it. Drag a planet to turn it. Double-tap to dive one scale deeper. The director camera follows the story until you take over, and resumes after a while. Keys: space pauses, + and − zoom, D toggles the director.</p>`);
+    $('#modal [data-x]').addEventListener('click',()=>this.closeModal())},
+  contact(c){U.paused=true;this.modal(`<p class="k">A message from inside the simulation · Fiction</p><h2 class="serif">The ${esc(c.nm)} are writing to you.</h2>
+      <blockquote>“We followed the rules down to where they stop. Somebody wrote them. Are you there? Why are we here?”</blockquote>
+      <div class="mb"><button class="pri" data-r="idk">Answer: “I don't know either.”</button><button data-r="open">Open a door for them</button><button data-r="silent">Say nothing</button></div>`,true);
+    $('#modal .mb').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;this.closeModal();U.paused=false;CIV.contactResult(c,b.dataset.r)})},
+  showEnd(){const L=U.lineage[U.lineage.length-1],e=ENDTXT[L.cause],s=L.st;
+    const kids=U.children.slice(0,3).map((c,i)=>`<button data-e="c${i}">Enter the universe the ${esc(c.by)} made</button>`).join('');
+    this.modal(`<p class="k">Universe ${roman(L.n)} · ${esc(L.seed)}</p><h2 class="serif">${e[0]}</h2><p>${esc(e[1])}</p>
+      <p class="sum">It lasted ${fmtY(L.age)}. ${s.total?`${s.total} civilization${s.total>1?'s':''} arose. ${s.fallen} ended violently or quietly, ${s.primitive} never left childhood, ${s.transcended+s.silent} went somewhere we cannot follow, ${s.rogue} became machines, and ${s.escaped} escaped.`:'No one was ever here to see it.'}</p>
+      ${U.lineage.length>1?`<p class="sum">Lineage: ${U.lineage.slice(-8).map(x=>`${roman(x.n)} ${ENDTXT[x.cause][0].toLowerCase()}${x.st.total?` (${x.st.total} minds)`:''}`).join(' → ')}</p>`:''}
+      <div class="mb">${kids}<button class="pri" data-e="same">Begin again with these constants</button><button data-e="void">Return to the void</button><button data-e="stay">Keep looking</button></div>`,true);
+    $('#modal .mb').addEventListener('click',ev=>{const b=ev.target.closest('[data-e]');if(!b)return;const v=b.dataset.e;this.closeModal();
+      if(v==='stay')return;if(v==='same')restart('same');else if(v==='void')restart('void');else restart('child',U.children[+v.slice(1)])})},
+};
+function civStatus(c){return c.st==='rising'?LVN[c.lv]+(c.dark>0?' (dark age)':''):c.st==='primitive'?'Primitive, stable':c.st==='transcended'?'Post-biological':c.st==='asi'?'Misaligned optimizer':c.st==='silent'?'Silent':c.st==='escaped'?'Escaped':c.st==='merged'?'Federated':'Extinct'}
+function infClock(){const e=Math.round(-36+U.inf*4.4);return U.inf<6.4?`10${sup(e)} seconds`:'380,000 years'}
+function eraName(){if(U.phase==='void')return'The void';if(U.phase==='inflation')return'Inflation';if(U.phase==='ending')return'The end of physics';
+  const t=U.t,E=Math.sqrt(U.v.E);if(t>10**(67/E))return'The Dark Era';if(t>10**(40/E))return'The Black Hole Era';if(t>1.2e14/(U.v.G*U.v.G))return'The Degenerate Era';
+  if(CIVS.some(c=>c.alive&&(c.st==='transcended'||c.st==='asi')))return'The Post-biological Era';if(CIVS.some(activeCiv))return'The Age of Minds';
+  if(WORLDS.some(w=>w.life))return'The Age of Life';if(GAL.on)return'The Stelliferous Era';if(COS.stars)return'Cosmic Dawn';return'The Dark Ages'}
+function goLayer(k){DIR.user();if(k==='sys'&&!F.sys&&GAL.sys.length)setFocusSys(bestSys());if(k==='pl'&&!F.pl){const w=bestWorld();if(w)setFocusWorld(w)}
+  if((k==='life'||k==='cell'||k==='mol')&&!F.world){const w=bestWorld();if(w)setFocusWorld(w)}CAM.tZ=shotZ(k)}
+function bestWorld(){let b=null,bs=-1;for(const w of WORLDS){const s=(w.civs.some(i=>CIVS[i].alive)?10:0)+(w===BIO.w?4:0)+(w.life?2+w.cx:0)+w.hab;if(s>bs){bs=s;b=w}}return b}
+function bestSys(){const w=bestWorld();return w?w.sys:GAL.sys[0]}
+
+/* ---------- input ---------- */
+const INP={ptrs:new Map(),down:null,lastTap:0,pinch:0,
+  init(el){el.addEventListener('wheel',e=>{e.preventDefault();CAM.tZ=clamp(CAM.tZ+e.deltaY*(e.deltaMode?.06:.0017),-34,31);DIR.user()},{passive:false});
+    el.addEventListener('pointerdown',e=>{try{el.setPointerCapture(e.pointerId)}catch(_){}this.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      this.down=this.ptrs.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),m:0}:null;this.pinch=this.dist();DIR.user()});
+    el.addEventListener('pointermove',e=>{const p=this.ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+      if(this.ptrs.size>=2){const d=this.dist();if(this.pinch>0&&d>0){const dz=-Math.log10(d/this.pinch)*1.6;CAM.tZ=clamp(CAM.tZ+dz,-34,31);CAM.Z=clamp(CAM.Z+dz,-34,31)}this.pinch=d;return}
+      if(this.down){this.down.m+=Math.abs(dx)+Math.abs(dy);if(this.down.m>6)drag(dx,dy)}});
+    const up=e=>{const d=this.down;this.ptrs.delete(e.pointerId);if(this.ptrs.size<2)this.pinch=0;
+      if(d&&d.m<8&&performance.now()-d.t<450&&e.type==='pointerup'){const now=performance.now();if(now-this.lastTap<320){dive();this.lastTap=0}else{this.lastTap=now;pickAt(e.clientX,e.clientY)}}this.down=null};
+    el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();U.paused=!U.paused;UI.update()}
+      else if(e.key==='+'||e.key==='='){CAM.tZ-=.6;DIR.user()}else if(e.key==='-'||e.key==='_'){CAM.tZ+=.6;DIR.user()}
+      else if(e.key==='d'||e.key==='D'){$('#b-dir').click()}else if(e.key==='Escape'&&UI.modalOpen&&!UI.modalLock)UI.closeModal()})},
+  dist(){if(this.ptrs.size<2)return 0;const[a,b]=[...this.ptrs.values()];return Math.hypot(a.x-b.x,a.y-b.y)}};
+function drag(dx,dy){const L=DOM;DIR.user();
+  if(L==='pl'&&F.pl){const R=F.pl.R*CAM.S/10**CAM.Z;F.lon-=dx/R*1.2;F.lat=clamp(F.lat+dy/R*1.2,-1.35,1.35);F.drag=performance.now();return}
+  if(L==='q'||L==='multi')return;const m=10**CAM.Z/CAM.S;if(CAM.panL!==L){CAM.px=0;CAM.py=0;CAM.panL=L}
+  if(L==='life'){const u=1000/(10**3);CAM.px-=dx*m*u;CAM.py-=dy*m*u}else{CAM.px-=dx*m;CAM.py-=dy*m/(L==='gal'?galTilt():1)}CAM.panZ=CAM.Z}
+function dive(){const i=LAYERS.findIndex(L=>L.k===DOM);if(i<LAYERS.length-1)goLayer(LAYERS[i+1].k)}
+function pickAt(x,y){const L=DOM,cx=CAM.W/2,cy=CAM.H/2;
+  if(L==='gal'&&GAL.on){let best=null,bd=28;for(const s of GAL.sys){const[sx,sy]=sysScreen(s),d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=s}}
+    if(best){setFocusSys(best);CAM.panL='';UI.inspect({k:'sys',s:best});CAM.tZ=13.3}else UI.inspect({k:'gal'});return}
+  if(L==='sys'&&F.sys){const pxm=CAM.S/10**CAM.Z,[ox,oy]=sysCenter(),sx=cx-ox*pxm,sy=cy-oy*pxm;let best=null,bd=28;
+    for(const pl of F.sys.planets){const p=plPos(pl),d=Math.hypot(sx+p[0]*pxm-x,sy+p[1]*pxm-y);if(d<bd){bd=d;best=pl}}
+    if(best){setFocusPlanet(best);CAM.panL='';UI.inspect({k:'pl',pl:best});CAM.tZ=7.35}else UI.inspect({k:'sys',s:F.sys});return}
+  if(L==='pl'&&F.pl){const R=F.pl.R*CAM.S/10**CAM.Z,ll=screenToLonLat(x,y,R),w=F.pl.world;
+    if(ll&&w&&w.grid){const i=clamp(Math.floor((ll[0]/TAU+.5)*CW),0,CW-1),j=clamp(Math.floor((.5-ll[1]/Math.PI)*CH),0,CH-1),o=w.grid.own[j*CW+i];if(o>=0){UI.inspect({k:'civ',c:CIVS[o]});return}}
+    UI.inspect({k:'pl',pl:F.pl});return}
+  if(L==='life'&&BIO.w&&BIO.w===F.world){const pxu=CAM.S*10**(3-CAM.Z)/1000;let camx=500,camy=500;if(F.cr){camx=F.cr.x;camy=F.cr.y}if(CAM.panL==='life'){camx+=CAM.px;camy+=CAM.py}
+    const wd=d=>d>500?d-1000:d<-500?d+1000:d;let best=null,bd=26;for(const c of BIO.cr){const d=Math.hypot(cx+wd(c.x-camx)*pxu-x,cy+wd(c.y-camy)*pxu-y);if(d<bd){bd=d;best=c}}
+    if(best){F.cr=best;CAM.panL='';UI.inspect({k:'cr',c:best})}return}
+  if(L==='cos'){if(COS.obs>=0&&Math.hypot(x-cx,y-cy)<40)UI.inspect({k:'gal'});else UI.inspect({k:'info',kick:'Cosmos',title:COS.obs<0?'Before galaxies':'The cosmic web',text:`Scale factor ${COS.a.toFixed(2)} (1 = today in our universe). ${COS.clusters.length} large clusters, ${COS.bh} early black holes. Expansion is ${COS.ad>0?(COS.ad>1.6?'accelerating away':'continuing'):'reversing: a crunch is coming'}.`});return}
+  if(L==='multi'){UI.inspect({k:'info',kick:'Multiverse · speculative',title:`${U.lineage.length} universe${U.lineage.length===1?'':'s'} before this one`,text:U.lineage.length?U.lineage.slice(-6).map(x=>`Universe ${roman(x.n)}: ${ENDTXT[x.cause][0]}, ${x.st.total} civilizations`).join('. ')+'.':'This is the first. Universes made by escaping civilizations appear here as small bubbles.'});return}
+  const info={cell:['Cells','Life below the visible. Each scale down shows smaller structures inside larger ones.'],mol:['Molecules','An artificial chemistry: atoms bond into chains, and chains can template complementary copies. When a chain copies itself completely, it glows.'],q:['Quantum foam','At the smallest scales, quantum field theory says the vacuum fizzes with short-lived particle pairs. What spacetime does below the Planck length is unknown.']}[L];
+  if(info)UI.inspect({k:'info',kick:L==='q'?'Speculative below 10⁻³⁵ m':'Microscopic',title:info[0],text:info[1]})}
+
+/* ============ DIRECTOR (cinematic camera), MAIN LOOP, BOOT ============ */
+const DIR={on:true,idle:999,shots:[],cur:null,curT:0,cyc:0,cycT:0,
+  user(){this.idle=0},
+  queue(shot,imp){const arr=(Array.isArray(shot)?shot:[shot]).map(s=>({...s,imp}));
+    if(this.cur&&this.cur.imp>imp)this.shots.push(...arr);else{this.shots=arr.concat(this.shots.filter(s=>s.imp>imp));this.cur=null}if(this.shots.length>6)this.shots=this.shots.slice(0,6)},
+  update(dt){this.idle+=dt;if(!this.on||U.phase==='void'||U.phase==='inflation'||this.idle<14)return;
+    if(U.phase==='ending'){CAM.tZ=U.vac.t<3.2?21.05:26.2;return}
+    if(!this.cur&&this.shots.length){this.cur=this.shots.shift();this.curT=this.cur.dur||6;this.focus(this.cur)}
+    if(this.cur){this.curT-=dt;CAM.tZ=shotZ(this.cur.k);if(this.curT<=0)this.cur=null;return}
+    this.establish(dt)},
+  focus(s){if(s.w)setFocusWorld(s.w);else if(s.sys)setFocusSys(s.sys);if(s.k==='life'&&s.w&&s.w.life)BIO.attach(s.w);CAM.panL=''},
+  cycle(list,dt){this.cycT-=dt;if(this.cycT<=0){this.cyc=(this.cyc+1)%list.length;this.cycT=13}CAM.tZ=shotZ(list[this.cyc%list.length])},
+  establish(dt){
+    if(U.phase==='ended'||!GAL.on){CAM.tZ=shotZ('cos');return}
+    if(U.deep){CAM.tZ=U.t>1e15?shotZ('cos'):21.05;return}
+    const act=CIVS.filter(activeCiv);
+    if(act.length){const c=act.reduce((a,b)=>b.tech>a.tech?b:a);if(c.st!=='rising'){this.cycle(['gal','gal','pl'],dt);if(F.world!==c.w)setFocusWorld(c.w);return}
+      if(F.world!==c.w)setFocusWorld(c.w);this.cycle(['pl','pl','life','pl','gal'],dt);return}
+    if(BIO.w&&BIO.w.life){if(F.world!==BIO.w)setFocusWorld(BIO.w);this.cycle(['life','pl','life','cell','gal'],dt);return}
+    CAM.tZ=21.05}};
+const SPEEDS=[12,40,140,500];
+let lastT=0,acc=0,glc,fxc;
+function resize(){const dpr=Math.min(window.devicePixelRatio||1,Q.low?1.5:2),W=innerWidth,H=innerHeight;CAM.dpr=dpr;CAM.W=W;CAM.H=H;CAM.S=Math.min(W,H);
+  for(const cv of[glc,fxc]){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}}
+function activity(){if(U.phase!=='run')return U.phase==='void'?.15:.4;return clamp(CIVS.filter(activeCiv).length*.25+(BIO.w&&BIO.w.life?.25:0)+(GAL.on?.1:0),0,1)}
+function moodNow(){if(U.phase==='void')return'void';if(U.phase==='ending'||U.phase==='ended')return'doom';if(U.t>1e14)return'end';
+  if(CIVS.some(c=>c.alive&&(c.st==='transcended'||c.st==='asi')))return'sing';if(CIVS.some(activeCiv))return'civ';
+  if(DOM==='q'||DOM==='mol')return'q';if(WORLDS.some(w=>w.life))return'life';if(GAL.on)return'gal';return'cos'}
+function frame(now){const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;tv+=dt;
+  try{
+    if(U.phase==='inflation'){U.inf+=dt;const e=sstep(0,1,U.inf/7);CAM.Z=CAM.tZ=lerp(-32,shotZ('cos'),Math.pow(e,.85));if(U.inf>=7){U.phase='run';
+      log('380,000 years in, the universe cooled enough for atoms to hold their electrons. Light broke free for the first time; it is still travelling.','sci',1)}}
+    if(U.phase==='run'&&!U.paused&&!UI.modalOpen){let tps=SPEEDS[U.speed];if(COS.obs<0)tps=Math.min(tps,45);acc+=tps*dt;const t0=performance.now();
+      while(acc>=1){tick();acc--;if(U.phase!=='run'||performance.now()-t0>12){acc=Math.min(acc,2);break}}}
+    if(U.phase==='ending'&&U.vac){U.vac.t+=dt;if(U.vac.t>9.5){U.vac=null;endUniverse('vacuum')}}
+    GAL.rot+=dt*.01;DIR.update(dt);CAM.update(dt);
+    if(VIS.mol>.01||(BIO.w&&!BIO.w.life&&BIO.w.chem>.6&&F.world===BIO.w&&U.phase==='run'&&!U.paused)){CHEM.sync();if(!U.paused)CHEM.step()}
+    render(dt);UI.frame(dt);SND.mood(moodNow());SND.update(dt,CAM.vz,activity());
+  }catch(e){showErr(e)}
+  requestAnimationFrame(frame)}
+function showErr(e){console.error(e);const el=$('#err');if(el.hidden){el.hidden=false;el.textContent='Something in the simulation broke: '+(e&&e.message||e)+'. It will keep trying.'}}
+function ignite(){if(U.phase!=='void')return;try{SND.toggle(true);$('#b-snd').setAttribute('aria-pressed',true)}catch(e){}
+  U.seed=($('#seed').value||'').trim()||U.seed;if(U.n>1||LOG.length)UI.sep(U.n);bigBang();U.phase='inflation';U.inf=0;CAM.Z=CAM.tZ=-32;DIR.idle=999;DIR.shots=[];DIR.cur=null;
+  UI.onIgnite();SND.boom();
+  log('Inflation. In less than 10⁻³² seconds a patch of space smaller than a proton stretched larger than a galaxy. Quantum jitter, frozen into the stretch, became the seeds of everything that will ever clump.','sci',2,'Let there be')}
+function restart(mode,child){UI.closeModal();if(child){for(const k in child.u)setU(k,child.u[k]);U.parent=child.by}
+  U.n++;U.seed=randomSeed();U.ended=false;U.paused=false;U.vac=null;U.phase='void';COS.on=false;GAL.on=false;WORLDS.length=0;CIVS.length=0;BIO.detach();F.sys=F.pl=F.world=null;
+  UI.syncConsts();
+  if(mode==='void'){CAM.tZ=-20;UI.showVoid();return}
+  if(child)log(`Universe ${roman(U.n)} begins inside the pocket the ${child.by} made. Its constants differ slightly from its parent's.`,'spec',1);
+  ignite()}
+function boot(){glc=$('#gl');fxc=$('#fx');X2=fxc.getContext('2d');
+  if(!GLX.init(glc)){glc.style.display='none'}
+  resize();addEventListener('resize',resize);
+  U.seed=U.seed||randomSeed();UI.init();INP.init(fxc);
+  CAM.Z=CAM.tZ=-20;requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(frame)})}
+{const start=d=>{try{if(d&&d.u)for(const k in d.u)if(CB[k])setU(k,d.u[k]);if(d&&Array.isArray(d.lineage))U.lineage=d.lineage.slice(-20);if(d&&d.n)U.n=d.n}catch(e){}boot()};
+  try{window.claude?.hot?.snapshot?.(()=>({u:{...U.u},lineage:U.lineage.slice(-20),n:U.n}))}catch(e){}
+  try{if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{})}catch(e){start({})}}
+window.__U={U,COS,GAL,WORLDS,CIVS,BIO,CHEM,CAM,F,tick,ignite,goLayer,setFocusWorld,DIR,UI,CIV,startVacuum,endUniverse};
+
+})();
+</script>
+</body></html>

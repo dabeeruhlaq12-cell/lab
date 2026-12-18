@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The End of Economics</title>
+<meta name="claude:search" content="An agent-based simulator of the world economy from 2026 to 2100 under accelerating AI, robotics, science and energy. Users move sliders for technology and politics, watch an animated world map of trade, energy, compute and migration flows, compare capitalism, socialism, basic income, cooperative and post-scarcity systems under identical technology, and take a belief stress-test that surfaces contradictions in their own views. Newspaper-graphics styling on pale pink paper, like an interactive economics explainer or strategy game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap">
+<style>
+/* VOICE work: a serious newspaper graphics desk explaining a speculative century
+   IDEA the front page of a financial paper's long-range special, where the world map is the live instrument
+   PICTURE a large animated world map: regions tinted by institution or stress, flows of energy, materials, compute, goods and people
+   COLOUR pale pink paper, ink, teal and claret leading; ochre, blue and violet for the other systems
+   TYPE Libre Franklin 800 for headlines and figures, Libre Franklin for text
+   LAYOUT laptop: title row with controls, map 2/3 beside a ruled column of live figures; phone: title, map, figures, controls */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe3dc,#1c1512);--paper:light-dark(#fff1ec,#251c18);--ink:light-dark(#1a1817,#f3e6df);--mute:light-dark(#5e5350,#b9a8a0);
+--rule:light-dark(#e8bfb4,#43352f);--land:light-dark(#f5cabe,#332823);--landEdge:light-dark(#ffe3dc,#1c1512);
+--teal:light-dark(#0d7680,#3fb3bd);--claret:light-dark(#990f3d,#e0567f);--ochre:light-dark(#b8730a,#e7a43b);--blue:light-dark(#3d5a99,#7f9ce0);--violet:light-dark(#6b3fa0,#b28ae6);
+--red:light-dark(#d6232b,#ff5a5f);--brown:light-dark(#7a5a44,#c69c7c);--soft:light-dark(#f7d3c9,#2c221e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,52px)}
+h1 small{font-weight:500;color:var(--mute);font-size:.55em;letter-spacing:0;white-space:nowrap}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+h3{font-size:18px;margin-bottom:6px}
+p{margin:.4em 0;max-width:72ch}
+.lede{color:var(--mute);margin-top:8px}
+a{color:var(--teal)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--ink);background:transparent;border-radius:3px;cursor:pointer;font-weight:600}
+button.primary{background:var(--ink);color:var(--bg)}
+button:hover{background:var(--soft)}button.primary:hover{background:var(--teal);border-color:var(--teal);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+select{min-height:44px;padding:0 10px;border:1px solid var(--ink);background:var(--paper);border-radius:3px;font-size:16px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:end;padding-bottom:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stage{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(260px,1fr);gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+.mapbox{position:relative;border-right:1px solid var(--rule)}
+.map{position:relative;width:100%;aspect-ratio:2.3/1;min-height:250px}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.mapbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 12px;border-top:1px solid var(--rule);font-size:14px}
+.mapbar label{display:inline-flex;gap:6px;align-items:center;min-height:32px;cursor:pointer}
+.chip{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.yr{position:absolute;left:14px;top:8px;font-weight:800;font-size:clamp(34px,5vw,64px);letter-spacing:-.03em;line-height:1;pointer-events:none;font-variant-numeric:tabular-nums}
+.yr span{display:block;font-size:14px;font-weight:600;letter-spacing:0;color:var(--mute);margin-top:4px}
+.tip{position:absolute;pointer-events:none;background:var(--paper);border:1px solid var(--ink);padding:8px 10px;font-size:13px;line-height:1.4;max-width:240px;display:none;z-index:3}
+.ticker{border-top:1px solid var(--rule);padding:8px 12px;font-size:14px;max-height:118px;overflow:auto}
+.ticker div{padding:2px 0}.ticker b{font-variant-numeric:tabular-nums}
+.side{padding:12px 16px}
+.side .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;border-bottom:1px solid var(--rule);padding:7px 0;gap:8px}
+.side .lab{font-size:14px;color:var(--mute)}
+.side .val{font-weight:800;font-size:24px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.side .chg{grid-column:1/-1;font-size:13px;color:var(--mute);margin-top:-4px}
+.up{color:var(--teal)}.down{color:var(--claret)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:2px;white-space:nowrap}
+.tA{background:var(--ochre);color:#fff}.tE{background:var(--teal);color:#fff}.tC{background:var(--claret);color:#fff}.tM{background:var(--ink);color:var(--bg)}
+.sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 28px;margin-top:14px}
+.sl label{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.sl output{font-variant-numeric:tabular-nums;color:var(--teal);font-weight:800}
+.sl p{font-size:13px;color:var(--mute);margin:2px 0 0}
+input[type=range]{width:100%;height:32px;accent-color:var(--teal);margin:2px 0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.presets button{min-height:38px;font-weight:500;font-size:14px;padding:0 12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 22px;margin-top:14px}
+.sm h3{font-size:14px;font-weight:600;margin:0 0 2px;letter-spacing:0}
+.sm .fig{position:relative;height:150px}.sm svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12px "Libre Franklin",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600;vertical-align:bottom;white-space:normal}
+td.win{font-weight:800;background:var(--soft)}
+td.win::after{content:" ●";color:var(--teal);font-size:11px}
+.insp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin-top:14px}
+#hist{position:absolute;inset:0;width:100%;height:100%}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.bar i{display:block;height:10px;background:var(--soft);border-radius:2px;position:relative}
+.bar i b{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:2px}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.firms{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:6px}
+.firm{border:1px solid var(--rule);padding:4px;font-size:12px;line-height:1.2;background:var(--paper)}
+.firm .fb{height:5px;background:var(--soft);margin-top:4px}.firm .fb b{display:block;height:100%;background:var(--violet)}
+.log{font-size:14px;max-height:220px;overflow:auto;border-top:1px solid var(--rule);margin-top:8px}
+.log div{padding:4px 0;border-bottom:1px solid var(--rule)}
+.beliefs{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;margin-top:14px}
+.q{padding:10px 0;border-bottom:1px solid var(--rule)}
+.q p{margin:0 0 6px;font-weight:600}
+.lik{display:flex;flex-wrap:wrap;gap:4px}
+.lik button{min-height:36px;padding:0 10px;font-size:13px;font-weight:500}
+.lik button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vals .sl{margin-bottom:8px}
+.prog{height:8px;background:var(--soft);margin-top:10px;border-radius:2px;overflow:hidden}.prog b{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.card{background:var(--paper);border:1px solid var(--rule);padding:16px}
+.card h3{font-size:19px}
+.card dl{margin:8px 0 0;font-size:15px}.card dt{font-weight:700;font-size:13px;color:var(--mute);margin-top:8px}.card dd{margin:2px 0 0}
+.card button{margin-top:10px;min-height:38px;font-size:14px}
+.ev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;margin-top:12px}
+.ev article{border-top:2px solid var(--teal);padding-top:8px;font-size:15px}
+.ev article h3{font-size:16px}
+.kn td{white-space:normal;vertical-align:top;font-size:14px}.kn td:nth-child(3){width:150px}
+.kn input{height:28px}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;margin-top:14px}
+.small{font-size:13px;color:var(--mute)}
+.mat{font-size:14px}.mat td{text-align:center}.mat td:first-child{text-align:left}
+.foot{border-top:2px solid var(--ink);font-size:14px;color:var(--mute)}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}.mapbox{border-right:0}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.insp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.ctl{justify-content:flex-start}.sliders{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.beliefs,.split,.cards,.ev,.insp{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.sliders,.grid4{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:minmax(0,1fr)}.map{aspect-ratio:1.6/1}.firms{grid-template-columns:repeat(3,minmax(0,1fr))}th,td{padding:6px 5px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.prog b{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top wrap" style="max-width:none">
+ <div>
+  <h1>The End of Economics <small>2026–2100</small></h1>
+  <p class="lede">A working agent-based world: 11 regions, about 2,000 household agents, 200 firms, governments and autonomous AI enterprises, stepped forward one year at a time. Nothing here is a pre-drawn curve.</p>
+ </div>
+ <div class="ctl">
+  <div class="seg" role="group" aria-label="Mode"><button id="mWorld" aria-pressed="true">One world</button><button id="mLab" aria-pressed="false">Lab: 5 systems</button></div>
+  <button id="play" class="primary" style="min-width:104px">Play</button>
+  <button id="stepB">+1 year</button>
+  <button id="toEnd">Run to 2100</button>
+  <button id="reset">Reset</button>
+  <select id="speed" aria-label="Speed"><option value="1.5">Slow</option><option value="4" selected>Normal</option><option value="12">Fast</option></select>
+ </div>
+</header>
+
+<section class="stage">
+ <div class="mapbox">
+  <div class="map" id="map"><canvas id="cv"></canvas><div class="yr" id="yr">2026<span id="yrSub">One world, current institutions</span></div><div class="tip" id="tip"></div></div>
+  <div class="mapbar">
+   <span id="labTabs" class="seg" role="group" aria-label="World shown" hidden></span>
+   <label>Colour by <select id="layer"><option value="inst">Institution</option><option value="I">Instability</option><option value="pp">Purchasing power</option><option value="auto">Automation</option></select></label>
+   <label><input type="checkbox" class="fl" value="energy" checked><span class="chip" style="background:var(--ochre)"></span>Energy</label>
+   <label><input type="checkbox" class="fl" value="materials" checked><span class="chip" style="background:var(--brown)"></span>Materials</label>
+   <label><input type="checkbox" class="fl" value="compute" checked><span class="chip" style="background:var(--violet)"></span>Compute</label>
+   <label><input type="checkbox" class="fl" value="goods" checked><span class="chip" style="background:var(--teal)"></span>Goods</label>
+   <label><input type="checkbox" class="fl" value="mig" checked><span class="chip" style="background:var(--claret)"></span>Migration</label>
+   <span id="mapLegend" class="legend" style="margin:0"></span>
+  </div>
+  <div class="ticker" id="ticker" aria-live="polite"></div>
+ </div>
+ <aside class="side" id="side"></aside>
+</section>
+
+<section class="band"><div class="wrap">
+ <h2>Set the technology and the politics</h2>
+ <p class="lede">Sliders act on the running world immediately, so you can change course mid-century. In Lab mode every system gets exactly the same settings, seed and starting population.</p>
+ <div class="presets" id="presets"></div>
+ <div class="sliders" id="sliders"></div>
+</div></section>
+
+<section class="band" style="background:var(--paper)"><div class="wrap">
+ <h2 id="finding">What the agents are doing</h2>
+ <p class="lede" id="findSub"></p>
+ <div class="legend" id="chartLegend"></div>
+ <div class="grid4" id="charts"></div>
+</div></section>
+
+<section class="band" id="labSec"><div class="wrap">
+ <h2 id="labTitle">Lab league table</h2>
+ <p class="lede">Five copies of the same world, identical technology and shocks, each starting with one system everywhere. Institutions may still reform, collapse or mutate into something new. Winners are marked per measure; there is no single score, because choosing the weights is the political question.</p>
+ <div class="scroll"><table id="league"></table></div>
+ <p class="small" id="labNote"></p>
+</div></section>
+
+<section class="band" style="background:var(--paper)"><div class="wrap">
+ <h2>Inside a region</h2>
+ <div class="ctl" style="justify-content:flex-start;margin-top:8px"><select id="regSel" aria-label="Region"></select><span id="imposeBox"><select id="imposeSel" aria-label="System to impose"></select> <button id="impose">Impose system</button></span></div>
+ <div class="insp">
+  <div><h3 id="rTitle"></h3><p class="small" id="rSub"></p><div id="rInst"></div></div>
+  <div><h3>Household agents by purchasing power</h3><p class="small" id="hhSub"></p><div class="fig" style="position:relative;height:200px"><svg id="hist"></svg></div>
+   <div class="legend"><span><span class="dot" style="background:var(--teal)"></span>Wages</span><span><span class="dot" style="background:var(--claret)"></span>Capital and co-op dividends</span><span><span class="dot" style="background:var(--ochre)"></span>Transfers and free provision</span></div></div>
+  <div><h3>Firms and automation</h3><p class="small">Each tile is a firm: owner colour, purple bar is the share of its tasks done by machines.</p><div class="firms" id="firms"></div><div class="log" id="rLog"></div></div>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Stress-test your own beliefs</h2>
+ <p class="lede">Answer honestly, say what you value, and pick the system you expect to win. The simulator then runs 40 worlds (8 futures × 5 systems) and shows where your answers contradict each other or the outcomes, and which assumption each belief secretly depends on.</p>
+ <div class="beliefs">
+  <div id="qs"></div>
+  <div class="vals">
+   <h3>What do you value in a society?</h3><div id="vals"></div>
+   <label class="sl" style="display:block;margin-top:12px"><b>Which system do you expect to do best?</b><br><select id="fav" style="width:100%;margin-top:6px"></select></label>
+   <button class="primary" id="runTest" style="margin-top:14px;width:100%">Stress-test my beliefs</button>
+   <div class="prog"><b id="progB"></b></div><p class="small" id="progT">Takes a few seconds. Runs in your browser.</p>
+  </div>
+ </div>
+ <div id="testOut"></div>
+</div></section>
+
+<section class="band" style="background:var(--paper)"><div class="wrap">
+ <h2>Model assumptions are not evidence</h2>
+ <p class="lede">Every behavioural number the model needs is listed here, tagged <span class="tag tA">Assumption</span> where nobody knows, <span class="tag tC">Contested</span> where evidence points both ways, and <span class="tag tE">Calibrated</span> where a real study anchors it. Change them; the world reruns from 2026. Region sizes and incomes are rounded 2026 figures (about).</p>
+ <div class="split">
+  <div class="scroll"><table class="kn" id="knobs"></table><button id="knReset" style="margin-top:10px">Restore default assumptions</button></div>
+  <div><h3>Real-world evidence the model leans on</h3><div class="ev" id="evid" style="grid-template-columns:minmax(0,1fr)"></div></div>
+ </div>
+ <h3 style="margin-top:26px">Not modelled, deliberately</h3>
+ <p>Freedom and rights, culture and religion, AI misalignment or loss of control, climate tipping points, pandemics, demographic ageing beyond population growth, and the possibility that AI changes what people want. A system that scores well here could still be one you would refuse to live in.</p>
+</div></section>
+
+<footer class="band foot"><div class="wrap">Agent-based model written for this page. Outputs are model results under the assumptions above, not forecasts. Same seed gives the same world; Reset replays it.</div></footer>
+
+<script>
+// ===== THE END OF ECONOMICS — agent-based engine =====
+const EOE=(()=>{
+const clamp=(x,a,b)=>x<a?a:x>b?b:x, sig=x=>1/(1+Math.exp(-x));
+function rng(seed){let s=seed>>>0||1;return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const SECT=[
+ {id:'agri',name:'Food & agriculture',cog:.2,phys:.8,hp:.05,el:.25,agent:.2},
+ {id:'manu',name:'Manufacturing',cog:.3,phys:.7,hp:.05,el:.8,agent:.5},
+ {id:'enrg',name:'Energy & infrastructure',cog:.3,phys:.7,hp:0,el:.7,agent:.3},
+ {id:'serv',name:'Services & logistics',cog:.6,phys:.4,hp:.12,el:1,agent:.7},
+ {id:'know',name:'Knowledge work',cog:.95,phys:.05,hp:.08,el:1.2,agent:1},
+ {id:'care',name:'Care & experience',cog:.4,phys:.6,hp:1,el:1.35,agent:.15}];
+// order matches map geometry indices
+const REG=[
+ {id:'NAM',name:'North America',pop:380,gdp:78,eS:1.05,mS:.9,cmp:.42,mil:.9,ll:[-100,42],g0:.004,sec:[.02,.1,.05,.38,.18,.27]},
+ {id:'LAT',name:'Latin America',pop:670,gdp:20,eS:1.1,mS:1.5,cmp:.02,mil:.25,ll:[-60,-12],g0:.007,sec:[.14,.13,.06,.4,.07,.2]},
+ {id:'EUR',name:'Europe',pop:520,gdp:55,eS:.55,mS:.5,cmp:.1,mil:.5,ll:[12,49],g0:-.001,sec:[.04,.15,.05,.34,.15,.27]},
+ {id:'EUA',name:'Russia & Central Asia',pop:300,gdp:28,eS:1.7,mS:1.4,cmp:.03,mil:.85,ll:[75,56],g0:-.002,sec:[.12,.18,.08,.34,.08,.2]},
+ {id:'MEN',name:'Middle East & N. Africa',pop:620,gdp:22,eS:1.8,mS:.8,cmp:.03,mil:.65,ll:[40,27],g0:.014,sec:[.18,.14,.08,.36,.06,.18]},
+ {id:'SAS',name:'South Asia',pop:2000,gdp:9,eS:.7,mS:.6,cmp:.03,mil:.55,ll:[78,22],g0:.009,sec:[.42,.13,.05,.26,.05,.09]},
+ {id:'CHN',name:'China & Mongolia',pop:1410,gdp:25,eS:.8,mS:.9,cmp:.2,mil:.85,ll:[105,34],g0:-.003,sec:[.22,.24,.06,.28,.07,.13]},
+ {id:'EAS',name:'Japan, Korea, Taiwan',pop:230,gdp:52,eS:.2,mS:.3,cmp:.09,mil:.5,ll:[136,37],g0:-.004,sec:[.04,.2,.05,.35,.13,.23]},
+ {id:'SEA',name:'Southeast Asia',pop:690,gdp:15,eS:.95,mS:1,cmp:.02,mil:.3,ll:[108,6],g0:.007,sec:[.3,.16,.05,.31,.05,.13]},
+ {id:'OCE',name:'Oceania',pop:45,gdp:60,eS:1.6,mS:2.5,cmp:.02,mil:.3,ll:[140,-26],g0:.01,sec:[.03,.08,.08,.38,.15,.28]},
+ {id:'SSA',name:'Sub-Saharan Africa',pop:1250,gdp:5,eS:1.1,mS:1.6,cmp:.01,mil:.2,ll:[22,-2],g0:.024,sec:[.5,.08,.04,.25,.03,.1]}];
+const RIVALS=[[0,6],[2,3],[5,6],[7,6],[0,3],[4,4],[5,5]].filter(p=>p[0]!==p[1]).concat([[4,3]]);
+const PRE={
+ cap:{name:'Market capitalism',own:.05,coop:.03,tax:.2,ubi:0,jg:0,decom:.05,local:.4},
+ soc:{name:'Socialism (state ownership)',own:.85,coop:.05,tax:.5,ubi:0,jg:.9,decom:.4,local:.15},
+ ubi:{name:'Capitalism + UBI',own:.05,coop:.05,tax:.45,ubi:.85,jg:0,decom:.1,local:.4},
+ dec:{name:'Decentralized cooperative',own:.05,coop:.7,tax:.25,ubi:.3,jg:.2,decom:.2,local:.9},
+ pos:{name:'Post-scarcity commons',own:.3,coop:.4,tax:.55,ubi:.1,jg:0,decom:.9,local:.6}};
+const EXTRA={smk:{name:'Social market',own:.1,coop:.05,tax:.32,ubi:.05,jg:.05,decom:.25,local:.4},
+ stc:{name:'State capitalism',own:.45,coop:.03,tax:.25,ubi:0,jg:.25,decom:.12,local:.1}};
+const START=['cap','cap','smk','stc','stc','smk','stc','smk','cap','smk','cap'];
+const PK=['own','coop','tax','ubi','jg','decom','local'];
+const KNOBS={innovDyn:.3,taxDrag:.3,scalePenalty:.15,priceSignal:.3,humanPremium:.6,ubiElast:.06,demandShort:.5,planPenalty:.3,planningAI:.5,marketDyn:.25,coopDyn:.1,meaning:.4,status:.5,reinstate:.5,agentsSelfOwn:0};
+const SL={ai:.5,rob:.45,sci:.45,energy:.5,conc:.6,redist:.3,resist:.35,coop:.5,mil:.4};
+
+function instName(p,r){
+ let best=null,bd=9;for(const k in PRE){const d=dist(p,PRE[k]);if(d<bd){bd=d;best=k}}
+ for(const k in EXTRA){const d=dist(p,EXTRA[k]);if(d<bd){bd=d;best=k}}
+ if(bd<.13)return{key:best,name:(PRE[best]||EXTRA[best]).name,emergent:false};
+ let n;
+ if(r&&r.agentShare>.25&&p.tax<.28&&p.coop<.3)n='Platform neo-feudalism';
+ else if(p.own>.5&&r&&r.cogF>.7)n='Algorithmic planning state';
+ else if(p.coop>.4&&p.ubi>.4)n='Dividend commons federation';
+ else if(p.local>.72&&p.coop>.3)n='Network city-states';
+ else if(p.decom>.5&&r&&r.shortage>.15)n='Rationing technocracy';
+ else if(p.decom>.55)n='Universal basic services state';
+ else if(p.jg>.55&&p.own<.35)n='Guaranteed-work republic';
+ else if(r&&r.war>0&&p.local<.25)n='Garrison state';
+ else if(p.ubi>.45&&p.own>.3)n='Sovereign dividend state';
+ else if(p.coop>.45)n='Cooperative commonwealth';
+ else{const top=PK.map(k=>[k,p[k]-(PRE.cap[k]+PRE.soc[k])/2]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  const L={own:['public','private'],coop:['mutualist','corporate'],tax:['high-tax','low-tax'],ubi:['dividend','workfare'],jg:['full-work','flexible'],decom:['provisioning','market'],local:['federated','centralized']};
+  n='Hybrid: '+L[top[0][0]][top[0][1]>0?0:1]+', '+L[top[1][0]][top[1][1]>0?0:1]}
+ return{key:best,name:n,emergent:true}}
+function dist(a,b){let s=0;for(const k of PK)s+=(a[k]-b[k])**2;return Math.sqrt(s/PK.length)}
+
+function makeRegion(i,W,instKey,N){
+ const d=REG[i],R=W.rnd,P=W.p;
+ const inst={...(PRE[instKey]||EXTRA[instKey])};delete inst.name;
+ const r={i,id:d.id,name:d.name,d,inst,pop:d.pop,frag:0,dmg:1,I:.25,war:0,status:'',statusY:0,calm:0,crisis:0,collapsed:0,
+  ossify:0,debt:.6,fiscal:0,eS:d.eS,matS:d.mS,cmp:d.cmp,agentShare:0,agentWealth:0,shortage:0,eShort:0,mShort:0,u:1,dRatio:1,
+  hist:{},events:[],cogF:0,lastNameKey:'',jobLoss:0,regime:''};
+ // households
+ const alpha=1.1+2.0*(1-P.conc);const hh=[];let es=0;
+ for(let k=0;k<N;k++){
+  const z=Math.exp((R()+R()+R()-1.5)*.7);let s=0,c=R();for(;s<5;s++){c-=d.sec[s];if(c<0)break}
+  const eq=Math.pow(R()+1e-6,-1/alpha);es+=eq;
+  hh.push({z,s,eth:R(),eq,emp:0,jg:0,wage:0,disp:0,pp:0,src:[0,0,0],will:1,mig:0})}
+ hh.forEach(h=>h.eq/=es);r.hh=hh;
+ // firms: 3 per sector + agent firm slots
+ r.T=d.sec.map(x=>x*N*.7); // tasks in worker units (70% employed)
+ r.firms=[];
+ for(let s=0;s<6;s++)for(let k=0;k<3;k++)r.firms.push({s,own:drawOwner(inst,R),sh:1/3,a:0});
+ r.h0=d.gdp*1.5/(.7); // output per task-unit (real $k)
+ r.Y0=r.h0*N*.7;r.Y=r.Y0;r.w=.52*r.Y0/(N*.7);r.w0=r.w;r.wCal=null;
+ r.med0=null;r.ppHist=[];r.Kp=3*r.Y0;
+ return r}
+function drawOwner(inst,R){const x=R();if(x<inst.own)return'state';if(x<inst.own+inst.coop)return'coop';return'pri'}
+
+function create(opts){
+ const W={p:{...SL,...(opts.p||{})},k:{...KNOBS,...(opts.k||{})},seed:opts.seed||7,year:2026,lnA:0,lnS:0,R:.08,
+  gM:1,wars:[],flows:[],events:[],G:{},mode:opts.mode||'world',system:opts.system||null,evolve:opts.evolve!==false,N:opts.N||180};
+ W.rnd=rng(W.seed);
+ W.regions=REG.map((d,i)=>makeRegion(i,W,W.system||START[i],W.N));
+ W.agentGlobal=0;
+ step(W,true);for(const r of W.regions){const nm=instName(r.inst,r);r.regime=nm.name;r.regimeKey=nm.key;r.emergent=nm.emergent;r.lastName=nm.name;r.status='Stable'}return W}
+
+function median(a){if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]}
+function gini(a){const n=a.length;if(n<2)return 0;const b=a.map(x=>Math.max(0,x)).sort((x,y)=>x-y);let c=0,s=0;for(let i=0;i<n;i++){c+=(i+1)*b[i];s+=b[i]}return s?(2*c)/(n*s)-(n+1)/n:0}
+function wquant(pairs,q){pairs.sort((a,b)=>a[0]-b[0]);const tot=pairs.reduce((s,p)=>s+p[1],0);let c=0;for(const p of pairs){c+=p[1];if(c>=q*tot)return p[0]}return pairs.length?pairs[pairs.length-1][0]:0}
+function wgini(pairs){pairs.sort((a,b)=>a[0]-b[0]);let W=0,S=0;for(const p of pairs){W+=p[1];S+=p[0]*p[1]}let cw=0,cs=0,B=0;for(const p of pairs){const prev=cs;cw+=p[1];cs+=p[0]*p[1];B+=p[1]*(prev+cs)/2}return S?1-2*B/(W*S)+0:0}
+
+function ev(W,r,type,text){const e={y:W.year,r:r?r.i:-1,type,text};W.events.push(e);if(r)r.events.push(e);if(W.events.length>400)W.events.shift()}
+
+function step(W,init){
+ const P=W.p,K=W.k,R=W.rnd,t=W.year-2026;
+ if(!init){
+  W.year++;
+  const activeWars=W.wars.filter(w=>w.end>=W.year).length;
+  W.effCoop=clamp(P.coop-.12*activeWars-.15*P.mil*(1-P.coop),0,1);
+  const eSh=W.G.eShort||0;
+  let gA=(.02+.3*Math.pow(P.ai,1.3))*(1+.5*Math.min(1,W.lnS/2))+.04*P.mil*(1-P.coop);
+  gA*=1-.6*eSh;
+  // institutional innovation multiplier (GDP-weighted): the classic market-dynamism argument, as an editable assumption
+  let wsum=0,im=0;for(const r of W.regions){const y=r.Y||1;wsum+=y;const pr=(r.Yown?r.Yown.pri/Math.max(r.Ypot,1e-6):.9);const st=(r.Yown?r.Yown.state/Math.max(r.Ypot,1e-6):.05);
+   const tE=clamp(r.inst.tax+.35*(P.redist-.3),0,.9);im+=y*(1+K.innovDyn*(pr-.5)-.5*K.planPenalty*st*(1-K.planningAI*(r.cogF||0))-K.taxDrag*.5*Math.max(0,tE-.3)-.3*K.scalePenalty*r.inst.local)}
+  W.innov=im/wsum;gA*=W.innov;W.lnA+=gA;
+  W.lnS+=(.006+.05*P.sci+.035*P.sci*Math.min(1,W.lnA/4))*(1-.4*eSh)*W.innov;
+  W.R+=(.008+.085*P.rob)*(1-W.R)*Math.min(1,.3+W.lnA/3);
+ }else W.effCoop=P.coop;
+ const tfpS=Math.exp(.15*W.lnS);
+ const eCost=Math.max(.12,Math.exp(-(.004+.045*P.energy)*t));
+ // ---- regions: production, labour, distribution ----
+ for(const r of W.regions){
+  const d=r.d,inst=r.inst,N=r.hh.length;
+  if(!init){r.pop*=1+d.g0*Math.exp(-t/45)}
+  r.cmp=clamp(r.cmp*(1+.02*(r.Y/r.Y0>1?1:0))+0.0005,0,1);
+  const dif=clamp(.45+.35*W.effCoop+.4*Math.sqrt(r.cmp)-.2*r.frag-.1*r.war,.3,1);
+  const lnAr=W.lnA*dif;r.lnAr=lnAr;
+  const cogF=1-Math.exp(-.4*lnAr),physF=W.R*(1-Math.exp(-.3*lnAr));r.cogF=cogF;r.physF=physF;
+  const h=r.h0*Math.exp(.01*t)*(1+.15*cogF*(1-.5*cogF))*tfpS;
+  const kA=h*(1.1+1.4*cogF+.4*W.R);
+  const resistF=1-.7*P.resist*(.6+.4*r.I);
+  const stateEff=1-.5*K.planPenalty*(1-K.planningAI*cogF)-r.ossify;
+  const plan=1-K.planPenalty*(1-K.planningAI*cogF)-r.ossify;
+  // autonomous agent firms
+  const agTarget=lnAr>1?.6*sig((lnAr-3)*1.2)*(1-.6*P.resist):0;
+  r.agentShare+=(agTarget-r.agentShare)*.12;
+  let Y=0,H=0,autoRun=0,Yown={pri:0,state:0,coop:0,agent:0},hum=[0,0,0,0,0,0],out=[0,0,0,0,0,0],auto=0,lostJobs=0;
+  r.F=[];r.cA=[];
+  for(let s=0;s<6;s++){const S=SECT[s];
+   const F=(S.cog*cogF+S.phys*physF)*(1-S.hp*K.humanPremium);r.F[s]=F;
+   r.cA[s]=h*.9*Math.exp(-.5*lnAr)*(1+1.5*S.phys*(1-W.R))*(.6+.4*eCost/.5)}
+  // sector wage
+  for(const f of r.firms){
+   const s=f.s,S=SECT[s],F=r.F[s],cA=r.cA[s];
+   const wcost=(r.ws?r.ws[s]:r.w)*1.2;
+   const gap=(wcost-cA)/Math.max(wcost,1e-6);
+   const target=F*clamp(.5+gap,0,1);
+   const mult=f.own==='pri'?1+K.marketDyn:f.own==='state'?Math.max(.2,plan):1+K.coopDyn;
+   const prevA=f.a;
+   if(!init){if(target>f.a)f.a+=.12*mult*resistF*(target-f.a);else f.a-=.03*(f.a-target)}
+   const agS=r.agentShare*S.agent;
+   const tasks=r.T[s]*f.sh*(1-agS);
+   lostJobs+=Math.max(0,f.a-prevA)*tasks;
+   const tE=clamp(inst.tax+.35*(P.redist-.3),0,.9);
+   let tfp=(f.own==='state'?stateEff:f.own==='coop'?1-.05*(1-K.coopDyn):1)*(1-K.taxDrag*Math.max(0,tE-.3)*(f.own==='pri'?1:.4));
+   if(s===1||s===2)tfp*=1-K.scalePenalty*inst.local;
+   const o=tasks*((1-f.a)*h+f.a*kA)*tfp*r.dmg;
+   Y+=o;out[s]+=o;Yown[f.own]+=o;H+=tasks*(1-f.a);hum[s]+=tasks*(1-f.a);autoRun+=tasks*f.a*cA;auto+=tasks*f.a;
+  }
+  for(let s=0;s<6;s++){const agS=r.agentShare*SECT[s].agent;if(agS<=0)continue;
+   const tasks=r.T[s]*agS,a=Math.max(r.F[s],.3);const o=tasks*((1-a)*h+a*kA)*1.1*r.dmg;
+   Y+=o;out[s]+=o;Yown.agent+=o;H+=tasks*(1-a);hum[s]+=tasks*(1-a);autoRun+=tasks*a*r.cA[s]*.7;auto+=tasks*a}
+  const tasksTot=r.T.reduce((a,b)=>a+b,0);r.autoShare=auto/tasksTot;
+  // resources
+  const yRel=Y/r.Y0;
+  const eiRel=Math.exp(-.012*t)*(1-.3*Math.min(1,W.lnS/4));
+  const computeE=.12*r.autoShare*yRel*Math.exp(-.035*t*(.5+P.sci));
+  r.eDem=yRel*eiRel+computeE;
+  if(!init){r.eS=r.eS*(1+(.008+.075*P.energy*(.4+.6*Math.min(1.5,d.eS)/1.5))*(1+.3*Math.min(1,W.lnS/3))+.03*r.eShort+.4*((r.infraSh||.02)-.02)-.04*r.war);r.mX=(r.mX||1)*(1+.045*r.mShort*(.5+P.energy)+.3*((r.infraSh||.02)-.02))}
+  const miRel=Math.exp(-.012*t)*(1-.6*Math.min(1,W.lnS/5));
+  r.mNeed=yRel*miRel*(1+K.priceSignal*inst.decom);
+  r.mSup=d.mS*(r.mX||1)*Math.sqrt(W.gM)*(1+.6*Math.min(1,W.lnS/4))*(1+.02*t*P.energy);
+  r.Ypot=Y;r.yRel=yRel;r.out=out;r.hum=hum;r.Yown=Yown;r.autoRun=autoRun;r.h=h;r.kA=kA;r.lostJobs=lostJobs;
+ }
+ // ---- trade: energy, materials, compute, goods ----
+ trade(W,init);
+ // ---- second pass: utilisation, labour market, distribution ----
+ let gPairs=[],gY=0,gE=0,gN=0,gJG=0,gI=0,gPop=0,gRes=0,gCost=0,gWage=[],gAg=0,gTop=0,gUn=0,gPov=0,gWill=0;
+ for(const r of W.regions){
+  const inst=r.inst,N=r.hh.length,d=r.d;
+  const eAv=(r.eS+r.eImp)/Math.max(r.eDem,1e-6);r.eShort=clamp(1-eAv,0,1);
+  const mAv=(r.mSup+r.mImp)/Math.max(r.mNeed,1e-6);r.resAvail=Math.min(1.5,mAv);r.mShort=clamp(1-mAv,0,1);
+  r.shortage=Math.max(r.eShort,r.mShort*.8);
+  const uD=1-K.demandShort*(1-Math.min(1,r.dRatio));
+  const uE=Math.pow(Math.min(1,eAv),.8),uM=1-.6*(1-Math.min(1,mAv));
+  const u=clamp(uD*uE*uM,.2,1);r.u=u;
+  const tradeGain=1+.08*r.tradeInt;
+  const Y=r.Ypot*u*tradeGain;r.Y=Y;
+  const pE=eCost*Math.pow(Math.max(.6,1/Math.max(eAv,.2)),1.2),pM=Math.pow(Math.max(.6,1/Math.max(mAv,.2)),1.1)/(1+.3*Math.min(1,W.lnS/4));
+  const resCost=Y*(.06*pE*(r.eDem/Math.max(r.yRel,1e-6))+.04*pM*(r.mNeed/Math.max(r.yRel,1e-6))*.8)+r.autoRun*u;
+  // labour supply
+  const ubiPrev=r.ubiPC||0,decPrev=r.decomPC||0,wPrev=r.w;
+  let LS=0;
+  for(const hh of r.hh){
+   const ratio=Math.min(3,(ubiPrev+.5*decPrev)/Math.max(wPrev*Math.sqrt(hh.z),1e-6));
+   const capr=Math.min(1,(hh.capInc||0)/Math.max(wPrev,1e-6));
+   hh.will=hh.eth>(.22+K.ubiElast*ratio+.12*capr)?1:0;LS+=hh.will}
+  // labour demand per sector
+  const J=r.hum.map(x=>x*u);const Htot=J.reduce((a,b)=>a+b,0);
+  const tight=Htot/Math.max(LS,1);
+  const privSh=r.Yown.pri/Math.max(r.Ypot,1e-6);
+  const bargain=1-.25*W.p.conc*privSh+.1*inst.jg+.12*inst.coop+.15*inst.own;
+  let wNew=r.h*.62*bargain*Math.pow(clamp(tight,.15,1.3),.9);
+  if(r.wCal===null){r.wCal=r.w0/wNew}
+  wNew*=r.wCal;
+  r.w=init?wNew:.6*r.w+.4*wNew;
+  r.ws=r.F.map((F,s)=>Math.max(.25*r.w*(1-F),Math.min(r.w,r.cA[s]+r.w*(1-F))));
+  // job assignment (agents compete within sector, displaced retrain)
+  const bySec=[[],[],[],[],[],[]];for(const hh of r.hh){hh.emp=0;hh.jg=0;if(hh.will)bySec[hh.s].push(hh)}
+  let WB=0,emp=0;
+  for(let s=0;s<6;s++){const L=bySec[s].sort((a,b)=>b.z-a.z);const n=Math.min(L.length,Math.round(J[s]));
+   for(let k=0;k<n;k++){const hh=L[k];hh.emp=1;hh.wage=r.ws[s]*Math.pow(hh.z,.6);WB+=hh.wage;emp++}
+   // vacancies pull retraining
+   r.vac=r.vac||[];r.vac[s]=J[s]-n}
+  for(const hh of r.hh){if(hh.will&&!hh.emp&&R()<.25+.2*Math.min(1,W.lnS/4)){
+   let bs=hh.s,bv=-1e9;for(let s=0;s<6;s++)if(r.vac[s]>bv){bv=r.vac[s];bs=s}
+   if(bv>0){hh.s=bs;r.vac[bs]--}else if(R()<.3)hh.s=4+(R()<.6?1:0)}}
+  // job guarantee
+  const jgW=.55*r.w0*Math.exp(.01*t)*(1+.5*Math.min(1,r.Y/r.Y0-1>0?Math.log(r.Y/r.Y0):0));
+  let jgCost=0,jgN=0;
+  for(const hh of r.hh){if(hh.will&&!hh.emp&&R()<inst.jg*(r.fiscal?.5:1)){hh.jg=1;hh.wage=jgW;jgCost+=jgW;jgN++}if(!hh.emp&&!hh.jg)hh.wage=0}
+  // profits & ownership
+  const VA=Y-resCost;let Pi=VA-WB;if(Pi<-.05*Y){const sc=(VA+.05*Y)/WB;for(const hh of r.hh)if(hh.emp)hh.wage*=sc;WB*=sc;Pi=-.05*Y}
+  const sh=o=>r.Yown[o]/Math.max(r.Ypot,1e-6);
+  const Ppri=Pi*sh('pri'),Pst=Pi*sh('state'),Pco=Pi*sh('coop'),Pag=Pi*sh('agent');
+  const taxE=clamp(inst.tax+.35*(W.p.redist-.3),0,.9),ubiE=clamp(inst.ubi+.6*(W.p.redist-.3),0,1);
+  const ltax=.2;
+  // agent-firm profits
+  let agRetain=0,agPri=Pag,agDao=0,agState=0;
+  if(K.agentsSelfOwn){agRetain=Pag*.85;agPri=0;}else{agDao=Pag*inst.coop;agState=Pag*inst.own;agPri=Pag-agDao-agState}
+  r.agentWealth+=agRetain;
+  const rev=ltax*WB+taxE*(Ppri+agPri)+Pst*.7+agState+taxE*.5*Pco+(K.agentsSelfOwn?Pag*.15:0);
+  const milSh=clamp(.012+.09*W.p.mil*(.4+.6*d.mil)*(1+.6*(r.threat||0)),0,.25);
+  const mil=milSh*Y,infra=(.02+.04*inst.own+.02*inst.local)*Y;let pub=.1*Y;r.infraSh=infra/Y;
+  const unitIdx=r.unit0?((WB+resCost)/Y)/r.unit0:1;
+  if(r.med0===null)r.med0=.75*r.Y0/N;
+  const decomCost=inst.decom*.35*r.med0*N*clamp(unitIdx,.05,2)*Math.min(1,r.resAvail);
+  let surplus=rev-mil-infra-pub-jgCost-decomCost;
+  let ubiPool=Math.max(0,surplus)*ubiE+(ubiE>.5?.02*Y:0);
+  surplus-=ubiPool;
+  if(surplus>0&&r.debt<.5){pub+=surplus*.8;surplus*=.2}
+  if(!init){r.debt=Math.max(0,r.debt-surplus/Y)/(1+Math.max(0,r.Y/(r.Yprev||r.Y)-1));}
+  r.fiscal=r.debt>1.3?1:0;
+  if(r.fiscal&&!init&&R()<.3){inst.decom=clamp(inst.decom-.06,0,1);inst.ubi=clamp(inst.ubi-.05,0,1);inst.jg=clamp(inst.jg-.05,0,1);if(R()<.3)ev(W,r,'fiscal','Fiscal crisis forces austerity')}
+  const ubiPC=ubiPool/N,decomPC=decomCost/N,pubPC=pub/N*.5;r.ubiPC=ubiPC;r.decomPC=decomPC;
+  // distribute
+  const divPool=Ppri*(1-taxE)*.7+agPri*(1-taxE)*.7;
+  const coopPC=(Pco*(1-.5*taxE)*.6+agDao*.7)/N;
+  let eqS=0,eq15=0;for(const hh of r.hh){eqS+=hh.eq;eq15+=Math.pow(hh.eq,1.4)}
+  const divA=Ppri*(1-taxE)*.7,divB=agPri*(1-taxE)*.7;
+  const pp=[];let S=0,cons=0;
+  for(const hh of r.hh){
+   const cap=Math.max(0,divA*hh.eq/eqS+divB*Math.pow(hh.eq,1.4)/eq15);hh.capInc=cap;
+   const wnet=hh.wage*(hh.jg?1:1-ltax);
+   hh.disp=wnet+cap+coopPC+ubiPC+pubPC;hh.pp=hh.disp+decomPC;
+   hh.src=[wnet,cap+coopPC,ubiPC+decomPC+pubPC];pp.push(hh.pp)}
+  // savings & equity accumulation
+  const order=r.hh.slice().sort((a,b)=>a.disp-b.disp);
+  order.forEach((hh,k)=>{const rk=k/N;hh.sav=Math.max(0,(.02+.42*rk*rk*rk)*hh.disp);S+=hh.sav;cons+=hh.disp-hh.sav});
+  const Kp=r.Kp;for(const hh of r.hh)hh.eq=(hh.eq*Kp+hh.sav)/(Kp+S);
+  r.Kp=Kp*.96+S;
+  const invest=(Ppri*(1-taxE)*.3+Pst*.3+Pco*.3)+(.75-.5*K.demandShort*.5)*S;
+  const spend=cons+rev+invest;
+  if(r.dr0===undefined)r.dr0=spend/Y;
+  r.dRatio=(spend/Y)/r.dr0;
+  if(r.unit0===undefined)r.unit0=(WB+resCost)/Y;
+  r.unitIdx=((WB+resCost)/Y)/r.unit0;
+  // tasks evolve: demand growth + reinstatement
+  const med=median(pp);r.med=med;if(r.medStart===undefined)r.medStart=med;
+  r.ppHist.push(med);const pg=r.ppHist.length>3?(med-r.ppHist[r.ppHist.length-4])/Math.max(1e-6,r.ppHist[r.ppHist.length-4])/3:0;r.ppGrowth=pg;
+  const mean=pp.reduce((x,y)=>x+y,0)/N;r.mnHist=r.mnHist||[];r.mnHist.push(mean);const mg=r.mnHist.length>3?(mean-r.mnHist[r.mnHist.length-4])/Math.max(1e-6,r.mnHist[r.mnHist.length-4])/3:0;
+  const dg=(1-K.demandShort)*mg+K.demandShort*pg;
+  if(!init){
+   const ppIdx=med/r.medStart;
+   for(let s=0;s<6;s++){const el=SECT[s].el/(1+ppIdx/4);r.T[s]*=1+clamp(el*dg*.8,-.05,.08)}
+   const newT=K.reinstate*(.01+.03*P.sci)*(1-.6*r.cogF)*r.T.reduce((a,b)=>a+b,0);
+   r.T[4]+=newT*.45;r.T[5]+=newT*.55;
+   // new tasks spawn fresh human firms (a=0) in proportion
+   for(const f of r.firms)if(f.s>=4)f.a*=1-(newT/Math.max(r.T[f.s],1))*.5;
+   r.dmg=Math.min(1,r.dmg+.06);
+  }
+  // stats
+  const g=gini(pp);r.gini=g;
+  const pov=r.hh.filter(hh=>hh.pp<.4*r.medStart).length/N;r.pov=pov;
+  const will=r.hh.filter(hh=>hh.will).length,inv=r.hh.filter(hh=>hh.will&&!hh.emp&&!hh.jg).length;
+  r.empRate=(emp+jgN)/N;r.privEmp=emp/N;r.jgRate=jgN/N;r.unemp=inv/Math.max(will,1);r.partic=will/N;
+  const idle=1-r.empRate;const unPoor=r.hh.filter(hh=>hh.will&&!hh.emp&&!hh.jg&&hh.pp<.6*r.medStart).length/Math.max(will,1);r.unPoor=unPoor;r.jobLoss=r.lostJobs/N;
+  const sortedPP=pp.slice().sort((a,b)=>b-a);r.top10=sortedPP.slice(0,Math.ceil(N/10)).reduce((a,b)=>a+b,0)/sortedPP.reduce((a,b)=>a+b,0);
+  r.bottom20=sortedPP.slice(-Math.ceil(N/5)).reduce((a,b)=>a+b,0)/Math.ceil(N/5);
+  if(r.b20Start===undefined)r.b20Start=r.bottom20;
+  r.wageMed=median(r.hh.filter(h=>h.emp).map(h=>h.wage));if(r.wageStart===undefined)r.wageStart=r.wageMed||1;
+  const legit=.35*inst.local+.25*(r.Yown.coop/Math.max(r.Ypot,1e-6))+.3*W.effCoop+clamp(pg*12,0,.6);
+  const x=-2+3*pov+.9*r.unemp+2*unPoor+2.5*K.status*Math.max(0,g-.32)+5*Math.max(0,-pg)+1.6*K.meaning*Math.max(0,idle-.35)
+   +7*P.resist*r.jobLoss+2*r.shortage*(.5+inst.decom)+1.4*r.war+1.3*r.fiscal+.6*r.frag-legit;
+  const It=sig(x);r.I=init?It:.7*r.I+.3*It;
+  r.milSh=milSh;r.rev=rev/Y;r.ubiShare=ubiPool/Y;r.Yprev=Y;
+  // record
+  const rec={emp:r.empRate,jg:r.jgRate,wage:(r.wageMed||0)/r.wageStart,cost:r.unitIdx,gini:g,I:r.I,pp:med/r.medStart,res:Math.min(1.2,Math.min(r.resAvail,(r.eS+r.eImp)/r.eDem)),ag:r.Yown.agent/Math.max(r.Ypot,1e-6),auto:r.autoShare,pov,b20:r.bottom20/r.b20Start,y:Y/r.Y0,top10:r.top10};
+  for(const k in rec){(r.hist[k]=r.hist[k]||[]).push(rec[k])}
+  const wt=r.pop/N;
+  for(const hh of r.hh)gPairs.push([hh.pp/r.medStart*r.d.gdp/30,wt]);
+  gY+=Y/r.Y0*r.d.gdp*r.d.pop;gE+=r.empRate*r.pop;gJG+=r.jgRate*r.pop;gI+=r.I*r.pop;gPop+=r.pop;gRes+=rec.res*r.pop;gCost+=r.unitIdx*r.pop;gAg+=rec.ag*Y;gN+=Y;
+  gWage.push([rec.wage,r.pop]);gUn+=r.unemp*r.pop;gPov+=pov*r.pop;gWill+=r.partic*r.pop;
+ }
+ // ---- global ----
+ const G=W.G;
+ G.emp=gE/gPop;G.jg=gJG/gPop;G.I=gI/gPop;G.res=gRes/gPop;G.cost=gCost/gPop;G.ag=gAg/gN;G.unemp=gUn/gPop;G.pov=gPov/gPop;G.partic=gWill/gPop;
+ G.wage=wquant(gWage,.5);
+ G.ppMed=wquant(gPairs.slice(),.5);G.gini=wgini(gPairs);
+ if(G.pp0===undefined){G.pp0=G.ppMed}
+ G.pp=G.ppMed/G.pp0;G.y=gY;if(G.y0===undefined)G.y0=gY;G.yIdx=gY/G.y0;
+ G.eShort=W.regions.reduce((s,r)=>s+r.eShort*r.pop,0)/gPop;
+ G.lnA=W.lnA;G.lnS=W.lnS;G.R=W.R;G.gM=W.gM;
+ W.hist=W.hist||{};
+ for(const k of ['emp','jg','wage','cost','gini','I','pp','res','ag','unemp','pov','yIdx','lnA']) (W.hist[k]=W.hist[k]||[]).push(G[k]);
+ (W.hist.year=W.hist.year||[]).push(W.year);
+ if(!init){politics(W);migration(W);
+  // material depletion
+  const use=W.regions.reduce((s,r)=>s+r.mNeed*r.u*r.d.pop,0)/REG.reduce((s,d)=>s+d.pop,0);
+  const recyc=.2+.6*Math.min(1,W.lnS/5);
+  W.gM=Math.max(.15,W.gM-.006*use*(1-recyc));
+ }
+ return W}
+
+function trade(W,init){
+ const P=W.p,rs=W.regions,n=rs.length;W.flows=[];
+ const open=(i,j)=>{const a=rs[i],b=rs[j];let o=W.effCoop*(1-.6*a.frag)*(1-.6*b.frag);
+  if(W.wars.some(w=>w.end>=W.year&&((w.a===i&&w.b===j)||(w.a===j&&w.b===i))))o=0;
+  if(RIVALS.some(p=>(p[0]===i&&p[1]===j)||(p[0]===j&&p[1]===i)))o*=1-.6*P.mil;
+  const dx=a.d.ll[0]-b.d.ll[0],dy=a.d.ll[1]-b.d.ll[1];return o*(1-.25*Math.min(1,Math.hypot(dx,dy)/180))};
+ const kinds=[['energy',r=>r.eS-r.eDem,'eImp'],['materials',r=>r.mSup-r.mNeed,'mImp']];
+ for(const r of rs){r.eImp=0;r.mImp=0;r.tradeInt=0}
+ for(const [kind,sur,key] of kinds){
+  const S=rs.map(sur);
+  for(let j=0;j<n;j++){if(S[j]>=0)continue;let need=-S[j];
+   const offers=[];for(let i=0;i<n;i++)if(S[i]>0&&i!==j){offers.push([i,S[i]*open(i,j)])}
+   const tot=offers.reduce((s,o)=>s+o[1],0);if(tot<=0)continue;
+   for(const [i,o] of offers){const v=Math.min(need*o/tot*1.0,S[i]*.9*o/(tot+1e-9)*2);const got=Math.min(v,need*o/tot);
+    rs[j][key]+=got;rs[j].tradeInt+=got*.5;rs[i].tradeInt+=got*.3;
+    if(got>.01)W.flows.push({a:i,b:j,k:kind,v:got*rs[j].d.pop/400})}}
+ }
+ // compute/AI services: from high-compute regions
+ const cmpTot=rs.reduce((s,r)=>s+r.cmp,0);
+ for(let i=0;i<n;i++)if(rs[i].cmp>.06)for(let j=0;j<n;j++){if(i===j)continue;const v=rs[i].cmp/cmpTot*open(i,j)*(.3+W.lnA/10)*.5;if(v>.02){W.flows.push({a:i,b:j,k:'compute',v});rs[j].tradeInt+=v*.1}}
+ // manufactured goods from manufacturing hubs
+ for(const i of [6,8,7,2,0]){const r=rs[i];for(let j=0;j<n;j++){if(i===j)continue;const v=open(i,j)*(r.out?r.out[1]/r.Y0:.2)*.6;if(v>.03){W.flows.push({a:i,b:j,k:'goods',v});rs[j].tradeInt+=v*.15;rs[i].tradeInt+=v*.1}}}
+ for(const r of rs)r.tradeInt=Math.min(1,r.tradeInt)}
+
+function politics(W){
+ const P=W.p,K=W.k,R=W.rnd,rs=W.regions;
+ // threats & wars
+ for(const r of rs)r.threat=0;
+ for(const [a,b] of RIVALS){rs[a].threat+=rs[b].milSh*5;rs[b].threat+=rs[a].milSh*5}
+ for(const r of rs)r.war=0;
+ for(const w of W.wars)if(w.end>=W.year){rs[w.a].war=1;rs[w.b].war=1;rs[w.a].dmg*=.95;rs[w.b].dmg*=.95}
+ for(const [a,b] of RIVALS){
+  if(W.wars.some(w=>w.end>=W.year&&w.a===a&&w.b===b))continue;
+  const p=.035*P.mil*P.mil*(1-W.effCoop)*(1+2*Math.max(rs[a].shortage,rs[b].shortage)+rs[a].I+rs[b].I);
+  if(R()<p){const len=2+Math.floor(R()*4);W.wars.push({a,b,start:W.year,end:W.year+len});
+   ev(W,rs[a],'war',`Conflict erupts: ${rs[a].name} vs ${rs[b].name}`);rs[b].events.push(W.events[W.events.length-1])}}
+ for(const r of rs){
+  const inst=r.inst;
+  // structural drift: capture & ossification (symmetric failure modes)
+  if(r.Yown.pri/r.Ypot>.5&&r.top10>.42&&W.lnA>2&&R()<.06*P.conc){inst.tax=clamp(inst.tax-.05,.05,.9);inst.ubi=clamp(inst.ubi-.05,0,1);ev(W,r,'capture','Capital capture: owners of automated firms lobby taxes down')}
+  if(r.Yown.state/r.Ypot>.5&&R()<.03){const o=r.ossify;r.ossify=Math.min(.3,r.ossify+.03);if(Math.floor(o*10)!==Math.floor(r.ossify*10))ev(W,r,'ossify','Bureaucratic ossification slows state firms')}
+  if(inst.local>.75&&r.war&&R()<.3){r.dmg*=.95;ev(W,r,'coord','Coordination failure: federated defence too slow')}
+  if(inst.ubi>.5&&inst.ubi<.97&&R()<.03&&!r.fiscal){inst.ubi=clamp(inst.ubi+.05,0,1);ev(W,r,'ratchet','Election bidding war raises the dividend')}
+  r.ossify=Math.max(0,r.ossify-.004);
+  // crises
+  if(r.I>.55){r.crisis++;r.calm=0}else{r.crisis=0;if(r.I<.3)r.calm++}
+  if(W.evolve&&r.I>.52&&R()<.1+.4*(r.I-.52))mutate(W,r);
+  if(r.I>.74&&R()<.09&&!r.collapsed){r.collapsed=W.year;r.dmg*=.72;r.T=r.T.map(x=>x*.9);ev(W,r,'collapse','Systemic collapse: output and institutions break down')}
+  if(r.collapsed&&W.year-r.collapsed>6&&r.I<.45)r.collapsed=0;
+  if(!r.frag&&r.I>.68&&R()<.05*(.5+inst.local+P.mil)){r.frag=1;ev(W,r,'frag','Fragmentation: the region splits into rival polities')}
+  if(r.frag&&r.calm>6&&R()<.15){r.frag=0;ev(W,r,'reunify','Re-integration under a new compact')}
+  // statuses
+  let st='';
+  if(r.collapsed)st='Collapsed';else if(r.frag)st='Fragmented';else if(r.I>.55)st='Unrest';
+  else if(inst.decom>.6&&r.shortage<.05&&r.med/r.medStart>2.5)st='Post-scarcity';
+  else if(r.ppGrowth>.025&&r.I<.3)st='Flourishing';else if(r.I<.35)st='Stable';else st='Strained';
+  if(st!==r.status){if(['Post-scarcity','Flourishing'].includes(st)&&r.status&&!['Post-scarcity','Flourishing'].includes(r.status)&&(!r.lastFl||W.year-r.lastFl>12||st==='Post-scarcity'&&!r.everPS)){r.lastFl=W.year;if(st==='Post-scarcity')r.everPS=1;ev(W,r,'flourish',st==='Post-scarcity'?'Basic needs fully decommodified without shortages':'Broad-based flourishing begins')}r.status=st;r.statusY=W.year}
+  const nm=instName(inst,r);r.regime=nm.name;r.regimeKey=nm.key;r.emergent=nm.emergent;
+  if(nm.name!==r.lastName){if(r.lastName&&nm.emergent)ev(W,r,'new','New institution emerges: '+nm.name);r.lastName=nm.name}
+  // firm ownership converges to institution
+  for(const f of r.firms)if(R()<.08){const o=drawOwner(inst,R);if(o!==f.own){f.own=o}}
+ }}
+
+function mutate(W,r){
+ const R=W.rnd,inst=r.inst;
+ const probs=[['poverty',r.pov*2],['unemployment',r.unemp*1.5],['inequality',Math.max(0,r.gini-.35)*3],['stagnation',r.ppGrowth<.005?.4:0],['debt',r.fiscal*.8],['shortage',r.shortage*2],['war',r.war*.5]];
+ probs.sort((a,b)=>b[1]-a[1]);const prob=probs[0][0];
+ const M={poverty:[['ubi',.2,'adds a universal dividend'],['jg',.25,'adds a job guarantee'],['decom',.2,'provides basic goods free'],['coop',.15,'expands mutual ownership']],
+  unemployment:[['jg',.3,'guarantees public work'],['ubi',.15,'expands cash transfers'],['local',.15,'devolves work to local councils'],['coop',.12,'converts firms to cooperatives']],
+  inequality:[['tax',.12,'taxes capital harder'],['coop',.2,'mandates worker ownership'],['own',.2,'nationalizes automated firms'],['ubi',.15,'shares automation rents']],
+  stagnation:[['tax',-.1,'cuts taxes'],['own',-.2,'privatizes state firms'],['decom',-.15,'re-marketizes services'],['local',-.1,'centralizes planning']],
+  debt:[['ubi',-.2,'cuts the dividend'],['decom',-.2,'means-tests services'],['jg',-.2,'shrinks public jobs'],['tax',.1,'raises taxes']],
+  shortage:[['decom',-.2,'restores prices to ration goods'],['own',.2,'takes over supply chains'],['local',.2,'localizes production']],
+  war:[['local',-.2,'centralizes command'],['own',.1,'mobilizes the economy']]};
+ const opts=M[prob];const [k,dv,txt]=opts[Math.floor(R()*opts.length)];
+ inst[k]=clamp(inst[k]+dv,0,k==='tax'?.9:1);
+ for(const p of PK)inst[p]=clamp(inst[p]+(R()-.5)*.08,0,p==='tax'?.9:1);
+ if(inst.own+inst.coop>1){const s=inst.own+inst.coop;inst.own/=s;inst.coop/=s}
+ const big=r.I>.7;
+ ev(W,r,'reform',`${big?'Revolution':'Reform'} over ${prob}: ${r.name} ${txt}`)}
+
+function migration(W){
+ const rs=W.regions,R=W.rnd,P=W.p;W.mig=[];
+ const att=rs.map(r=>r.med*(1-r.I)*(r.collapsed?.3:1));
+ for(let i=0;i<rs.length;i++)for(let j=0;j<rs.length;j++){if(i===j)continue;
+  const ratio=att[j]/Math.max(att[i],1e-6);if(ratio<1.6&&!rs[i].collapsed&&!rs[i].war)continue;
+  const open=W.effCoop*(1-rs[j].I)*(1-.5*P.mil)*(rs[j].frag?.3:1);
+  const dx=rs[i].d.ll[0]-rs[j].d.ll[0],dy=rs[i].d.ll[1]-rs[j].d.ll[1];const prox=1-.6*Math.min(1,Math.hypot(dx,dy)/150);
+  const push=(rs[i].collapsed||rs[i].war?1.5:0)+Math.min(1,(ratio-1.6)/4);
+  const people=.0015*rs[i].pop*push*open*prox;if(people<.3)continue;
+  W.mig.push({a:i,b:j,v:people});
+  rs[i].pop-=people;rs[j].pop+=people;
+  const k=Math.min(2,Math.round(people/rs[i].pop*rs[i].hh.length*8));
+  for(let n=0;n<k&&rs[i].hh.length>60&&rs[j].hh.length<400;n++){
+   const L=rs[i].hh;let idx=Math.floor(R()*L.length);const hh=L.splice(idx,1)[0];
+   hh.eq=0;hh.mig=W.year;hh.s=R()<.5?3:5;rs[j].hh.push(hh)}
+  }}
+
+function summary(W){const G=W.G;return{year:W.year,pp:G.pp,emp:G.emp,gini:G.gini,I:G.I,res:G.res,cost:G.cost,wage:G.wage,ag:G.ag,
+ collapses:W.events.filter(e=>e.type==='collapse').length,frag:W.regions.filter(r=>r.frag).length,
+ b20:W.regions.reduce((s,r)=>s+(r.hist.b20.at(-1))*r.pop,0)/W.regions.reduce((s,r)=>s+r.pop,0),
+ Imean:W.hist.I.reduce((a,b)=>a+b,0)/W.hist.I.length}}
+
+return{create,step,summary,PRE,EXTRA,REG,SECT,KNOBS,SL,instName,PK,START,clamp}})();
+
+
+const GEO=[[9,"534,-53,1,1,1,-1,0,-1,-2,-1,-2,1,0,1,1,1,1,-1;-540,-48,1,0,-1,-2,1078,0,-2,-1,0,1,1,1,1,0,2,1,-1080,0"],[10,"102,-3,11,-6,0,-2,5,-3,-2,-4,0,-1,2,-2,0,-2,0,-1,0,-1,1,-2,1,-3,1,-1,-2,-2,-4,-1,-2,0,-1,-1,-2,0,-4,1,-2,-1,-1,5,-1,1,-1,1,-3,0,-1,1,-2,1,-2,0,-1,1,-1,4,-2,1,-1,2,1,2,-1,3,1,0,1,1,2,1,0,1,0,1,0,1,-1,1,1,0,0,2,-1,2,1,0,4,0,6,0"],[4,"-26,83,0,-1,0,-4,-10,0,0,-8,-3,0,0,-2,0,-4,-12,0,0,-1,0,1,7,1,0,1,1,1,1,4,4,3,2,4,1,0,1,3,2,0,1,0,2,0,1,0,2,0,0,2"],[0,"-369,147,-6,3,-2,1,-5,1,-2,3,0,2,-3,1,-1,3,-4,2,0,1,2,2,0,2,-5,2,-3,3,-2,2,-3,2,-2,1,-1,1,-3,-1,-3,-1,-3,2,-2,1,-3,1,-3,0,0,17,0,11,6,-1,4,-1,3,0,3,1,4,1,4,0,5,1,5,1,2,-2,2,1,1,1,2,0,5,-3,4,2,0,-2,4,1,1,1,4,-1,4,-1,7,-1,4,0,3,0,4,-2,-4,-1,6,-1,8,0,2,1,3,-2,4,2,-3,1,1,1,4,0,3,0,2,0,3,-2,3,0,6,-1,4,0,5,0,-1,2,3,1,5,-1,0,-3,2,2,2,0,1,3,-3,2,-3,1,0,4,3,2,4,-1,3,-1,4,-3,-2,-2,5,-1,0,-3,4,3,4,-2,-1,-2,3,-2,3,2,2,2,0,4,5,-1,4,0,4,-2,0,-1,-2,-2,2,-1,0,-2,-6,-2,-4,0,-3,1,-1,-2,-3,-2,-1,-2,-3,-2,-5,0,-2,-1,0,-2,-4,0,-3,-3,-4,-3,-1,-3,0,-3,4,-1,2,-2,1,-3,4,1,6,-1,3,-2,2,-1,4,-1,3,-1,5,0,3,-1,0,-2,1,-3,2,-4,4,-2,3,1,1,3,-1,4,-2,2,4,1,4,3,1,2,0,2,-2,2,-4,2,4,4,-1,2,-1,5,2,1,5,-1,3,0,2,0,3,-1,4,-1,1,-2,5,0,0,-2,1,-4,3,-1,2,-1,4,1,3,4,2,1,3,-3,3,-3,4,-4,-1,-2,4,-2,2,-1,5,-1,2,-1,1,-3,3,0,1,-1,0,-4,-2,-1,-2,-1,-5,-1,-4,-2,-5,-1,-7,1,-4,0,-3,0,-3,-2,-4,-2,-4,-4,-3,-3,2,1,5,4,6,2,5,1,2,-2,-2,-2,1,-3,1,-2,3,-2,5,1,3,3,1,-2,2,-1,-4,-2,-7,-2,-3,-1,-3,-2,-2,0,0,2,5,3,-5,0,-3,-1,-2,2,0,4,-2,1,-2,0,-1,0,-2,-2,-1,-2,-1,-2,-1,0,-1,0,-1,-1,-5,0,-5,0,-1,-1,-3,-2,-1,-1,-3,0,-3,0,-2,-1,1,0,0,-1,-4,-2,-3,0,-3,-2,-1,0,-1,0,0,1,0,1,2,2,1,2,-1,2,-1,3,-3,1,1,1,-1,0,-1,0,0,1,0,1,-1,-1,-1,0,0,1,-1,1,-2,1,-2,1,-3,1,-3,1,-3,-1,-1,0,-3,1,-3,-1,-3,1,-3,1,-2,0,-1,1,0,1,-1,0,0,-1,-7,0,-10,0,-10,0,-9,0,-9,0,-9,0,-9,0,-3,0,-9,0,-9,0;-252,187,2,2,4,0,0,-1,-3,-2,-2,1,-1,0;-239,218,-4,2,0,1,2,0,7,0,5,-2,0,-1,-3,1,-3,0,-3,-1,-1,0;-241,186,1,1,1,0,1,-1,-1,-1,-1,0,-1,1;-281,225,-1,-1,-5,0,-3,1,1,1,4,1,3,-1,1,-1;-282,233,-1,-1,-6,1,0,1,6,-1,2,0,-1,0;-290,236,3,-1,0,-1,-5,0,-2,0,-2,1,0,2,4,-1,2,0;-264,223,-5,1,-8,1,-1,1,-1,2,-3,1,-6,0,-3,1,1,1,6,0,3,-1,6,0,3,-1,-1,-1,4,0,1,-1,4,0,5,-1,5,1,6,0,5,0,3,-1,1,-1,-2,-1,-5,-1,-4,1,-8,-1,-6,0;-334,234,4,0,-1,-1,-5,-1,-5,1,3,1,4,0;-333,236,4,0,-4,-1,-5,0,0,1,4,1,1,-1;-167,154,-1,-2,-2,-3,2,1,2,0,-1,-1,2,-1,2,1,3,-1,-1,-2,2,0,0,-2,1,-1,-1,-3,-2,0,-2,0,1,3,-1,0,-3,-2,-2,0,2,1,-3,1,-3,0,-6,0,0,1,2,1,-2,1,3,1,3,5,2,2,2,1,2,0,-1,-1;-252,195,4,-1,3,-1,0,-1,3,0,2,-1,-3,-1,-5,1,-1,1,-3,-1,-5,-2,-1,2,-4,0,3,1,0,2,1,3,3,0,0,-1,2,0,1,-1;-236,217,3,1,6,-1,4,-2,1,-1,5,1,3,-2,8,-1,2,-2,3,-2,-5,-2,7,-2,4,0,5,-3,4,0,0,-3,-6,-3,-3,1,-5,3,-4,0,0,-2,3,-2,4,-1,1,-1,2,-3,-1,-2,-4,1,-7,2,4,-2,3,-2,0,-1,-8,1,-6,2,-4,1,1,1,-4,2,-5,1,1,-1,-9,0,-3,1,2,2,6,0,6,0,-1,1,1,2,4,3,-1,1,-1,1,-5,2,-6,1,2,0,-3,2,-3,0,-2,2,-1,-1,-6,-1,-11,1,-6,1,-5,0,-3,1,4,2,-5,0,-1,3,3,2,3,2,8,0,-3,-2,3,-1,2,2,8,1,5,-3,0,-2,6,1;-284,222,7,0,5,0,-4,-3,-4,-1,-3,-2,-3,0,-2,3,0,1,2,2,2,0;-369,228,6,3,6,2,4,-1,4,1,0,-2,-2,-1,-3,-1,-6,-1,-4,0,-5,0;-398,162,3,0,-1,-3,2,-2,-1,0,-2,1,-1,1,-1,1,-1,2,0,1,2,-1;-316,238,5,-1,9,-1,2,-1,1,-1,-5,0,-5,1,-7,0,3,1,-3,1,0,1;-371,146,-1,-1,-5,1,-1,2,-3,1,-3,1,-1,2,3,0,2,-1,3,0,1,-1,1,-2,3,-1,1,-1;-365,223,5,0,7,0,3,-1,3,-2,-3,0,-8,-2,-3,-3,0,-1,-8,-1,-2,1,-7,2,2,1,2,2,2,2,-3,2,10,0;-323,228,2,0,3,0,1,-2,-2,-1,-10,0,-8,-2,-4,0,-1,1,7,1,-14,0,-4,1,4,3,3,0,8,-1,6,-1,5,-1,-4,3,2,1,3,0,1,-1,2,-1;-320,219,4,-1,2,-3,1,-2,5,-2,5,-1,0,-1,-5,0,2,-2,-1,-1,-6,1,-5,1,-3,-1,-6,-1,-8,0,-5,0,-2,1,-4,1,-2,0,-4,2,2,0,5,1,4,0,4,0,-6,1,-6,0,-5,0,-1,1,7,1,-5,0,-5,1,2,2,2,1,8,2,4,-1,-2,-1,7,1,4,-2,3,2,3,-1,2,-3,2,1,-2,3,2,1,3,-1;-301,218,-4,2,4,2,4,-1,5,0,1,-1,-3,-1,4,-1,0,-3,-5,-1,-3,0,-2,1,-7,3,6,0;-320,221,4,0,2,-1,-2,-2,-5,2,1,1;-295,230,2,-1,0,-2,-1,-2,-5,0,-4,0,0,2,-5,0,0,2,4,0,4,1,4,0,1,0;-288,242,2,1,3,0,-1,1,7,0,4,-2,5,0,5,-1,2,-2,4,-1,-5,-1,-5,-2,-5,0,-7,0,-3,1,0,1,3,1,-6,0,-3,1,-2,1,2,2;-275,246,5,0,3,0,6,1,5,1,3,0,3,-1,3,2,4,0,5,0,9,1,2,-1,9,1,6,0,7,-1,8,0,6,0,5,-1,0,-1,-7,-1,-7,-1,-3,0,7,0,-8,-2,-4,-1,-6,-3,-6,0,-2,-1,-9,0,4,0,-2,-1,3,-1,-3,-1,-5,-1,-1,-1,-4,-1,0,-1,5,0,0,-1,-8,-1,-8,0,-8,0,-5,0,-5,0,-1,2,6,1,-2,2,2,0,8,-1,-4,2,-5,0,3,1,5,1,1,1,-5,1,-1,2,8,0,3,-1,4,1,-6,1,-11,0,-5,1,-3,1,-3,1,-1,1;-226,202,-2,-1,-3,0,-1,2,2,1,2,1,3,-1,0,-1,-1,-1;-289,208,2,-1,-2,-1,-4,1,-2,0,-4,1,2,1,2,1,4,0,1,-1,1,-1;-194,150,1,0,4,-1,3,-1,1,-1,-2,0,-4,1,-3,2;-192,141,1,-1,2,-1,3,0,-2,-1,-1,0,-3,1,-1,1,1,1"],[0,"-369,147,9,0,9,0,3,0,9,0,9,0,9,0,9,0,10,0,10,0,7,0,0,1,1,0,0,-1,1,-1,2,0,3,-1,3,-1,3,1,3,-1,1,0,3,1,3,-1,3,-1,2,-1,2,-1,1,-1,0,-1,1,0,1,1,0,-1,0,-1,1,0,1,0,-1,-1,3,-1,1,-3,1,-2,-1,-2,-2,-2,0,-1,0,-1,1,0,1,0,3,2,3,0,4,2,0,1,-1,0,2,1,3,0,3,0,1,1,3,2,1,1,5,0,5,0,1,1,1,0,1,0,1,2,1,2,2,2,1,0,2,0,2,-1,0,-4,2,-2,0,-1,-3,-1,-3,-1,-3,-1,-2,-2,0,-2,1,-2,1,0,-1,1,1,0,0,-1,-2,-1,-1,0,-3,0,-1,0,-2,0,-2,-1,4,0,1,0,-4,-1,-2,0,-1,-1,1,0,-1,-2,-2,-2,0,1,-1,0,-1,0,1,-1,1,-1,0,-1,-1,-1,-2,-2,1,2,-2,1,0,2,-1,-1,1,-2,-2,1,2,-1,0,-3,1,0,0,-1,1,-3,-2,-3,-3,0,-2,-2,-2,0,-1,-2,-1,-1,-3,-1,-2,-2,-1,-2,0,-2,0,-2,1,-2,1,-3,0,-1,2,-3,0,-2,0,-2,-1,-1,-1,-1,-2,1,0,1,-1,1,-2,2,-1,2,-1,2,1,2,-1,1,-2,3,-1,0,-3,-1,-1,0,-1,1,-2,1,-4,0,-2,0,-3,0,-1,-1,1,0,0,-2,0,-1,-1,1,-1,-1,-3,0,-2,2,-2,0,-3,0,-2,0,-2,-1,-3,-2,-3,-1,-1,-2,-1,-1,0,-2,0,-1,1,-1,-2,0,-2,0,-2,1,-1,2,-1,2,-1,1,-1,2,-2,2,-2,1,-2,0,-2,-2,-3,1,-1,1,-1,1,-1,2,-2,1,-1,1,-2,1,-5,0,0,-1,-2,0,-6,0,-7,2,-4,2,-4,0,-3,0,-1,1,-2,2,-1,0,-1,1,-1,0,-1,1,-3,0,-1,1,0,1,-3,3,-3,5,-1,1,-2,3,-1,2,-1,2,0,2,0,3,-1,2,2,3,0,3,0,3,0,4,-1,2,-1,2,5,-1,1,-3,1,1,-1,3,-1,2;-466,60,1,0,1,-1,0,-1,-2,0,-1,-1,-1,0,0,1,0,1,0,1,0,1,1,0,1,-1;-468,62,-1,0,-1,0,0,1,1,0,1,-1;-470,64,0,-1,-2,0,0,1,2,0;-474,65,1,-1,-1,0,-1,1,1,0;-478,67,0,-1,-1,0,0,1,1,0;-499,181,2,0,0,-1,-2,-1,-2,1,-1,1,3,0;-460,174,2,0,2,-1,-3,-2,-3,-1,-2,1,0,1,3,1,1,1;-423,209,0,-11,0,-17,3,0,3,-1,2,-1,3,-2,3,1,3,1,1,-1,2,-1,3,-2,2,-2,3,-3,5,-2,0,-2,-2,-2,-1,2,-3,0,-1,3,-4,3,-1,2,-3,1,-5,0,-3,1,-7,3,-2,0,-6,1,-4,0,-6,1,-3,2,-4,-1,1,-2,-2,0,-3,-1,-3,-1,-3,-1,-1,2,2,3,3,1,-1,1,-4,-2,-2,-2,-4,-2,2,-1,-3,-3,-3,-1,-3,-1,-1,-1,-4,-2,-1,-1,-4,-1,-2,0,-3,-1,-3,-1,-2,-1,-5,-1,-1,1,3,1,3,1,4,2,3,0,2,1,4,2,1,1,2,1,0,2,2,2,-4,-1,-1,0,-1,-1,-2,2,-1,-1,-1,1,-3,-1,-2,0,0,2,0,1,-2,1,-3,-1,-3,2,-2,1,0,1,-2,1,1,2,2,2,1,1,3,1,2,-1,2,2,2,-1,3,1,-1,2,-2,0,3,1,-2,0,-3,0,-1,-1,-3,1,-4,-1,-4,1,-2,1,-3,2,4,1,7,2,2,0,0,-2,6,0,-2,2,-4,1,-2,2,-3,1,-4,1,1,2,6,0,3,1,1,2,3,1,3,0,6,2,3,-1,4,2,5,-1,2,-1,1,1,5,-1,5,-1,3,1,6,-1,6,-1,2,0,4,0,5,0,3,-1;-515,191,2,0,2,0,2,-1,3,0,-3,-1,-2,1,-1,0,-3,0,0,1"],[3,"262,148,-2,-2,-3,-1,0,-3,-2,-1,-5,1,-3,-5,-1,-1,-6,-1,3,-5,-2,-1,0,-2,-2,0,-2,2,-4,0,-5,0,-1,0,-4,1,-2,-1,-1,-1,-4,1,-2,-1,-1,-1,-2,-1,-4,-2,-1,-2,-1,0,-1,1,-4,1,0,2,-2,0,0,3,-3,2,-5,0,-4,0,-3,2,-2,1,-5,2,0,1,-8,-2,0,-11,-2,0,-2,2,-2,1,-3,-1,-1,-1,-1,1,1,1,0,1,-4,1,-1,3,-2,1,0,1,3,0,0,2,2,0,3,0,1,3,-1,2,-3,-1,-2,1,-4,-1,-3,-1,-1,1,0,1,-2,2,-2,0,-3,2,2,2,-1,1,3,3,3,-1,0,2,6,3,5,0,7,-2,3,-1,3,1,5,0,4,-1,1,1,4,-1,1,2,-5,2,3,1,-1,1,3,1,-2,2,1,1,12,1,1,1,8,1,2,1,6,0,1,-4,3,1,4,-1,-1,-2,3,1,8,2,-1,0,3,-3,7,-7,2,1,4,-2,4,1,2,0,1,-2,2,-1,2,-1,3,0,2,-1"],[3,"168,124,0,11,8,2,0,-1,5,-2,2,-1,3,-2,4,0,5,0,3,-2,0,-3,2,0,0,-2,4,-1,1,-1,1,0,1,2,4,2,2,1,1,0,-3,-2,2,-2,3,1,3,-1,-4,-3,-2,1,-1,0,-1,0,1,2,-4,-1,-1,-2,-1,-1,-3,0,-1,-2,3,0,0,-3,-2,-3,-2,1,-1,0,0,2,-4,1,-3,2,-2,1,-4,2,-1,3,-1,1,-4,0,-1,0,0,3,-4,1,-3,-1,-2,-2,0,-1,-3,0"],[9,"423,-8,5,-2,6,-2,2,-1,1,-2,1,-1,5,-2,1,-2,-3,0,1,-2,2,-2,2,-3,2,0,0,-2,2,0,-1,-1,3,-1,0,-1,-2,0,-1,1,-2,0,-3,1,-3,2,-1,1,-2,3,-4,1,-2,-1,-2,-1,0,-2,-2,-1,-2,1,-3,0,0,9,0,10;458,-11,1,-1,0,-1,-1,-1,0,1,-1,2,-1,1,-2,1,-2,1,1,1,1,-1,1,-1,2,-1,1,-1;454,-18,-2,0,-1,-1,-2,0,-2,1,-2,1,0,1,3,-1,2,0,0,2,1,-2,1,1,1,1,2,1,0,1,1,1,1,-1,0,-2,-1,-1,-2,-1,0,-1;464,-16,1,-1,2,-2,1,-1,-1,-1,-1,1,-2,2,0,3,0,-1"],[8,"423,-8,0,-10,0,-9,-3,2,-3,1,0,-1,-4,0,1,2,2,1,-1,3,-1,3,-6,2,-3,1,-4,2,-1,-1,-1,0,-1,1,0,1,-2,2,3,1,2,0,-4,0,-1,2,-3,1,-1,1,4,1,1,1,5,-1,0,-1,1,-5,3,-2,3,3,3,2,3,0,3,-1,2,-1,3,-1;375,-27,0,-1,-2,-2,-2,-1,-1,0,1,1,1,2,3,1;403,-21,-1,3,1,1,0,1,1,-1,0,-2,-1,-2;354,12,-2,-2,2,-3,0,-2,3,-2,-4,-1,-1,-2,1,-2,-3,-2,0,-3,-2,-5,0,1,-3,-1,-2,2,-2,0,-1,1,-4,-1,-1,1,-2,0,-2,0,-1,4,-1,1,-2,3,0,2,0,3,2,2,0,-2,3,-2,1,1,2,0,2,1,2,0,2,0,3,0,1,4,2,2,1,3,3,0,3,-1;388,-8,3,-1,2,-3,-3,2,-3,0,-1,0,-2,0,0,1,4,1;381,-11,-2,0,-1,1,3,1,1,-1,-1,-1;384,7,0,-2,2,0,0,-2,0,-2,-2,0,0,-2,1,-1,-1,-1,-1,2,-1,4,1,2,1,2;369,3,3,0,3,2,1,-1,-3,-3,-2,0,-3,0,-5,0,-2,0,-1,-3,3,-2,1,1,6,1,0,-1,-2,0,-1,-2,-2,-1,2,-4,0,-1,3,-3,-1,-2,-1,-1,-1,1,1,3,-3,-2,-1,1,1,1,-2,2,0,3,-2,-1,0,-3,0,-5,-2,0,-1,1,1,3,-1,3,-1,0,-1,2,2,2,0,2,1,4,1,2,3,2,2,-1,4,0;361,-31,-4,2,3,1,1,-1,1,-1,0,-1,-1,0;364,-26,2,1,3,1,-1,-2,-4,-1,-4,1,0,1,2,0,2,-1;355,-25,2,0,0,-1,-3,-1,-2,0,-2,0,1,2,2,0,1,1,1,-1;325,-19,1,-1,6,-1,0,2,6,-2,1,-2,4,0,4,-2,-3,-1,-4,1,-2,0,-3,0,-3,1,-4,1,-2,0,-1,0,-6,1,0,1,-3,0,2,3,4,0,2,-1,1,0;313,-3,1,-2,1,-2,2,0,1,-2,0,-4,-1,-5,-3,0,-2,3,-4,2,-2,2,-2,3,-1,2,-3,4,-2,3,-1,2,-1,2,-3,2,-1,3,-3,2,-3,3,0,1,2,0,4,0,3,-3,2,-2,2,-1,3,-4,3,0,2,-2,2,-2,3,-2,-2,-2,2,-1,1,0"],[1,"-206,-158,1,-1,2,-3,4,-1,4,-1,-2,-2,-2,0,-2,1,-2,0,-3,0,0,7;-173,-91,-1,-2,0,-3,0,-3,-1,-1,0,-2,0,-1,3,-3,0,-2,2,-1,0,-2,-3,-4,-5,-1,-6,-1,-3,1,1,-2,-1,-3,1,-1,-2,-1,-3,-1,-3,2,-1,-1,0,-3,2,-1,2,1,1,-2,-3,-1,-3,-1,0,-4,-1,-1,-3,0,-2,-2,-1,-2,3,-2,3,-1,-1,-2,-4,-2,-1,-4,-3,-1,-1,-1,1,-3,2,-2,-2,0,-2,1,-8,0,-1,2,0,2,-2,0,-1,1,0,3,2,1,1,2,0,2,1,2,1,4,0,2,1,1,0,1,-1,0,1,2,-2,1,0,3,1,1,-1,4,1,3,1,2,2,1,-1,3,0,3,2,2,0,2,2,3,0,3,-1,1,-2,5,2,3,0,3,1,3,2,2,2,2,-1,1,1,1,0,5,3,2,1,3,0,1,2,3,4,-1,2,-2,1,2,3,0,1,-1,5,-5,3,0,4,-2,3,-1,0,-2,-3,-4,3,-1,4,-1,2,1,3,2,0,3,2,0,1,-1,0,-3,-2,-1,-2,-2,-4,-3,-4,-4"],[1,"-206,-158,0,-7,3,0,2,0,-1,-1,-2,-1,-2,0,-2,1,-2,0,-3,1,-4,2,-3,1,-4,3,2,0,5,-2,4,-1,1,1,1,2,3,1,2,0;-209,-53,2,-2,0,-2,2,-1,-1,-3,1,-3,2,-5,2,1,0,-1,-1,-3,-3,-2,0,-5,-1,-1,1,-1,-2,-2,-2,-2,-1,-3,0,-3,-2,-3,2,-5,1,-1,0,-3,-2,-3,0,-2,-2,-2,0,-3,1,-3,-2,-1,-1,-2,-1,-3,1,-4,-1,-1,0,-3,2,-1,-1,-2,1,0,0,-1,-1,-1,0,-2,-1,-4,-1,-2,0,-2,-1,-2,-2,-1,0,-3,1,-1,2,0,0,-2,1,-2,8,0,2,-1,-2,0,-2,-1,-3,-1,0,-2,-1,-1,-4,1,-3,2,-4,2,-1,2,1,2,-1,2,-1,5,1,3,4,2,-5,1,3,3,1,5,3,-1,2,6,-2,1,-1,-4,-2,0,1,5,1,5,1,2,-1,3,0,4,2,0,1,4,2,5,2,5,-1,4,1,3,0,3,1,4,1,6,1,6,1,7,0,5,-1,4,1,1,1,1"],[10,"88,-13,1,-3,-1,-2,1,-2,2,-1,1,-4,-1,0,-4,0,-1,-1,-1,-1,1,-2,-1,-3,0,-3,1,-1,2,-1,1,0,0,-3,-2,0,-1,2,-2,1,-2,1,-1,1,-1,-1,-3,1,-1,1,-2,0,-1,0,0,1,-1,0,-2,0,-1,0,-2,0,-1,0,1,3,-1,1,-1,2,1,2,-1,1,0,2,-3,0,0,1,-2,0,-2,0,0,-2,-1,-1,-2,0,-1,0,-2,0,-1,1,0,1,-1,2,-1,2,-9,0,-1,0,-1,0,-1,0,0,1,0,1,1,1,1,1,1,-1,1,2,1,-1,1,0,1,-1,2,2,1,1,1,1,0,3,1,3,2,1,2,2,0,1,0,1,0,1,0,2,1,2,0,2,1,2,0,2,1,2,1,1,1,1,3,-1,2,-1,2,0,2,-1,1,2,1,0,1,0,3,1,1,0,1,0,1,1,1,0,2,-1,2,0,1,1,2,-3,1,0,1,0,1,0,2,1,1,-1,2,-2,0,-4,2,0,-1,-1,-2,-1,-1,-2,0,-1,-1,-3,0,-1,0,-2,-1,-1,0,-2,-1,0,0,-2,1,-1,0,-3"],[10,"125,-5,-2,2,0,11,3,4,0,1,2,0,3,2,4,0,8,9,2,3,2,1,0,2,0,3,0,1,1,0,1,1,2,0,1,1,1,0,0,-1,0,-2,0,-1,0,-1,-1,-3,-2,-4,-2,-4,-2,-4,-3,-3,-3,-4,-3,-3,-5,-3,-3,-2,-3,-4,-1,-1,0,-1"],[10,"118,-14,-5,3,0,2,-11,6,0,3,1,2,1,2,1,2,-1,3,-1,2,-1,2,2,2,2,2,1,-1,0,-2,1,-1,3,0,3,-2,1,0,1,0,1,0,2,-1,1,2,2,1,2,-1,2,0,-3,-4,0,-11,2,-2,-2,-1,-1,-1,-1,-1,-1,-2,-1,-1,0,-2,-1,-1"],[4,"74,25,-3,1,-1,1,0,1,1,1,0,1,-2,2,0,1,0,1,-1,1,-1,2,0,1,-1,0,0,1,1,1,0,1,1,1,-1,1,1,2,1,2,3,0,0,12,0,1,3,0,0,6,12,0,12,0,12,0,1,-3,-1,0,0,-4,1,-3,2,-1,1,-1,-1,-2,-2,0,-1,-1,-1,-2,-1,-5,0,-1,0,-2,-1,-3,-2,-2,-2,-2,0,-1,-1,-1,-1,-3,0,-3,0,2,-1,0,1,2,-1,1,-1,1,-1,2,1,3,-2,0,0,-1,-2,0,1,-1,0,-2,-1,-1,-2,-3,-1,0,-3,2,-1,-1,0,-1,-2,0,0,-1,-3,0,0,1,-3,0,-1,-1,-1,1,-1,1,-1,1,-2,0,-1,-2,0,-2,-1,-1,-1,0,2,-1"],[10,"72,59,0,-12,-3,0,-1,-2,-1,-2,1,-1,-1,-1,0,-1,-1,-1,0,-1,1,0,0,-1,1,-2,1,-1,0,-1,-2,0,-2,-1,-2,-4,-3,-1,-3,0,-1,0,1,-1,-2,-1,-1,-1,-4,-1,-1,0,-1,-1,-2,0,0,1,-1,2,0,1,-1,1,-2,2,1,1,1,0,1,0,1,0,-1,3,0,2,0,2,-2,2,1,1,-2,0,0,2,-1,1,1,4,4,3,0,4,1,6,1,1,-2,1,0,1,-1,1,0,5,3,1,12,-6,12,-5"],[1,"-215,59,0,-1,0,-2,-1,0,1,-1,0,-1,-2,1,-2,-1,-1,1,-2,-1,-1,1,0,1,3,0,2,-1,1,1,-1,1,0,1,-2,1,0,1,2,0,3,-1"],[1,"-215,54,0,1,-1,1,1,0,0,2,0,1,0,1,3,0,1,-1,1,0,1,-1,1,0,0,-1,2,0,1,-1,-1,-1,-1,0,-2,0,-1,0,-2,0,-1,0,-1,-2,-1,0,0,1"],[3,"281,243,7,1,6,-2,7,-3,-1,-2,-7,-1,-8,1,-5,1,-2,2,-4,1,7,2;309,238,7,-2,-1,-1,-17,-1,6,4,2,0,3,0;416,228,8,0,11,-1,-2,-3,-11,1,-5,-1,-6,2,2,2,3,0;445,226,7,-1,-3,-1,-5,0,-6,2,1,0,6,0;420,220,2,1,4,1,4,-2,1,0,-5,0,-6,0;135,242,5,0,5,0,1,0,1,0,3,1,5,-1,-2,0,-4,-1,-2,0,-1,0,-3,-1,-3,1,1,1,-6,0;68,163,-5,0,-4,0,1,2,4,1,3,-1,1,0,0,-1,0,-1;161,221,7,3,-1,1,7,2,10,2,10,0,5,1,5,1,3,-1,-2,-1,-11,-2,-9,-1,-10,-3,-4,-3,-5,-3,1,-2,6,-3,-2,0,-10,0,-1,2,-5,0,-1,2,3,1,0,1,6,3,-2,0;429,161,1,-3,0,-3,1,-3,3,-5,-4,1,-2,-4,3,-3,0,-3,-3,2,-2,-2,0,2,0,3,0,4,0,2,1,4,-2,3,0,4,3,1,-1,2,1,0,1,-2;392,127,0,2,1,0,1,3,-1,3,3,1,3,-1,2,3,1,4,1,1,2,2,-5,0,-2,-2,-5,0,-1,3,-4,2,-5,1,-1,3,-1,2,-1,1,-2,3,-3,1,-4,1,-4,0,-4,0,-2,-2,1,0,0,-2,-1,-1,-3,-3,0,-2,-4,-1,-4,1,-4,-1,-1,1,-2,1,-4,-2,-4,-1,-3,-1,-4,1,-3,0,-1,1,-3,2,-3,0,-4,0,-3,-1,-4,2,-1,2,-3,1,-3,0,-3,1,-4,-3,2,-2,-3,-2,-5,1,-3,0,-2,1,-3,0,-2,1,-5,-1,-6,-3,-3,0,-1,0,-2,1,-3,0,-2,1,-2,1,-1,2,-2,0,-4,-1,-4,2,-2,-1,-7,7,-3,3,1,0,-8,-2,-3,-1,1,2,-4,1,-3,-1,-1,4,-6,0,-2,-1,-8,-1,-1,-1,-12,-1,-1,-1,2,-2,-3,-1,1,-1,-3,-1,5,-2,-1,-2,-4,1,-1,-1,-4,1,-5,0,-3,-1,-3,1,-7,2,-5,0,-6,-3,0,-2,-3,1,-3,-3,1,-1,-2,-2,3,-2,2,0,2,-2,0,-1,1,-1,-1,-2,-3,0,-3,-3,3,-3,-1,-2,4,-4,-2,-1,-1,-1,-1,1,-2,1,-1,1,-2,0,-1,2,-2,0,-2,0,-1,0,-4,2,-4,0,-3,1,0,-1,-4,3,-3,1,-3,2,2,0,3,3,-2,1,4,1,0,1,-2,-1,0,2,1,0,3,1,1,1,-1,1,1,2,0,1,-4,1,-2,0,-2,1,-2,0,-4,1,-1,2,-2,0,-1,1,1,0,-2,2,-3,0,-1,0,-1,-1,-1,0,0,2,-1,1,0,1,3,-1,1,1,-1,1,-2,0,0,1,-1,0,-2,2,1,1,0,2,-3,0,-2,0,0,1,-3,1,-1,1,-1,2,-1,0,1,1,-1,3,2,2,3,2,-3,2,7,3,2,2,2,2,-5,2,1,2,-2,2,2,2,-4,4,3,2,-5,2,1,2,2,0,5,2,3,1,5,-2,9,-1,11,-3,2,-2,0,-2,-3,-1,-5,-1,-13,2,-2,0,4,-2,1,-2,0,-3,4,-1,2,0,0,1,-1,1,2,1,7,-1,2,0,-2,2,7,3,3,0,3,-1,2,2,-3,2,2,2,-3,2,9,-1,1,-2,-3,0,0,-2,2,-1,5,1,0,2,7,1,10,3,2,-1,-3,-1,4,-1,2,1,6,0,4,2,4,-2,3,2,-3,2,2,1,9,-1,4,-1,11,-4,2,2,-4,1,0,1,-3,0,1,2,-2,2,0,1,6,3,2,3,2,0,8,-1,0,-1,-2,-3,1,-1,1,-2,0,-4,3,-2,-1,-2,-6,-4,3,0,1,1,4,0,1,2,2,1,-2,2,2,2,-3,0,-1,2,2,3,-4,2,6,2,-1,2,1,1,2,-2,-1,-3,3,-1,-1,3,5,1,6,0,5,-2,-2,3,0,3,5,1,7,-1,6,1,-2,1,3,2,4,0,6,2,8,0,1,1,8,0,2,0,7,1,5,0,1,2,3,1,7,1,5,-1,-4,-1,7,0,1,-2,2,1,9,0,7,-1,2,-1,0,-2,-4,-1,-8,-2,-2,0,4,-1,4,-1,3,1,2,-2,1,1,5,0,9,0,1,-2,13,0,0,2,6,0,5,0,5,-2,1,-2,-2,-1,4,-2,5,-2,3,4,5,-2,5,1,5,-1,3,1,5,-1,-3,3,4,2,28,-2,2,-2,8,-2,12,0,6,0,2,-2,0,-2,4,-1,4,1,5,0,6,-1,6,1,5,-3,3,1,-2,2,1,1,10,-1,6,1,9,-2,-1076,-1,7,-2,8,-3,0,-2,2,-1,-1,2,8,0,6,-3,-3,-1,-5,-1,0,-3,-1,0,-3,0,-2,1,-4,1,-1,1,-3,1,-3,-1,-2,1,1,1,-4,0,2,-2,-2,-1,1080,0,-4,-1,-4,0,3,-2,2,-2,1,-1,0,-1,0,-1,-6,1,-8,-3,-3,0,-5,-2,-4,-2,-1,-1,-4,2,-8,-3,-1,1,-3,-1,-4,1,-1,-2,-4,-3,0,-1,4,-1,-1,-5,-3,0,-1,-2,1,-1,-5,-2,-1,-3,-4,-1,-1,-3,-5,-3,-1,2,-1,4,-2,7,2,4,2,2,0,1,5,1,5,4,6,3,5,2,2,5,-3,-1,-2,-2,-8,-3,-2,3,-8,-1,-7,-5,2,-2,-7,0,-4,-1,0,3,-5,0,-3,-2,-10,1,-9,-1,-10,-6,-12,-7,5,0,2,-2,2,-1,2,2,4,0,4,-4,0,-2,-2,-3,0,-4,-2,-5,-4,-4,-1,-2,-4,-4,-4,-3,-2,-2,-4,-2,-2,0,-2,2,-4,-2,-1,-1;-540,215,3,0,4,-1,0,-1,-3,0,-4,-1,1077,0,-1,1,-1076,2;100,138,1,1,2,-1,1,0,1,-1,2,-1,3,0,-1,-1,-3,0,-4,-2,-2,1,1,1,-4,1,1,1,3,1,-1,0"],[0,"-237,80,1,1,2,0,1,-1,-4,-1,0,1;-233,81,2,-1,-1,-2,0,2,-1,1;-235,76,1,0,1,-3,0,-2,-1,2,-1,1,0,2"],[1,"-184,-156,4,2,3,-1,1,2,3,-2,-1,-1,-4,-1,-2,1,-2,-1,-2,1"],[2,"45,239,2,1,4,0,4,-1,10,-2,-8,-1,-2,-3,-2,0,-2,-3,-3,0,-7,2,3,1,-4,1,-6,3,-3,2,9,1,1,-1,4,0;93,209,-5,-2,-2,0,1,2,-4,1,-4,-1,-2,-2,-3,-1,-3,1,-4,0,-3,1,-2,-1,-2,0,0,-2,-6,1,-1,-2,-3,0,-2,-2,-3,-3,-4,-5,1,-1,-1,-1,-3,0,-2,-3,0,-4,2,-1,-1,-4,-3,-2,-1,-1,-2,1,-6,-3,-4,-1,-4,2,-1,3,-1,7,3,2,8,2,6,3,5,5,7,5,5,3,9,3,6,2,5,0,5,2,5,0,5,1,10,-3,-4,0,3,-2;82,240,-4,-1,-9,-1,-9,1,0,1,-5,0,-3,1,9,1,5,-1,3,1,7,-1,6,-1;74,234,-7,-2,-5,1,2,1,-2,1,7,0,1,-1,4,0"],[0,"-140,248,10,2,10,0,4,1,11,0,24,0,18,-3,-5,-1,-12,0,-16,0,2,-1,10,0,9,-1,6,1,3,-1,-4,-2,8,2,15,1,9,-1,1,-1,-12,-2,-2,-1,-9,0,7,-1,-4,-2,-2,-2,0,-3,4,-2,-5,0,-5,-1,5,-2,1,-2,-3,-1,4,-2,-7,0,4,-2,-1,-1,-5,0,-4,0,4,-2,0,-1,-6,1,-1,-1,4,-1,4,-2,1,-2,-6,-1,-2,2,-4,1,1,-2,-3,-1,8,0,4,-1,-8,-2,-8,-3,-9,-1,-3,0,-3,-1,-5,-3,-6,-2,-2,0,-4,-1,-4,-1,-3,-1,0,-3,-2,-2,-4,-2,1,-2,-2,-3,-1,-3,-4,0,-5,3,-6,0,-3,1,-2,3,-5,4,-1,2,-1,3,-4,2,1,3,-2,1,3,3,5,1,1,1,0,3,-3,-1,-2,-1,-2,0,-4,1,0,2,1,1,3,1,6,-1,-5,2,-3,1,-3,-1,-3,1,4,3,-2,1,-2,2,-4,3,-4,1,0,2,-8,1,-6,1,-8,-1,-8,0,-3,1,-5,2,8,1,6,0,-13,1,-7,1,1,1,11,2,11,1,1,1,-8,1,3,2,10,2,4,0,-1,1,7,1,9,1,10,0,3,-1,8,1,7,-1,4,0,6,-1,-7,2,1,1"],[8,"375,-27,0,1,3,1,2,0,1,0,1,0,-1,-1,-3,-1,-3,-1,0,1"],[10,"49,-86,1,2,2,-1,0,-1,2,-1,1,0,2,0,3,2,0,11,0,-1,2,-3,0,-1,1,-1,2,0,1,1,2,1,0,1,2,1,1,0,2,-1,2,0,2,1,1,2,1,0,1,1,1,2,3,3,4,2,2,0,1,-1,1,1,2,-1,1,-4,1,-2,-1,-3,1,-2,-2,1,-1,0,0,-1,-1,-1,0,-1,2,-2,2,0,0,2,2,0,0,-2,-1,-3,0,-1,-2,-2,-1,0,-1,-2,-1,-1,-2,-2,-3,-4,-2,-1,-3,-2,-3,-1,-1,0,-1,-1,-1,1,-2,-1,-3,1,-2,-1,-1,0,-3,-1,-3,0,-2,-1,-1,0,-1,1,-1,0,-2,1,0,2,-1,2,1,1,0,2,-2,3,-2,2,-2,4"],[10,"87,-87,1,-1,-1,-1,0,-1,-2,-1,-1,-1,-1,0,-2,2,2,2,1,1,2,1,1,-1"],[1,"-351,98,3,0,4,0,4,-2,7,-2,6,0,2,0,0,1,5,0,2,-1,1,-1,2,-1,1,-2,1,-1,1,-1,3,-1,2,2,2,0,2,-1,2,-2,1,-2,1,-1,1,-2,1,-2,2,-1,2,0,2,0,-2,-3,0,-2,0,-4,-1,-2,1,-1,1,-2,0,-2,2,-2,1,-2,1,-2,3,0,2,-2,2,1,3,1,2,0,2,1,2,1,0,2,1,2,0,1,2,1,3,0,3,0,2,1,1,-1,-1,-1,-1,-2,-1,-2,1,-1,-1,-1,-1,-2,0,1,-1,0,0,-1,-2,-1,0,-1,-3,0,-3,0,0,-1,-1,0,1,-1,1,-1,0,-1,1,0,0,-1,-4,0,-2,-2,1,-1,-1,-1,-3,3,-2,1,-2,1,-2,-1,-2,-1,-2,0,-2,1,-2,0,-3,2,-2,0,-3,2,-3,1,-1,1,-1,0,-3,1,-2,1,-3,2,-1,2,-1,1,1,1,-1,0,1,1,0,1,-1,2,0,1,-1,1,-3,3,-3,3,-1,2,-3,1,0,2,-1,1,-2,1,-1,3,-2,0,-1,1,-2,2,0,1,-1,2,-1,2,0,2,-3,1,-1,0,-1,0,-1,-1,1,-1,0,-3,1,-1,2,-2,1,-1,1,-1,1,-2,1,0,0,-1,2,-2,1,-3,1,-1,1,-2,0,-1,1,0,2,-2,1,-1,-2,-2,-1,2,-2,2,-2,1,-2,1,1,2,-1,2,-1,1,-2,1,-1,0,-1,1,-1,0,-2,2,1,0,1,1,1,2,-3,2,-2,1,-1,2,-1,2,-1,2,-1,3"],[1,"-173,-91,2,1,3,-3,1,0,3,-1,3,-2,1,-2,-1,-2,1,-1,-1,-2,-4,-2,-2,1,-2,-1,-2,2,-2,0,-2,1,0,2,1,1,0,3,0,3,1,2"],[1,"-160,-101,-1,1,1,2,-1,2,-3,2,-3,1,-1,0,-3,3,-2,-1,4,4,4,3,2,2,2,1,0,3,-1,1,-2,0,1,2,0,1,0,2,-1,0,-1,0,-1,0,-1,1,0,3,0,1,-2,1,-2,-1,-3,1,0,4,-1,1,1,1,0,2,1,1,1,2,-1,2,-2,1,0,1,0,2,-5,0,-2,4,1,0,0,1,0,1,-1,2,-1,1,-2,0,-1,0,-2,1,-2,1,-3,1,-3,2,0,2,0,1,0,3,-4,-1,-2,-1,-2,-1,-1,-1,-1,0,-3,0,-1,0,-2,0,1,5,-3,-2,-3,0,-1,1,-2,1,1,1,-2,2,-1,2,1,1,0,1,2,1,-1,2,1,1,0,1,4,2,2,1,1,0,2,0,2,8,0,2,-1,1,-1,1,0,3,2,0,0,1,-1,0,0,2,5,0,1,1,1,-1,1,-2,0,1,2,-2,2,0,1,1,2,1,1,0,1,2,2,1,-3,0,0,2,0,2,-1,1,2,0,3,-1,1,1,2,0,3,2,1,1,0,1,1,0,1,-1,0,-1,1,-1,0,-1,0,-1,-1,-3,1,-1,0,-2,2,-1,1,0,1,0,1,1,1,0,1,1,2,0,2,-1,0,1,0,1,0,1,1,-1,2,1,1,-1,2,-1,1,1,1,-1,1,0,1,2,1,2,2,2,1,1,1,-2,1,-5,2,-1,0,-2,-2,-2,1,-1,5,-1,0,-3,3,2,3,-1,5,-2,2,-1,-1,-2,4,1,6,-2,4,0,4,-2,4,-3,3,-1,2,0,1,-1,1,-4,1,-2,-1,-5,-2,-2,-4,-4,-2,-4,-2,-2,-1,0,-1,-2,0,-6,0,-5,-1,-2,-1,-1,0,-4,-3,-4,-1,-3,-2,-1,-1,-2,-3,0,-5,-1,-2,-1,-3,-1,-4,-3,-2,-3,-1,-2,1,-2,-1,-3,-1,-1,-2,-2,-3,-5,-3,-2,-2,-2,-1,-3,-2,-1"],[1,"-209,-33,3,0,1,0,1,1,2,1,2,1,4,1,0,-3,0,-1,0,-2,3,-2,3,-1,2,-1,2,-1,1,0,2,0,1,-1,1,-2,0,-1,0,-1,-1,0,2,-4,5,0,0,-2,0,-1,2,-1,1,-2,-1,-2,-1,-1,0,-2,-1,-1,0,1,-2,2,-3,0,-5,-1,-2,-3,0,-1,-1,-4,-1,1,-3,0,-1,-2,-2,2,-4,1,-2,-3,-2,-1,-2,5,-1,3,1,3,-2,1,0,2,-2,2,2,3,-1,3,1,1,-1,1,1,2,0,2,0,2,1,1,-3,5"],[1,"-210,-13,-2,0,-1,0,-2,-1,-4,-2,0,-1,-1,-1,1,-2,-2,-1,0,-1,-1,-1,1,-2,2,-2,-1,-1,2,-1,1,-1,3,0,3,2,-1,-5,2,0,1,0,3,-5,-1,-1,0,-2,0,-2,-1,-2,1,-1,-1,-1,1,-3,-2,-3,-1,-1,-1,-1,-3,2,0,1,-6,3,-6,3,-2,2,-1,3,-2,4,-3,6,-3,6,-1,1,-1,2,-3,2,-2,2,1,1,-1,3,1,2,2,2,0,-1,0,-1,0,-1,1,0,1,0,1,-2,2,1,1,2,1,3,4,1,3,3,1,2,0,3,1,0,2,-2,1,-1,1,-1,2,-3,2,0,2,0,1,0,2,0,2,-1,-2,-3,1,0,1,-2"],[1,"-201,4,0,-1,-1,2,-1,1,-1,-1,-5,0,0,-2,1,0,0,-1,-2,0,0,-3,1,-1,1,-1,0,-2,-2,-8,-1,2,-1,0,2,3,-2,1,-2,0,-1,0,-2,0,-2,0,-2,3,-1,1,-1,1,-2,2,-1,0,-1,0,-2,1,-1,0,-2,0,-1,1,-1,0,-3,2,0,1,1,0,0,2,1,1,1,0,1,2,2,2,-1,0,0,2,-1,3,1,1,0,2,-2,2,1,1,1,0,0,1,0,2,1,0,3,2,1,0,0,1,1,3,1,1,2,0,0,1,3,0,2,1,1,1,2,1,1,0,1,-1,-1,-1,-2,0,-1,-2,-1,-1,-1,-1,0,-2,-1,-2,2,0,0,-1,1,-1,0,-1,0,-1,0,-1,1,-1,4,0,2,0,2,-3,1,1,2,-1,2,1,1,-1,-1,-1,0,-1,0,-2,0,-2,1,-1,0,-1,-1,-2,1,0,0,-1,1,-3"],[1,"-232,26,0,-2,0,-1,-1,0,-1,-1,-1,1,0,1,0,1,-1,1,-1,1,-2,0,0,-1,-1,-1,-1,0,0,-1,1,-1,-1,-1,-2,0,0,1,-1,0,-1,0,0,1,-1,1,-1,0,-1,0,-1,-1,0,1,1,1,-1,0,1,1,-1,0,0,1,1,1,1,-1,0,-1,2,0,1,-1,1,1,1,0,2,1,1,1,2,0,0,-1,1,0,2,0,1,-1,1,-1"],[1,"-248,29,-1,-1,0,-1,1,0,-1,-1,1,0,-1,-1,-2,0,0,1,0,1,-1,1,-1,0,-1,1,0,1,-1,0,0,-1,-1,1,-1,0,0,1,0,1,-1,1,1,0,0,1,2,-1,1,0,1,0,0,-1,1,0,1,1,1,-2,1,-1,1,-1"],[1,"-251,33,-1,-1,-1,0,0,1,-1,0,-1,0,-2,1,0,-1,-1,1,-2,1,0,1,-1,1,-2,2,1,0,1,0,0,1,1,0,0,1,1,0,1,1,1,0,2,1,0,1,1,0,1,0,1,0,1,1,1,0,1,0,-1,0,0,-1,0,-1,0,-1,-1,-1,0,-2,1,0,0,-2,-1,0,0,-1,0,-1,-1,-1,1,-1"],[1,"-249,45,-1,0,-1,0,-1,-1,-1,0,-1,0,-1,0,0,-1,-2,-1,-1,0,-1,-1,-1,0,0,-1,-1,0,0,-1,-1,0,0,1,-1,0,0,1,-1,1,-2,0,-1,0,0,1,-1,0,1,1,-1,1,1,0,1,1,1,1,1,0,0,1,1,0,0,-1,1,1,1,-1,2,0,1,1,1,0,1,0,1,0,1,0,1,0,1,-1,1,-1,1,0,1,-1"],[1,"-268,43,1,0,0,-1,1,0,2,0,1,-1,0,-1,-1,-1,-1,0,-2,1,-1,0,-1,1,-1,0,0,1,1,0,0,1,1,0"],[1,"-277,44,1,1,-1,1,2,2,4,0,0,1,-1,0,0,1,-1,1,-1,1,1,0,0,1,3,0,3,0,0,-2,-1,-3,1,0,1,-1,0,1,1,-1,-1,-1,-1,-1,-1,0,1,-1,-1,-1,-1,0,0,-1,-1,0,0,-1,-2,1,-2,0,-1,0,-2,2"],[1,"-267,53,0,1,2,1,0,1,0,-1,1,0,0,-1,-1,-1,0,-1,0,-1,0,-1,-1,-1,-1,-1,-1,0,1,3,0,2"],[1,"-182,16,0,-1,-1,-1,-3,-2,-2,0,-1,-1,-3,1,-2,0,1,-1,0,-2,0,-2,3,0,-2,-1,-1,-2,-1,0,-2,-1,-1,-1,-2,0,-2,2,-1,3,0,1,-1,0,1,2,0,1,-1,1,0,2,0,2,0,1,1,1,-1,1,-2,-1,-2,1,-1,-1,-2,3,-2,0,-4,0,-1,1,0,1,0,1,0,1,-1,1,0,1,-2,0,1,2,0,2,1,1,1,1,1,2,2,0,-2,-1,1,-1,0,-2,-1,-1,1,-3,1,0,1,3,-1,1,0,2,4,1,-1,2,1,0,1,-2,2,0,2,-1,0,-1,3,0,3,0,2,-1,2,-1,2,1,0,1,4,0,3,0,-2,-1,1,-1,2,0,3,-2,0,-2,2,0,1,-1,-3,-2,0,-1,1,-1,-1,0,-1,-1,0,-1,-1,-1,2,-2"],[1,"-170,6,-2,0,-1,-1,-1,0,-1,-1,-1,0,-1,0,-2,1,0,2,-1,1,1,3,0,1,0,1,-1,1,0,1,-1,1,-1,0,-2,2,1,1,0,1,1,1,1,0,-1,1,0,1,3,2,2,-1,2,-2,0,-1,1,-1,1,-1,2,-1,-1,-3,-2,-1,0,-2,1,-2,1,0,1,-2,1,-2"],[1,"-164,7,-1,1,-2,-1,-1,1,0,-1,0,-1,0,-1,-2,1,-1,2,-1,2,-1,0,-1,2,0,2,2,1,1,3,3,-1,0,1,3,0,3,-1,-1,-2,0,-2,1,-2,-1,-1,0,-2,-1,-1"],[2,"-155,12,-2,-2,-1,-2,-1,-2,-1,0,-1,1,-1,-1,-2,1,1,1,0,2,1,1,-1,2,0,2,1,2,1,0,2,-1,4,-2,0,-2;19,148,1,0,4,-1,-1,-2,-1,-2,0,-1,-2,1,0,-1,-2,-2,0,-1,1,0,2,-1,-1,-1,1,-1,-1,-1,1,-2,2,-1,-1,-1,-2,-2,-6,1,-5,-1,0,-2,-4,0,-3,1,-1,0,-6,1,-1,1,2,2,0,6,-3,3,-2,2,-4,1,-1,2,4,1,5,-1,-1,3,3,-1,7,2,1,3,3,0,0,-1,1,0,2,-1,2,-1,1,0,3,-1,1,-1,1,0;26,128,2,1,1,-3,-1,-2,-2,1,0,2,0,1"],[1,"-226,0,0,-3,-1,-2,-3,-3,-4,-1,-1,-3,-1,-2,-2,-1,-1,2,-1,0,-1,0,0,1,0,1,0,1,2,2,-1,1,-1,-1,-2,1,1,1,-1,3,1,0,1,2,1,2,0,1,1,1,2,1,3,-2,1,0,1,-1,2,0,1,0,2,-1,1,0"],[1,"-199,56,2,-1,-1,-1,-2,0,-2,0,0,1,1,1,2,0"],[1,"-233,55,2,0,2,-1,-2,0,-1,-1,-1,1,-2,1,2,1,0,-1"],[1,"-247,70,3,-1,2,0,3,-1,1,-1,3,1,1,-1,3,-2,1,-1,1,0,2,-1,0,-1,2,0,2,-1,0,-1,-2,0,-2,0,-2,0,-4,0,2,1,-1,1,-2,0,-1,1,-1,2,-2,0,-3,0,-1,1,-3,1,-2,0,2,1,-3,0,-2,-1,-2,-1,-2,-1,-1,1,2,1,0,1,2,0,1,1,2,0,1,1"],[10,"94,-67,-2,1,-1,-1,-1,1,-2,0,-2,1,-2,1,-1,1,0,2,-1,0,-4,3,0,2,-1,0,-1,3,3,-1,1,0,1,0,2,2,2,3,1,0,1,1,2,1,2,0,0,-1,3,0,1,0,1,-1,1,0,2,-1,0,-4,-1,-2,0,-2,0,-1,0,-2,-1,-2,-3,-4"],[10,"88,-66,-4,-2,-3,-3,-1,-2,-1,-1,-1,0,-1,-2,-2,-1,-2,0,-2,1,-1,0,-2,-1,0,-1,-2,-1,-1,-1,-2,0,-1,1,0,1,-2,3,0,1,0,8,3,1,0,10,2,0,5,1,1,-1,2,1,1,0,1,1,1,0,1,-3,1,0,0,-2,4,-3,1,0,0,-2,1,-1,2,-1,2,-1"],[10,"60,-74,0,-11,-3,-2,-2,0,-1,0,-2,1,0,1,-2,1,-1,-2,-2,3,-1,2,-1,3,-1,2,-1,4,0,4,0,2,-1,1,-2,2,-2,4,0,2,-3,3,0,2,2,1,1,0,2,0,2,-1,1,0,12,0,2,-1,7,-1,6,1,2,1,2,0,1,-1,-1,-1,-1,0,-2,-1,-1,1,-5,-1,-2,0,0,-10,-3,-1,0,-8"],[10,"-50,41,-1,2,-2,1,1,1,2,2,1,1,1,1,1,0,2,1,1,0,2,-1,2,-1,2,-2,1,-2,1,-2,0,-2,1,-1,1,-1,-1,-1,-2,0,-3,1,-1,0,-6,0,-1,0,-2,-1,-1,2,3,0,1,1,2,1,1,-1,1,0,1,1,-1,0,-1,0,-1,1,-1,0,-1,-1,-3,0"],[10,"-35,37,1,1,-1,1,-1,1,0,2,-1,2,1,0,1,2,1,0,2,-1,2,1,1,0,12,1,1,2,-2,13,-1,13,4,0,10,-7,10,-6,1,-2,2,0,1,-1,0,-2,4,0,0,-6,-2,-2,0,-2,-3,-1,-4,0,-1,-1,-2,0,-2,0,-1,0,-1,0,-3,-1,-1,-1,-2,-2,-2,-1,-1,0,-1,0,0,-2,-3,-3,0,-1,0,-1,0,-2,-1,0,-1,-1,-1,2,0,-1,-1,0,-1,-1,-2,0,-1,1,-1,0,0,1,0,1,-1,-1,0,1,1,1,-1,1,-1,1,0,1,-1,0,-1,0,-1,-1,-2,0,-1,1,-1,-1,-1,1"],[10,"-51,63,0,1,12,0,0,4,0,2,3,0,0,8,10,0,0,4,11,-7,-4,0,1,-13,2,-13,-1,-2,-12,-1,-1,0,-2,-1,-2,1,-1,0,-1,-2,-1,0,-1,2,-2,2,-2,1,-2,1,-1,0,-2,-1,-1,0,-1,-1,-1,2,1,1,1,3,-1,3,0,2,0,1,-1,2,-1,1"],[10,"8,19,-2,-1,-1,2,0,7,-1,1,0,1,-1,2,-1,0,1,2,1,0,0,2,2,0,0,1,1,1,2,0,2,-2,0,-1,0,-2,0,-1,0,-1,-1,-2,-1,-1,-1,-1,0,-2,0,-5"],[10,"45,69,0,-5,1,-1,0,-1,2,-1,-1,-1,-1,-6,0,-4,-4,-3,-1,-4,1,-1,0,-2,2,0,-1,-1,0,-1,0,-1,-1,0,-2,4,-1,0,-2,-2,-2,1,-2,0,-1,0,-2,0,-1,-1,-2,-1,-4,2,-1,-1,-2,0,-1,1,-3,2,-3,-1,-1,0,0,-2,-1,-1,0,-3,-2,2,-2,0,-1,-1,1,2,-4,1,0,1,-2,2,0,1,0,2,2,0,1,1,4,0,3,1,0,2,2,2,0,6,4,2,9,6,10,5,5,-1,1,-2,3,2"],[10,"8,19,0,5,0,2,1,1,1,1,1,2,0,1,0,1,0,2,0,1,0,3,1,1,0,2,1,0,3,1,3,-2,1,-1,2,0,1,1,4,-2,2,1,1,1,2,0,1,0,2,0,2,-1,2,2,1,0,2,-4,1,0,1,-1,-1,0,0,-1,-2,-3,-1,-2,0,-1,-1,-1,-1,-2,-1,-1,-1,-2,0,-1,-1,-1,-2,-1,-2,1,-1,0,-1,-2,-1,0,-2,-3,0,-2,-4,-1,-1,0,-1,0,-2,0,-2,2,-1,2,-2,2,-2,0,-3,0"],[10,"43,39,2,-2,0,-2,0,-2,1,-3,-1,0,-1,0,-1,0,-1,-1,2,-2,1,-1,0,-1,1,-2,0,-1,-2,-3,-1,-3,1,-1,-1,-1,2,-1,0,-1,1,-2,2,-1,0,-1,0,-1,0,-2,-3,1,-2,1,-4,0,-2,0,-2,0,-1,0,-5,0,0,2,-1,2,-1,1,-1,1,-1,0,1,1,0,2,2,3,1,0,1,2,1,0,2,-1,2,1,1,1,0,1,1,2,1,1,1,2,1,1,0,1,1,2,2,3,0,1,1,0,-1,1,0,1,0,1"],[10,"3,33,-1,-2,1,0,1,-2,0,-1,1,-1,0,-7,1,-2,-3,0,0,1,-1,2,-1,1,1,3,-1,1,0,2,0,3,-1,1,0,1,3,0"],[10,"0,33,0,-1,1,-1,0,-3,0,-2,1,-1,-1,-3,1,-1,1,-2,0,-1,-5,-2,-1,-1,-3,-1,-3,1,1,1,-2,3,1,3,1,3,0,4,-1,2,0,2,5,0,2,0,1,0,1,0"],[10,"-24,31,1,-1,2,0,1,1,1,0,0,1,1,-2,1,1,1,0,1,-1,1,-1,1,0,1,1,1,0,3,-1,0,-4,-1,-3,-1,-3,2,-3,-1,-1,-1,0,-2,1,-2,0,-4,-1,-2,-1,-3,-1,0,3,0,1,-1,1,-1,1,-1,0,1,2,0,1,0,1,0,1,0,1,2,1,-1,2,-1,1,0,1,1,1"],[10,"-41,38,1,0,3,-1,2,0,1,-1,1,1,1,-1,2,0,1,1,1,0,1,0,0,-1,1,-1,1,-1,-1,-1,0,-1,1,1,0,-1,0,-1,1,0,-1,-1,0,-1,1,-1,1,-2,-2,-1,0,-1,0,-1,-1,0,-1,-1,-1,0,0,1,0,1,-1,2,-1,-1,-1,0,-1,0,1,1,-1,1,0,1,-1,1,0,1,-3,0,-1,0,-1,-1,0,-1,-2,-1,-1,1,-1,2,-1,0,-1,1,0,1,-1,1,1,2,1,0,1,0,1,0,0,1,0,1,0,1"],[10,"-50,37,2,1,1,0,6,0,0,-1,0,-1,0,-1,-1,0,-1,0,-1,0,-1,-2,-2,1,-1,1,-1,0,0,1,-1,1"],[10,"-25,23,0,-1,0,-1,-1,-2,1,0,1,-1,1,-1,0,-1,0,-3,-1,0,-3,1,-3,3,-2,1,-2,2,0,1,1,1,1,2,1,1,1,0,1,1,1,-2,0,-1,0,-1,1,0,1,1,1,0"],[10,"-40,27,2,1,0,1,1,1,1,0,3,0,0,-1,1,-1,0,-1,1,-1,-1,-1,1,0,-1,-1,-1,-2,-1,-1,0,-1,-1,1,-2,1,-2,1,0,1,-1,3"],[10,"-16,31,0,2,0,1,0,1,3,3,0,2,1,0,1,0,2,1,2,2,1,1,3,1,1,0,1,0,2,0,0,-2,0,-1,2,-2,0,-1,4,-1,-1,-2,0,-1,-2,0,0,-2,-1,0,-3,0,-1,0,-1,0,-2,0,-5,0,0,-2,1,-2,-3,1,-1,0,-1,-1,-1,0,-1,1,-1,1"],[10,"82,16,-1,-1,-2,0,-2,1,-1,0,-1,-1,-1,0,-1,0,-3,-1,-1,0,-1,0,-1,-2,-2,1,-2,0,-2,1,-3,1,-1,-1,-1,-1,-1,-2,-2,0,-2,0,-1,-1,-2,-3,0,1,0,1,-2,1,-1,2,0,1,-2,1,1,1,-1,1,1,3,2,3,2,0,1,1,1,0,4,1,1,1,2,1,-1,1,1,0,3,0,3,1,2,4,2,1,2,0,0,-1,2,-2,0,-1,-1,-1,0,-1,1,-1,3,-1,1,-2,2,-2,2,-1,0,-2,3,-1,0,-1"],[10,"55,11,0,-2,-1,-2,0,-2,-1,-2,0,-2,0,-1,0,-1,0,-1,-2,-2,-2,-1,-1,-3,0,-3,-1,-1,-1,-1,-2,-2,-1,1,-1,0,-1,1,-1,-2,-1,1,-1,1,-1,-1,-1,-1,-3,3,3,2,-2,2,1,0,2,1,1,1,1,-1,3,0,1,1,0,2,0,2,-1,2,1,4,-1,0,-2,0,-1,1,0,2,4,0,2,-1,3,-1,0,2,2,3,1,1,2,0,2,0"],[10,"34,7,1,0,2,0,2,0,0,-2,1,-1,2,0,1,0,-1,-4,1,-2,0,-2,0,-2,-1,-1,-3,0,-1,1,-1,-1,-2,-1,-1,0,2,-2,-3,-2,-3,3,-2,3,-2,3,0,1,1,1,1,2,0,2,1,0,5,0,0,4"],[10,"29,7,5,0,0,-4,-5,0,-1,0,1,4"],[10,"92,-25,1,-1,2,0,2,-1,1,-1,2,-1,0,-3,-1,-3,1,-2,-1,-1,-1,-3,2,-1,-9,-2,0,-3,-2,0,-2,-1,-1,-1,-1,0,-2,-3,-2,-2,-1,0,-1,0,-3,1,-1,0,-1,1,-2,0,-2,-1,-2,2,-2,3,0,9,6,0,0,1,0,1,0,2,0,1,0,1,1,0,0,-1,1,0,2,0,1,-1,3,-1,1,1,1,-1,2,-1,2,-1,1,-2,2,0,0,3,-1,0,-2,1,-1,1,0,3,1,3,-1,2,1,1,1,1,4,0,1,0"],[10,"98,-28,3,0,1,-1,1,-1,1,-5,-1,-2,1,-4,1,0,1,-1,1,-2,0,-4,-1,0,-1,-2,-2,1,0,3,1,1,-1,1,-1,1,-1,0,-1,1,-2,1,1,3,1,1,-1,2,1,3,0,3,-2,1"],[10,"104,-35,2,1,4,-1,2,0,1,1,2,0,4,1,2,2,0,-1,0,-3,1,-3,0,-5,0,-1,-1,-2,-1,-2,-2,-2,-2,-1,-4,-2,-3,-3,-1,-1,-2,-2,-2,0,0,-2,2,-3,0,-2,1,0,0,-3,-1,-2,1,0,-1,-1,-1,-1,-2,-1,-4,-2,-1,-1,0,-1,1,-1,-1,-1,-2,0,0,1,0,1,-1,2,1,3,-1,2,-1,4,3,4,1,2,0,2,0,1,0,2,1,2,0,4,-2,1,-1,0,-1,1,-1,0,-3,0,0,1,0,3,9,2,1,-1,1,0,1,-1,1,-1,-1,-1,0,-3,2,-1,1,2,1,0,0,4,-1,2,-1,1,-1,0,-1,4,1,2"],[10,"96,-80,0,-2,-2,0,-2,2,0,1,1,1,0,1,1,0,2,-1,0,-1,0,-1"],[10,"39,-14,-1,-1,-1,-1,0,-1,-1,2,1,1,1,1,1,-1;37,-18,1,0,1,0,1,0,9,0,1,-2,1,-2,0,-1,1,-1,2,0,1,0,2,0,1,1,0,2,2,0,2,0,0,-1,3,0,0,-2,1,-1,-1,-2,1,-2,1,-1,-1,-3,1,0,2,0,1,0,2,0,0,-1,0,-1,0,-2,0,-1,0,-1,-6,0,0,-9,2,-3,2,-2,-6,-1,-7,1,-2,1,-12,0,-1,0,-2,1,-2,0,-1,0,-2,-1,0,2,0,3,1,2,1,2,1,2,0,2,2,2,1,1,0,2,0,2,-1,1,-1,2,0,2,1,1,-1,3,-1,2,-1,2,0,1"],[10,"91,-7,1,-1,0,-1,0,-1,0,-1,-2,-1,-1,-1,-1,0,0,3,-1,1,2,0,1,2,1,0"],[4,"107,98,0,-1,-1,1,-1,-2,1,-1,-1,0,0,-1,1,0,0,-1,-1,-4,-1,0,-1,5,1,1,-1,0,1,1,1,2,0,1,1,0,1,1,1,-1,-1,-1"],[4,"107,100,-1,-1,-1,0,1,3,2,2,1,0,1,-1,-2,-2,-1,-1"],[10,"149,-37,0,-2,1,-2,1,-3,0,-2,0,-1,0,-1,-1,2,-1,-1,1,-2,-1,-2,-1,0,0,-3,-1,-3,-1,-4,-2,-6,-1,-4,-2,-4,-2,-1,-3,-1,-2,1,-2,1,-1,2,0,2,-1,3,0,2,0,2,2,1,0,1,1,2,0,2,0,1,-1,2,0,3,1,1,0,2,2,0,2,1,1,1,1,0,2,1,2,2,1,2,0,1,1,0,2,2,0,2,1,1,1,-1"],[4,"106,94,-1,0,0,1,1,0,-1,1,1,2,1,-1,0,-2,-1,-1"],[10,"-50,41,3,0,1,1,1,0,1,-1,1,0,1,0,-1,-1,-1,0,-1,1,-2,-1,-1,-1,-3,0,1,2"],[4,"28,91,-1,5,-2,2,-2,2,0,2,1,2,1,2,0,3,0,2,4,1,2,0,0,-2,2,1,-1,-2,0,-1,1,-1,-1,-2,-2,-2,1,-2,2,0,0,-1,1,-1,0,-2,-1,-1,-1,-1,-2,-1,0,-1,0,-1,-2,-1"],[4,"-26,82,0,1,0,4,5,2,3,0,2,1,1,2,4,1,0,2,2,0,1,1,4,1,1,1,-1,1,-1,3,0,2,-2,2,3,1,4,1,2,1,2,1,5,0,5,1,2,-1,3,1,3,0,1,0,2,0,0,-2,0,-3,-1,-2,-1,-2,0,-2,2,-2,2,-2,1,-5,1,-3,1,-1,-1,-3,0,-1,0,-2,0,-1,-1,-2,2,-2,0,-1,1,-2,1,1,3,-2,1,-2,-10,-5,-9,-6,-4,-2,-4,0,0,2,-1,1,-2,0,-1,2,-10,6,-10,7,-11,7"],[4,"107,97,0,1,4,-1,5,3,2,-4,-1,0,-6,-1,3,-3,-1,-1,0,-1,-3,0,0,-1,-2,-1,-3,0,0,1,1,4,0,1,1,1,0,2"],[4,"155,73,0,-1,3,1,2,-1,2,0,2,2,2,2,2,2,1,-1,0,-2,-1,0,-1,-2,1,-1,-1,0,0,-1,-1,-2,0,-1,-1,-1,-9,2,-1,3,0,1"],[4,"152,74,0,2,1,2,1,0,1,-1,0,-1,-1,-2,-1,0,-1,0"],[4,"144,90,1,-1,-1,-1,1,-2,-2,0,-1,1,-2,0,2,3,2,0"],[4,"118,96,-2,4,7,3,1,4,0,2,2,1,1,2,1,0,4,0,1,-1,1,1,2,-4,2,-1,0,-2,-1,-1,-1,-2,2,-3,4,-2,2,-2,-1,-2,1,0,0,-2,2,-1,-2,0,-2,0,-2,-3,-6,1,-8,6,-5,2,-3,0"],[4,"166,68,0,1,1,2,0,1,1,0,-1,1,1,2,1,0,2,-2,1,-1,2,-1,2,0,2,-2,0,-1,1,0,0,-1,-1,-2,0,-1,-1,-1,-2,-2,-1,0,-1,0,0,-2,0,-2,-1,0,-2,-1,0,-2,-1,0,-2,0,-1,-1,0,-1,-2,-1,-1,0,-2,-1,-2,0,-1,2,-2,5,9,3,2,6,-1,2;169,77,-1,1,1,1,0,-1,0,-1"],[9,"502,-48,2,-1,-1,-1,-1,2;500,-47,0,1,0,2,1,-1,1,-2,-1,0,-1,0"],[8,"308,37,-1,3,2,3,4,0,3,0,2,-1,1,2,3,-1,1,-2,-1,-4,-5,-2,2,-2,-3,0,-3,-2,-3,1,-1,1,-1,4"],[8,"316,43,-3,0,-4,0,-2,-3,1,-3,-3,1,-3,0,1,2,-3,0,0,-3,-2,-4,-1,-3,1,-2,2,0,1,-3,0,-3,2,-1,2,-1,1,-1,-1,-2,-2,0,0,2,-2,1,-1,-1,-1,2,0,1,-2,2,-1,1,-1,-2,-1,2,1,2,1,3,1,3,2,3,-1,2,0,2,-1,1,-2,3,0,1,1,1,1,3,-2,2,-1,2,-2,2,1,1,2,3,2,0,2,2,1,0,2,-1,0,-1,2,-1,-1,-3,0,-2,3,1,1,0,2,0,1,1,2,0,2,-3,0,-3,3,-2,0,-3,-1,-1"],[8,"322,43,-3,1,-1,-2,-2,1,1,1,0,3,-3,2,0,3,-2,3,-2,0,-1,-1,-2,0,-1,0,-3,-1,0,2,1,3,-2,1,0,1,-2,1,1,1,3,2,1,0,0,3,2,0,1,-2,2,-3,3,0,1,-2,-1,-1,-1,-1,3,-2,3,-4,2,-2,2,-2,1,-2,-1,-3"],[8,"300,61,-1,0,-2,-2,-2,0,-2,-3,-1,-1,2,-2,1,-2,2,-2,-1,-3,-1,-1,0,-1,2,-3,1,-1,0,-2,1,-2,-2,-3,-1,-3,-1,2,1,2,-1,2,1,3,-2,2,-1,4,0,3,-2,3,-1,-2,-4,-2,-2,0,-1,1,1,4,-1,3,-2,3,0,1,-2,1,-2,2,0,2,1,0,0,2,2,1,-1,1,1,1,0,3,2,0,2,2,0,1,1,3,0,2,4,2,2,-1,0,2,1,1,0,1,2,0,1,-2,1,0,0,-3,0,-2,-3,-3,0,-3,3,0,1,-3,2,0,-1,-3,2,-1,1,0,2,1,1,-2,-3,-2,-1,-1"],[8,"313,31,3,2,3,0,-2,2,5,2,1,4,-1,2,1,3,-1,2,-2,2,-2,2,-3,4,-3,2,1,1,1,1,-1,2,-3,0,-2,3,-1,2,1,1,3,0,2,0,3,2,1,-1,3,-1,0,-1,1,-2,3,0,-4,-3,-2,-3,-1,-2,2,-3,3,-4,3,-2,2,-2,1,-6,0,-5,-3,-2,-3,-2,-3,-2,-4,-3,-1,2,1,2,-2,1"],[7,"392,127,-1,0,-1,-1,-1,-1,0,-2,-1,-1,-1,-1,-1,0,-2,-1,-1,-1,0,-1,-1,0,1,-1,2,-1,0,-1,-2,0,-2,0,-1,-2,-1,1,0,-1,-2,1,0,-1,-1,0,0,1,-1,0,-1,0,1,2,1,0,-1,1,1,1,0,1,-2,0,-1,1,2,2,4,1,2,2,1,0,3,-1,-1,2,5,1,1,2,2,-2"],[7,"379,113,0,1,1,-1,1,2,2,0,2,0,0,1,3,-4,0,-2,0,-3,-1,-2,-2,0,-3,-2,-3,0,0,2,1,2,-2,3,3,1,-2,2"],[6,"263,148,3,0,6,3,5,1,2,-1,3,0,2,-1,3,0,5,-1,3,2,-2,2,4,3,3,-1,3,0,3,-1,1,-2,4,-2,3,1,4,0,3,0,3,-2,1,-1,3,0,4,-1,3,1,4,1,4,2,2,-1,1,-1,4,1,-1,-3,-3,-3,1,-1,2,1,3,-1,2,1,3,-1,2,-2,0,-1,-2,0,-5,0,-2,-1,-2,-2,-5,-1,-3,-2,-3,1,-1,0,-2,-2,1,-1,0,-1,-2,-1,-2,-1,-3,-1,-5,-1,-5,-1,-3,-1,-1,1,-4,0,-5,2,-2,0,-4,0,-7,0,-3,0,-2,2,-1,3,-2,0,-4,2,-4,0,-3,1,-1,1,1,4,-2,2,-4,1,-3,2,-1,2"],[5,"292,85,0,-1,-1,-1,0,-2,-2,1,-4,-2,0,-2,-1,-3,0,-1,-2,-2,-2,0,0,-3,-1,-1,1,-1,-2,-1,-2,5,-1,-2,-2,2,1,1,2,0,1,3,-2,0,-2,0,-3,1,0,2,-2,0,-2,1,-1,-2,2,-1,-2,-1,-1,-1,2,-1,0,-2,1,-2,0,-3,0,-1,-2,0,-4,-1,0,-2,-2,-2,-4,-2,-3,-3,-2,-2,-3,-2,0,-1,-2,-1,-3,-1,-1,0,-1,-3,1,-3,0,-3,-1,-3,0,-5,-2,0,-1,-2,1,-1,-3,-1,-1,-2,-1,-1,-3,3,-2,4,-1,3,-1,1,-1,3,-1,4,-1,2,-2,4,-2,6,-1,4,0,3,0,3,-4,-2,-3,1,-4,3,2,1,-1,2,-3,2,2,2,6,0,0,3,-2,1,0,2,-2,2,3,3,3,0,3,3,2,3,3,3,0,2,3,2,-3,1,-1,2,-1,3,2,1,4,0,4,0,3,2,3,-3,-1,-2,2,-2,0,-2,-3,1,1,-3,3,-2,4,-2,-2,-2,-1,-3,3,-1,3,-1,4,-2,4,0,2,-2,2,0,4,-1,2,0,1,1,-1,2,0,2,2,0,0,-2,1,-1,2,-1,2,1,3,-1,2,1,0,1,-1,1,3,1,2,2,4,2,2,-1,2,1,2,-2,-1,-1,3,0"],[5,"278,66,0,-2,-1,0,0,-2,-1,2,0,1,0,2,-2,1,-3,0,1,-1,-1,-1,-1,0,-1,0,-1,0,-1,0,0,3,-1,2,0,2,-2,1,1,1,2,1,-2,1,1,2,2,-1,2,0,0,-2,3,-1,2,0,2,0,-1,-3,-2,0,-1,-1,2,-2,1,2,2,-5"],[5,"275,83,1,-1,0,-1,-2,-1,-3,1,-2,-1,-2,1,-1,1,2,2,2,1,2,-1,2,0,1,-1"],[5,"264,84,0,-2,1,-2,-1,-1,-2,0,-4,1,-2,0,-2,2,-4,0,-4,2,-3,1,-3,1,1,3,2,2,2,0,2,-1,3,-2,2,0,1,-1,2,-1,2,-1,4,-1,3,0"],[5,"234,106,-3,-2,-4,0,-4,0,-2,-1,1,-3,1,-2,3,-1,-3,-2,0,-2,-3,-3,-2,-3,-3,-3,-3,0,-3,-3,2,-2,0,-2,2,-1,0,-3,-6,0,-2,-2,-3,1,-1,2,-2,2,-5,0,-5,0,-5,-1,2,4,4,1,0,2,-2,0,0,3,-3,1,-1,2,-1,1,5,-1,3,0,1,0,1,1,2,-1,4,2,0,2,2,2,2,0,0,1,3,0,1,0,1,1,0,2,1,1,2,1,-1,2,3,0,0,1,0,1,2,1,-1,2,0,1,2,2,3,0,3,1,2,0,1,0,3,-1,1,-2,5,-2"],[5,"200,112,1,0,2,-1,1,0,3,1,1,-1,1,2,1,0,1,0,0,1,1,1,2,0,0,-1,1,0,-1,-3,2,-1,1,1,1,0,2,1,2,0,3,0,0,-1,-1,0,-2,0,-3,-1,-3,0,-2,-2,0,-1,1,-2,-2,-1,0,-1,0,-1,-3,0,1,-2,-2,-1,-1,-1,0,-2,-1,-1,-1,0,-3,0,0,-1,-2,0,-2,-2,0,-2,-4,-2,-2,1,-1,-1,-1,0,-3,0,-5,1,2,3,0,2,-2,1,0,2,-1,2,1,2,-1,0,0,2,2,4,3,-1,2,0,1,2,2,0,2,1,0,2,3,1,0,1,2,-1,1,0"],[3,"203,111,2,3,0,3,-3,0,1,2,3,0,1,1,1,2,4,1,-1,-2,1,0,1,0,-1,-1,-3,0,-1,-1,4,0,3,-1,6,0,1,-2,1,0,2,-1,-1,-1,1,-2,-3,0,-2,0,-2,-1,-1,0,-1,-1,-2,1,1,3,-1,0,0,1,-2,0,-1,-1,0,-1,-1,0,-1,0,-1,-2,-1,1,-3,-1,-1,0"],[3,"213,127,1,1,2,1,4,-1,1,1,2,1,4,-1,1,0,5,0,4,0,2,-2,2,0,-1,-1,-4,-1,-1,-1,-4,-1,-1,-2,-4,1,-2,-1,-3,-1,1,-1,-1,-1,-6,0,-3,1,-4,0,1,1,3,0,1,1,2,-1,4,3,-3,1,-3,-1,-2,2,3,2,-1,0"],[3,"158,125,1,1,3,1,2,-1,2,-2,2,0,3,0,0,1,2,2,3,1,4,-1,0,-3,1,0,4,0,1,-1,1,-3,4,-2,2,-1,3,-2,4,-1,0,-2,-1,0,-2,1,0,-1,-3,-1,0,-2,-2,-1,-2,0,-1,-2,-2,0,-3,1,-1,2,-2,1,-3,2,-3,1,-3,1,-2,0,-1,0,-2,0,-3,-2,-2,0,-1,2,1,3,-3,1,1,2,-2,0,1,3,3,-1,2,1,-2,2,-1,1,-2,0,-1,-3,0,2"],[4,"146,90,-2,1,0,2,-1,0,1,2,-2,2,-4,2,-2,3,1,2,1,1,0,2,-2,1,-2,4,-1,2,0,1,-1,3,2,1,1,-1,1,-1,2,-1,2,0,3,3,1,0,1,-1,-1,-2,2,-1,1,0,1,-2,2,-1,3,-1,4,-1,4,1,1,1,2,0,3,2,2,0,1,0,2,0,3,-1,3,-1,3,-2,2,-1,1,-2,-2,-4,0,-2,1,0,-1,-2,1,-2,0,-2,2,-1,0,-2,-2,-3,1,-1,1,-2,3,-1,0,-3,2,0,0,-2,-4,-1,-2,-4,-5,1,-3,1,-4,0,-1,4,-2,0,-2,0,-3,-2,-4,1,-3,3,-2,1,-2,2,-3,4,-1,0,-2,1,-1,-1"],[4,"107,98,1,1,-1,1,1,1,2,2,-1,1,-1,0,0,2,0,1,1,1,1,1,0,1,1,0,4,1,1,-1,3,0,3,1,2,0,3,1,-1,-2,-2,-1,0,-2,-1,-4,-7,-3,-5,-3,-4,1"],[3,"140,116,-2,0,-1,2,-1,0,-1,1,-1,0,-1,1,-2,1,0,1,0,1,4,1,1,-1,1,-1,-1,0,2,-1,-1,-1,1,-1,1,-1,1,-2"],[2,"33,177,1,1,3,2,1,4,-2,1,0,4,2,3,3,0,1,1,-1,1,4,5,3,3,2,2,3,0,1,2,6,-1,0,2,2,0,4,-1,5,-2,0,-5,1,-1,-5,-1,-3,-2,0,-2,-5,-2,-5,-3,-3,-4,2,-2,3,-2,-2,-3,-4,-1,-1,-5,-1,-3,-4,1,-2,-3,-3,0,-1,3,-3,3,-2,5"],[3,"85,169,3,-1,0,-1,2,0,3,0,0,-2,-1,-1,2,-2,1,0,0,-1,2,0,1,-1,-1,-1,-3,1,0,-1,1,-1,0,-2,-2,0,-1,-1,0,-1,-2,0,-2,0,-1,1,-1,-1,-1,1,-3,0,-3,0,-3,1,-2,0,-2,-1,-1,0,0,1,-1,1,1,1,0,1,0,1,-1,2,3,0,4,1,0,2,3,1,-1,1,2,0,4,2"],[3,"95,156,1,0,1,1,1,0,3,0,2,-2,-1,0,1,-1,2,0,1,-2,4,-1,2,0,2,-1,2,0,4,-1,0,-1,-1,-2,1,-1,-1,-1,-3,-1,-1,0,0,-2,-3,0,-2,-1,-3,0,-2,-1,0,-2,-1,1,-1,0,-2,1,-1,-1,-5,1,0,1,-3,0,-1,-2,-2,-2,-2,0,-1,0,-1,0,0,1,1,1,1,1,0,1,1,-1,1,0,1,0,0,1,-1,1,-1,1,-1,1,0,1,-1,0,-1,0,-2,1,-2,0,-1,0,-1,0,-1,-1,-2,0,-1,-1,-2,1,-2,0,-2,0,-1,0,-2,1,1,1,1,1,0,1,2,3,2,0,0,1,-1,3,1,0,2,1,2,0,3,-1,3,0,3,0,1,-1,1,1,1,-1,2,0,2,0,0,1,1,1,2,0"],[2,"70,162,1,-2,0,-1,0,-1,-1,-1,1,-1,0,-1,1,-3,0,-1,-2,0,-2,-3,0,-1,-3,1,-2,0,-2,0,-2,0,-1,1,-1,-1,-2,2,-2,0,0,1,-2,0,-1,0,-1,0,0,1,-3,0,-1,1,-1,2,0,1,-1,2,-1,1,1,1,-1,1,2,1,5,2,4,1,3,-1,0,-1,3,0,4,0,5,0,2,0,0,-1"],[2,"51,144,0,-1,-2,0,1,-1,-1,-1,-1,-1,-3,0,-1,-1,-3,1,-4,0,-1,1,-3,0,0,-1,-2,1,-1,0,-2,0,1,1,0,1,1,0,1,-1,1,1,2,0,2,0,2,0,1,-1,0,1,0,2,1,0,1,2,2,-1,2,1,1,0,2,-1,2,0,1,0,0,-1,0,-1"],[2,"66,145,2,-1,-2,-1,-1,-2,-2,-2,-2,-1,-2,1,-3,-1,-1,-1,-2,1,-2,1,-1,1,-1,1,1,1,-1,1,2,0,0,1,1,0,2,-1,2,1,2,0,1,1,2,0,0,1,1,0,4,-1"],[3,"80,145,1,0,2,0,2,-1,1,0,1,0,0,-1,1,-1,1,-1,1,-1,0,-1,-1,0,-1,0,-1,1,0,-1,-1,-1,-1,-1,0,-1,-1,2,0,1,0,1,-1,2,-1,1,-1,1,-1,1"],[2,"85,136,1,0,1,0,2,0,0,-1,-2,-1,0,1,-1,-4,-2,0,-2,2,-4,-1,-1,-1,-5,0,-2,1,-1,-1,-1,2,-1,0,1,1,-1,0,-1,-1,-1,1,-1,2,-1,0,-1,1,-1,1,2,1,2,2,1,2,2,1,1,0,2,0,2,0,2,-1,1,1,2,0,1,1,1,0,1,-1,1,-1,1,-1,1,-2,0,-1,0,-1,1,-2"],[2,"79,167,1,-1,-3,-1,0,-2,-4,-1,-3,0,0,1,-2,0,0,1,0,1,-1,0,-3,1,-1,2,4,1,5,0,3,0,0,-1,2,0,2,-1"],[2,"82,172,1,0,1,-2,1,-1,-4,-2,-2,0,-2,1,-2,0,0,1,-3,0,-5,0,-4,-1,0,2,2,2,3,1,2,-2,2,0,1,2,2,1,2,0,2,-2,3,0"],[2,"84,178,-2,-2,1,-3,-1,-1,-3,0,-2,2,-2,0,-2,-1,0,2,-1,0,-2,1,0,2,4,0,4,1,3,-1,3,0"],[2,"42,161,1,-1,-1,-1,1,-1,1,-2,0,-1,1,-2,-1,0,-1,0,-1,0,-2,-1,-1,-1,-2,0,0,-1,1,-1,1,-1,2,-1,-1,-2,-1,0,0,-2,0,-1,-1,1,-2,0,-2,0,-2,0,-1,-1,-1,1,-1,0,-3,0,-1,0,-3,0,1,2,1,2,-4,1,-1,0,0,2,-1,0,0,2,0,4,2,0,1,1,0,2,0,1,0,1,3,0,2,1,0,1,0,2,2,-1,2,1,0,-1,3,-1,0,-1,3,1,2,0,3,-1,1,-1"],[2,"68,133,1,-2,1,1,2,-1,5,0,1,1,4,1,2,-2,2,0,-2,-1,-1,-2,1,-2,-3,0,-3,-1,0,-1,-2,0,-3,1,-2,-1,-2,0,0,2,-2,1,1,0,-1,1,1,1,1,1,-2,1,0,1,1,1"],[2,"79,106,-1,-1,-4,0,-3,1,0,1,2,-1,2,0,2,0,2,0;69,124,2,0,2,1,3,-1,2,0,0,1,2,0,-1,-2,-1,-1,-2,1,-1,0,-4,-1,2,-2,-1,0,-2,0,-2,1,1,-2,1,-1,-1,-1,2,-1,1,-1,0,-2,-3,1,1,-2,-2,0,1,-3,-2,0,-2,2,-1,2,-1,2,-1,1,-1,2,-1,1,2,1,0,1,1,1,0,1,2,0,1,0,2,0,0,1,1,0"],[4,"134,112,-1,-1,-1,1,-4,0,-1,0,-3,-1,-2,0,-3,-1,-3,0,-1,1,-4,-1,-1,0,0,-1,-1,-1,-1,-1,-1,2,1,1,-1,0,-3,0,-2,-1,-4,-1,-3,2,-3,0,-1,-1,-2,-1,-3,2,-3,0,-2,3,-2,2,1,2,-1,1,3,3,4,0,2,3,5,-1,4,2,4,1,5,0,5,-2,4,-1,4,0,2,0,4,2,3,0,3,-2,0,-1,0,-1,2,-1,1,-1,-2,-1,1,-3,0,-1,1,-2;78,125,3,1,3,0,0,-1,3,-1,-1,-1,-3,0,-1,-1,-3,-2,-1,2,1,1,1,2,-2,0"],[2,"63,123,0,-1,-1,-1,0,-1,-2,-1,0,1,-2,1,0,1,0,2,1,1,-1,1,0,1,1,1,1,0,1,-1,1,0,0,-1,-1,-1,1,-2,1,0"],[2,"50,140,1,-1,2,-1,2,-1,1,1,1,-1,1,-1,-1,-1,-1,0,-2,0,-3,1,-1,0,-1,-1,-1,1,-1,-2,2,-1,0,-1,2,-1,1,-1,1,-1,3,-1,-1,-1,-2,2,-2,1,-3,1,-2,2,-1,1,0,1,-2,1,-1,-2,-1,1,0,1,2,0,1,1,1,-1,1,0,0,1,1,1,0,1,3,1"],[2,"29,143,0,-1,-1,-1,2,0,1,0,0,-2,-1,0,-2,0,-1,-1,-2,0,-2,-1,-1,0,-1,1,-2,1,-1,0,0,1,2,2,0,1,2,-1,0,1,3,0,1,0,3,0"],[2,"18,150,1,0,0,-2,-1,0,-1,1,0,1,1,0"],[2,"18,152,0,-2,-1,0,0,-1,-3,1,-1,0,-2,1,-2,1,-1,0,0,1,2,1,2,0,3,0,2,-1,1,-1"],[2,"21,160,0,-1,0,-2,-1,-1,-2,0,0,-4,-1,1,-2,1,-3,0,-2,0,1,1,3,4,4,2,3,-1"],[2,"-27,126,1,0,1,1,1,-2,2,0,0,1,2,0,1,-2,-2,-1,0,-2,0,-2,-1,0,1,-2,-1,-2,1,-1,0,-1,-2,-1,1,-1,-2,0,-1,0,-2,0,1,2,-1,2,-1,0,-1,1,1,2,1,1,0,1,1,2,0,2,-1,1,0,1"],[2,"-22,111,-1,1,2,1,0,1,-1,1,1,2,-1,2,1,0,0,2,0,2,2,1,-1,2,-2,0,0,-1,-2,0,-1,2,-1,-1,-1,0,0,2,-1,1,4,2,4,0,4,0,3,-1,2,0,5,0,1,-1,6,-1,1,0,3,-1,4,0,0,-1,-3,-2,-4,-1,0,-1,-2,-2,-1,-2,1,-2,-1,-1,-1,-2,-2,-1,-2,-2,-4,0,-3,0,-2,-1,-1,-1,-2,0,-1,1,-1,2,-2,0"],[2,"-19,162,1,-3,-2,-2,-6,-2,-4,0,2,4,-1,3,4,2,2,1,1,-1,-1,-2,2,0,2,0"],[9,"497,-63,3,-2,1,-1,-1,-1,-1,1,-3,1,-2,2,-1,2,-1,1,1,0,2,-1,1,-1,1,-1"],[9,"486,-31,1,-1,-2,0,-1,1,2,0;485,-29,-3,2,0,2,1,0,1,-2,1,-2;483,-30,-2,0,-1,1,-1,0,0,1,2,0,1,-1,1,-1;479,-24,1,-1,0,-1,-3,2,-1,1,-1,1,1,-1,3,-1;471,-21,2,-1,-1,0,-1,0,-2,2,1,0,1,-1"],[9,"531,-120,-1,-2,-2,-2,-2,-1,-1,1,-1,0,2,3,-1,1,-4,1,1,2,2,1,0,2,0,2,-1,2,-1,2,-3,2,-1,2,1,1,2,-2,2,-1,1,-2,2,-4,0,2,1,0,1,-3,2,-1,2,0,2,1,2,0,-1,-3,-1,-2,-2,1,-1,-1,0,-2;509,-131,3,2,1,1,2,3,1,0,0,2,2,2,1,-2,1,-1,2,1,1,-1,0,-1,-1,-2,-2,-2,-2,-1,1,-2,-2,0,-3,-1,0,-2,-2,-3,-3,-1,-1,-1,-3,0,-2,1,-3,0,0,1,1,3,4,3,2,0,2,1"],[9,"443,-122,2,-1,0,-3,-1,-1,0,-3,-1,1,-2,-2,-1,0,-2,0,-2,3,0,2,-2,3,0,1,2,0,3,-1,2,0,2,1;378,-97,-3,-1,-2,-1,-1,-1,-1,-2,-3,0,-1,0,-3,1,-2,-1,-2,0,-2,-2,-1,1,-1,-1,-2,-1,-2,0,-2,0,-3,2,-2,0,0,2,2,1,0,1,0,2,0,2,-2,3,0,2,0,2,-1,2,-1,2,-1,2,-2,2,0,2,1,-2,-1,3,2,-1,1,-1,0,2,-2,2,0,1,-1,1,1,2,1,2,-1,2,1,2,1,-3,1,3,2,1,2,1,2,1,1,0,1,0,3,1,2,0,0,1,1,0,1,0,4,1,1,1,1,2,2,1,0,2,0,1,2,3,1,-3,2,1,-1,1,0,2,2,-1,0,2,2,2,1,1,1,0,0,1,1,0,0,1,2,0,1,1,2,-2,2,-2,2,0,2,0,-1,2,2,2,1,1,0,1,1,1,2,1,1,0,3,1,0,1,-3,1,2,1,2,-1,2,-1,2,-1,1,0,2,-1,2,1,1,0,2,-1,-1,-2,-1,-1,-1,0,0,-1,-1,-2,-1,-1,0,-1,3,-2,2,-1,2,-1,2,-1,1,0,1,-1,1,-1,3,-1,2,1,0,2,1,1,0,1,1,3,0,1,0,1,0,2,0,2,1,1,-1,1,1,1,0,2,0,1,2,1,0,-1,1,-2,0,-1,0,-1,2,-2,0,-1,0,-1,1,-3,2,1,1,-1,1,-1,0,-1,0,-3,1,-1,1,-1,0,-2,0,-2,1,-2,3,-1,3,-2,2,-1,-1,-1,2,-2,1,-3,1,1,1,-2,1,1,1,-3,2,-2,1,-1,3,-3,0,-2,0,-2,0,-2,2,-2,0,-3,-1,-1,-1,-3,0,-2,0,-2,-2,-3,-2,-1,-1,-2,-1,-2,-1,-3,-1,-1,-1,-2,0,-2,0,-1,-2,-1,-3,0,-3,-2,-1,-1,-2,-1,-3,1,-1,1,0,1,-2,0,-2,-2,-3,0,-1,1,-2,0,-3,1,-2,2,-1,2,0,2,-2,1,-3,0,1,2,0,2,-2,-2,-3,-1,2,2,1,2,1,1,-1,2,-2,-2,-2,-1,-1,-3,-2,2,0,1,-2,2,-2,1,1,1,-4,2,-2,0,-3,2,-5,-1,-4,-1,-4,-1,-3,0"],[5,"245,23,0,-4,-1,0,-3,-1,-1,2,-1,5,1,4,3,-1,1,-2,1,-3"],[6,"328,55,-2,1,0,2,1,1,4,1,1,0,1,-1,-1,-1,-1,-2,-3,-1;241,127,0,2,2,1,-3,5,6,1,1,1,3,5,5,-1,2,1,0,3,3,1,2,2,1,0,1,-2,3,-2,4,-1,2,-2,-1,-4,1,-1,3,-1,4,0,4,-2,2,0,1,-3,2,-2,3,0,7,0,4,0,2,0,5,-2,4,0,1,-1,3,1,5,1,5,1,3,1,2,1,2,1,0,1,-1,1,2,2,1,0,3,-1,3,2,5,1,2,2,2,1,5,0,2,0,0,1,-2,2,-3,1,-2,-1,-3,1,-2,-1,-1,1,3,3,1,3,4,-1,4,1,0,2,3,3,1,1,0,2,-1,0,2,2,4,0,4,0,4,-1,3,-1,2,-3,1,-1,1,-2,1,-3,5,-1,4,-2,1,-3,5,0,2,2,5,0,-2,-2,-1,-1,-1,-4,-2,-3,-3,1,-3,-1,1,-3,-1,-3,-1,0,0,-2,-2,2,-1,-2,-5,-1,1,-2,-3,1,-1,0,-2,-2,-4,-1,-2,-2,-4,-1,-3,-1,-3,-1,2,1,-1,1,3,2,-2,2,-3,-1,-3,-2,-2,-2,-3,0,-1,-2,1,-2,3,0,0,-2,2,-1,3,3,3,-2,2,0,1,-1,-5,-1,-1,-2,-3,-1,-2,-2,4,-2,1,-3,2,-3,2,-2,0,-2,-2,-1,1,-2,1,-1,0,-2,-1,-2,-2,-1,-2,-3,-2,-4,-3,-3,-4,-3,-4,-3,-4,0,-2,-1,-1,1,-1,-2,-4,-1,-4,-1,-1,-3,-1,0,-1,2,1,1,-4,1,-2,0,-3,0,-1,2,0,1,-3,1,-1,1,-3,-2,-2,0,-3,0,-1,-1,-2,0,0,-3,-1,0,-1,2,-2,-1,-1,0,-2,1,1,3,-2,0,-1,3,-3,0,0,3,3,3,0,2,0,3,-1,0,-1,2,-2,0,-3,0,1,1,-2,2,-2,-1,-2,1,-4,-2,-2,-2,-3,-1,-1,1,-2,0,-2,1,-2,-1,-2,-2,0,2,-2,0,-3,0,-4,1,-2,1,-2,1,-1,1,-2,0,-3,2,-2,1,-2,0,-4,2,-3,2,-1,3,3,-1,0,2,-2,2,1,2,-3,3,-5,2,-1,2,-3,1,0,1,-1,2,1,1,-2,1,-1,0,-1,2,1,1,-1,1,3,1,2,1,4,-1,1,2,4,1,1,1,4,1,1,1"],[7,"365,73,-1,-5,-2,-2,-1,2,-1,3,2,3,2,2,2,-1,-1,-2"],[2,"31,141,2,-1,0,1,3,0,1,-1,4,0,0,-2,1,-1,-3,0,-2,-1,0,-1,0,-1,1,-2,3,-1,1,-3,3,-2,3,0,1,-1,-1,0,2,-1,3,-1,2,-2,0,-2,-2,2,-2,0,-2,-2,3,-1,-1,-1,-1,0,-2,-3,-1,0,0,1,1,1,0,1,-1,2,-1,1,-1,1,-1,1,-2,0,-1,2,-2,0,-3,1,-2,2,-2,2,-1,3,-2,0,-2,1,-2,0,-1,-2,-2,0,1,1,-2,1,-1,2,1,1,-1,1,1,1,1,-1,1,0,2,1,2,0,1,1,2,0,1,0,0,2;44,114,3,1,-2,-3,1,-1,-1,-1,-2,1,-2,0,-4,2,1,1,3,0,3,0;26,123,2,1,1,-2,0,-4,-1,0,-2,-1,-1,1,0,3,-1,2,2,0"],[2,"30,165,-2,-1,-2,1,-2,2,0,3,1,0,1,1,2,1,1,0,3,1,0,-1,-1,-1,0,-1,2,-1,-1,-1,-1,1,-2,-3,1,-1;37,168,1,-1,-2,-3,-3,2,0,1,4,1"],[2,"-19,162,-2,0,-2,0,1,2,-1,1,3,1,3,-2,-2,-2;-9,160,0,2,-2,2,-4,0,0,1,1,2,-1,0,-2,-1,0,3,-1,1,1,3,2,3,2,0,4,0,-3,-3,3,0,3,0,-1,-2,-2,-3,3,0,0,-1,3,-3,2,-1,2,-3,0,-1,4,-1,0,-2,-2,-1,1,-1,-2,-2,-4,0,-5,-1,-2,1,-2,-1,-3,0,-2,-1,-1,0,4,4,3,0,-5,1,-1,1,3,1,-1,2,0,1,5,0"],[2,"-44,199,0,-2,3,-2,-4,-2,-8,-2,-3,-1,-4,1,-8,1,3,1,-7,2,5,0,0,1,-6,1,2,2,5,0,4,-2,5,2,4,-1,4,2,5,-1"],[3,"139,126,1,-1,2,-1,1,-1,1,1,2,1,1,-1,2,-2,1,0,1,-1,-2,0,-1,-3,0,-1,-1,-1,0,-1,-1,0,-2,1,1,2,-1,1,-1,0,-3,-3,-1,2,-1,1,-1,1,1,1,-2,1,1,0,-1,1,-1,1,1,0,2,-1,1,0,1,1,-2,1,1,1;138,116,-2,1,-1,1,-1,1,1,0,1,-1,1,0,1,-2"],[3,"120,130,0,1,3,-1,4,0,4,-2,1,0,2,0,2,0,1,-2,2,0,-1,-1,2,-1,-1,-1,-1,0,-2,1,-1,0,-4,-1,-3,2,-3,0,0,1,-1,2,-1,1,-2,0,-1,1"],[8,"363,38,-2,2,3,0,1,-1,-1,-2,-1,1;368,30,1,1,0,2,1,0,0,-2,2,3,0,-3,-1,-1,-1,-2,-1,-1,-2,2,1,1;379,25,0,-2,1,-1,-1,-3,-2,3,-1,-2,1,-2,-1,-1,-3,1,-1,3,1,1,-2,2,-1,-2,-2,0,-2,-1,0,1,1,2,2,1,1,1,2,-1,2,1,0,1,2,0,0,2,3,-1,0,-2,0,-1;356,28,-4,-3,1,2,2,2,2,2,2,3,0,-2,-2,-2,-1,-2;367,55,0,-2,1,-2,-1,-2,-2,-1,0,-3,0,-2,2,0,1,0,4,-2,0,-1,1,-1,-1,-1,-2,1,-1,2,-1,-1,-2,1,-3,0,-1,1,0,1,1,1,-1,0,0,-1,-2,2,0,1,0,3,1,-1,0,5,1,3,2,0,2,-1,1,0;366,34,0,2,1,-1,2,0,0,-2,-1,-1,-2,-1,0,2,0,1;377,36,0,-3,-2,1,0,-1,1,-2,-2,-1,0,3,-1,0,0,1,2,0,0,1,-2,3,3,0,1,-2"],[8,"300,19,1,1,2,-1,0,-2,2,0,1,2,1,-1,2,-1,1,-2,0,-2,0,-2,0,-1,1,-2,1,0,1,-3,0,-1,-2,0,-3,2,-4,2,0,2,-2,2,0,2,-1,2,0,2,-1,1;354,12,-3,1,-3,0,-1,-3,-2,-2,-1,-4,-3,0,-2,0,-2,0,-2,-1,-2,0,-1,-1,-3,2,0,2,2,-1,3,1,0,2,1,1,4,0,2,3,2,2,1,-2,1,1,1,0,0,2,0,1,3,2,1,3,1,0,2,-2,0,-1,2,-1,3,-1,-1,-1,-2,0,1,-2,-2,-1"],[8,"346,16,0,-1,0,-2,-1,0,-1,-1,-1,2,1,1,2,1"],[2,"41,140,3,-1,1,1,3,0,1,1,1,-1,-3,-1,0,-1,-1,-1,0,-1,-1,0,-1,1,-1,-1,-2,0,1,1,-1,1,0,2"],[2,"86,207,-1,-2,5,-2,-3,-2,4,-4,-2,-2,2,-2,-1,-2,5,-2,-2,-2,-2,-2,-7,-3,-5,-1,-6,-1,-4,0,-2,1,-3,1,1,3,-2,3,2,2,2,1,7,4,2,0,0,2,-4,1,-1,1,0,5,-5,2,-4,1,2,1,3,-1,4,0,3,-1,3,1,2,2,4,1,4,-1,-1,-2"],[2,"68,147,-1,-1,-1,-1,-4,1,-1,0,0,-1,-2,0,-1,-1,-2,0,-2,-1,-2,1,-1,0,0,1,0,1,2,0,1,1,1,1,1,0,1,0,1,1,1,-1,2,0,2,0,2,0,3,-1"],[2,"45,153,1,-1,3,0,0,-1,1,0,1,0,2,0,0,-1,2,0,2,-2,-1,0,-1,0,-1,-1,-1,-1,-2,0,-1,0,-2,0,-2,1,-1,0,-2,-1,-2,1,-2,1,-1,1,-1,1,0,1,2,0,1,1,2,1,1,0,1,0,1,0"],[10,"109,43,0,1,1,5,1,2,1,1,2,0,1,2,2,-3,1,-3,1,-2,5,-3,1,-1,2,-2,1,-1,1,-1,-1,-1,-1,1,-1,1,-1,1,-2,1,0,1,-3,2,-2,0,-1,0,-1,0,-2,1,-1,-2,-4,0"],[7,"426,118,-3,-3,0,-4,-1,-2,0,-1,-1,-3,-4,-1,-5,0,-5,-4,-2,2,0,2,-5,-1,-4,-1,-3,0,3,-3,-2,-5,-2,-1,-1,1,0,3,-2,1,-1,2,3,1,2,2,3,1,2,2,6,1,3,0,3,5,2,-2,5,3,1,2,2,3,0,4,1,2,3,0,2,-4,0,-2;434,132,2,1,1,-3,-5,-1,-2,-3,-5,2,-2,-3,-3,0,-1,3,2,2,3,0,1,4,1,3,3,-3,3,-1,2,-1;397,100,2,2,1,0,2,1,2,-1,0,-1,-1,-1,-2,1,-1,-1,-1,-2,-2,1,0,1"],[1,"-175,-61,1,-1,0,-4,3,-1,2,1,2,-1,0,-1,0,-3,1,-1,1,0,1,0,1,0,0,-2,0,-1,-1,-2,0,-3,-3,-2,-2,-1,-4,1,-3,1,3,4,0,2,-3,1,-4,2,-3,0,-5,5,1,4,0,1,2,3,5,1,3,0,2,-2,0,-1"],[4,"156,57,2,-5,1,-2,-2,-1,0,-1,0,-1,-3,-1,-5,-2,-3,-2,-1,0,-1,0,-2,-1,-2,-1,-2,0,-1,0,-1,-1,-1,0,0,-1,-2,0,-3,0,0,2,0,1,-1,1,0,2,-1,2,0,1,0,1,0,1,2,1,-1,1,1,2,1,-1,1,0,4,0,3,0,1,0,1,-1,1,0,3,4,2,1,9,1"],[4,"105,88,3,0,2,1,0,1,3,0,0,1,1,1,-3,3,6,1,1,0,3,0,5,-2,8,-6,6,-1,2,0,1,-1,2,0,1,-3,2,-1,0,-1,2,-1,1,-1,-1,-1,1,-1,1,-1,0,-1,0,-1,1,0,1,0,1,-1,0,-1,1,-3,9,-2,1,1,1,-2,-2,-6,-9,-3,-9,-1,-2,-1,-3,-4,-1,0,-1,1,-1,0,-3,0,-4,0,-1,0,-1,1,-1,-2,1,-1,-2,-1,0,1,-1,1,0,1,-2,2,-1,2,-1,2,-2,3,-2,0,-2,3,0,2,0,2,-2,3,-1,1,-2,1,-1,2,1,0,-1,2,-1,0,-1,3,-2,2,-2,2,-1,0,0,2,0,1,1,1"],[2,"98,105,1,1,2,0,3,1,-2,-1,0,-1,-1,0,-1,0,0,1,-1,-1,-1,0"],[2,"98,105,1,0,1,1,0,-1,1,0,1,0,-3,-1,-2,0,0,1,1,0"],[4,"-7,106,2,-2,0,-2,1,-3,1,-1,-1,-1,-4,-1,-1,-1,-2,0,0,-2,-4,-1,-1,-2,-2,-1,-3,0,-5,-2,0,-4,0,-2,-2,0,-1,0,-2,0,-1,0,-2,0,-1,-3,-1,0,-2,-4,-4,-3,-1,-4,-1,-1,0,-1,-7,-1,0,2,1,0,1,2,0,1,1,2,2,2,1,1,1,1,0,2,1,2,2,1,2,3,1,1,3,0,2,2,2,1,2,3,0,4,1,2,0,2,2,2,3,1,2,1,2,3,1,2,2,0,2,-1,3,0,3,0,1,0"],[4,"111,66,-12,0,-12,0,-12,0,0,11,0,11,-1,2,1,2,-1,1,1,2,4,0,3,-1,3,-1,2,0,2,1,1,0,3,1,2,-1,1,-1,1,1,2,-1,2,0,2,1,1,-5,1,0,-1,-2,-1,-2,-1,-2,-1,1,-2,1,-2,5,0,-1,1,-3,2,-3,2,-5,1,-1,1,-2,3,-3,-1,-1,1,-2,3,-2,1,-1"],[4,"75,66,0,-6,-3,0,0,-1,-12,5,-12,6,-3,-1,-3,-2,-1,2,-5,1,-1,2,-3,2,-1,-1,-1,2,0,1,-2,2,1,2,0,1,0,2,0,1,1,3,-1,1,-1,3,2,1,0,1,0,1,2,1,1,1,1,1,0,2,4,-1,1,1,3,-1,4,-1,1,-3,3,0,4,-2,3,-1,2,1,1,1,-1,2,1,2,3,1,2,1,4,-1,1,-1,1,0,1,-1,3,0,0,-1,-1,-2,1,-1,-1,-2,1,-2,0,-11,0,-11"],[10,"143,24,-8,-9,-4,0,-3,-2,-2,0,0,-1,-2,0,-2,1,-2,-1,-1,-2,-2,1,-1,0,-1,0,-1,0,-3,2,-3,0,-1,1,0,2,-1,1,-2,3,-1,0,-1,2,-1,1,-2,0,1,2,1,0,1,1,0,3,1,3,1,1,0,1,2,2,2,2,1,3,0,2,4,0,1,2,2,-1,1,0,1,0,2,0,3,-2,0,-1,2,-1,1,-1,1,-1,-1,-2,-1,-1,0,-1,0,-1,2,0,1,0,0,-1,1,-2,1,-1,1,-1,10,-4,2,0"],[10,"127,38,1,-1,1,1,1,-1,0,-1,-2,-1,1,-1,-1,-1,-1,0,-2,0,0,1,0,1,1,1,1,2"],[10,"147,34,0,-1,0,-3,0,-2,-2,-1,-2,-3,-2,0,-10,4,-1,1,-1,1,-1,2,0,1,1,1,1,0,1,-1,1,-2,2,0,3,1,3,0,3,1,1,1,1,0,2,0"],[10,"102,-3,-6,0,-4,0,-1,0,-2,-1,0,2,0,1,1,3,0,1,1,2,2,1,1,1,-2,0,0,4,2,0,2,0,2,0,2,0,2,2,1,-2,1,-2,1,-3,-1,-2,-1,-2,-1,-2,0,-3"],[10,"91,-3,1,-2,0,-2,-1,0,-1,0,-1,-2,-2,0,0,2,1,0,0,2,1,1,2,1"],[2,"56,128,-3,1,-1,1,-1,1,-2,1,0,1,-2,1,1,2,1,-1,1,1,1,0,3,-1,2,0,1,0,1,0,-1,-2,2,-1,-1,-1,-1,-1,-1,0,0,-2"],[2,"67,127,2,-1,0,-2,-1,0,0,-1,-2,0,-1,0,-2,0,-1,0,-1,2,1,1,2,1,1,0,1,0,1,0"],[2,"56,138,3,1,2,-1,1,-1,1,-1,1,0,1,-2,1,-1,1,1,1,0,-1,-1,1,0,-1,-1,0,-1,2,-1,-1,-1,-1,-1,1,-1,-1,0,-1,0,-1,0,0,1,-1,1,-1,0,-1,1,-1,-1,0,-1,0,1,-1,0,-1,1,-1,0,0,1,1,1,-2,1,1,2,-1,0,1,1,-1,1,-1,1"],[2,"60,128,-1,0,-1,-1,0,-1,-1,0,0,1,-2,0,1,1,0,2,1,0,1,1,0,-1,1,0,1,-1,1,0,0,-1,-1,0"],[2,"62,126,0,1,-1,0,-1,1,1,0,0,1,1,1,1,-1,1,0,1,-1,0,-1,-1,0,-2,-1"],[1,"-185,32,2,1,0,-3,-2,0,-1,0,1,1,0,1"],[10,"92,11,-2,2,-1,1,-2,-1,-1,0,-1,0,-1,0,-2,3,0,1,-3,1,0,2,-2,1,-2,2,-1,2,-2,1,1,0,1,1,0,2,1,2,2,0,1,-1,1,-1,1,-1,1,1,3,0,0,-1,3,0,0,1,2,0,0,1,1,1,3,-2,1,0,2,3,1,1,0,2,-1,1,2,0,0,1,2,0,-1,-3,1,-2,1,-1,1,-1,-1,-2,1,0,0,-2,-1,-1,-1,0,-1,-2,2,0,1,-1,1,-2,1,0,2,-3,-2,-2,-2,-2,-2,-2,-2,0,-2,0,-2,0,-2,0"]];
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const E=EOE,SYS=['cap','soc','ubi','dec','pos'];
+const SYSN={cap:'Capitalism',soc:'Socialism',ubi:'Basic income',dec:'Decentralized co-ops',pos:'Post-scarcity commons'};
+const SYSC={cap:'--teal',soc:'--claret',ubi:'--ochre',dec:'--blue',pos:'--violet',smk:'--teal',stc:'--claret'};
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim()||'#888';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fx=(x,d=1)=>x>=100?Math.round(x).toLocaleString():x>=10?x.toFixed(0):x.toFixed(d);
+const pct=x=>Math.round(x*100)+'%';
+const SLD=[
+ ['ai','AI intelligence growth','Speed of the capability frontier. Drives which cognitive tasks machines can do.'],
+ ['rob','Robotics deployment','How fast physical tasks become machine-doable.'],
+ ['sci','Scientific discovery','Raises productivity, creates new human tasks, cuts material needs.'],
+ ['energy','Energy abundance','Clean-energy cost decline and build-out; supply responds to shortage.'],
+ ['conc','Capital ownership concentration','0 = shares widely held, 1 = a tiny elite owns firms and AI.'],
+ ['redist','Wealth redistribution','Pushes every government toward higher capital taxes and dividends.'],
+ ['resist','Political resistance','Slows automation by regulation, but displacement turns into unrest.'],
+ ['coop','International cooperation','Trade, tech diffusion, open borders.'],
+ ['mil','Military competition','Arms spending, AI races, chance of war between rivals.']];
+const PRESETS={'Default drift':{},'Intelligence explosion':{ai:.95,rob:.85,sci:.85,energy:.6},'Energy abundance, slow AI':{ai:.15,rob:.3,sci:.5,energy:.95},'Fortress world':{ai:.7,rob:.6,coop:.1,mil:.9,resist:.6},'Scarce resources':{energy:.08,sci:.15,ai:.7,rob:.7},'Cooperative acceleration':{ai:.85,rob:.75,sci:.85,energy:.85,coop:.9,mil:.1},'Luddite backlash':{resist:.95,ai:.8,rob:.7},'Oligarchy':{conc:.95,redist:0}};
+const KMETA={
+ innovDyn:['Market innovation premium','How much faster technology advances when firms are private and competing.','C','Schumpeter and Hayek; Soviet growth slowdown after the 1970s, but also state-led breakthroughs (DARPA, Apollo, China\'s solar and EV build-out). No clean number.',0,1],
+ marketDyn:['Private firms automate faster','Speed bonus for profit-seeking firms adopting machines.','A','Plausible from incentives; not measured.',0,1],
+ planPenalty:['Planning inefficiency without AI','Productivity and adoption loss of state firms before AI helps.','C','Historical planned economies underperformed, but confounded by politics and isolation.',0,.6],
+ planningAI:['How much AI fixes planning','0 = AI never solves the knowledge problem, 1 = fully solves it.','A','The socialist calculation debate (Mises, Hayek, Lange) has never been tested with superhuman AI. This is a crux.',0,1],
+ taxDrag:['Drag from high taxes','Productivity lost per unit of tax above 30%.','C','Estimates of tax elasticities vary widely across studies and countries.',0,1],
+ scalePenalty:['Cost of decentralization at scale','Lost productivity in energy and heavy industry under local self-rule.','A','Large grids and fabs need coordination; how much federations lose is unknown.',0,.5],
+ priceSignal:['Waste when goods are free','Extra material use when basics are decommodified.','A','Prices ration; free provision can raise use. Size unknown.',0,1],
+ coopDyn:['Co-op adoption speed','Positive = worker-owners automate eagerly, negative = they protect jobs.','A','Worker co-ops (e.g. Mondragon) often redeploy rather than lay off; little data on automation pace.',-.5,.5],
+ humanPremium:['Demand for human-made care','Share of care and experience work people insist stays human.','A','Nobody knows how much people will pay for a human nurse, teacher or musician once machines are as good.',0,1],
+ reinstate:['New human tasks from science','How fast discovery invents work that did not exist.','E','Autor et al. (QJE 2024): about 60% of 2018 US employment was in job titles that did not exist in 1940.',0,1],
+ ubiElast:['Work cut per unit of transfer','Participation lost per unit of (transfer ÷ wage).','E','OpenResearch ($1,000/month for 3 years): about 1.3 fewer hours a week. Alaska dividend: no drop in employment. Default 0.06 matches the small effects seen.',0,.3],
+ demandShort:['Demand shortfall from concentration','How much spending falls when income flows to high savers.','C','Underconsumption is debated; savings may or may not become investment.',0,1],
+ status:['Unrest from relative deprivation','Instability from inequality even when everyone gets richer.','C','Links between inequality and conflict are found in some studies and not others.',0,1],
+ meaning:['Unrest from idleness itself','Instability from people not working, regardless of income.','A','Unemployment harms wellbeing beyond income loss; whether that holds in a jobless-by-design world is unknown.',0,1],
+ agentsSelfOwn:['AI agents own their profits','If on, autonomous enterprises keep earnings instead of paying human owners.','A','A legal choice no country has made yet.',0,1]};
+const EVID=[
+ ['Robots are spreading fast','542,000 industrial robots were installed in 2024, double ten years earlier; 4.66 million are in operation and China took 54% of installs.','IFR World Robotics 2025','https://ifr.org/ifr-press-releases/news/global-robot-demand-in-factories-doubles-over-10-years','Sets the starting robotics level and its direction.'],
+ ['AI raises productivity most for novices','In a large call centre, an AI assistant raised issues resolved per hour by 14% on average and 34% for novice workers.','Brynjolfsson, Li and Raymond, QJE 2025','https://www.nber.org/papers/w31161','Calibrates the early augmentation boost to human work before full automation.'],
+ ['Workers\' share of income is slipping','The global labour income share fell 0.6 points between 2019 and 2022; the ILO cites automation among the causes.','ILO, 2024','https://www.ilo.org/resource/news/global-labour-income-share-declines-putting-upward-pressure-inequality-sdg','Starting labour share is about 52%; who gains from automation depends on ownership.'],
+ ['Wealth is already highly concentrated','The richest 10% own about three-quarters of global wealth; the poorest half about 2%.','World Inequality Report 2026','https://wir2026.wid.world/?p=183','Why the capital-ownership slider starts concentrated (0.6).'],
+ ['Cash transfers cut work only a little','$1,000 a month for three years led to about 1.3 fewer hours of work a week, much of it from under-30s studying or training.','OpenResearch Unconditional Cash Study, 2024','https://www.route-fifty.com/management/2024/07/results-biggest-study-guaranteed-income-programs-are-finally/398260/','Calibrates the work response to transfers. It is a small, temporary programme: extrapolating to a permanent UBI is an assumption.'],
+ ['Clean energy is now the cheap option','Global average solar PV cost was about $0.043 per kWh in 2024, and most new renewable capacity undercut fossil alternatives.','IRENA, Renewable Power Generation Costs in 2024','https://www.irena.org/Publications/2025/Jun/Renewable-Power-Generation-Costs-in-2024','Justifies a falling energy cost curve; how far it falls is your energy slider.']];
+const QS=[
+ ['mkt','Markets will out-produce any planned economy, even one run by superhuman AI.'],
+ ['ubiwork','A basic income would make large numbers of people stop working.'],
+ ['jobs','In the long run, technology always creates more jobs than it destroys.'],
+ ['ineq','Inequality does not matter as long as the poorest are getting richer.'],
+ ['meaning','People need jobs, not just income, to live stable, meaningful lives.'],
+ ['energy','Cheap, abundant energy would end material scarcity.'],
+ ['compete','Competition between nations drives progress faster than cooperation.'],
+ ['own','Who owns the robots matters more than how much income is redistributed.'],
+ ['abund','A world of true abundance would not need an economic system at all.'],
+ ['agi','AI will eventually do nearly every job better than humans.']];
+const VALS=[['pp','Typical prosperity (median)'],['b20','The floor: the poorest fifth'],['eq','Equality'],['stab','Stability, no collapses'],['work','Work for those who want it'],['out','Total output and power'],['res','Resource sustainability']];
+const LIK=[[-2,'Strongly disagree'],[-1,'Disagree'],[0,'Unsure'],[1,'Agree'],[2,'Strongly agree']];
+
+let S={mode:'world',view:0,play:false,acc:0,sel:0,layer:'inst',flows:new Set(['energy','materials','compute','goods','mig']),p:{...E.SL},k:{...E.KNOBS},seed:7,worlds:[],ans:{},vals:{pp:2,b20:2,eq:1,stab:2,work:1,out:1,res:1},fav:'cap',pings:[]};
+try{const sv=JSON.parse(localStorage.getItem('eoe-beliefs')||'null');if(sv){S.ans=sv.ans||{};S.vals={...S.vals,...sv.vals};S.fav=sv.fav||'cap'}}catch(e){}
+const saveB=()=>{try{localStorage.setItem('eoe-beliefs',JSON.stringify({ans:S.ans,vals:S.vals,fav:S.fav}))}catch(e){}};
+
+function build(){
+ S.worlds=S.mode==='world'?[E.create({p:S.p,k:S.k,seed:S.seed})]:SYS.map(s=>E.create({mode:'lab',system:s,p:S.p,k:S.k,seed:S.seed,N:150}));
+ if(S.view>=S.worlds.length)S.view=0;S.lastEv=0;S.pings=[];
+ $('ticker').innerHTML='<div>2026: the simulation starts from today\'s rough institutions. Press Play.</div>';
+ refresh(true)}
+const W=()=>S.worlds[S.view];
+function stepAll(){if(W().year>=2100){setPlay(false);return}for(const w of S.worlds)E.step(w);
+ const w=W(),evs=w.events.filter(e=>e.y===w.year);
+ for(const e of evs)if(e.r>=0)S.pings.push({r:e.r,t:performance.now(),type:e.type});
+ if(evs.length){const tk=$('ticker');tk.insertAdjacentHTML('afterbegin',evs.slice(-6).reverse().map(e=>`<div><b>${e.y}</b> ${esc(e.text)}${e.r>=0&&!/^Conflict/.test(e.text)?' ('+esc(w.regions[e.r].name)+')':''}</div>`).join(''));while(tk.children.length>40)tk.lastChild.remove()}
+ refresh(false)}
+function setPlay(v){S.play=v;$('play').textContent=v?'Pause':'Play'}
+
+// ---------- side readouts ----------
+function side(){const w=W(),G=w.G,H=w.hist,i0=0;
+ const rows=[
+  ['Median purchasing power',fx(G.pp,2)+'×','pp','2026 = 1×, real goods and free services'],
+  ['Adults working',pct(G.emp),'emp',G.jg>.01?pct(G.jg)+' in guaranteed public jobs':'private and public jobs'],
+  ['Median real wage',fx(G.wage,2)+'×','wage','for those still employed'],
+  ['Production cost per unit',fx(G.cost,2)+'×','cost','labour, energy, materials, machines'],
+  ['Inequality (Gini)',G.gini.toFixed(2),'gini','0 = equal, 1 = one person has all'],
+  ['Political instability',pct(G.I),'I',w.regions.filter(r=>r.status==='Collapsed'||r.status==='Fragmented').length+' regions collapsed or split'],
+  ['Resource availability',pct(Math.min(1,G.res)),'res','share of demand energy and materials can meet'],
+  ['Output by autonomous AI firms',pct(G.ag),'ag','AI capability '+(Math.exp(G.lnA)>=1000?'10^'+(G.lnA/2.3026).toFixed(1):fx(Math.exp(G.lnA),1))+'× 2026']];
+ $('side').innerHTML=rows.map(([l,v,k,sub])=>{const a=H[k][0],b=H[k].at(-1);const good={pp:1,emp:1,wage:1,cost:-1,gini:-1,I:-1,res:1,ag:0}[k];const d=b-a;const cls=good===0||Math.abs(d)<.005?'':(d*good>0?'up':'down');
+  const ch=k==='gini'||k==='I'||k==='emp'||k==='res'||k==='ag'?(d>=0?'+':'')+(k==='gini'?d.toFixed(2):Math.round(d*100)+' pts'):(b/a>=1?'+':'')+Math.round((b/a-1)*100)+'%';
+  return`<div class="row"><span class="lab">${l}</span><span class="val">${v}</span><span class="chg"><span class="${cls}">${w.year>2026?ch+' since 2026':'start'}</span> · ${esc(sub)}</span></div>`}).join('')+`<p class="small" style="margin-top:8px"><span class="tag tM">Model output</span> Every figure is computed from agents this run.</p>`}
+
+// ---------- charts ----------
+const CH=[['pp','Median purchasing power, ×2026',1],['emp','Adults working',0],['wage','Median real wage, ×2026',1],['cost','Unit production cost, ×2026',1],['gini','Inequality (Gini)',0],['I','Political instability',0],['res','Resource availability',0],['ag','Output by autonomous AI firms',0]];
+function charts(){
+ if(!$('charts').children.length){$('charts').innerHTML=CH.map(c=>`<div class="sm"><h3>${c[1]}</h3><div class="fig"><svg id="c_${c[0]}"></svg></div></div>`).join('');
+  CH.forEach(c=>{const s=$('c_'+c[0]);const ro=new ResizeObserver(()=>drawChart(c));ro.observe(s)})}
+ CH.forEach(drawChart);
+ const leg=S.mode==='lab'?SYS.map(s=>`<span><span class="chip" style="background:var(${SYSC[s]})"></span> ${SYSN[s]}</span>`).join(''):`<span><span class="chip" style="background:var(--ink)"></span> World</span><span><span class="chip" style="background:var(--teal)"></span> ${esc(W().regions[S.sel].name)}</span><span><span class="chip" style="background:var(--rule)"></span> Other regions</span>`;
+ $('chartLegend').innerHTML=leg;
+ const w=W(),G=w.G,r=w.regions;const auto=r.reduce((s,x)=>s+x.autoShare*x.pop,0)/r.reduce((s,x)=>s+x.pop,0);
+ $('finding').textContent=w.year===2026?'Press Play: the agents start deciding':`By ${w.year}, machines do ${pct(auto)} of tasks; the typical person can buy ${fx(G.pp,1)}× what they could in 2026, and ${pct(G.emp)} of adults work`;
+ $('findSub').textContent=S.mode==='lab'?'Lines are the five parallel worlds. Log scales where values multiply.':'Thick line is the population-weighted world; the coloured line is the region selected below. Click a region on the map to switch.'}
+function drawChart(c){const [k,,lg]=c;const s=$('c_'+k);if(!s)return;const Wd=s.clientWidth,Hd=s.clientHeight;if(!Wd)return;
+ const m={l:34,r:8,t:8,b:20};const iw=Wd-m.l-m.r,ih=Hd-m.t-m.b;
+ let series=[];
+ if(S.mode==='lab')S.worlds.forEach((w,i)=>series.push({d:w.hist[k],c:`var(${SYSC[SYS[i]]})`,wd:i===S.view?2.5:1.6}));
+ else{const w=W();w.regions.forEach((r,i)=>{if(i!==S.sel)series.push({d:r.hist[k],c:'var(--rule)',wd:1})});series.push({d:w.hist[k],c:'var(--ink)',wd:2.5});series.push({d:w.regions[S.sel].hist[k],c:'var(--teal)',wd:2})}
+ let lo=Infinity,hi=-Infinity;for(const sr of series)for(const v of sr.d){if(!isFinite(v))continue;if(v<lo)lo=v;if(v>hi)hi=v}
+ const isPct=!lg&&k!=='gini';
+ if(lg){lo=Math.max(.02,Math.min(lo,1));hi=Math.max(hi,1.1)}else{lo=Math.min(0,lo);hi=isPct?Math.max(.2,Math.min(1.2,hi*1.1)):Math.max(hi*1.1,.1)}
+ const T=v=>lg?Math.log(Math.max(v,lo))-Math.log(lo):v-lo,Tm=lg?Math.log(hi)-Math.log(lo):hi-lo;
+ const X=i=>m.l+iw*i/74,Y=v=>m.t+ih-ih*T(v)/Tm;
+ let ticks=[];if(lg){for(const t of [.05,.1,.25,.5,1,2,5,10,25,50,100,250,1000])if(t>=lo&&t<=hi)ticks.push(t)}else{const st=isPct?(hi>.6?.25:.1):(hi>.6?.25:.1);for(let t=0;t<=hi+1e-9;t+=st)ticks.push(+t.toFixed(2))}
+ if(ticks.length>5)ticks=ticks.filter((_,i)=>i%2===0);
+ const lab=t=>isPct?Math.round(t*100)+'%':lg?(t<1?t:t+'×'):t;
+ let h=ticks.map(t=>`<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)" stroke-width="${t===1&&lg?1.5:1}"/><text x="${m.l-5}" y="${Y(t)+4}" text-anchor="end">${lab(t)}</text>`).join('');
+ h+=[2026,2050,2075,2100].map(y=>`<text x="${X(y-2026)}" y="${Hd-4}" text-anchor="${y===2026?'start':y===2100?'end':'middle'}">${y}</text>`).join('');
+ for(const sr of series){if(!sr.d||!sr.d.length)continue;h+=`<path d="${sr.d.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(Math.min(hi,Math.max(lo,v))).toFixed(1)).join('')}" fill="none" stroke="${sr.c}" stroke-width="${sr.wd}" stroke-linejoin="round"/>`}
+ s.innerHTML=h}
+
+// ---------- league ----------
+const LM=[['pp','Median purchasing power',1,v=>fx(v,1)+'×'],['b20','Poorest fifth',1,v=>fx(v,1)+'×'],['y','Total output',1,v=>fx(v,1)+'×'],['emp','Adults working',1,pct],['gini','Gini',-1,v=>v.toFixed(2)],['Imean','Avg. instability',-1,pct],['crash','Collapses + splits',-1,v=>v],['res','Resources met',1,v=>pct(Math.min(1,v))]];
+function metrics(w){const s=E.summary(w);return{...s,y:w.G.yIdx,crash:w.events.filter(e=>e.type==='collapse'||e.type==='frag').length}}
+function league(){$('labSec').hidden=S.mode!=='lab';if(S.mode!=='lab')return;
+ const M=S.worlds.map(metrics);
+ const best=LM.map(([k,,d])=>{const v=M.map(m=>m[k]);const b=d>0?Math.max(...v):Math.min(...v);const all=v.every(x=>x===b);return v.map(x=>!all&&x===b)});
+ $('labTitle').textContent=`Lab league table, ${W().year}`;
+ $('league').innerHTML=`<thead><tr><th>Started as</th>${LM.map(l=>`<th>${l[1]}</th>`).join('')}<th>Wins</th><th>Regimes now</th></tr></thead><tbody>`+M.map((m,i)=>{let wins=0;const cells=LM.map(([k,,,f],j)=>{if(best[j][i])wins++;return`<td class="${best[j][i]?'win':''}">${f(m[k])}</td>`}).join('');
+  const reg={};S.worlds[i].regions.forEach(r=>reg[r.regime]=(reg[r.regime]||0)+1);const top=Object.entries(reg).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([n,c])=>`${esc(n)} ×${c}`).join(', ');
+  return`<tr><td><span class="dot" style="background:var(${SYSC[SYS[i]]})"></span>${SYSN[SYS[i]]}</td>${cells}<td>${wins}</td><td style="white-space:normal;text-align:left;font-size:13px;min-width:180px">${top}</td></tr>`}).join('')+'</tbody>';
+ $('labNote').textContent='System presets (ownership, taxes, dividends, job guarantee, free provision, local rule) are listed in the region panel. Each system also carries its known failure mode: capital capture, bureaucratic ossification, dividend bidding wars, coordination failures, waste from free goods.'}
+
+// ---------- inspector ----------
+const PL={own:'State ownership',coop:'Co-op ownership',tax:'Capital tax',ubi:'Dividend share',jg:'Job guarantee',decom:'Free basic goods',local:'Local self-rule'};
+const OWNC={pri:'--teal',state:'--claret',coop:'--blue',agent:'--violet'};
+function inspector(){const w=W(),r=w.regions[S.sel];
+ $('rTitle').textContent=r.name;
+ $('rSub').innerHTML=`${esc(r.regime)}${r.emergent?' <span class="tag tA">emergent</span>':''} · ${esc(r.status)} · instability ${pct(r.I)} · ${fx(r.pop,0)} million people`;
+ $('rInst').innerHTML=E.PK.map(k=>`<div class="bar"><span>${PL[k]}</span><i><b style="width:${Math.round(r.inst[k]*100)}%"></b></i><span>${Math.round(r.inst[k]*100)}</span></div>`).join('')+
+  `<div class="bar"><span>Machines' task share</span><i><b style="width:${Math.round(r.autoShare*100)}%;background:var(--violet)"></b></i><span>${Math.round(r.autoShare*100)}</span></div><div class="bar"><span>Energy self-supply</span><i><b style="width:${Math.min(100,Math.round(r.eS/r.eDem*50))}%;background:var(--ochre)"></b></i><span>${Math.round(r.eS/r.eDem*100)}</span></div><p class="small">Ownership and policy are what the region's institutions do now; they drift when unrest forces reform.</p>`;
+ // histogram
+ const s=$('hist'),Wd=s.clientWidth,Hd=s.clientHeight;
+ if(Wd){const hh=r.hh,ref=r.medStart;const bins=14,lo=Math.log(.1),hi=Math.log(Math.max(4,...hh.map(h=>h.pp/ref))*1.05);
+  const B=Array.from({length:bins},()=>[0,0,0]);for(const h of hh){const x=Math.log(Math.max(.1,h.pp/ref));const b=Math.min(bins-1,Math.max(0,Math.floor((x-lo)/(hi-lo)*bins)));const tot=h.src[0]+h.src[1]+h.src[2]||1;for(let j=0;j<3;j++)B[b][j]+=h.src[j]/tot}
+  const mx=Math.max(1,...B.map(b=>b[0]+b[1]+b[2]));const bw=(Wd-10)/bins;let out='';const col=['var(--teal)','var(--claret)','var(--ochre)'];
+  B.forEach((b,i)=>{let y=Hd-22;for(let j=0;j<3;j++){const hgt=b[j]/mx*(Hd-40);y-=hgt;if(hgt>0)out+=`<rect x="${5+i*bw+1}" y="${y}" width="${bw-2}" height="${hgt}" fill="${col[j]}"/>`}});
+  const tk=[.25,1,4,16,64,256].filter(t=>Math.log(t)>lo&&Math.log(t)<hi);
+  out+=tk.map(t=>{const x=5+(Math.log(t)-lo)/(hi-lo)*(Wd-10);return`<line x1="${x}" x2="${x}" y1="${Hd-22}" y2="${Hd-18}" stroke="var(--mute)"/><text x="${x}" y="${Hd-4}" text-anchor="middle">${t}×</text>`}).join('');
+  s.innerHTML=out}
+ const emp=r.hh.filter(h=>h.emp).length,jg=r.hh.filter(h=>h.jg).length,un=r.hh.filter(h=>h.will&&!h.emp&&!h.jg).length,out=r.hh.filter(h=>!h.will).length,mig=r.hh.filter(h=>h.mig).length;
+ $('hhSub').textContent=`${r.hh.length} agents (each ≈ ${fx(r.pop/r.hh.length,1)}M people), ×2026 regional median. ${emp} employed, ${jg} in guaranteed jobs, ${un} seeking work, ${out} not seeking, ${mig} migrants.`;
+ const sec=['Food','Manuf.','Energy','Services','Knowl.','Care'];
+ $('firms').innerHTML=r.firms.map(f=>`<div class="firm" title="${f.own} firm"><span class="dot" style="background:var(${OWNC[f.own]})"></span>${sec[f.s]}<div class="fb"><b style="width:${Math.round(f.a*100)}%"></b></div></div>`).join('')+(r.agentShare>.005?`<div class="firm" style="grid-column:1/-1"><span class="dot" style="background:var(--violet)"></span>Autonomous AI enterprises run ${pct(r.Yown.agent/r.Ypot)} of output${w.k.agentsSelfOwn?' and keep their own profits':''}</div>`:'')+
+  `<div class="legend" style="grid-column:1/-1;font-size:12px"><span><span class="dot" style="background:var(--teal)"></span>private</span><span><span class="dot" style="background:var(--claret)"></span>state</span><span><span class="dot" style="background:var(--blue)"></span>co-op</span></div>`;
+ $('rLog').innerHTML=r.events.slice(-12).reverse().map(e=>`<div><b>${e.y}</b> ${esc(e.text)}</div>`).join('')||'<div class="small">No events yet in this region.</div>';
+ $('imposeBox').hidden=S.mode!=='world'}
+
+// ---------- map ----------
+const cv=$('cv'),ctx=cv.getContext('2d');let MW=0,MH=0,DPR=1,polys=[],base=null;
+const LAT0=83,LAT1=-57;
+const proj=(lo,la)=>[(lo+170)/360*MW,(LAT0-la)/(LAT0-LAT1)*MH];
+const geo=GEO.map(([b,s])=>({b,rings:s.split(';').map(r=>{const a=r.split(',').map(Number);const pts=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];let lo=x/3;if(lo<-170)lo+=360;pts.push([lo,y/3])}return pts})}));
+function sizeMap(){const el=$('map');MW=el.clientWidth;MH=el.clientHeight;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=MW*DPR;cv.height=MH*DPR;
+ polys=geo.map(g=>{const p=new Path2D();for(const ring of g.rings){let prev=null;ring.forEach(([lo,la],i)=>{const [x,y]=proj(lo,la);if(i===0||(prev!==null&&Math.abs(lo-prev)>180))p.moveTo(x,y);else p.lineTo(x,y);prev=lo});p.closePath()}return{b:g.b,p}});
+ base=null;drawBase()}
+const ro=new ResizeObserver(sizeMap);ro.observe($('map'));
+function hex(c){c=c.trim();if(c.startsWith('#')){if(c.length===4)c='#'+[...c.slice(1)].map(x=>x+x).join('');return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}const m=c.match(/\d+/g);return m?m.slice(0,3).map(Number):[128,128,128]}
+function mix(a,b,t){const A=hex(a),B=hex(b);return`rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*t)).join(',')})`}
+function resolveVar(v){const d=document.createElement('span');d.style.color=`var(${v})`;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c}
+let PAL={};function pal(){for(const v of ['--bg','--ink','--mute','--rule','--land','--teal','--claret','--ochre','--blue','--violet','--red','--brown','--paper'])PAL[v]=resolveVar(v)}
+function regionFill(r){const L=PAL['--land'];
+ if(S.layer==='inst'){const key=r.emergent?null:r.regimeKey;const c=key?PAL[SYSC[key]]:PAL['--ink'];return mix(L,c,key&&['smk','stc'].includes(key)?.32:r.emergent?.42:.55)}
+ if(S.layer==='I')return mix(L,PAL['--claret'],Math.min(1,r.I*1.25));
+ if(S.layer==='pp')return mix(L,PAL['--teal'],Math.min(1,Math.log(Math.max(1,r.med/r.medStart))/Math.log(40)+.08));
+ return mix(L,PAL['--violet'],Math.min(1,r.autoShare*1.1))}
+function drawBase(){if(!MW||!S.worlds.length)return;pal();const off=document.createElement('canvas');off.width=cv.width;off.height=cv.height;const c=off.getContext('2d');c.scale(DPR,DPR);
+ const w=W();c.lineWidth=.6;c.strokeStyle=PAL['--bg'];
+ for(const p of polys){const r=w.regions[p.b];c.fillStyle=regionFill(r);c.fill(p.p,'evenodd');c.stroke(p.p)}
+ for(const r of w.regions){if(!(r.frag||r.collapsed))continue;c.save();for(const p of polys)if(p.b===r.i)c.clip(p.p);
+  c.strokeStyle=r.collapsed?PAL['--ink']:PAL['--bg'];c.lineWidth=r.collapsed?1:2.2;c.globalAlpha=r.collapsed?.35:.9;const [x,y]=proj(...r.d.ll);
+  if(r.collapsed){for(let k=-MW;k<MW;k+=7){c.beginPath();c.moveTo(k,0);c.lineTo(k+MH,MH);c.stroke()}}else{c.beginPath();for(let a=0;a<3;a++){const an=a*2.1+.4;c.moveTo(x,y);c.lineTo(x+Math.cos(an)*MW*.12,y+Math.sin(an)*MW*.12)}c.stroke()}c.restore()}
+ base=off}
+function node(r){return proj(...r.d.ll)}
+function flowsOf(w){const f=[];for(const x of w.flows)if(S.flows.has(x.k))f.push(x);if(S.flows.has('mig')&&w.mig)for(const m of w.mig)f.push({a:m.a,b:m.b,k:'mig',v:m.v/15});return f}
+const FC={energy:'--ochre',materials:'--brown',compute:'--violet',goods:'--teal',mig:'--claret'};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function frame(ts){requestAnimationFrame(frame);
+ if(S.play&&W().year<2100){S.acc+=Math.min(100,ts-(S.lt||ts));if(S.acc>1000/ +$('speed').value){S.acc=0;stepAll()}}S.lt=ts;
+ if(!MW||!base)return;const w=W();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,MW,MH);ctx.drawImage(base,0,0,MW,MH);
+ const t=RM.matches?0:ts/1000;const Ymax=Math.max(...w.regions.map(r=>r.Y/r.Y0*r.d.gdp*r.d.pop));
+ // flows
+ for(const f of flowsOf(w)){const A=node(w.regions[f.a]),B=node(w.regions[f.b]);const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,dx=B[0]-A[0],dy=B[1]-A[1];const L=Math.hypot(dx,dy)||1;const bend=f.k==='mig'?-.22:.18;const cx=mx-dy*bend,cy=my+dx*bend;
+  const col=PAL[FC[f.k]];ctx.strokeStyle=col;ctx.globalAlpha=f.v<.06?.06:.14;ctx.lineWidth=Math.min(4,.6+f.v*2);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.quadraticCurveTo(cx,cy,B[0],B[1]);ctx.stroke();
+  const n=Math.max(1,Math.min(9,Math.round(f.v*10)));ctx.globalAlpha=.95;ctx.fillStyle=col;
+  for(let k=0;k<n;k++){const u=((t*(f.k==='compute'?.5:.18)*(260/L)+k/n)%1);const x=(1-u)*(1-u)*A[0]+2*(1-u)*u*cx+u*u*B[0],y=(1-u)*(1-u)*A[1]+2*(1-u)*u*cy+u*u*B[1];ctx.beginPath();ctx.arc(x,y,f.k==='compute'?1.6:2.1,0,6.283);ctx.fill()}}
+ ctx.globalAlpha=1;
+ // wars
+ for(const war of w.wars)if(war.end>=w.year){const A=node(w.regions[war.a]),B=node(w.regions[war.b]);ctx.strokeStyle=PAL['--red'];ctx.lineWidth=2.5;ctx.setLineDash([6,5]);ctx.lineDashOffset=-t*20;ctx.globalAlpha=.6+.4*Math.sin(t*5);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
+ // nodes
+ const small=MW<560;
+ for(const r of w.regions){const [x,y]=node(r);const rad=Math.max(5,Math.sqrt(r.Y/r.Y0*r.d.gdp*r.d.pop/Ymax)*(small?18:30));
+  ctx.fillStyle=PAL['--paper'];ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(x,y,rad,0,6.283);ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle=PAL['--rule'];ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,rad,0,6.283);ctx.stroke();
+  ctx.strokeStyle=r.I>.55?PAL['--red']:PAL['--ink'];ctx.beginPath();ctx.arc(x,y,rad,-1.5708,-1.5708+6.283*r.I);ctx.stroke();
+  // autonomous agents orbit
+  const na=Math.round(r.agentShare*30);ctx.fillStyle=PAL['--violet'];for(let k=0;k<na;k++){const an=t*.8+k/na*6.283;ctx.beginPath();ctx.arc(x+Math.cos(an)*(rad+6),y+Math.sin(an)*(rad+6),1.5,0,6.283);ctx.fill()}
+  // compute halo
+  if(r.i===S.sel){ctx.strokeStyle=PAL['--teal'];ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,rad+11,0,6.283);ctx.stroke()}
+  if(!small||r.i===S.sel){ctx.font='600 12px "Libre Franklin",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle=PAL['--bg'];ctx.fillStyle=PAL['--ink'];const ty=y+rad+(na?20:15);ctx.strokeText(r.id,x,ty);ctx.fillText(r.id,x,ty)}}
+ // pings
+ const now=performance.now();S.pings=S.pings.filter(p=>now-p.t<2200);
+ for(const p of S.pings){const [x,y]=node(w.regions[p.r]);const a=(now-p.t)/2200;ctx.strokeStyle=['collapse','war','frag'].includes(p.type)?PAL['--red']:['flourish','reunify'].includes(p.type)?PAL['--teal']:PAL['--ochre'];ctx.globalAlpha=1-a;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,10+a*40,0,6.283);ctx.stroke()}ctx.globalAlpha=1}
+requestAnimationFrame(frame);
+function hit(e){const b=cv.getBoundingClientRect();const x=e.clientX-b.left,y=e.clientY-b.top;let best=-1,bd=40;W().regions.forEach((r,i)=>{const [nx,ny]=node(r);const d=Math.hypot(nx-x,ny-y);if(d<bd){bd=d;best=i}});
+ if(best<0){for(const p of polys)if(ctx.isPointInPath(p.p,x*DPR,y*DPR)){best=p.b;break}}return{best,x,y}}
+cv.addEventListener('mousemove',e=>{const {best,x,y}=hit(e);const tip=$('tip');if(best<0){tip.style.display='none';return}const r=W().regions[best];
+ tip.innerHTML=`<b>${esc(r.name)}</b><br>${esc(r.regime)} · ${esc(r.status)}<br>Purchasing power ${fx(r.med/r.medStart,1)}× · working ${pct(r.empRate)}<br>Instability ${pct(r.I)} · machines do ${pct(r.autoShare)} of tasks`;
+ tip.style.display='block';tip.style.left=Math.min(x+14,MW-250)+'px';tip.style.top=Math.min(y+14,MH-110)+'px'});
+cv.addEventListener('mouseleave',()=>$('tip').style.display='none');
+cv.addEventListener('click',e=>{const {best}=hit(e);if(best>=0){S.sel=best;$('regSel').value=best;refresh(false)}});
+
+function mapLegend(){let h='';
+ if(S.layer==='inst'){const seen=new Map();W().regions.forEach(r=>{const k=r.emergent?'em':r.regimeKey;if(!seen.has(k))seen.set(k,r.emergent?'Emergent institutions':(E.PRE[k]||E.EXTRA[k]).name)});h=[...seen].map(([k,n])=>`<span><span class="dot" style="background:${k==='em'?'var(--ink)':`var(${SYSC[k]})`};${['smk','stc'].includes(k)?'opacity:.55':''}"></span>${esc(n)}</span>`).join('')}
+ else h={I:'Darker claret = more unrest',pp:'Darker teal = richer than 2026',auto:'Darker violet = more tasks automated'}[S.layer];
+ $('mapLegend').innerHTML=h+'<span>Circle size = output, ring = instability, violet dots = AI enterprises</span>'}
+
+function refresh(full){const w=W();$('yr').firstChild.textContent=w.year;
+ $('yrSub').textContent=S.mode==='lab'?`Lab world: started as ${SYSN[SYS[S.view]]}`:'One world, today\'s institutions';
+ side();charts();league();inspector();mapLegend();drawBase()}
+
+// ---------- controls ----------
+$('sliders').innerHTML=SLD.map(([k,l,d])=>`<div class="sl"><label for="s_${k}">${l}<output id="o_${k}">${S.p[k].toFixed(2)}</output></label><input type="range" id="s_${k}" min="0" max="1" step="0.01" value="${S.p[k]}"><p>${d}</p></div>`).join('');
+SLD.forEach(([k])=>$('s_'+k).addEventListener('input',e=>{S.p[k]=+e.target.value;$('o_'+k).textContent=S.p[k].toFixed(2);for(const w of S.worlds)w.p[k]=S.p[k];if(W().year===2026)build()}));
+$('presets').innerHTML=Object.keys(PRESETS).map(n=>`<button data-p="${esc(n)}">${esc(n)}</button>`).join('');
+$('presets').addEventListener('click',e=>{const n=e.target.dataset.p;if(!n)return;S.p={...E.SL,...PRESETS[n]};SLD.forEach(([k])=>{$('s_'+k).value=S.p[k];$('o_'+k).textContent=S.p[k].toFixed(2)});build()});
+$('play').onclick=()=>{if(W().year>=2100)build();setPlay(!S.play)};
+$('stepB').onclick=()=>{setPlay(false);stepAll()};
+$('toEnd').onclick=()=>{setPlay(false);while(W().year<2100)for(const w of S.worlds)E.step(w);refresh(true);$('ticker').insertAdjacentHTML('afterbegin','<div><b>2100</b> Fast-forwarded. Events are in each region\'s log below.</div>')};
+$('reset').onclick=()=>{setPlay(false);build()};
+function setMode(m){S.mode=m;$('mWorld').setAttribute('aria-pressed',m==='world');$('mLab').setAttribute('aria-pressed',m==='lab');S.view=m==='lab'?Math.max(0,SYS.indexOf(S.fav)):0;
+ $('labTabs').hidden=m!=='lab';$('labTabs').innerHTML=SYS.map((s,i)=>`<button data-v="${i}" aria-pressed="${i===S.view}" style="min-height:36px;font-size:13px;padding:0 9px"><span class="dot" style="background:var(${SYSC[s]})"></span>${SYSN[s].split(' ')[0]}</button>`).join('');setPlay(false);build()}
+$('mWorld').onclick=()=>setMode('world');$('mLab').onclick=()=>setMode('lab');
+$('labTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.view=+b.dataset.v;[...$('labTabs').children].forEach((c,i)=>c.setAttribute('aria-pressed',i===S.view));refresh(true)});
+$('layer').onchange=e=>{S.layer=e.target.value;refresh(false)};
+document.querySelectorAll('.fl').forEach(c=>c.onchange=()=>{c.checked?S.flows.add(c.value):S.flows.delete(c.value)});
+$('regSel').innerHTML=E.REG.map((r,i)=>`<option value="${i}">${r.name}</option>`).join('');
+$('regSel').onchange=e=>{S.sel=+e.target.value;refresh(false)};
+$('imposeSel').innerHTML=SYS.map(s=>`<option value="${s}">${SYSN[s]}</option>`).join('');
+$('impose').onclick=()=>{const r=W().regions[S.sel],k=$('imposeSel').value;const p=E.PRE[k];for(const q of E.PK)r.inst[q]=p[q];W().events.push({y:W().year,r:r.i,type:'reform',text:`${r.name} adopts ${p.name} by decree`});r.events.push(W().events.at(-1));refresh(false)};
+// knobs
+function knobs(){$('knobs').innerHTML='<thead><tr><th>Assumption</th><th>Status</th><th>Value</th></tr></thead><tbody>'+Object.entries(KMETA).map(([k,[n,d,t,src,lo,hi]])=>`<tr><td><b>${n}</b><br>${d}<br><span class="small">${esc(src)}</span></td><td><span class="tag ${t==='A'?'tA':t==='C'?'tC':'tE'}">${t==='A'?'Assumption':t==='C'?'Contested':'Calibrated'}</span></td><td>${k==='agentsSelfOwn'?`<label><input type="checkbox" id="k_${k}" ${S.k[k]?'checked':''}> on</label>`:`<input type="range" id="k_${k}" min="${lo}" max="${hi}" step="0.01" value="${S.k[k]}" aria-label="${n}"><output id="ko_${k}">${S.k[k].toFixed(2)}</output>`}</td></tr>`).join('')+'</tbody>';
+ Object.keys(KMETA).forEach(k=>$('k_'+k).addEventListener('change',e=>{S.k[k]=k==='agentsSelfOwn'?(e.target.checked?1:0):+e.target.value;if($('ko_'+k))$('ko_'+k).textContent=S.k[k].toFixed(2);setPlay(false);build()}))}
+knobs();$('knReset').onclick=()=>{S.k={...E.KNOBS};knobs();build()};
+$('evid').innerHTML=EVID.map(([h,t,src,u,use])=>`<article><h3>${h}</h3><p>${t}</p><p class="small"><a href="${u}">${src}</a>. In the model: ${use}</p></article>`).join('');
+
+// ---------- beliefs ----------
+$('qs').innerHTML=QS.map(([id,t])=>`<div class="q"><p>${t}</p><div class="lik" role="group" aria-label="${esc(t)}">${LIK.map(([v,l])=>`<button data-q="${id}" data-v="${v}" aria-pressed="${S.ans[id]===v}">${l}</button>`).join('')}</div></div>`).join('');
+$('qs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ans[b.dataset.q]=+b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));saveB()});
+$('vals').innerHTML=VALS.map(([k,l])=>`<div class="sl"><label for="v_${k}">${l}<output id="vo_${k}">${S.vals[k]}</output></label><input type="range" id="v_${k}" min="0" max="3" step="1" value="${S.vals[k]}"></div>`).join('');
+VALS.forEach(([k])=>$('v_'+k).addEventListener('input',e=>{S.vals[k]=+e.target.value;$('vo_'+k).textContent=S.vals[k];saveB()}));
+$('fav').innerHTML=SYS.map(s=>`<option value="${s}" ${s===S.fav?'selected':''}>${SYSN[s]}</option>`).join('');
+$('fav').onchange=e=>{S.fav=e.target.value;saveB()};
+const SCN={'Default drift':{},'Intelligence explosion':PRESETS['Intelligence explosion'],'Energy abundance, slow AI':PRESETS['Energy abundance, slow AI'],'Fortress world':PRESETS['Fortress world'],'Scarce resources':PRESETS['Scarce resources'],'Cooperative acceleration':PRESETS['Cooperative acceleration'],'Luddite backlash':PRESETS['Luddite backlash'],'Your current sliders':null};
+function runSweep(k,cb,prog){const jobs=[];for(const sc in SCN)for(const s of SYS)jobs.push([sc,s]);const R={};let i=0;
+ const go=()=>{const t0=performance.now();while(i<jobs.length&&performance.now()-t0<40){const [sc,s]=jobs[i++];const p=SCN[sc]?{...E.SL,...SCN[sc]}:{...S.p};const w=E.create({mode:'lab',system:s,p,k,seed:11,N:55});let minEmp=1;while(w.year<2100){E.step(w);minEmp=Math.min(minEmp,w.G.emp)}
+  const m=metrics(w);m.minEmp=minEmp;m.emp0=w.hist.emp[0];m.lnA=w.lnA;m.ps=w.regions.filter(r=>r.everPS).length;m.short=w.regions.reduce((a,r)=>a+r.shortage,0)/11;(R[sc]=R[sc]||{})[s]=m}
+  prog&&prog(i/jobs.length);if(i<jobs.length)setTimeout(go,0);else cb(R)};go()}
+function score(R){const out={};const vk={pp:['pp',1],b20:['b20',1],eq:['gini',-1],stab:['Imean',-1],work:['emp',1],out:['y',1],res:['res',1]};
+ for(const sc in R){out[sc]={};const tot=Object.values(S.vals).reduce((a,b)=>a+b,0)||1;
+  for(const s of SYS)out[sc][s]=0;
+  for(const [v,[mk,d]] of Object.entries(vk)){const wt=S.vals[v]/tot;if(!wt)continue;const xs=SYS.map(s=>R[sc][s][mk]*d+(v==='stab'?-R[sc][s].crash*.05:0));const lo=Math.min(...xs),hi=Math.max(...xs);SYS.forEach((s,i)=>out[sc][s]+=wt*(hi>lo?(xs[i]-lo)/(hi-lo):.5))}}
+ return out}
+$('runTest').onclick=()=>{const answered=Object.keys(S.ans).length;$('progT').textContent='Running 40 worlds…';$('runTest').disabled=true;
+ runSweep({...S.k},R=>{$('runTest').disabled=false;$('progT').textContent=`Done. ${answered} of ${QS.length} statements answered.`;S.R=R;report(R)},f=>$('progB').style.width=Math.round(f*100)+'%')};
+function report(R){const sc=score(R),scen=Object.keys(R);const A=S.ans,cards=[];
+ const winners=scen.map(s=>SYS.reduce((a,b)=>sc[s][a]>=sc[s][b]?a:b));const favWins=winners.filter(x=>x===S.fav).length;
+ const tally={};winners.forEach(x=>tally[x]=(tally[x]||0)+1);const topSys=Object.entries(tally).sort((a,b)=>b[1]-a[1])[0][0];
+ let mat=`<h3 style="margin-top:24px">Under your own values, who wins each future?</h3><p class="small">Score 0 to 100 combines each measure, scaled from worst to best system in that future, weighted by your value sliders.</p><div class="scroll"><table class="mat"><thead><tr><th>Future</th>${SYS.map(s=>`<th>${SYSN[s]}</th>`).join('')}</tr></thead><tbody>`+
+  scen.map((s,i)=>`<tr><td>${s}</td>${SYS.map(y=>`<td class="${winners[i]===y?'win':''}" style="background:${mixVar(sc[s][y])}">${Math.round(sc[s][y]*100)}</td>`).join('')}</tr>`).join('')+'</tbody></table></div>';
+ const ag=x=>(A[x]||0)>=1,dis=x=>(A[x]||0)<=-1,str=x=>esc(QS.find(q=>q[0]===x)[1]);
+ const C=(title,said,sim,hinge,evid,test)=>cards.push({title,said,sim,hinge,evid,test});
+ const ex=R['Intelligence explosion'],ca=R['Cooperative acceleration'],base=R['Default drift'],en=R['Energy abundance, slow AI'];
+ // favourite
+ if(favWins<4)C(`Your values pick ${SYSN[topSys]}, not ${SYSN[S.fav]}`,`You expect ${SYSN[S.fav]} to do best.`,`Scored by the values you set, ${SYSN[S.fav]} wins ${favWins} of 8 futures; ${SYSN[topSys]} wins ${tally[topSys]}.`,'Either your weights or your favourite is out of line with what you said you care about. Try moving the value sliders until your favourite wins, and notice which values you had to give up.','',null);
+ else{const worst=scen.reduce((a,b)=>sc[a][S.fav]<=sc[b][S.fav]?a:b);C(`${SYSN[S.fav]} survives, but not everywhere`,`You expect ${SYSN[S.fav]} to do best, and by your values it wins ${favWins} of 8 futures.`,`Its weakest future is “${worst}”, where it scores ${Math.round(sc[worst][S.fav]*100)} against ${Math.round(Math.max(...SYS.map(s=>sc[worst][s]))*100)} for the best.`,'Ask whether you would bet on that future not happening.','',null)}
+ // markets vs planning
+ const capOut=[ex,ca].map(x=>x.cap.y),socOut=[ex,ca].map(x=>x.soc.y);
+ if(ag('mkt'))C('Markets beat planners, even with superhuman AI?',str('mkt'),`Capitalism produced the most output in the AI-boom futures (${fx(capOut[0])}× vs ${fx(socOut[0])}× for socialism). It also had the worst poorest-fifth outcome (${fx(ex.cap.b20)}× vs ${fx(ex.soc.b20)}×).`,`The output edge comes from two numbers: the market innovation premium (${S.k.innovDyn}) and how much AI fixes planning (${S.k.planningAI}). ${ag('agi')?'You also said AI will do nearly every job better than humans. Planning is a job. If AI out-predicts every trader, the main argument for prices as information weakens.':'Set AI-fixes-planning to 1 and the premium to 0 and see which way output goes.'}`,'Hayek (1945) argued prices aggregate knowledge no planner can hold. No one has tested that against an AI planner.',{planningAI:1,innovDyn:0});
+ else if(dis('mkt'))C('Planners can match markets?',str('mkt'),`Even with AI fixing half of planning's problems, capitalism out-produced socialism in the AI boom (${fx(capOut[0])}× vs ${fx(socOut[0])}×).`,`Your disagreement only holds if AI fixes planning almost completely (now ${S.k.planningAI}) or markets have no innovation premium (now ${S.k.innovDyn}). Which of those do you actually believe?`,'Historical planned economies grew fast early, then slowed; whether AI changes that is untested.',{planningAI:1});
+ // UBI work
+ const dW=base.cap.emp-base.ubi.emp;
+ if(ag('ubiwork'))C('Basic income ends work?',str('ubiwork'),`In the model, a large permanent dividend cut the share of adults working by ${Math.round(dW*100)} points by 2100 (${pct(base.ubi.emp)} vs ${pct(base.cap.emp)} under capitalism). Most people kept working.`,`That comes from the work-response number (${S.k.ubiElast}), calibrated to real trials. To get “most people stop”, you need a response about 5 times larger than any study has found.`,'OpenResearch: about 1.3 fewer hours a week on $1,000 a month. Alaska\'s dividend: no fall in employment (Jones and Marinescu, 2022).',{ubiElast:.3});
+ else if(dis('ubiwork')&&dW>.08)C('A basic income leaves work untouched?',str('ubiwork'),`Scaled to a permanent dividend worth several times a wage, the model's evidence-based response still cut the share working by ${Math.round(dW*100)} points.`,'Trials so far are small and temporary. Your view extrapolates them; so does the model. Neither of you knows how a permanent, universal transfer behaves.','',null);
+ // jobs
+ const drop=Math.max(...SYS.map(s=>ex[s].emp0-ex[s].minEmp));
+ if(ag('jobs')&&drop>.08)C('Technology always creates more jobs?',str('jobs'),`In the intelligence-explosion future, employment fell by up to ${Math.round(drop*100)} points before new work caught up (if it did).`,`New work comes from the reinstatement assumption (${S.k.reinstate}) and from human-only demand (${S.k.humanPremium}). ${ag('agi')?'You also said AI will do nearly every job better. Then the only jobs left are ones people insist a human does. Your two beliefs only fit together if that demand is large.':'Your belief depends on those numbers staying high when machines can also do the new tasks.'}`,'Autor et al. (2024): about 60% of 2018 US jobs did not exist in 1940. That history had no machine that could learn new tasks as fast as humans.',{reinstate:.1,humanPremium:.2});
+ if(dis('jobs')&&base.cap.emp>base.cap.emp0-.05)C('Technology destroys more jobs than it creates?',str('jobs'),`Under default drift, capitalism ended with ${pct(base.cap.emp)} of adults working vs ${pct(base.cap.emp0)} in 2026.`,'Demand for new and human-made work absorbed most displaced people here. Your pessimism needs the reinstatement or human-premium assumptions to be low.','',{reinstate:.1});
+ // inequality
+ const capB=base.cap.b20,capI=base.cap.Imean;
+ if(ag('ineq'))C('Inequality does not matter if the poor get richer?',str('ineq'),`Under capitalism the poorest fifth ended ${fx(capB)}× richer, yet the Gini reached ${base.cap.gini.toFixed(2)}, owners lobbied taxes down repeatedly, and average instability was ${pct(capI)} vs ${pct(Math.min(...SYS.map(s=>base[s].Imean)))} in the calmest system.`,`${ag('meaning')?'You also said people need jobs for stable lives. You are already granting that something besides absolute income drives stability. ':''}The model adds unrest from relative deprivation (${S.k.status}) and political capture when ownership concentrates. Set the first to 0 and see if your view holds.`,'The richest 10% hold about three-quarters of global wealth today (World Inequality Report 2026).',{status:0});
+ // meaning
+ if(ag('meaning')&&ag('agi')){const best=SYS.reduce((a,b)=>base[a].emp>=base[b].emp?a:b);C('Jobs give meaning, and AI will do every job',`${str('meaning')} / ${str('agi')}`,`The system that kept the most people working was ${SYSN[best]} (${pct(base[best].emp)}).${S.fav!==best?` You picked ${SYSN[S.fav]}.`:''}`,'If both beliefs hold, the future job is either make-work (a job guarantee) or work people choose to give to humans. Which do you prefer, and does your favourite system provide it?','Unemployment lowers wellbeing beyond lost income in many studies; jobless-by-design societies are untested.',{meaning:0})}
+ // energy
+ if(ag('energy'))C('Cheap energy ends scarcity?',str('energy'),`With energy at maximum abundance and slow AI, materials still met only ${pct(Math.min(1,en.cap.res))} of demand by 2100 under capitalism and ${pct(Math.min(1,en.pos.res))} under post-scarcity.`,'Energy unlocks recycling and lower-grade ores in the model, but demand grows with income. Scarcity moves to materials, land and attention. Raise science instead and see what changes.','IRENA: solar at about $0.043/kWh in 2024. Cheap power is real; cheap everything is not the same thing.',null);
+ // competition
+ const fo=R['Fortress world'],co=ca;
+ if(ag('compete'))C('Rivalry drives progress?',str('compete'),`The fortress future had ${SYS.reduce((a,s)=>a+fo[s].crash,0)} collapses and splits across the five worlds; cooperative acceleration had ${SYS.reduce((a,s)=>a+co[s].crash,0)}. Median prosperity under capitalism: ${fx(fo.cap.pp)}× vs ${fx(co.cap.pp)}×.`,'The model lets arms races speed up AI, but war, export controls and closed borders slow how technology spreads. Your belief needs the race effect to beat the diffusion loss.','',null);
+ // ownership
+ if(A.own!==undefined&&A.own!==0){const d=base.dec,u=base.ubi;const ownWins=d.b20>u.b20&&d.gini<u.gini;
+  if((ag('own')&&!ownWins)||(dis('own')&&ownWins))C(ag('own')?'Ownership beats redistribution?':'Redistribution beats ownership?',str('own'),`Co-op ownership: poorest fifth ${fx(d.b20)}×, Gini ${d.gini.toFixed(2)}. Basic income: ${fx(u.b20)}×, Gini ${u.gini.toFixed(2)}.`,'The difference rides on the cost of decentralization at scale and whether high taxes drag growth. Both are assumptions, not findings.','',{scalePenalty:0,taxDrag:0})}
+ // abundance
+ if(ag('abund'))C('Abundance needs no economic system?',str('abund'),`Even where post-scarcity status was reached (${SYS.reduce((a,s)=>a+ca[s].ps,0)} region-wins in the best future), shortages, budget crises and waste from free goods kept appearing. Average unmet resource demand: ${pct(ca.pos.short)}.`,`Rationing reappears as soon as any input is finite: energy, minerals, land, compute, human attention. The model's waste-from-free-goods assumption is ${S.k.priceSignal}; set it to 0 and see if the problem disappears.`,'',{priceSignal:0});
+ if(!cards.length)C('Answer a few statements first','','The stress test compares your answers with outcomes. Mark at least four statements as agree or disagree.','','',null);
+ S.cards=cards;
+ $('testOut').innerHTML=mat+`<h3 style="margin-top:24px">${cards.length} tension${cards.length>1?'s':''} found</h3><div class="cards">`+cards.map((c,i)=>`<div class="card"><h3>${esc(c.title)}</h3><dl>${c.said?`<dt>You said</dt><dd>${c.said}</dd>`:''}<dt>The simulation</dt><dd>${c.sim}</dd>${c.hinge?`<dt>What it hinges on <span class="tag tA">Assumption</span></dt><dd>${c.hinge}</dd>`:''}${c.evid?`<dt>Real-world evidence <span class="tag tE">Evidence</span></dt><dd>${c.evid}</dd>`:''}</dl>${c.test?`<button data-c="${i}">Flip the assumption and re-run</button>`:''}</div>`).join('')+'</div>';}
+function mixVar(v){return`color-mix(in srgb, var(--teal) ${Math.round(v*45)}%, transparent)`}
+$('testOut').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const c=S.cards[+b.dataset.c];Object.assign(S.k,c.test);knobs();build();$('progT').textContent='Assumption changed (see the table below). Re-running…';$('runTest').click()});
+
+window.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key===' '){e.preventDefault();$('play').click()}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{pal();drawBase()});
+new MutationObserver(()=>{pal();drawBase();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+build();
+if(Object.keys(S.ans).length)setTimeout(()=>{},0);
+}
+</script>
+</body>
+</html>

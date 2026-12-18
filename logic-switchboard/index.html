@@ -1,0 +1,519 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Logic Switchboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: the 3D switchboard is the hero; a control dock (mode, switches, live equation, truth table) sits under it; the lesson reads as one column below. One deliberate dark look: an amber test board at night. */
+:root{
+  --ground:#140f08;   /* page, warm amber-black */
+  --panel:#211910;    /* cards and dock */
+  --line:#43321b;     /* hairlines */
+  --text:#fbf1e1;
+  --muted:#bca88a;
+  --copper:#9a8a76;   /* idle wire, pewter */
+  --live:#F59E0B;     /* signature amber: current flowing */
+  --a:#46d3c4;        /* switch A, teal */
+  --b:#ff7ba9;        /* switch B, pink */
+  --off:#ff6b5e;
+  --display:"Unbounded",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--ground);color:var(--text)}
+body{font-family:var(--body);font-size:17px;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--live)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,6vw,50px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--live)}
+.hook{margin:0;color:var(--muted);max-width:62ch}
+.hook b{color:var(--text)}
+
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 35%,#33240d 0%,var(--ground) 72%);height:min(60vh,540px);min-height:340px;touch-action:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);font-family:var(--mono);font-size:12px;white-space:nowrap;padding:3px 7px;border-radius:6px;background:rgba(20,15,8,.82);border:1px solid var(--line);color:var(--text)}
+.tag.a{color:var(--a);border-color:rgba(70,211,196,.5)}
+.tag.b{color:var(--b);border-color:rgba(255,123,169,.5)}
+.tag.dim{color:var(--muted)}
+.status{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);text-align:center;font-weight:700;font-size:15px;padding:8px 14px;border-radius:999px;background:rgba(20,15,8,.88);border:1px solid var(--line);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.on{color:var(--live);border-color:var(--live)}
+.status.off{color:var(--muted)}
+.hint{position:absolute;left:10px;top:10px;font-family:var(--mono);font-size:11px;color:var(--muted);pointer-events:none;max-width:60%}
+
+.dock{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:520px){.tag{font-size:11px;padding:2px 5px}}
+@media (max-width:720px){.dock{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{font:inherit;font-weight:700;font-size:15px;padding:12px 6px;border-radius:10px;border:1px solid var(--line);background:var(--ground);color:var(--muted);cursor:pointer;line-height:1.15}
+.seg button small{display:block;font-weight:400;font-size:11px;font-family:var(--mono);margin-top:3px}
+.seg button[aria-pressed="true"]{color:var(--ground);background:var(--live);border-color:var(--live)}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw button{font:inherit;cursor:pointer;border-radius:12px;padding:14px 10px;border:2px solid var(--line);background:var(--ground);color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:64px}
+.sw button .nm{font-family:var(--display);font-weight:800;font-size:22px}
+.sw button .st{font-family:var(--mono);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+#swA .nm{color:var(--a)} #swB .nm{color:var(--b)}
+#swA[aria-pressed="true"]{border-color:var(--a)} #swB[aria-pressed="true"]{border-color:var(--b)}
+.sw button[aria-pressed="false"] .st{color:var(--muted)}
+.eq{font-family:var(--mono);font-size:16px;background:var(--ground);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+.eq .y{color:var(--live);font-weight:600}
+.eq .ca{color:var(--a)} .eq .cb{color:var(--b)}
+.say{margin:0;color:var(--muted);font-size:15px}
+table.tt{border-collapse:collapse;width:100%;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:16px}
+.tt th,.tt td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center}
+.tt th{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.08em}
+.tt th.ca{color:var(--a)} .tt th.cb{color:var(--b)}
+.tt tr.cur td{background:rgba(245,158,11,.14)}
+.tt tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--live)}
+.tt td.y1{color:var(--live);font-weight:600}
+.tt td.y0{color:var(--muted)}
+.tt td.guess{cursor:pointer}
+.tt td.guess span{display:inline-block;min-width:36px;padding:3px 8px;border-radius:7px;border:1px dashed var(--muted);color:var(--text)}
+.tt td.right span{border-style:solid;border-color:var(--a);color:var(--a)}
+.tt td.wrong span{border-style:solid;border-color:var(--off);color:var(--off)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-weight:600;font-size:14px;cursor:pointer;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--ground);color:var(--text)}
+.btn.pri{background:var(--live);color:var(--ground);border-color:var(--live)}
+.score{font-family:var(--mono);font-size:14px;color:var(--live)}
+
+.lesson{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-family:var(--display);font-weight:500;font-size:20px;margin:0;display:flex;align-items:baseline;gap:10px;text-wrap:balance}
+.card h2 .k{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--live);font-weight:500}
+.card p{margin:0;max-width:66ch}
+.card ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:66ch}
+.card b{color:var(--text)}
+.mono{font-family:var(--mono);font-size:.92em;color:var(--live)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:600px){.pair{grid-template-columns:1fr}}
+.mini{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mini .t{font-family:var(--mono);font-size:12px;color:var(--live);letter-spacing:.06em}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:8px}
+.note{font-size:15px;color:var(--muted)}
+.open{border-color:var(--live)}
+.open h2 .k{color:var(--live)}
+.dock .full{grid-column:1/-1}
+.myst{border:1px dashed var(--live);border-radius:12px;padding:14px;background:radial-gradient(120% 140% at 0% 0%,rgba(245,158,11,.10),transparent 60%)}
+.myst .lbl{color:var(--live)}
+.guess{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.guess button{font:inherit;font-weight:700;font-size:15px;padding:12px 6px;border-radius:10px;border:1px solid var(--live);background:var(--ground);color:var(--live);cursor:pointer}
+.seg button:disabled,.btn:disabled{opacity:.4;cursor:not-allowed}
+.corner{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:10px}
+.chip{font-family:var(--mono);font-size:12px;background:rgba(20,15,8,.85);color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+.chip[aria-pressed="true"]{color:var(--live);border-color:var(--live)}
+:focus-visible{outline:2px solid var(--live);outline-offset:2px}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Universal tool · Logic · L1 Foothold</span>
+    <h1>Every decision is <em>switches</em> in a row or side by side</h1>
+    <p class="hook"><b>Hook:</b> Your staircase light has a switch at the bottom and one at the top. Flip either one, from anywhere, and the light changes. No chip, no app. How does a dumb piece of wire "know" to do that?</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-label="3D switchboard: battery, two switches, wires and a lamp"></canvas>
+    <div class="labels" id="labels"></div>
+    <div class="hint">Drag to rotate · pinch to zoom · tap a switch lever</div>
+    <div class="corner"><button class="chip" id="snd" aria-pressed="true">Sound on</button></div>
+    <div class="status off" id="status">Lamp OFF</div>
+  </div>
+
+  <section class="dock" aria-label="Controls">
+    <div class="col">
+      <span class="lbl">1 · Pick the wiring</span>
+      <div class="seg" role="group" aria-label="Wiring">
+        <button id="mAND" aria-pressed="true">AND<small>in a row</small></button>
+        <button id="mOR" aria-pressed="false">OR<small>side by side</small></button>
+        <button id="mXOR" aria-pressed="false">XOR<small>staircase</small></button>
+      </div>
+      <span class="lbl">2 · Flip the switches</span>
+      <div class="sw">
+        <button id="swA" aria-pressed="false"><span class="nm">A</span><span class="st">0</span></button>
+        <button id="swB" aria-pressed="false"><span class="nm">B</span><span class="st">0</span></button>
+      </div>
+      <div class="eq" id="eq"></div>
+      <p class="say" id="say"></p>
+    </div>
+    <div class="col">
+      <span class="lbl">3 · Truth table (every possible case)</span>
+      <table class="tt" id="tt">
+        <thead><tr><th class="ca">A</th><th class="cb">B</th><th>LAMP</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="row">
+        <button class="btn" id="predictBtn">Predict mode: hide the answers</button>
+        <span class="score" id="score"></span>
+      </div>
+    </div>
+    <div class="col full myst">
+      <span class="lbl">4 · Mystery box challenge</span>
+      <p class="say" id="mystSay">A black box swallows the wiring. Flip A and B, watch the lamp, then name the gate hiding inside. Fewer flips = better detective. Chip companies test sealed chips exactly like this.</p>
+      <div class="row"><button class="btn pri" id="mystBtn">Hide a random gate</button><span class="score" id="streak"></span></div>
+      <div class="guess" id="guessRow" hidden>
+        <button data-g="AND">It's AND</button><button data-g="OR">It's OR</button><button data-g="XOR">It's XOR</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="lesson">
+    <div class="card">
+      <h2><span class="k">First principle</span>Logic is yes/no facts, joined by AND, OR, NOT</h2>
+      <p>Every rule you will ever meet, in code, law, a bank form or a chip, breaks down into small <b>yes/no facts</b> (true = 1, false = 0) joined by three words.</p>
+      <div class="pair">
+        <div class="mini"><span class="t">AND = in a row (series)</span><span>Two security guards at two doors, one after another. You get in only if <b>both</b> say yes. One "no" blocks the path.</span></div>
+        <div class="mini"><span class="t">OR = side by side (parallel)</span><span>Two doors into the same hall. <b>Either</b> one open is enough. Current takes whichever road is open.</span></div>
+      </div>
+      <p>That's the whole trick. A wire is a yes/no machine: current flows (1) or it doesn't (0). Put switches <b>in a row</b> and you've built AND. Put them <b>side by side</b> and you've built OR.</p>
+      <p class="note">Story: George Boole wrote this "algebra of thought" in 1854 as pure maths. Nobody found a use for 80 years. Then in 1937 a 21-year-old MIT student, Claude Shannon, noticed in his master's thesis that telephone relay circuits obey Boole's rules exactly. That one observation is why your phone exists.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">See it</span>What the model is showing</h2>
+      <ul>
+        <li><b>AND:</b> both levers sit on the same wire. Lift either one and the gap kills the current. Lamp = 1 only in the last row of the table.</li>
+        <li><b>OR:</b> the wire splits into two roads. Yellow dots show which road the current actually takes. Lamp = 0 only when both are open.</li>
+        <li><b>XOR (staircase):</b> each switch is a two-way blade that lands on rail 1 or rail 2. The circuit closes only when both blades sit on <b>different</b> settings, so flipping either one always changes the lamp. That's your staircase answer.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">Try it</span>Predict, then flip</h2>
+      <p>Tap <b>Predict mode</b> in the dock. The lamp column turns into "?". Tap each "?" to guess 0 or 1, then hit <b>Check</b>. Do all three wirings. Target: 12 out of 12.</p>
+      <p><b>Mystery box:</b> in the dock, hit <b>Hide a random gate</b>. The wiring vanishes under a black box and you have to work out which gate it is from the lamp alone. Can you always crack it in 3 flips or fewer? Why?</p>
+      <p><b>Puzzle:</b> A bank's rule says: <span class="mono">approve if (salary ≥ ₹40k AND CIBIL ≥ 750) OR a parent co-signs</span>. Draw it in your head as switches. How many switches, and which ones sit in a row?</p>
+      <details><summary>Show answer</summary><p>Three switches. Salary and CIBIL sit <b>in a row</b> (AND) on one road. The co-sign switch sits on a second road <b>beside</b> that pair (OR). Rajesh with ₹55k salary but a 690 score gets rejected, unless his father signs. That's literally what the bank's software checks.</p></details>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">Who uses this</span>People who live inside AND / OR / NOT</h2>
+      <ul>
+        <li><b>Chip designers (VLSI engineers)</b> at Intel, Qualcomm, AMD and NVIDIA's Bengaluru and Hyderabad offices write logic that becomes billions of tiny transistor switches. Their day: write hardware code, simulate it, hunt the one wrong gate.</li>
+        <li><b>Software developers</b> write <span class="mono">if (loggedIn && hasPaid)</span> hundreds of times a day. <span class="mono">&&</span> is AND, <span class="mono">||</span> is OR, <span class="mono">!</span> is NOT.</li>
+        <li><b>Lawyers and compliance officers</b> parse clauses like "eligible if 18+ AND (citizen OR OCI holder)". Most contract disputes are fights over where an AND or OR applies.</li>
+        <li><b>Electricians</b> wire staircase (two-way) switches every week. They call it "2-way" wiring, not XOR, but it's the same circuit.</li>
+        <li><b>Product and growth managers</b> set rules like "show the offer if new user AND city = Mumbai AND not seen in 7 days".</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">Bridge</span>Logic → Rules and Information</h2>
+      <p>A law is a circuit made of words. "You must pay GST if turnover &gt; ₹40 lakh OR you sell across states" is an OR gate, and a lawyer's job is checking which switches are on for a client. Flip to the Information domain and the same gates, shrunk to a few nanometres and repeated about 20 billion times, become the processor in your phone.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="k">Simplified view</span>What the fuller picture adds</h2>
+      <p>Real chips don't use levers. They use <b>transistors</b>, which are switches flipped by voltage instead of a finger. There's also <b>NOT</b> (flip 1 to 0), which a "normally closed" push button does physically: pressing it breaks the circuit. And here's the surprising one: a single gate called <b>NAND</b> (NOT-AND) can be combined to build every other gate. Every computer could be built from one kind of brick.</p>
+    </div>
+
+    <div class="card open">
+      <h2><span class="k">Open question</span>Can a circuit remember?</h2>
+      <p>Everything on this board forgets instantly: let go of the switch and the answer changes. But your phone remembers a password. If all you have are AND, OR and NOT, how do you wire them so a circuit <b>holds</b> a 1 after you take your hand away? (Hint: what if a gate's output feeds back into its own input?)</p>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  const state={mode:'AND',A:0,B:0,predict:false,guesses:[null,null,null,null],checked:false,mystery:false,tested:new Set(),flips:0,streak:0};
+  const fn={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b};
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- three.js setup ----------
+  const stage=document.getElementById('stage'),canvas=document.getElementById('scene'),labelsEl=document.getElementById('labels');
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(42,1,0.1,200);
+  const controls=new THREE.OrbitControls(camera,canvas);
+  controls.enableDamping=true;controls.target.set(0,0,-0.6);controls.maxPolarAngle=Math.PI*0.47;controls.minDistance=6;controls.maxDistance=40;controls.enablePan=false;
+
+  scene.add(new THREE.HemisphereLight(0xf6e6c8,0x140d05,0.75));
+  const dl=new THREE.DirectionalLight(0xffffff,0.65);dl.position.set(4,10,6);scene.add(dl);
+
+  // board
+  const board=new THREE.Mesh(new THREE.BoxGeometry(13.6,0.3,8.6),new THREE.MeshStandardMaterial({color:0x2b1f0e,roughness:0.85}));
+  board.position.set(0,-0.2,-0.6);scene.add(board);
+  const grid=new THREE.GridHelper(13,26,0x5a4120,0x3d2c15);grid.position.set(0,-0.04,-0.6);scene.add(grid);
+
+  const copper=new THREE.MeshStandardMaterial({color:0x9a8a76,metalness:0.6,roughness:0.35});
+  const liveMat=new THREE.MeshBasicMaterial({color:0xf59e0b,transparent:true,opacity:0});
+  const postMat=new THREE.MeshStandardMaterial({color:0xb8c4bf,metalness:0.7,roughness:0.3});
+  const V=(x,z)=>new THREE.Vector3(x,0,z);
+
+  function segBox(a,b,w,h,mat){
+    const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(len+w,h,w),mat);
+    m.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);m.rotation.y=-Math.atan2(dz,dx);return m;
+  }
+  function post(p,parent){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.22,16),postMat);c.position.set(p.x,0.03,p.z);parent.add(c);return c;}
+
+  // fixed parts: battery + lamp + return wire
+  const fixed=new THREE.Group();scene.add(fixed);
+  const batt=new THREE.Group();batt.position.set(-5.4,0.45,0);
+  const bBody=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,2,24),new THREE.MeshStandardMaterial({color:0x1d1f22,roughness:0.5}));bBody.rotation.x=Math.PI/2;batt.add(bBody);
+  const bBand=new THREE.Mesh(new THREE.CylinderGeometry(0.51,0.51,0.7,24),new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:0.4,roughness:0.4}));bBand.rotation.x=Math.PI/2;bBand.position.z=-0.65;batt.add(bBand);
+  const bNub=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.2,16),postMat);bNub.rotation.x=Math.PI/2;bNub.position.z=-1.1;batt.add(bNub);
+  fixed.add(batt);
+  // battery leads
+  [[V(-5.4,-1.1),V(-5.4,-2)],[V(-5.4,-2),V(-5,-2)],[V(-5.4,1),V(-5.4,2)],[V(-5.4,2),V(5,2)],[V(5,2),V(5,0.55)],[V(5,-2),V(5,-0.55)]].forEach(([a,b])=>fixed.add(segBox(a,b,0.12,0.08,copper)));
+  // lamp
+  const lamp=new THREE.Group();lamp.position.set(5,0,0);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.5,0.5,24),new THREE.MeshStandardMaterial({color:0x8b9792,metalness:0.8,roughness:0.3}));base.position.y=0.25;lamp.add(base);
+  const glassMat=new THREE.MeshStandardMaterial({color:0xfff6cc,emissive:0xf59e0b,emissiveIntensity:0,transparent:true,opacity:0.55,roughness:0.1});
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.75,32,24),glassMat);bulb.position.y=1.15;lamp.add(bulb);
+  const fil=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.03,8,24,Math.PI),new THREE.MeshBasicMaterial({color:0x664d1a}));fil.position.y=1.05;lamp.add(fil);
+  const lampLight=new THREE.PointLight(0xffb340,0,9,2);lampLight.position.y=1.3;lamp.add(lampLight);
+  fixed.add(lamp);
+
+  // mode-specific parts
+  let modeGroup=null,switches={},overlay=new THREE.Group(),pickables=[];scene.add(overlay);
+  const tags=[];
+  function clearTags(){tags.splice(0).forEach(t=>t.el.remove());}
+  function addTag(text,pos,cls,id){const el=document.createElement('div');el.className='tag '+(cls||'');el.textContent=text;labelsEl.appendChild(el);const t={el,pos,id};tags.push(t);return t;}
+
+  // SPST lever: pivot -> contact, open = lifted
+  function makeLever(pivot,contact,key,color){
+    const g=new THREE.Group();g.position.set(pivot.x,0.12,pivot.z);
+    const dx=contact.x-pivot.x,dz=contact.z-pivot.z,len=Math.hypot(dx,dz);
+    g.rotation.y=-Math.atan2(dz,dx);
+    const hinge=new THREE.Group();g.add(hinge);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(len,0.1,0.22),new THREE.MeshStandardMaterial({color:0xc9d3cf,metalness:0.8,roughness:0.25}));arm.position.x=len/2;hinge.add(arm);
+    const knob=new THREE.Mesh(new THREE.SphereGeometry(0.24,20,16),new THREE.MeshStandardMaterial({color,roughness:0.4,emissive:color,emissiveIntensity:0.15}));knob.position.set(len*0.82,0.2,0);hinge.add(knob);
+    arm.userData.key=key;knob.userData.key=key;pickables.push(arm,knob);
+    return {g,hinge,len,kind:'spst',angle:0.65,target:0.65};
+  }
+  // SPDT blade: rotates between two contacts
+  function makeBlade(pivot,c1,c0,key,color){
+    const g=new THREE.Group();g.position.set(pivot.x,0.12,pivot.z);
+    const len=Math.hypot(c1.x-pivot.x,c1.z-pivot.z);
+    const yaw=p=>-Math.atan2(p.z-pivot.z,p.x-pivot.x);
+    const hinge=new THREE.Group();g.add(hinge);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(len,0.1,0.22),new THREE.MeshStandardMaterial({color:0xc9d3cf,metalness:0.8,roughness:0.25}));arm.position.x=len/2;hinge.add(arm);
+    const knob=new THREE.Mesh(new THREE.SphereGeometry(0.24,20,16),new THREE.MeshStandardMaterial({color,roughness:0.4,emissive:color,emissiveIntensity:0.15}));knob.position.set(len*0.75,0.2,0);hinge.add(knob);
+    arm.userData.key=key;knob.userData.key=key;pickables.push(arm,knob);
+    const y1=yaw(c1),y0=yaw(c0);
+    return {g,hinge,len,kind:'spdt',y1,y0,angle:y0,target:y0};
+  }
+
+  const TEAL=0x46d3c4,PINK=0xff7ba9;
+  // paths: lists of points the current follows (battery + to - via lamp)
+  const tail=[V(5,-2),V(5,2),V(-5.4,2),V(-5.4,1)];
+  const head=[V(-5.4,-1.1),V(-5.4,-2)];
+  let livePaths=[];
+
+  function buildMode(){
+    if(modeGroup){scene.remove(modeGroup);}
+    modeGroup=new THREE.Group();scene.add(modeGroup);pickables=[];clearTags();switches={};
+    const W=(a,b)=>modeGroup.add(segBox(a,b,0.12,0.08,copper));
+    addTag('Battery 9V',new THREE.Vector3(-5.4,1.3,0),'dim');
+    addTag('Lamp',new THREE.Vector3(5,2.2,0),'dim','lamp');
+    const nFixed=tags.length;
+    if(state.mode==='AND'){
+      W(V(-5,-2),V(-3,-2));W(V(-1,-2),V(1,-2));W(V(3,-2),V(5,-2));
+      [V(-3,-2),V(-1,-2),V(1,-2),V(3,-2)].forEach(p=>post(p,modeGroup));
+      switches.A=makeLever(V(-3,-2),V(-1,-2),'A',TEAL);switches.B=makeLever(V(1,-2),V(3,-2),'B',PINK);
+      addTag('A',new THREE.Vector3(-2,1.1,-2),'a','A');addTag('B',new THREE.Vector3(2,1.1,-2),'b','B');
+      addTag('one road, two gates',new THREE.Vector3(0,0.3,-2.6),'dim');
+    }else if(state.mode==='OR'){
+      const zA=-3.6,zB=-0.6;
+      W(V(-5,-2),V(-3,-2));W(V(3,-2),V(5,-2));W(V(-3,zA),V(-3,zB));W(V(3,zA),V(3,zB));
+      W(V(-3,zA),V(-1,zA));W(V(1,zA),V(3,zA));W(V(-3,zB),V(-1,zB));W(V(1,zB),V(3,zB));
+      [V(-1,zA),V(1,zA),V(-1,zB),V(1,zB)].forEach(p=>post(p,modeGroup));
+      switches.A=makeLever(V(-1,zA),V(1,zA),'A',TEAL);switches.B=makeLever(V(-1,zB),V(1,zB),'B',PINK);
+      addTag('A · road 1',new THREE.Vector3(0,1.1,zA),'a','A');addTag('B · road 2',new THREE.Vector3(0,1.1,zB),'b','B');
+    }else{
+      const r1=-3.2,r2=-0.8;
+      W(V(-5,-2),V(-3.6,-2));W(V(3.6,-2),V(5,-2));
+      W(V(-2,r1),V(2,r1));W(V(-2,r2),V(2,r2));
+      [V(-3.6,-2),V(3.6,-2),V(-2,r1),V(2,r1),V(-2,r2),V(2,r2)].forEach(p=>post(p,modeGroup));
+      // A=1 -> rail1, A=0 -> rail2 ; B=0 -> rail1, B=1 -> rail2  => closed when A!=B
+      switches.A=makeBlade(V(-3.6,-2),V(-2,r1),V(-2,r2),'A',TEAL);
+      switches.B=makeBlade(V(3.6,-2),V(2,r2),V(2,r1),'B',PINK);
+      addTag('A · downstairs',new THREE.Vector3(-3.4,1.1,-2),'a','A');addTag('B · upstairs',new THREE.Vector3(3.4,1.1,-2),'b','B');
+      addTag('rail 1',new THREE.Vector3(0,0.3,r1-0.35),'dim');addTag('rail 2',new THREE.Vector3(0,0.3,r2+0.55),'dim');
+    }
+    tags.slice(nFixed).forEach(t=>t.secret=true);
+    Object.values(switches).forEach(s=>modeGroup.add(s.g));
+    syncSwitchTargets(true);
+  }
+
+  function computePaths(){
+    const {mode,A,B}=state,P=[];
+    const wrap=mid=>[...head,V(-5,-2),...mid,V(5,-2),...tail];
+    if(mode==='AND'){if(A&&B)P.push(wrap([]));}
+    else if(mode==='OR'){
+      if(A)P.push(wrap([V(-3,-2),V(-3,-3.6),V(3,-3.6),V(3,-2)]));
+      if(B)P.push(wrap([V(-3,-2),V(-3,-0.6),V(3,-0.6),V(3,-2)]));
+    }else{
+      const r=A&&!B?-3.2:(!A&&B?-0.8:null);
+      if(r!==null)P.push(wrap([V(-3.6,-2),V(-2,r),V(2,r),V(3.6,-2)]));
+    }
+    return P;
+  }
+
+  // dots
+  const dotGeo=new THREE.SphereGeometry(0.11,10,8),dotMat=new THREE.MeshBasicMaterial({color:0xffc14d});
+  let dots=[];
+  function rebuildOverlay(){
+    while(overlay.children.length)overlay.remove(overlay.children[0]);
+    dots.forEach(d=>scene.remove(d.m));dots=[];
+    livePaths=computePaths().map(pts=>{
+      let L=0;const segs=[];
+      for(let i=0;i<pts.length-1;i++){const l=pts[i].distanceTo(pts[i+1]);if(l<1e-6)continue;segs.push({a:pts[i],b:pts[i+1],l,s:L});L+=l;overlay.add(segBox(pts[i],pts[i+1],0.2,0.12,liveMat));}
+      return {segs,L};
+    });
+    livePaths.forEach((p,pi)=>{const n=Math.round(p.L/0.9);for(let i=0;i<n;i++){const m=new THREE.Mesh(dotGeo,dotMat);m.visible=false;scene.add(m);dots.push({m,p,off:i/n*p.L});}});
+  }
+  function pointAt(p,d){d=((d%p.L)+p.L)%p.L;for(const s of p.segs){if(d<=s.s+s.l){const t=(d-s.s)/s.l;return new THREE.Vector3().lerpVectors(s.a,s.b,t);}}return p.segs[0].a.clone();}
+
+  function syncSwitchTargets(snap){
+    ['A','B'].forEach(k=>{const s=switches[k];if(!s)return;const on=state[k];
+      if(s.kind==='spst'){s.target=on?0:0.65;}else{s.target=on?s.y1:s.y0;}
+      if(snap||reduce)s.angle=s.target;
+    });
+  }
+
+  // ---------- mystery box ----------
+  const qc=document.createElement('canvas');qc.width=qc.height=256;const qx=qc.getContext('2d');
+  qx.fillStyle='#1a1209';qx.fillRect(0,0,256,256);qx.strokeStyle='#f59e0b';qx.lineWidth=6;qx.strokeRect(10,10,236,236);
+  qx.fillStyle='#f59e0b';qx.font='bold 170px sans-serif';qx.textAlign='center';qx.textBaseline='middle';qx.fillText('?',128,138);
+  const qTex=new THREE.CanvasTexture(qc);
+  const sideMat=new THREE.MeshStandardMaterial({color:0x1a1209,roughness:0.6,transparent:true,opacity:0});
+  const topMat=new THREE.MeshStandardMaterial({map:qTex,roughness:0.6,transparent:true,opacity:0,emissive:0xf59e0b,emissiveIntensity:0.08});
+  const box=new THREE.Mesh(new THREE.BoxGeometry(8.6,1.6,4.8),[sideMat,sideMat,topMat,sideMat,sideMat,sideMat]);
+  box.position.set(0,0.75,-2.1);box.visible=false;scene.add(box);
+  let boxT=0;
+
+  // ---------- sparks ----------
+  const sparks=[],sparkGeo=new THREE.SphereGeometry(0.05,6,4);
+  function burst(){if(reduce)return;for(let i=0;i<34;i++){const m=new THREE.Mesh(sparkGeo,new THREE.MeshBasicMaterial({color:i%3?0xffb340:0xfff1c4,transparent:true}));m.position.set(5,1.2,0);const a=Math.random()*Math.PI*2,u=Math.random()*0.8+0.4;m.userData={v:new THREE.Vector3(Math.cos(a)*u*3,2.5+Math.random()*3,Math.sin(a)*u*3),life:1};scene.add(m);sparks.push(m);}}
+
+  // ---------- sound ----------
+  let actx=null,soundOn=true;
+  function ac(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){actx=null;}}if(actx&&actx.state==='suspended')actx.resume();return actx;}
+  function tone(type,f,t0,dur,vol){const a=actx;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+t0+dur);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+0.02);}
+  function clickSnd(){if(!soundOn||!ac())return;tone('square',170,0,0.05,0.06);tone('triangle',90,0,0.08,0.08);}
+  function chime(){if(!soundOn||!actx)return;tone('sine',660,0,0.5,0.07);tone('sine',990,0.09,0.6,0.06);}
+  function buzz(){if(!soundOn||!ac())return;tone('sawtooth',110,0,0.35,0.05);}
+
+  // ---------- UI ----------
+  const $=id=>document.getElementById(id);
+  const statusEl=$('status'),eqEl=$('eq'),sayEl=$('say'),tbody=document.querySelector('#tt tbody'),scoreEl=$('score');
+  const rows=[[0,0],[0,1],[1,0],[1,1]];
+  const sayText={
+    AND:'In a row: current must pass gate A and then gate B. One open gate breaks the whole road.',
+    OR:'Side by side: two roads to the lamp. Any one closed road is enough.',
+    XOR:'Staircase: the circuit closes only when the two blades disagree. So flipping either switch always changes the lamp.'
+  };
+  function renderUI(){
+    const y=fn[state.mode](state.A,state.B);
+    ['AND','OR','XOR'].forEach(m=>{$('m'+m).setAttribute('aria-pressed',!state.mystery&&state.mode===m);$('m'+m).disabled=state.mystery;});
+    $('predictBtn').disabled=state.mystery;
+    [['A','swA'],['B','swB']].forEach(([k,id])=>{$(id).setAttribute('aria-pressed',!!state[k]);$(id).querySelector('.st').textContent=state[k];});
+    statusEl.textContent=y?'Lamp ON · current flows':'Lamp OFF · the path is broken';
+    statusEl.className='status '+(y?'on':'off');
+    eqEl.innerHTML=`Lamp = <span class="ca">A</span> ${state.mode} <span class="cb">B</span> = <span class="ca">${state.A}</span> ${state.mode} <span class="cb">${state.B}</span> = <span class="y">${y}</span>`;
+    sayEl.textContent=sayText[state.mode];
+    if(state.mystery){eqEl.innerHTML=`Lamp = <span class="ca">A</span> <span class="y">???</span> <span class="cb">B</span> = <span class="y">${y}</span>`;sayEl.textContent='The wiring is hidden. Only the lamp tells you anything.';}
+    tbody.innerHTML='';
+    rows.forEach(([a,b],i)=>{
+      const tr=document.createElement('tr');if(a===state.A&&b===state.B)tr.className='cur';
+      const out=fn[state.mode](a,b);
+      let cell;
+      if(state.mystery){cell=state.tested.has(i)?`<td class="${out?'y1':'y0'}">${out?'1 · ON':'0 · off'}</td>`:'<td class="y0">not tested</td>';}
+      else if(state.predict){
+        const g=state.guesses[i];let cls='guess';
+        if(state.checked&&g!==null)cls+=g===out?' right':' wrong';
+        cell=`<td class="${cls}" data-i="${i}"><span>${g===null?'?':g}</span></td>`;
+      }else cell=`<td class="${out?'y1':'y0'}">${out?'1 · ON':'0 · off'}</td>`;
+      tr.innerHTML=`<td>${a}</td><td>${b}</td>${cell}`;tbody.appendChild(tr);
+    });
+    $('predictBtn').textContent=state.predict?(state.checked?'Show answers':'Check my guesses'):'Predict mode: hide the answers';
+    $('predictBtn').className='btn'+(state.predict&&!state.checked?' pri':'');
+    tags.forEach(t=>{if(t.id==='A')t.el.textContent=t.el.textContent.replace(/= \d$/,'').trim()+' = '+state.A;if(t.id==='B')t.el.textContent=t.el.textContent.replace(/= \d$/,'').trim()+' = '+state.B;});
+  }
+  function update(rebuild){if(rebuild)buildMode();else syncSwitchTargets(false);rebuildOverlay();renderUI();}
+  function flip(k){state[k]^=1;clickSnd();if(state.mystery){state.flips++;state.tested.add(state.A*2+state.B);}update(false);}
+  $('swA').onclick=()=>flip('A');$('swB').onclick=()=>flip('B');
+  ['AND','OR','XOR'].forEach(m=>$('m'+m).onclick=()=>{if(state.mystery||state.mode===m)return;ac();state.mode=m;state.guesses=[null,null,null,null];state.checked=false;scoreEl.textContent='';update(true);});
+  tbody.addEventListener('click',e=>{const td=e.target.closest('td.guess');if(!td||state.checked)return;const i=+td.dataset.i;const g=state.guesses[i];state.guesses[i]=g===null?1:(g===1?0:null);renderUI();});
+  $('predictBtn').onclick=()=>{
+    if(!state.predict){state.predict=true;state.checked=false;state.guesses=[null,null,null,null];scoreEl.textContent='Tap each ? to guess';}
+    else if(!state.checked){
+      const ok=rows.filter(([a,b],i)=>state.guesses[i]===fn[state.mode](a,b)).length;
+      state.checked=true;scoreEl.textContent=`${state.mode}: ${ok} / 4 right`+(ok===4?' · clean!':'');
+    }else{state.predict=false;state.checked=false;scoreEl.textContent='';}
+    renderUI();
+  };
+
+  const mystSay=$('mystSay'),guessRow=$('guessRow'),streakEl=$('streak');
+  $('mystBtn').onclick=()=>{
+    ac();const opts=['AND','OR','XOR'];let m=opts[Math.floor(Math.random()*3)];
+    state.mystery=true;state.mode=m;state.predict=false;state.checked=false;scoreEl.textContent='';state.flips=0;state.tested=new Set([state.A*2+state.B]);
+    guessRow.hidden=false;$('mystBtn').disabled=true;
+    mystSay.textContent='Box sealed. Flip A and B, read the lamp, then make your call.';
+    update(true);
+  };
+  guessRow.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||!state.mystery)return;
+    const g=b.dataset.g,ok=g===state.mode,n=state.tested.size;
+    state.mystery=false;guessRow.hidden=true;$('mystBtn').disabled=false;$('mystBtn').textContent='Hide another gate';
+    if(ok){state.streak++;mystSay.textContent=`Cracked it! It was ${state.mode}, and you saw ${n} of 4 rows${n<4?' before calling it. Sharp.':'. Next time, can you call it sooner?'}`;chime();}
+    else{state.streak=0;buzz();mystSay.textContent=`Not quite: it was ${state.mode}, not ${g}. Look at the truth table now and spot the row that gives it away.`;}
+    streakEl.textContent=state.streak?`Streak: ${state.streak}`:'';
+    renderUI();
+  });
+  $('snd').onclick=()=>{soundOn=!soundOn;$('snd').setAttribute('aria-pressed',soundOn);$('snd').textContent=soundOn?'Sound on':'Sound off';if(soundOn)ac();};
+
+  // tap levers in 3D
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
+  canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
+  canvas.addEventListener('pointerup',e=>{
+    if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(moved>8)return;
+    const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(ndc,camera);const hit=ray.intersectObjects(pickables,false)[0];if(hit)flip(hit.object.userData.key);
+  });
+
+  // ---------- resize + loop ----------
+  function resize(){
+    const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+    const a=w/h,th=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const dist=Math.max(14.5,7.6/(th*a));
+    const dir=new THREE.Vector3(0,0.82,0.62).normalize();camera.position.copy(controls.target).addScaledVector(dir,dist);controls.update();
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  let tPrev=performance.now(),flow=0,glow=0,wasOn=false;
+  const tmp=new THREE.Vector3();
+  function loop(t){
+    const dt=Math.min(0.05,(t-tPrev)/1000);tPrev=t;
+    Object.values(switches).forEach(s=>{s.angle+=(s.target-s.angle)*Math.min(1,dt*10);if(s.kind==='spst')s.hinge.rotation.z=s.angle;else s.hinge.rotation.y=s.angle;});
+    // only light up once levers have settled
+    const settled=Object.values(switches).every(s=>Math.abs(s.target-s.angle)<0.03);
+    const on=settled&&fn[state.mode](state.A,state.B)===1;
+    if(on&&!wasOn){burst();chime();}wasOn=on;
+    glow+=((on?1:0)-glow)*Math.min(1,dt*6);
+    boxT+=((state.mystery?1:0)-boxT)*Math.min(1,dt*(reduce?60:5));box.visible=boxT>0.02;sideMat.opacity=topMat.opacity=Math.min(1,boxT*1.1);box.position.y=0.75+(1-boxT)*2.5;
+    for(let i=sparks.length-1;i>=0;i--){const m=sparks[i],u=m.userData;u.v.y-=7*dt;m.position.addScaledVector(u.v,dt);if(m.position.y<0.05){m.position.y=0.05;u.v.y*=-0.35;u.v.x*=0.7;u.v.z*=0.7;}u.life-=dt*0.9;m.material.opacity=Math.max(0,u.life);if(u.life<=0){scene.remove(m);m.material.dispose();sparks.splice(i,1);}}
+    glassMat.emissiveIntensity=glow*1.6;lampLight.intensity=glow*2.4;liveMat.opacity=glow*0.35;
+    if(!reduce)flow+=dt*2.2;
+    dots.forEach(d=>{d.m.visible=glow>0.2;if(d.m.visible){d.m.position.copy(pointAt(d.p,d.off+flow));d.m.position.y=0.12;}});
+    controls.update();renderer.render(scene,camera);
+    const r=stage.getBoundingClientRect();
+    tags.forEach(tg=>{tmp.copy(tg.pos).project(camera);const vis=tmp.z<1;tg.el.style.display=(vis&&!(tg.secret&&boxT>0.3))?'':'none';tg.el.style.left=((tmp.x+1)/2*r.width)+'px';tg.el.style.top=((1-tmp.y)/2*r.height)+'px';});
+    requestAnimationFrame(loop);
+  }
+  update(true);resize();requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

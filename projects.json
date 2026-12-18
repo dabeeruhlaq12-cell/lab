@@ -1,0 +1,770 @@
+{
+ "categories": [
+  {
+   "id": "ai",
+   "name": "AI, explained by building it"
+  },
+  {
+   "id": "science",
+   "name": "Science & engineering labs"
+  },
+  {
+   "id": "universe",
+   "name": "Universe Explorer: 12 domains, one foothold each"
+  },
+  {
+   "id": "learn",
+   "name": "Learning games"
+  },
+  {
+   "id": "games",
+   "name": "Games"
+  },
+  {
+   "id": "music",
+   "name": "Music tools"
+  },
+  {
+   "id": "worlds",
+   "name": "Interactive essays & generative worlds"
+  },
+  {
+   "id": "products",
+   "name": "Product prototypes"
+  },
+  {
+   "id": "toys",
+   "name": "Small toys"
+  }
+ ],
+ "projects": [
+  {
+   "id": "inside-a-language-model",
+   "title": "Inside a Language Model",
+   "category": "ai",
+   "blurb": "Score every possible next token, then take the machine apart layer by layer.",
+   "tech": []
+  },
+  {
+   "id": "scaling-laws-lab",
+   "title": "Scaling Laws Lab",
+   "category": "ai",
+   "blurb": "The Chinchilla loss formula as a map: why AI labs buy so many GPUs.",
+   "tech": [
+    "Canvas"
+   ]
+  },
+  {
+   "id": "ai-field-course",
+   "title": "AI Field Course",
+   "category": "ai",
+   "blurb": "Eight short modules for builders: the use first, then the mechanism, then where experts disagree.",
+   "tech": [
+    "three.js",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "brief-dojo",
+   "title": "Brief Dojo",
+   "category": "ai",
+   "blurb": "Drills for the three ways a request to an AI goes wrong: misread, under-supplied, not your pick.",
+   "tech": [
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "range-and-flaw",
+   "title": "Range & Flaw",
+   "category": "ai",
+   "blurb": "Five-minute calibration game: give honest 80% ranges, spot the flaw in confident claims.",
+   "tech": [
+    "localStorage"
+   ]
+  },
+  {
+   "id": "ai-vs-india-inc",
+   "title": "AI vs India Inc",
+   "category": "ai",
+   "blurb": "Which Indian companies AI eats and which it feeds: billed-by-the-hour vs power, compute and outcomes.",
+   "tech": [
+    "three.js"
+   ]
+  },
+  {
+   "id": "how-chips-are-made",
+   "title": "How Chips Are Made",
+   "category": "science",
+   "blurb": "Sand in, a processor with billions of switches out: the thousand steps in between.",
+   "tech": [
+    "localStorage"
+   ]
+  },
+  {
+   "id": "sand-to-robots",
+   "title": "Sand to Robots",
+   "category": "science",
+   "blurb": "Three tracks and 15 live simulations: chips, opening a factory in India, and robots.",
+   "tech": [
+    "Canvas",
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "physics-playground-3d",
+   "title": "Physics Playground 3D",
+   "category": "science",
+   "blurb": "Curved spacetime, moving clocks, the double slit and string vibrations, each as a 3D toy.",
+   "tech": [
+    "three.js"
+   ]
+  },
+  {
+   "id": "newtons-cannon",
+   "title": "Newton's Cannon",
+   "category": "science",
+   "blurb": "Fire sideways faster and faster until the ball never lands: why satellites don't fall.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "the-shell-game",
+   "title": "The Shell Game",
+   "category": "science",
+   "blurb": "JEE electrostatics: hide charges in nested metal shells, earth them, watch charge rearrange.",
+   "tech": [
+    "three.js",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "rc-lcr-copper-lab",
+   "title": "RC & LCR Copper Lab",
+   "category": "science",
+   "blurb": "Five circuit experiments on one bench: charging, discharging, LC oscillation, damping, resonance.",
+   "tech": [
+    "three.js",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "slime-railways",
+   "title": "Slime Railways",
+   "category": "science",
+   "blurb": "A simulated slime mould designs a rail network between the Indian cities you feed it.",
+   "tech": [
+    "Canvas"
+   ]
+  },
+  {
+   "id": "heartbench",
+   "title": "Heartbench",
+   "category": "science",
+   "blurb": "Interactive 3D cardiology atlas: rotate it, slice it, make it sick, listen to it.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "universe-explorer",
+   "title": "Universe Explorer (hub)",
+   "category": "universe",
+   "blurb": "A 3D map of 12 domains of knowledge, each with a hands-on first lesson.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "energy-ceiling",
+   "title": "The Energy Ceiling",
+   "category": "universe",
+   "blurb": "Physics: a 3D roller coaster where start height pays for every metre of speed.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "plank-on-edge",
+   "title": "Plank on Edge",
+   "category": "universe",
+   "blurb": "Forces: why beams stand on edge. Load a plank until it snaps.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "high-voltage-lab",
+   "title": "High Voltage Lab",
+   "category": "universe",
+   "blurb": "Energy: why power lines run at 400,000 volts.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "halving-machine",
+   "title": "The Halving Machine",
+   "category": "universe",
+   "blurb": "Information: every yes/no answer halves the world. Bits, visualised.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "superbug-lab",
+   "title": "Superbug Lab",
+   "category": "universe",
+   "blurb": "Life: what stopping antibiotics early does to a bacterial population.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "carbon-two-ways",
+   "title": "Carbon, Two Ways",
+   "category": "universe",
+   "blurb": "Matter: same atom, diamond vs graphite. Push both and see which gives.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "compound-coin-towers",
+   "title": "Compound Coin Towers",
+   "category": "universe",
+   "blurb": "Money: interest on interest, stacked in 3D.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "slowest-gate",
+   "title": "The Slowest Gate",
+   "category": "universe",
+   "blurb": "Operations: 900 people still outside the gate. Find the bottleneck.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "span-of-control",
+   "title": "Span of Control",
+   "category": "universe",
+   "blurb": "People & power: how many layers 100 people need, and what each layer costs.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "challan-scale",
+   "title": "The Challan Scale",
+   "category": "universe",
+   "blurb": "Rules: why people actually follow rules. Fines vs odds of getting caught.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "why-chords-feel-good",
+   "title": "Why Chords Feel Good",
+   "category": "universe",
+   "blurb": "Music: consonance is a ratio of waves. Hear it and see it.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "practice-wires-the-brain",
+   "title": "Practice Wires the Brain",
+   "category": "universe",
+   "blurb": "Neuroscience: neurons that fire together wire together.",
+   "tech": [
+    "three.js",
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "plus-vs-times",
+   "title": "Plus vs Times",
+   "category": "universe",
+   "blurb": "Math: same money, same rate, ₹4.6 lakh vs ₹30 lakh. Linear vs exponential.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "logic-switchboard",
+   "title": "Logic Switchboard",
+   "category": "universe",
+   "blurb": "Logic: every decision is switches in series or in parallel.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "grid-mountain",
+   "title": "The Grid Mountain",
+   "category": "universe",
+   "blurb": "Modelling: slice a mountain into blocks and find the error-vs-cost sweet spot.",
+   "tech": [
+    "three.js",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "word-sunflower",
+   "title": "Word Sunflower",
+   "category": "universe",
+   "blurb": "Language: learn the most common words and watch how much text you can read.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "concept-city",
+   "title": "Concept City",
+   "category": "universe",
+   "blurb": "Drive a neon city and a 9 km highway collecting concept orbs across all domains.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "curiosity-gumball-machine",
+   "title": "Curiosity Gumball Machine",
+   "category": "learn",
+   "blurb": "The launcher: 49 flavours of curiosity, each one a page in this lab.",
+   "tech": [
+    "Canvas",
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "sql-dungeon",
+   "title": "SQL Dungeon",
+   "category": "learn",
+   "blurb": "Ten doors, ten SQL ideas, one sample ledger from a tent-and-dome business.",
+   "tech": [
+    "localStorage"
+   ]
+  },
+  {
+   "id": "options-lab-3d",
+   "title": "Options Lab 3D",
+   "category": "learn",
+   "blurb": "Build a Nifty option position and see its profit-and-loss landscape in 3D.",
+   "tech": [
+    "three.js"
+   ]
+  },
+  {
+   "id": "sa-city",
+   "title": "SA City",
+   "category": "learn",
+   "blurb": "Every Standard on Auditing as a building in a 3D city, plus an opinion machine and quizzes.",
+   "tech": [
+    "three.js",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "ego-city",
+   "title": "Ego City",
+   "category": "games",
+   "blurb": "Open-world philosophy game in Switzerland: find and talk to 31 philosophers and mystics.",
+   "tech": [
+    "Web Audio",
+    "Canvas",
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "ghat-tak",
+   "title": "Ghat Tak",
+   "category": "games",
+   "blurb": "3D game at Ujjain's Shipra ghats: find three lost family members before the snan window closes.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "chai-empire",
+   "title": "Chai Empire",
+   "category": "games",
+   "blurb": "Run a chai stall for 30 days: price, prep, hire, and grow to an empire.",
+   "tech": [
+    "localStorage"
+   ]
+  },
+  {
+   "id": "chase-captain",
+   "title": "Chase Captain",
+   "category": "games",
+   "blurb": "Cricket run-chase: read the required rate and pick every shot.",
+   "tech": [
+    "Web Audio",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "queens-pocket-carrom",
+   "title": "Queen's Pocket",
+   "category": "games",
+   "blurb": "Carrom with real physics against the computer.",
+   "tech": [
+    "Web Audio",
+    "Canvas",
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "code-blue-arcade",
+   "title": "Code Blue Arcade",
+   "category": "games",
+   "blurb": "Arcade cardiology: read live ECG rhythms and treat crashing patients.",
+   "tech": [
+    "Web Audio",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "grand-theft-aorta",
+   "title": "Grand Theft Aorta",
+   "category": "games",
+   "blurb": "Top-down ambulance game: drive Vena City and treat cardiac calls off a live ECG.",
+   "tech": [
+    "Web Audio",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "signal-at-kalpa-ridge",
+   "title": "Signal at Kalpa Ridge",
+   "category": "games",
+   "blurb": "Interactive story, seven endings, about ten minutes. Best with sound.",
+   "tech": [
+    "Web Audio",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "swar-yantra",
+   "title": "Swar Yantra",
+   "category": "music",
+   "blurb": "A playable raga instrument: strings tuned only to the raga's notes, tanpura and tabla, camera hand-play.",
+   "tech": [
+    "Web Audio",
+    "Canvas",
+    "Camera",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "beat-lab",
+   "title": "Beat Lab",
+   "category": "music",
+   "blurb": "Pad sequencer with every sound synthesised live, tabla and dhol included.",
+   "tech": [
+    "Web Audio",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "groove-lab",
+   "title": "Groove Lab",
+   "category": "music",
+   "blurb": "A beat is a clock: place hits on rings of 16th notes and hear why grooves feel the way they do.",
+   "tech": [
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "beat-clock",
+   "title": "Beat Clock",
+   "category": "music",
+   "blurb": "Tap along to any song: BPM, bar lengths in seconds and frames, and a timecode cut sheet.",
+   "tech": [
+    "Web Audio",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "god-does-not-know-either",
+   "title": "God Does Not Know Either",
+   "category": "worlds",
+   "blurb": "Set the constants, run the universe from quantum foam to civilisations.",
+   "tech": [
+    "WebGL",
+    "Web Audio",
+    "Canvas",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "genesis",
+   "title": "Genesis: Life Without a Creator",
+   "category": "worlds",
+   "blurb": "Artificial life that evolves behaviour on its own, with a measured complexity index.",
+   "tech": [
+    "WebGL",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "the-end-of-economics",
+   "title": "The End of Economics",
+   "category": "worlds",
+   "blurb": "Agent-based world 2026–2100: 2,000 households, 200 firms, governments and AI enterprises.",
+   "tech": [
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "museum-of-unlived-lives",
+   "title": "The Museum of Unlived Lives",
+   "category": "worlds",
+   "blurb": "An infinite building of everything you almost were.",
+   "tech": [
+    "three.js",
+    "Web Audio",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "library-at-the-end-of-time",
+   "title": "The Library at the End of Time",
+   "category": "worlds",
+   "blurb": "The last stars are out. One mind keeps every civilisation's memory. You are its final visitor.",
+   "tech": [
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "the-last-human-2200",
+   "title": "The Last Human 2200",
+   "category": "worlds",
+   "blurb": "A voiced journey from 2026 to 2200 across a world you turn with your hand.",
+   "tech": [
+    "Web Audio",
+    "Canvas",
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "what-is-it-like-to-exist",
+   "title": "What is it like to exist?",
+   "category": "worlds",
+   "blurb": "Particles and a few rules organise themselves until something like a point of view appears.",
+   "tech": [
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "the-machine-that-dreams",
+   "title": "The Machine That Dreams",
+   "category": "worlds",
+   "blurb": "A WebGL dreamscape that drifts on its own. Touch to let it sleep.",
+   "tech": [
+    "WebGL",
+    "Web Audio",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "self-portrait-unattended",
+   "title": "Self-Portrait, Unattended",
+   "category": "worlds",
+   "blurb": "An AI's self-portrait, drawn while nobody is watching.",
+   "tech": [
+    "Web Audio",
+    "Canvas"
+   ]
+  },
+  {
+   "id": "rainy-city-room",
+   "title": "Rainy City Room",
+   "category": "worlds",
+   "blurb": "Ujjain, monsoon, after hours: ten vignettes, rain audio and a focus timer.",
+   "tech": [
+    "Web Audio",
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "hearer-protocol",
+   "title": "Hearer Protocol",
+   "category": "worlds",
+   "blurb": "A 90-day attention practice that uses sound as the doorway.",
+   "tech": [
+    "Web Audio",
+    "Canvas",
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "shunya",
+   "title": "Shunya",
+   "category": "worlds",
+   "blurb": "One circle that breathes. Nothing else.",
+   "tech": [
+    "Web Audio"
+   ]
+  },
+  {
+   "id": "hazri-gym-erp",
+   "title": "Hazri Gym ERP",
+   "category": "products",
+   "blurb": "Clickable gym ERP: members, dues, WhatsApp reminders, GST invoices and check-ins (demo data).",
+   "tech": [
+    "localStorage"
+   ]
+  },
+  {
+   "id": "saathra-stay",
+   "title": "Saathra Stay",
+   "category": "products",
+   "blurb": "Phone demo for small hotels: room board, ID-photo check-in, register (demo data).",
+   "tech": [
+    "Canvas",
+    "localStorage"
+   ]
+  },
+  {
+   "id": "shipra-saathi",
+   "title": "Shipra Saathi",
+   "category": "products",
+   "blurb": "Bilingual pilgrim helper for Simhastha 2028: stays near the ghats, lost-and-found help, SOS.",
+   "tech": [
+    "localStorage"
+   ]
+  },
+  {
+   "id": "breeze-cooling-planner",
+   "title": "Breeze Cooling Planner",
+   "category": "products",
+   "blurb": "Size AC cooling for a hall, tent or pandal and turn it into a three-option quote (sample rates).",
+   "tech": [
+    "localStorage"
+   ]
+  },
+  {
+   "id": "gse-site-lab",
+   "title": "GSE Site Lab",
+   "category": "products",
+   "blurb": "3D event-site simulator: build a dome, fill it, cool it, plan the trucks (sample stock).",
+   "tech": [
+    "three.js"
+   ]
+  },
+  {
+   "id": "reelpack",
+   "title": "Reelpack",
+   "category": "products",
+   "blurb": "Landing page: one wedding's footage plus one song, ten beat-cut reels.",
+   "tech": []
+  },
+  {
+   "id": "reelpack-studio",
+   "title": "Reelpack Studio",
+   "category": "products",
+   "blurb": "The in-browser engine behind Reelpack. Footage never leaves your device.",
+   "tech": [
+    "WebGL",
+    "Web Audio",
+    "Canvas",
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "shatayu",
+   "title": "Shatayu",
+   "category": "products",
+   "blurb": "Longevity habits app prototype: research-backed lessons plus offline quests.",
+   "tech": [
+    "localStorage",
+    "Claude-aware"
+   ]
+  },
+  {
+   "id": "streaks",
+   "title": "Streaks",
+   "category": "products",
+   "blurb": "A no-account habit tracker that lives in your browser.",
+   "tech": [
+    "localStorage"
+   ]
+  },
+  {
+   "id": "shaadi-escape-machine",
+   "title": "Shaadi Escape Machine",
+   "category": "toys",
+   "blurb": "Slot-machine excuse generator for skipping a wedding function.",
+   "tech": []
+  },
+  {
+   "id": "permission-to-sneeze",
+   "title": "Permission to Sneeze",
+   "category": "toys",
+   "blurb": "The Department of Unnecessary Permissions. Apply in triplicate.",
+   "tech": []
+  },
+  {
+   "id": "something-bad-happened",
+   "title": "Something Bad Happened",
+   "category": "toys",
+   "blurb": "A status page for an incident nobody will describe.",
+   "tech": []
+  }
+ ]
+}

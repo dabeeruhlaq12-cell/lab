@@ -1,0 +1,295 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Grid Mountain</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 3D stage with live readouts on top, one slider + chart below, then the six-step micro-lesson. Single dark "model room" look by choice (slate base + mint signature). */
+:root{--bg:#0f1623;--panel:#1b2535;--line:#334155;--fg:#eef2f7;--mute:#94a3b8;--accent:#34d399;--real:#cbd5e1;--good:#34d399;--bad:#ff6b6b;
+--display:'Archivo','Arial Narrow',sans-serif;--body:'Archivo',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0}
+h1{font:800 clamp(28px,6.5vw,44px)/1.02 var(--display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--mute);margin:0;max-width:65ch}
+#stage{position:relative;height:min(62vh,520px);min-height:340px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0b111c;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;left:0;top:0;font:600 12px var(--mono);color:var(--fg);background:rgba(15,22,35,.78);border:1px solid var(--line);padding:2px 7px;border-radius:5px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-150%)}
+.lbl.r{color:var(--real)}
+#hud{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:rgba(15,22,35,.82);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:600 14px var(--mono);font-variant-numeric:tabular-nums}
+.chip b{display:block;font:400 10px var(--mono);color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+#verdict{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(15,22,35,.88);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:15px}
+.ok{color:var(--good)}.warn{color:#fbbf24}.bad{color:var(--bad)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.big{font:600 26px var(--mono);font-variant-numeric:tabular-nums}
+.big small{font-size:14px;color:var(--mute);font-weight:400}
+label.k{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--accent);margin:0}
+button{font:600 15px var(--body);min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#263244;color:var(--fg);cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:#052e1f;border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--real);outline-offset:2px}
+#chart{width:100%;height:170px;display:block}
+.lesson{display:flex;flex-direction:column;gap:10px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.step h2{font:800 19px/1.2 var(--display);margin:0 0 6px;display:flex;gap:10px;align-items:baseline}
+.step h2 span{font:600 12px var(--mono);color:var(--accent);letter-spacing:.08em;text-transform:uppercase}
+.step p,.step li{margin:0 0 8px;max-width:68ch}
+.step ul{margin:0;padding-left:20px}
+.step p:last-child{margin-bottom:0}
+.note{font-size:14px;color:var(--mute)}
+code{font-family:var(--mono);font-size:.92em;color:var(--accent)}
+details{border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+
+.mission{border-color:var(--accent);background:linear-gradient(160deg,rgba(52,211,153,.10),transparent 55%),var(--panel)}
+.mission h2{font:800 22px/1.15 var(--display);margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:600 15px var(--mono);font-variant-numeric:tabular-nums;min-width:0}
+.stat b{display:block;font:400 10px var(--mono);color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+#mResult{margin:0;font-size:15px}
+.win{animation:win 1.2s ease-out}
+@keyframes win{0%{box-shadow:0 0 0 0 rgba(52,211,153,.7)}100%{box-shadow:0 0 0 22px rgba(52,211,153,0)}}
+.lbl.m{color:var(--accent);border-color:var(--accent)}
+.lbl.s{color:#fbbf24}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">Universal tool · Modelling · L1 Foothold</p>
+  <h1>The Grid Mountain</h1>
+  <p class="sub">Every forecast, game and bridge design starts by chopping reality into blocks. Fewer blocks means cheap and blurry; more blocks means sharp and expensive. Find the sweet spot, then catch a storm on a budget.</p>
+
+  <div id="stage" aria-label="3D terrain: real mountain as a light wireframe, the model as slate-to-mint blocks">
+    <div id="hud">
+      <div class="chip"><b>Grid</b><span id="hGrid">8 × 8</span></div>
+      <div class="chip"><b>Cell size</b><span id="hCell">15 km</span></div>
+      <div class="chip"><b>Error</b><span id="hErr">–</span></div>
+      <div class="chip"><b>Compute cost</b><span id="hCost">–</span></div>
+    </div>
+    <div id="verdict">Drag to rotate, pinch to zoom.</div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <label class="k" for="res">Model resolution (cells per side)</label>
+      <span class="big" id="resOut">8 <small>× 8</small></span>
+    </div>
+    <input id="res" type="range" min="2" max="64" step="1" value="8" aria-describedby="resHelp">
+    <p class="note" id="resHelp" style="margin:0">The real mountain is 120 km wide. Each block stores one number: the average height of the ground inside it.</p>
+    <div class="row">
+      <button id="bReal" aria-pressed="true">Show reality</button>
+      <button id="bErr" aria-pressed="false">Colour by error</button>
+      <button id="bSpin" aria-pressed="false">Auto-rotate</button>
+    </div>
+    <canvas id="chart" aria-label="Chart of error against compute cost"></canvas>
+    <p class="note" style="margin:0">Each dot is one grid size. Mint dot is yours. Amber dashed line is the 5% target. Watch the curve flatten: the last few % of accuracy cost the most.</p>
+  </div>
+
+  <div class="panel mission" id="mission">
+    <p class="eyebrow" style="margin:0">Mission · Storm on the ridge</p>
+    <h2>IMD needs tomorrow's forecast. A cloudburst is brewing over the thin ridge.</h2>
+    <p class="sub" style="margin:0">Your supercomputer budget is <strong>₹50 lakh per run</strong> (each block costs ₹25,000 to simulate). Pick a grid that is cheap enough to run <em>and</em> sharp enough to see the storm. Slide and watch the ridge.</p>
+    <div class="stats">
+      <div class="stat"><b>Run cost</b><span id="mCost">–</span></div>
+      <div class="stat"><b>Ridge seen</b><span id="mSeen">–</span></div>
+      <div class="stat"><b>Forecast</b><span id="mFc">–</span></div>
+    </div>
+    <p id="mResult">–</p>
+  </div>
+
+  <div class="lesson">
+    <div class="step"><h2><span>Hook</span>Kal baarish hogi ya nahi?</h2>
+      <p>IMD's forecast on your phone comes from a computer that has never seen tomorrow. It runs a <em>model</em>: a fake, simplified Earth chopped into boxes. India's Bharat Forecast System (IITM Pune, 2025) uses boxes about 6 km wide. Why 6 km and not 6 metres? That one question is the whole of modelling.</p>
+    </div>
+    <div class="step"><h2><span>First principle</span>A model is a useful lie</h2>
+      <p>Reality has infinite detail. No computer, brain or spreadsheet can hold it. So you <strong>throw away detail on purpose</strong> and keep only what matters for your question. Statistician George Box put it as "All models are wrong, but some are useful."</p>
+      <p>Analogy: a Mumbai local train map. It ignores real distances, curves and buildings. It's "wrong" everywhere, and it's perfect for choosing your station. A satellite photo is "right" and useless for that job.</p>
+      <p>The key variable is <strong>resolution</strong>: how small your blocks are. Halve the block size and you get 4× the blocks (in 3D with time steps, about 16×). Error falls, but slower and slower. That curve of diminishing returns is what every modeller is fighting.</p>
+      <p class="note">Simplified view: here error is just height. Real weather models track wind, temperature, moisture and pressure in every box, in 3D layers, stepping forward in time. Things smaller than a box (one thunderstorm cloud) get "parameterised": guessed with a rule of thumb.</p>
+    </div>
+    <div class="step"><h2><span>See it</span>The 3D model above</h2>
+      <p>Light grey wireframe = reality. Blocks = your model. Turn on <strong>Colour by error</strong>: red blocks are where the model lies most. Notice the thin ridge on the right. At coarse grids it simply vanishes, averaged into flat land. A storm that forms on that ridge would be invisible to your forecast.</p>
+    </div>
+    <div class="step"><h2><span>Try it</span>Find the sweet spot</h2>
+      <p>1. Find the <strong>smallest</strong> grid where error drops below 5%. The bottom bar turns green when you hit it.</p>
+      <p>2. Play the <strong>Storm on the ridge</strong> mission above. There is exactly one grid that wins. Then try 15 and 16. Something strange happens.</p>
+      <p>3. Predict first: going from 2 to 8 cells per side costs 16× more compute and removes about 9 points of error. Going from 16 to 64 also costs 16× more. How many points does it remove?</p>
+      <details><summary>Answer</summary><p>14 × 14 is the smallest grid under 5% (about 4.3%). Going 16 → 64 costs the same 16× jump as 2 → 8, but removes only about 3 points (4.4% → 1.1%). Same price, a third of the gain.</p><p><strong>Mission:</strong> 14 × 14 costs ₹49 lakh and sees the ridge. The surprise is that 15 and 16 are finer, yet they <em>lose</em> the storm. At those sizes a block edge falls right on the ridge, so it gets split between two blocks and averaged into flat land. Where your boxes sit matters, not only how small they are. Engineers call this <em>aliasing</em>, and it's the same reason a spinning car wheel looks like it's turning backwards on video. That's why IMD doesn't run 100-metre boxes for the whole planet: a 4× bigger supercomputer bill for a small gain. They put fine grids only where it matters (a city, a cyclone) and keep coarse grids elsewhere.</p></details>
+    </div>
+    <div class="step"><h2><span>Who uses this</span>Basically everyone who decides with numbers</h2>
+      <ul>
+        <li><strong>Weather & climate scientists</strong> (IMD, IITM, NCMRWF): tune grid size against supercomputer hours, check yesterday's forecast against reality all day.</li>
+        <li><strong>Structural engineers</strong>: split a bridge into "finite elements" (same blocks idea) in software like ANSYS, refine the mesh where stress concentrates.</li>
+        <li><strong>Game & VFX artists</strong>: use "level of detail": a far-away tree is 50 triangles, a close one 50,000.</li>
+        <li><strong>Financial analysts</strong>: a DCF model is a spreadsheet simplification of a whole company. They choose which 10 numbers matter.</li>
+        <li><strong>Event planners (like you at GSE)</strong>: a budget sheet with ticket price × footfall − venue − artist fee is a model too. Good ones know which line is the fragile guess.</li>
+      </ul>
+    </div>
+    <div class="step"><h2><span>Bridge</span>Your ear is a grid model</h2>
+      <p>Digital audio does exactly this to sound: it samples the wave 44,100 times a second at a fixed bit depth. Too few samples and high notes vanish, just like the thin ridge did. 44.1 kHz was chosen because human hearing tops out near 20 kHz; more resolution costs storage for gains you can't hear. Same sweet-spot logic, different universe.</p>
+      <p><strong>Open question for next round:</strong> if the model can't see the ridge, but you <em>know</em> storms start there, how do you sneak that knowledge back in without paying for a finer grid?</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const W=10, KM=120, FINE=192, HMAX=3.2;
+// "Reality": a big peak, a thin sharp ridge, a valley, some bumps.
+function h(x,z){
+  let v=2.6*Math.exp(-((x+1.4)**2+(z+0.6)**2)/3.2);
+  v+=1.6*Math.exp(-((x-2.6)**2)/0.06-((z-0.3)**2)/5);   // thin ridge
+  v-=0.7*Math.exp(-((x-0.6)**2+(z-2.6)**2)/1.4);         // valley
+  v+=0.35*Math.sin(x*1.7)*Math.cos(z*1.3)+0.8;
+  v+=0.9*Math.exp(-((x+3)**2+(z-3)**2)/0.35);            // small hill
+  return Math.max(0,v);
+}
+const fine=new Float32Array(FINE*FINE);let lo=1e9,hi=-1e9;
+for(let i=0;i<FINE;i++)for(let j=0;j<FINE;j++){const x=-W/2+(i+.5)*W/FINE,z=-W/2+(j+.5)*W/FINE;const v=h(x,z);fine[i*FINE+j]=v;lo=Math.min(lo,v);hi=Math.max(hi,v);}
+const range=hi-lo;
+function blocks(N){
+  const sum=new Float64Array(N*N),cnt=new Float64Array(N*N);
+  for(let i=0;i<FINE;i++){const a=Math.floor(i*N/FINE);for(let j=0;j<FINE;j++){const b=Math.floor(j*N/FINE);sum[a*N+b]+=fine[i*FINE+j];cnt[a*N+b]++;}}
+  const avg=new Float64Array(N*N);for(let k=0;k<N*N;k++)avg[k]=sum[k]/cnt[k];
+  const err=new Float64Array(N*N);let se=0;
+  for(let i=0;i<FINE;i++){const a=Math.floor(i*N/FINE);for(let j=0;j<FINE;j++){const b=Math.floor(j*N/FINE);const d=fine[i*FINE+j]-avg[a*N+b];se+=d*d;err[a*N+b]+=d*d;}}
+  for(let k=0;k<N*N;k++)err[k]=Math.sqrt(err[k]/cnt[k])/range;
+  return {avg,err,pct:100*Math.sqrt(se/(FINE*FINE))/range};
+}
+const table=[];for(let N=2;N<=64;N++)table[N]=blocks(N).pct;
+
+// Scene
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b111c);scene.fog=new THREE.Fog(0x0b111c,22,40);
+const cam=new THREE.PerspectiveCamera(45,1,.1,100);cam.position.set(9,9,11);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.target.set(0,1,0);ctl.maxPolarAngle=Math.PI*.48;ctl.minDistance=6;ctl.maxDistance=28;
+scene.add(new THREE.HemisphereLight(0xdfffee,0x1a1410,.75));const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(6,12,4);scene.add(sun);
+const base=new THREE.Mesh(new THREE.BoxGeometry(W+.4,.2,W+.4),new THREE.MeshStandardMaterial({color:0x334155}));base.position.y=-.1;scene.add(base);
+// reality wireframe
+const tg=new THREE.PlaneGeometry(W,W,80,80);tg.rotateX(-Math.PI/2);const p=tg.attributes.position;
+for(let k=0;k<p.count;k++)p.setY(k,h(p.getX(k),p.getZ(k))*HMAX/hi+0.02);
+tg.computeVertexNormals();
+const real=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({color:0xcbd5e1,wireframe:true,transparent:true,opacity:.38}));scene.add(real);
+// blocks
+const MAXI=64*64;const boxG=new THREE.BoxGeometry(1,1,1);boxG.translate(0,.5,0);
+const boxM=new THREE.MeshStandardMaterial({roughness:.85,metalness:0});
+const inst=new THREE.InstancedMesh(boxG,boxM,MAXI);inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(inst);
+const m4=new THREE.Matrix4(),col=new THREE.Color();
+const cLow=new THREE.Color(0x3b4a61),cHigh=new THREE.Color(0x34d399),cOk=new THREE.Color(0x334155),cBad=new THREE.Color(0xff4d4d);
+let N=8,errMode=false,cur=null;
+const tgtH=new Float32Array(MAXI),curH=new Float32Array(MAXI);let prevN=0,prevH=new Float32Array(MAXI);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ridgeBase(x){return h(x,.3)-1.6*Math.exp(-((x-2.6)**2)/0.06);}
+const RIDGE={x:2.6,z:.3},BUDGET=5000000,PER=25000;
+function ridgeSeen(){const s=W/N,a=Math.floor((RIDGE.x+W/2)/s),b=Math.floor((RIDGE.z+W/2)/s);return {v:(cur.avg[a*N+b]-ridgeBase(RIDGE.x))/1.6,a,b};}
+function setMatrices(){const s=W/N,gap=N>40?0:0.04*s;for(let a=0;a<N;a++)for(let b=0;b<N;b++){const k=a*N+b;m4.makeScale(s-gap,curH[k],s-gap);m4.setPosition(-W/2+(a+.5)*s,0,-W/2+(b+.5)*s);inst.setMatrixAt(k,m4);}inst.instanceMatrix.needsUpdate=true;}
+function rebuild(){
+  const sameN=prevN===N;cur=blocks(N);const s=W/N;
+  const old=sameN?null:Float32Array.from(curH);
+  for(let a=0;a<N;a++)for(let b=0;b<N;b++){
+    const k=a*N+b,ht=Math.max(.02,cur.avg[k]*HMAX/hi);tgtH[k]=ht;
+    if(!sameN){if(prevN){const pa=Math.min(prevN-1,Math.floor((a+.5)*prevN/N)),pb=Math.min(prevN-1,Math.floor((b+.5)*prevN/N));curH[k]=reduce?ht:old[pa*prevN+pb];}else curH[k]=reduce?ht:.02;}
+    if(errMode)col.copy(cOk).lerp(cBad,Math.min(1,cur.err[k]/0.18));else col.copy(cLow).lerp(cHigh,cur.avg[k]/hi);
+    inst.setColorAt(k,col);
+  }
+  prevN=N;inst.count=N*N;setMatrices();if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
+  ui();
+}
+// Storm: real cloud + rain over the ridge, and the model's forecast cloud
+const ridgeTop=h(RIDGE.x,RIDGE.z)*HMAX/hi;
+const cloud=new THREE.Group();const cm=new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:1,transparent:true,opacity:.92});
+[[0,0,0,.75],[.6,.1,.3,.55],[-.55,.05,-.2,.6],[.15,.35,-.4,.5],[-.2,.25,.5,.5]].forEach(([x,y,z,r])=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),cm);m.position.set(x,y,z);cloud.add(m);});
+cloud.position.set(RIDGE.x,ridgeTop+2.1,RIDGE.z);scene.add(cloud);
+const RN=220,rp=new Float32Array(RN*6),rv=[];
+for(let i=0;i<RN;i++){rv.push({x:RIDGE.x+(Math.random()-.5)*1.4,z:RIDGE.z+(Math.random()-.5)*1.8,y:Math.random()*2,sp:.04+Math.random()*.03});}
+const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(rp,3));
+const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xcbd5e1,transparent:true,opacity:.6}));scene.add(rain);
+const flash=new THREE.PointLight(0xe0f2fe,0,8);flash.position.copy(cloud.position);scene.add(flash);
+const fc=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),new THREE.MeshBasicMaterial({color:0x34d399,wireframe:true}));fc.visible=false;scene.add(fc);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.04,8,48),new THREE.MeshBasicMaterial({color:0x34d399,transparent:true,opacity:0}));ring.rotation.x=Math.PI/2;scene.add(ring);let ringT=1;
+let won=false;
+// labels
+const labels=[{t:'Main peak',x:-1.4,z:-.6,r:1},{t:'Thin ridge',x:2.6,z:.3,r:1},{t:'Valley',x:.6,z:2.6,r:1},{t:'One block = 1 number',x:4.2,z:4.2,blk:1},{t:'Real storm',cloud:1,s:1},{t:'Model: clear sky',fc:1}].map(o=>{const d=document.createElement('div');d.className='lbl'+(o.r?' r':'')+(o.s?' s':'');d.textContent=o.t;stage.appendChild(d);o.el=d;return o;});
+const v3=new THREE.Vector3();
+function placeLabels(){
+  const w=stage.clientWidth,hh=stage.clientHeight;
+  for(const o of labels){
+    let y;if(o.blk){const s=W/N,a=Math.min(N-1,Math.floor((o.x+W/2)/s)),b=Math.min(N-1,Math.floor((o.z+W/2)/s));y=cur.avg[a*N+b]*HMAX/hi;v3.set(-W/2+(a+.5)*s,y,-W/2+(b+.5)*s);}
+    else if(o.cloud){v3.copy(cloud.position).y+=.9;}
+    else if(o.fc){const rs=ridgeSeen(),s=W/N;v3.set(-W/2+(rs.a+.5)*s,tgtH[rs.a*N+rs.b]+1.9,-W/2+(rs.b+.5)*s);}
+    else{y=h(o.x,o.z)*HMAX/hi+.15;v3.set(o.x,y,o.z);}
+    v3.project(cam);const vis=v3.z<1&&(o.r?showReal:true);
+    o.el.hidden=!vis;o.el.style.left=((v3.x+1)/2*w)+'px';o.el.style.top=((1-v3.y)/2*hh)+'px';
+  }
+}
+// UI
+const $=id=>document.getElementById(id);let showReal=true;
+function fmtCost(n){const c=n*n/4;return c<10?c.toFixed(1)+'×':Math.round(c)+'×';}
+function ui(){
+  const e=cur.pct;$('resOut').innerHTML=N+' <small>× '+N+'</small>';$('hGrid').textContent=N+' × '+N;
+  $('hCell').textContent=(KM/N).toFixed(KM/N<10?1:0)+' km';$('hErr').textContent=e.toFixed(1)+' %';$('hErr').className=e<5?'ok':e<10?'warn':'bad';
+  $('hCost').textContent=fmtCost(N);
+  let msg;
+  if(e<5&&N>1&&table[N-1]>=5)msg='<b class="ok">Sweet spot found.</b> '+N+'×'+N+' is the smallest grid under 5% error.';
+  else if(e<5&&N>=40)msg='<b class="warn">Under 5%, but pricey.</b> '+fmtCost(N)+' the compute of a 2×2 grid for ~'+(table[N-8]-e).toFixed(1)+'% less error than 8 steps back.';
+  else if(e<5)msg='<b class="ok">Under 5% error.</b> Can you go coarser and still stay under?';
+  else if(N<=6)msg='<b class="bad">Too blurry.</b> The thin ridge and valley have vanished into the average.';
+  else msg='<b class="warn">Getting closer.</b> '+e.toFixed(1)+'% error. Target: under 5% with the fewest blocks.';
+  $('verdict').innerHTML=msg;drawChart();mission();
+}
+function rupee(v){return v>=1e7?'₹'+(v/1e7).toFixed(2)+' Cr':'₹'+(v/1e5).toFixed(1)+' L';}
+function mission(){
+  const rs=ridgeSeen(),seen=rs.v>=.6,cost=N*N*PER,ok=cost<=BUDGET;
+  $('mCost').textContent=rupee(cost);$('mCost').className=ok?'ok':'bad';
+  $('mSeen').textContent=Math.round(Math.max(0,rs.v)*100)+'%';$('mSeen').className=seen?'ok':'bad';
+  $('mFc').textContent=seen?'Storm':'Clear sky';$('mFc').className=seen?'ok':'bad';
+  const lb=labels[5];lb.el.textContent=seen?'Model: storm warning':'Model: clear sky';lb.el.className='lbl'+(seen?' m':' s');
+  fc.visible=seen;const s=W/N;fc.position.set(-W/2+(rs.a+.5)*s,tgtH[rs.a*N+rs.b]+1.1,-W/2+(rs.b+.5)*s);
+  let r;
+  if(seen&&ok){r='<b class="ok">Mission complete.</b> '+N+'×'+N+' sees the cloudburst for '+rupee(cost)+'. Villages downstream get their warning.';
+    if(!won){won=true;ringT=0;ring.position.set(fc.position.x,tgtH[rs.a*N+rs.b]+.05,fc.position.z);const m=$('mission');m.classList.remove('win');void m.offsetWidth;m.classList.add('win');}}
+  else{won=false;
+    if(seen)r='<b class="warn">Storm caught, budget blown.</b> '+rupee(cost)+' is over ₹50 L. Can a coarser grid still see it?';
+    else if(ok)r='<b class="bad">Missed it.</b> Your model says clear sky while it pours on the ridge. The ridge block is averaged into flat land.';
+    else r='<b class="bad">Over budget and still blind.</b> Finer isn\'t always better here. Look at where the block edges fall.';}
+  $('mResult').innerHTML=r;
+}
+function drawChart(){
+  const c=$('chart'),dpr=Math.min(devicePixelRatio,2),w=c.clientWidth,hh=c.clientHeight;c.width=w*dpr;c.height=hh*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,hh);
+  const L=44,R=10,T=10,B=30,maxE=Math.ceil(table[2]/5)*5,maxC=Math.log2(64*64/4);
+  const X=n=>L+(Math.log2(n*n/4)/maxC)*(w-L-R),Y=e=>T+(1-e/maxE)*(hh-T-B);
+  g.font='11px JetBrains Mono, monospace';g.fillStyle='#94a3b8';g.strokeStyle='#334155';g.lineWidth=1;
+  for(let e=0;e<=maxE;e+=5){g.beginPath();g.moveTo(L,Y(e));g.lineTo(w-R,Y(e));g.stroke();g.fillText(e+'%',6,Y(e)+4);}
+  [1,16,256,1024].forEach(cv=>{const x=L+Math.log2(cv)/maxC*(w-L-R);const tx=cv+'×';g.fillText(tx,Math.min(x-8,w-R-g.measureText(tx).width),hh-14);});
+  g.fillText('compute cost (log) →',w-R-150,hh-1);
+  g.strokeStyle='#fbbf24';g.setLineDash([4,4]);g.beginPath();g.moveTo(L,Y(5));g.lineTo(w-R,Y(5));g.stroke();g.setLineDash([]);
+  g.fillStyle='rgba(203,213,225,.14)';g.beginPath();g.moveTo(X(2),Y(0));for(let n=2;n<=64;n++)g.lineTo(X(n),Y(table[n]));g.lineTo(X(64),Y(0));g.fill();
+  g.strokeStyle='#cbd5e1';g.lineWidth=2;g.beginPath();for(let n=2;n<=64;n++)n==2?g.moveTo(X(n),Y(table[n])):g.lineTo(X(n),Y(table[n]));g.stroke();
+  g.fillStyle='#34d399';g.beginPath();g.arc(X(N),Y(table[N]),6,0,7);g.fill();
+}
+$('res').addEventListener('input',e=>{N=+e.target.value;rebuild();});
+$('bReal').onclick=e=>{showReal=!showReal;real.visible=showReal;e.target.setAttribute('aria-pressed',showReal);};
+$('bErr').onclick=e=>{errMode=!errMode;e.target.setAttribute('aria-pressed',errMode);rebuild();};
+$('bSpin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.setAttribute('aria-pressed',ctl.autoRotate);};
+function resize(){const w=stage.clientWidth,hh=stage.clientHeight;renderer.setSize(w,hh,false);cam.aspect=w/hh;cam.updateProjectionMatrix();drawChart();}
+addEventListener('resize',resize);
+rebuild();resize();
+let t0=performance.now();
+(function loop(){requestAnimationFrame(loop);const t=performance.now()/1000;
+  let moving=false;for(let k=0;k<N*N;k++){const d=tgtH[k]-curH[k];if(Math.abs(d)>.002){curH[k]+=d*.16;moving=true;}else curH[k]=tgtH[k];}
+  if(moving)setMatrices();
+  if(!reduce){for(let i=0;i<RN;i++){const r=rv[i];r.y-=r.sp;const g=h(r.x,r.z)*HMAX/hi;if(r.y<g-cloud.position.y+.3){r.y=-.2;}const Y=cloud.position.y+r.y;rp.set([r.x,Y,r.z,r.x-.02,Y-.22,r.z],i*6);}rg.attributes.position.needsUpdate=true;
+    cloud.position.x=RIDGE.x+Math.sin(t*.4)*.12;flash.intensity=(Math.sin(t*7)>.985||Math.random()>.995)?3:flash.intensity*.85;
+    fc.rotation.y=t*.8;fc.position.y+=Math.sin(t*2)*.003;}
+  if(ringT<1){ringT+=.015;const sc=.3+ringT*3;ring.scale.set(sc,sc,sc);ring.material.opacity=1-ringT;}
+  ctl.update();renderer.render(scene,cam);placeLabels();})();
+})();
+</script>
+
+</body></html>

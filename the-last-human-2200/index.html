@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Last Human 2200</title>
+<meta name="claude:search" content="An interactive cinematic experience set in the year 2200, where you are the last unmodified biological human in a world run by a superintelligence. Turn a living procedural planet, scrub a timeline from 2026 to 2200, talk with the machine Mind, make irreversible moral choices, watch biological and digital minds exchange thoughts, and collect hidden memories. Dark space visuals with particle systems and generative ambient music, in the spirit of science fiction films and novels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE an occasion: hushed, vast, tender science fiction
+   IDEA a film you can walk into: seven scenes joined by letterboxed cuts, a Mind that speaks
+   PICTURE full-screen procedural canvas: the planet, the river of time, the Mind, the scales, the mirror, the sky of memories
+   COLOUR night #020306, starlight ink #ece6d8, warm human gold #f3c77a, machine cyan #7fe3ff, rose heartbeat #ff6f8e
+   TYPE Cormorant Garamond for every spoken and titled word, Jost light for the instruments
+   LAYOUT one fixed canvas, thin text layers per scene, glyph rail at the bottom; on phones everything stacks to the centre column */
+:root{color-scheme:dark;--bg:#020306;--ink:#ece6d8;--dim:#8d887e;--gold:#f3c77a;--cyan:#7fe3ff;--rose:#ff6f8e;--violet:#c9b6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font:300 16px/1.55 Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.layer{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 1.4s,visibility 0s 1.4s;z-index:5}
+.layer.on{opacity:1;visibility:visible;transition:opacity 1.4s}
+.hit{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Living simulation"></canvas>
+
+<style>
+#lbT,#lbB{position:fixed;left:0;right:0;height:0;background:#000;z-index:30;transition:height 1.2s cubic-bezier(.7,0,.2,1)}
+#lbT{top:0}#lbB{bottom:0}
+body.cine #lbT,body.cine #lbB{height:12vh}
+#fade{position:fixed;inset:0;background:#000;opacity:1;z-index:29;pointer-events:none;transition:opacity 1s}
+#card{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-50%);text-align:center;z-index:31;opacity:0;transition:opacity 1.1s;pointer-events:none}
+#card.on{opacity:1}
+#card small{display:block;font:italic 300 clamp(16px,2vw,20px) "Cormorant Garamond",serif;color:var(--dim);margin-bottom:8px}
+#card h2{font:300 clamp(40px,8vw,92px)/1 "Cormorant Garamond",serif;margin:0;letter-spacing:-.01em}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:28;transition:opacity 1.6s}
+</style>
+<div id="lbT"></div><div id="lbB"></div><div id="fade"></div><div id="flash"></div>
+<div id="card"><small id="cardSub"></small><h2 id="cardH"></h2></div>
+
+<style>
+#chrome{position:fixed;inset:0;pointer-events:none;z-index:20;opacity:0;transition:opacity 2s}
+#chrome.on{opacity:1}
+#home{position:absolute;top:max(16px,env(safe-area-inset-top));left:20px;font:italic 400 19px "Cormorant Garamond",serif;color:var(--dim);pointer-events:auto;padding:6px 0}
+#home:hover{color:var(--ink)}
+#ctl{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;display:flex;gap:6px;pointer-events:auto}
+#ctl button{min-width:44px;height:44px;display:grid;place-items:center;color:var(--dim);font-size:14px;padding:0 8px;border-radius:22px}
+#ctl button:hover,#ctl button.on{color:var(--ink)}
+#ctl svg{width:22px;height:22px}
+#nav{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto}
+#glyphs{display:flex;gap:4px}
+#glyphs button{width:46px;height:46px;display:grid;place-items:center;color:#6f6b64;border-radius:50%;transition:color .4s,transform .4s;position:relative}
+#glyphs button:hover{color:var(--ink);transform:translateY(-2px)}
+#glyphs button.on{color:var(--gold)}
+#glyphs button.call::after{content:"";position:absolute;inset:6px;border-radius:50%;border:1px solid var(--gold);animation:call 2s ease-out infinite}
+@keyframes call{from{opacity:.9;transform:scale(.7)}to{opacity:0;transform:scale(1.35)}}
+#glyphs svg{width:24px;height:24px}
+#navName{font:italic 300 16px "Cormorant Garamond",serif;color:var(--dim);height:22px;white-space:nowrap}
+#sub{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 86px);transform:translateX(-50%);width:min(760px,calc(100% - 40px));text-align:center;font:italic 300 clamp(19px,2.3vw,26px)/1.35 "Cormorant Garamond",serif;z-index:22;opacity:0;transition:opacity 1.2s;pointer-events:none;text-shadow:0 0 18px #000,0 0 4px #000}
+#sub.on{opacity:1}
+#toast{position:fixed;top:max(22px,env(safe-area-inset-top));left:50%;transform:translate(-50%,-10px);z-index:32;text-align:center;opacity:0;transition:opacity 1.2s,transform 1.2s;pointer-events:none;width:min(520px,calc(100% - 140px))}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast small{display:block;font-size:13px;color:var(--dim)}
+#toast b{font:italic 400 22px "Cormorant Garamond",serif;color:var(--gold)}
+</style>
+<div id="chrome">
+  <button id="home" title="Return to the beginning">The Last Human</button>
+  <div id="ctl">
+    <button id="bVoice" class="on" title="The Mind's spoken voice">voice</button>
+    <button id="bSound" class="on" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave1" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+  </div>
+  <nav id="nav" aria-label="Scenes">
+    <div id="glyphs">
+      <button data-s="planet" aria-label="The Garden of Earth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="3.4" transform="rotate(-18 12 12)"/></svg></button>
+      <button data-s="timeline" aria-label="The Long River"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2 14c3-6 5-6 7 0s4 6 6 0 4-5 7-2"/><path d="M2 10c4 3 7 3 10 0s6-3 10 0" opacity=".5"/></svg></button>
+      <button data-s="dialogue" aria-label="A Conversation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
+      <button data-s="dilemmas" aria-label="The Weighing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M12 3v18M4 7h16M8 21h8"/><path d="M4 7l-3 6a3 3 0 0 0 6 0zM20 7l-3 6a3 3 0 0 0 6 0z"/></svg></button>
+      <button data-s="mind" aria-label="The Mirror"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="5" cy="7" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="13" r="2.4"/><circle cx="6" cy="19" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.6 8.3l3.6 3M17.4 7.4l-3.6 3.8M10.3 14.6l-3 3M13.8 14.4l3.6 2.4"/></svg></button>
+      <button data-s="vault" aria-label="What Remains"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M12 2l1.8 8.2L22 12l-8.2 1.8L12 22l-1.8-8.2L2 12l8.2-1.8z"/></svg></button>
+    </div>
+    <div id="navName"></div>
+  </nav>
+</div>
+<div id="sub"></div>
+<div id="toast"><small>A memory returns</small><b id="toastT"></b></div>
+
+<style>
+#L-title .wake{position:absolute;left:50%;top:66%;transform:translateX(-50%);text-align:center}
+#wake{font:italic 300 clamp(28px,3.6vw,40px) "Cormorant Garamond",serif;padding:10px 28px;color:var(--ink);text-shadow:0 0 24px rgba(243,199,122,.6);animation:breathe 4.5s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.55;text-shadow:0 0 8px rgba(243,199,122,.2)}}
+#L-title p{margin:6px 0 0;color:var(--dim);font-size:14px}
+</style>
+<div class="layer" id="L-title">
+  <div class="wake"><button id="wake" class="hit">Wake</button><p id="wakeNote">Sound on. Headphones, and a little time.</p></div>
+</div>
+
+<style>
+#L-planet .hud{position:absolute;left:20px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);font-size:13px;color:var(--dim);line-height:1.7;font-variant-numeric:tabular-nums}
+#L-planet .hud b{font-weight:400;color:var(--ink)}
+#L-planet .hint{position:absolute;right:20px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);font-size:13px;color:var(--dim);text-align:right;max-width:240px}
+#whisper{position:fixed;z-index:6;max-width:260px;font:italic 300 18px/1.35 "Cormorant Garamond",serif;color:var(--ink);opacity:0;transition:opacity 1.4s;pointer-events:none;text-shadow:0 0 14px #000,0 0 3px #000}
+#whisper.on{opacity:1}
+#whisper::before{content:"";position:absolute;left:-14px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+@media(max-width:600px){#L-planet .hint{display:none}#L-planet .hud{bottom:auto;top:76px}}
+</style>
+<div class="layer" id="L-planet">
+  <div class="hud" id="hud"></div>
+  <div class="hint">Drag to turn the world. Touch a light to hear who lives there. Scroll or pinch to come closer.</div>
+</div>
+<div id="whisper"></div>
+
+<style>
+#L-timeline .yr{position:absolute;left:max(5vw,20px);top:max(64px,9vh);font:300 clamp(72px,15vw,190px)/.85 "Cormorant Garamond",serif;letter-spacing:-.03em;font-variant-numeric:lining-nums}
+#L-timeline .era{position:absolute;left:max(5vw,20px);top:calc(max(64px,9vh) + clamp(72px,15vw,190px)*.9);font:italic 300 clamp(20px,2.4vw,28px) "Cormorant Garamond",serif;color:var(--dim)}
+#frags{position:absolute;left:max(5vw,20px);right:max(5vw,20px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 28px;transition:opacity .5s}
+#frags div{font:400 clamp(16px,1.5vw,19px)/1.3 "Cormorant Garamond",serif}
+#frags span{display:block;font:300 12px Jost,sans-serif;margin-bottom:4px}
+.tlhint{position:absolute;right:max(5vw,20px);top:max(70px,10vh);font-size:13px;color:var(--dim);text-align:right}
+@media(max-width:760px){#frags{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}#frags div{font-size:15px}.tlhint{display:none}}
+</style>
+<div class="layer" id="L-timeline">
+  <div class="yr serif" id="tlYear">2026</div>
+  <div class="era" id="tlEra">The Threshold</div>
+  <div class="tlhint">Drag across the river of time.<br>Past is bright. The future is still dim.</div>
+  <div id="frags"></div>
+</div>
+
+<style>
+#L-dialogue .speech{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(720px,calc(100% - 40px));text-align:center}
+#you{font:italic 300 17px "Cormorant Garamond",serif;color:var(--dim);min-height:24px;margin-bottom:6px}
+#line{font:400 clamp(20px,2.4vw,27px)/1.42 "Cormorant Garamond",serif;min-height:3em;text-wrap:pretty;cursor:pointer}
+#opts{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:opacity .6s}
+#opts button{font:italic 300 clamp(17px,1.9vw,21px) "Cormorant Garamond",serif;color:var(--gold);padding:7px 14px;min-height:40px;opacity:.82;transition:opacity .3s,letter-spacing .4s}
+#opts button:hover{opacity:1;letter-spacing:.01em;text-shadow:0 0 16px rgba(243,199,122,.6)}
+#say{margin-top:14px;display:flex;justify-content:center}
+#sayIn{width:min(420px,100%);background:transparent;border:0;border-bottom:1px solid #3a3630;color:var(--ink);font:italic 300 18px "Cormorant Garamond",serif;text-align:center;padding:8px 4px;outline:none}
+#sayIn::placeholder{color:#5e5a53}
+#sayIn:focus{border-color:var(--gold)}
+@media(max-height:700px){#L-dialogue .speech{top:52%}}
+</style>
+<div class="layer" id="L-dialogue">
+  <div class="speech">
+    <div id="you"></div>
+    <div id="line" class="hit" title="Touch to finish the sentence"></div>
+    <div id="opts" class="hit"></div>
+    <form id="say" class="hit" autocomplete="off"><input id="sayIn" maxlength="140" placeholder="or say anything"></form>
+  </div>
+</div>
+
+<style>
+#L-dilemmas .head{position:absolute;left:50%;top:max(70px,11vh);transform:translateX(-50%);width:min(640px,calc(100% - 40px));text-align:center}
+#dmN{font:300 13px Jost,sans-serif;color:var(--dim)}
+#dmT{font:300 clamp(36px,5vw,58px)/1 "Cormorant Garamond",serif;margin:6px 0 12px}
+#dmX{font:400 clamp(17px,1.8vw,20px)/1.45 "Cormorant Garamond",serif;color:#cfc8b8;min-height:4.4em}
+#dmX.reply{font-style:italic;color:var(--ink)}
+.side{position:absolute;top:56%;transform:translateY(-50%);width:min(300px,40vw);display:grid;justify-items:center;text-align:center;gap:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+#sideL{left:max(4vw,10px)}#sideR{right:max(4vw,10px)}
+.side svg{width:92px;height:92px;overflow:visible}
+.side .lab{font:italic 400 clamp(19px,2.1vw,25px)/1.2 "Cormorant Garamond",serif}
+.side .wh{font-size:13px;color:var(--dim);min-height:3.2em;opacity:0;transition:opacity .6s}
+.side:hover .wh,.side.hold .wh{opacity:1}
+#dmFoot{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px);font-size:13px;color:var(--dim);text-align:center;width:calc(100% - 40px)}
+#dmDone{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 40px));text-align:center;display:none}
+#dmDone h3{font:300 clamp(34px,4.6vw,52px)/1.05 "Cormorant Garamond",serif;margin:0 0 18px}
+#dmDone ol{list-style:none;padding:0;margin:0 0 22px;font:italic 400 19px/1.7 "Cormorant Garamond",serif;color:#d8d1c2}
+#dmDone .lk{font:italic 400 20px "Cormorant Garamond",serif;color:var(--gold);padding:8px 14px}
+@media(max-width:640px){.side{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 110px);transform:none;width:44vw}.side svg{width:72px;height:72px}#dmFoot{display:none}.side .wh{display:none}}
+</style>
+<div class="layer" id="L-dilemmas">
+  <div class="head" id="dmHead"><div id="dmN"></div><div id="dmT"></div><div id="dmX"></div></div>
+  <div class="side hit" id="sideL"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#3b342a" stroke-width="1"/><circle id="ringL" cx="46" cy="46" r="40" fill="none" stroke="#f3c77a" stroke-width="2.4" stroke-dasharray="0 999" transform="rotate(-90 46 46)" stroke-linecap="round"/><circle cx="46" cy="46" r="5" fill="#f3c77a"/></svg><div class="lab" id="labL"></div><div class="wh" id="whL"></div></div>
+  <div class="side hit" id="sideR"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#28363b" stroke-width="1"/><circle id="ringR" cx="46" cy="46" r="40" fill="none" stroke="#7fe3ff" stroke-width="2.4" stroke-dasharray="0 999" transform="rotate(-90 46 46)" stroke-linecap="round"/><circle cx="46" cy="46" r="5" fill="#7fe3ff"/></svg><div class="lab" id="labR"></div><div class="wh" id="whR"></div></div>
+  <div id="dmFoot">Press and hold to choose. Choices are permanent, and the world will remember them.</div>
+  <div id="dmDone" class="hit"><h3>The weighing is complete.</h3><ol id="dmList"></ol><button class="lk" data-go="planet">See the world you made</button><button class="lk" id="toLetter">Read the letter</button></div>
+</div>
+
+<style>
+#mCap{position:absolute;left:50%;transform:translateX(-50%);top:max(70px,10vh);width:min(620px,calc(100% - 40px));text-align:center;font:italic 300 clamp(20px,2.3vw,26px)/1.35 "Cormorant Garamond",serif;transition:opacity 1.5s}
+.mlab{position:absolute;font:300 13px Jost,sans-serif;color:var(--dim);transform:translate(-50%,0);transition:opacity 1s;white-space:nowrap}
+</style>
+<div class="layer" id="L-mind">
+  <div id="mCap">Move your attention through them. Touch to send a thought across.</div>
+  <div class="mlab" id="mlB">biological, slow, warm, irregular</div>
+  <div class="mlab" id="mlD">digital, fast, exact, vast</div>
+</div>
+
+<style>
+#vTip{position:absolute;font:italic 300 17px "Cormorant Garamond",serif;color:var(--ink);pointer-events:none;opacity:0;transition:opacity .4s;transform:translate(-50%,-150%);white-space:nowrap;text-shadow:0 0 10px #000}
+#vTip.on{opacity:1}
+#vCount{position:absolute;left:50%;top:max(70px,10vh);transform:translateX(-50%);text-align:center;font:italic 300 22px "Cormorant Garamond",serif;color:var(--dim);width:calc(100% - 40px)}
+#mem{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(2,3,6,.95),rgba(2,3,6,.82) 70%);opacity:0;visibility:hidden;transition:opacity 1s,visibility 0s 1s;padding:20px}
+#mem.on{opacity:1;visibility:visible;transition:opacity 1s}
+#mem .in{width:min(600px,100%);max-height:80vh;overflow:auto;text-align:center}
+#mem small{font-size:13px;color:var(--dim)}
+#mem h3{font:300 clamp(34px,5vw,54px)/1.05 "Cormorant Garamond",serif;margin:6px 0 18px;color:var(--gold)}
+#mem p{font:400 clamp(18px,2vw,22px)/1.55 "Cormorant Garamond",serif;margin:0 0 12px;white-space:pre-line;text-align:left}
+#mem .row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+#mem .row button{font:italic 400 19px "Cormorant Garamond",serif;color:var(--gold);padding:8px 14px;min-height:44px}
+#vEnd{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);width:min(640px,calc(100% - 40px));text-align:center;display:none}
+#vEnd p{font:italic 300 clamp(22px,3vw,32px)/1.3 "Cormorant Garamond",serif;margin:0 0 10px}
+#vEnd button{font-size:13px;color:var(--dim);padding:8px}
+</style>
+<div class="layer" id="L-vault">
+  <div id="vCount"></div>
+  <div id="vTip"></div>
+  <div id="vEnd" class="hit"><p>You were never the last. You were the first one we chose to remember.</p><button id="reset">Begin again, and forget everything you chose</button></div>
+</div>
+<div id="mem" role="dialog" aria-label="Memory"><div class="in"><small id="memK"></small><h3 id="memH"></h3><div id="memP"></div><div class="row" id="memRow"></div></div></div>
+
+<script>
+{
+/* ============ core ============ */
+const TAU=Math.PI*2,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const $=id=>document.getElementById(id);
+const C=$('cv'),X=C.getContext('2d');
+let W=0,H=0,dpr=1;
+const ptr={x:-999,y:-999,down:false,sx:0,sy:0,moved:0,last:performance.now(),id:null};
+function h3(x,y,z){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1440662683);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function vn3(x,y,z){const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),xf=x-xi,yf=y-yi,zf=z-zi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),w=zf*zf*(3-2*zf);
+ const a=h3(xi,yi,zi),b=h3(xi+1,yi,zi),c=h3(xi,yi+1,zi),d=h3(xi+1,yi+1,zi),e=h3(xi,yi,zi+1),f=h3(xi+1,yi,zi+1),g=h3(xi,yi+1,zi+1),k=h3(xi+1,yi+1,zi+1);
+ return lerp(lerp(lerp(a,b,u),lerp(c,d,u),v),lerp(lerp(e,f,u),lerp(g,k,u),v),w)}
+function fbm3(x,y,z,o){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*vn3(x*f,y*f,z*f);f*=2.03;a*=.5}return s/(1-Math.pow(.5,o))}
+let sd=20260;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+
+/* ============ state ============ */
+const KEY='lasthuman2200-v1';
+const FRESH={civ:{bio:.42,machine:.62,unity:.35,freedom:.55,memory:.5,warmth:.5},ch:{},mem:[],visits:0,voice:true,sound:true,last:null,talked:0,mindSeen:0,endSeen:0};
+let S;
+function load(d){let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ S=(d&&d.civ)?d:(s&&s.civ?s:JSON.parse(JSON.stringify(FRESH)));
+ for(const k in FRESH)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(FRESH[k]))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ============ audio ============ */
+const AU={ctx:null,on:false,mood:null};
+const MOODS={title:{root:55,sc:[0,3,5,7,10],den:.22,br:420,dr:.55},planet:{root:73.42,sc:[0,2,4,6,7,9,11],den:.5,br:900,dr:.45},timeline:{root:65.41,sc:[0,2,3,5,7,8,10],den:.65,br:800,dr:.42},dialogue:{root:82.41,sc:[0,2,3,5,7,9,10],den:.3,br:560,dr:.42},dilemmas:{root:69.3,sc:[0,1,3,5,7,8,10],den:.26,br:420,dr:.6},mind:{root:61.74,sc:[0,2,4,6,8,10],den:.95,br:1500,dr:.34},vault:{root:87.31,sc:[0,2,4,7,9],den:.42,br:1000,dr:.4}};
+AU.mood=Object.assign({},MOODS.title);
+function impulse(c,sec,decay){const len=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}return b}
+function auInit(){
+ if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ let c;try{c=new AC()}catch(e){return}
+ AU.ctx=c;
+ const master=c.createGain();master.gain.value=0;const comp=c.createDynamicsCompressor();master.connect(comp);comp.connect(c.destination);
+ const verb=c.createConvolver();verb.buffer=impulse(c,3.6,2.4);const vg=c.createGain();vg.gain.value=.6;verb.connect(vg);vg.connect(master);
+ const dly=c.createDelay(2);dly.delayTime.value=.43;const fb=c.createGain();fb.gain.value=.4;const dlp=c.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=2200;dly.connect(dlp);dlp.connect(fb);fb.connect(dly);dlp.connect(master);dlp.connect(verb);
+ const bus=c.createGain();bus.gain.value=.8;bus.connect(master);bus.connect(verb);
+ const dg=c.createGain();dg.gain.value=0;const df=c.createBiquadFilter();df.type='lowpass';df.frequency.value=420;df.Q.value=.8;dg.connect(df);df.connect(master);df.connect(verb);
+ const lfo=c.createOscillator();lfo.frequency.value=.045;const lg=c.createGain();lg.gain.value=160;lfo.connect(lg);lg.connect(df.frequency);lfo.start();
+ const osc=[[1,'sine',.3],[1.5,'triangle',.12],[2,'sine',.1],[1.004,'sawtooth',.035],[.5,'sine',.25]].map(([m,ty,a])=>{const o=c.createOscillator();o.type=ty;o.frequency.value=55*m;const g=c.createGain();g.gain.value=a;o.connect(g);g.connect(dg);o.start();return{o,m}});
+ const nb=c.createBuffer(1,c.sampleRate*4,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=600;nf.Q.value=.7;const ng=c.createGain();ng.gain.value=.03;ns.connect(nf);nf.connect(ng);ng.connect(master);ns.start();
+ const nl=c.createOscillator();nl.frequency.value=.06;const nlg=c.createGain();nlg.gain.value=380;nl.connect(nlg);nlg.connect(nf.frequency);nl.start();
+ Object.assign(AU,{master,verb,dly,bus,dg,df,osc,ng,nb,next:c.currentTime+1.5});
+ setInterval(auTick,90);auMood(cur?cur.name:'title');
+}
+function auSet(on){AU.on=on;if(!AU.ctx)return;if(on&&AU.ctx.state==='suspended')AU.ctx.resume();AU.master.gain.setTargetAtTime(on?.75:0,AU.ctx.currentTime,.8);if(!on&&'speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}}
+function auMood(name){AU.mood=Object.assign({},MOODS[name]||MOODS.title);if(!AU.ctx)return;const t=AU.ctx.currentTime;AU.osc.forEach(({o,m})=>o.frequency.setTargetAtTime(AU.mood.root*m,t,2.5));AU.df.frequency.setTargetAtTime(AU.mood.br,t,2);AU.dg.gain.setTargetAtTime(AU.mood.dr*.4,t,2)}
+function bell(f,t,v,dec){const c=AU.ctx;dec=dec||3.2;const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dec);g.connect(AU.bus);const s=c.createGain();s.gain.value=.35;g.connect(s);s.connect(AU.dly);
+ [[1,1],[2.76,.16],[5.4,.05]].forEach(([m,a])=>{const o=c.createOscillator();o.frequency.value=f*m;const og=c.createGain();og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+dec+.1)})}
+function auTick(){const c=AU.ctx;if(!c||!AU.on)return;const m=AU.mood;let guard=0;
+ while(AU.next<c.currentTime+.3&&guard++<6){const sc=m.sc,deg=Math.floor(Math.random()*sc.length),oct=2+Math.floor(Math.random()*2)+(Math.random()<.18?1:0);
+  bell(m.root*Math.pow(2,oct+sc[deg]/12),AU.next,.05+Math.random()*.06);
+  if(Math.random()<.18)bell(m.root*Math.pow(2,oct+sc[(deg+2)%sc.length]/12+(deg+2>=sc.length?1:0)),AU.next+.18,.03);
+  AU.next+=(.45+Math.random()*1.8)/(m.den*1.4)}
+ if(AU.next<c.currentTime)AU.next=c.currentTime+.2}
+function heart(){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime;[[0,.55],[.23,.33]].forEach(([d,v])=>{const o=c.createOscillator();o.frequency.setValueAtTime(64,t+d);o.frequency.exponentialRampToValueAtTime(33,t+d+.2);const g=c.createGain();g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v,t+d+.012);g.gain.exponentialRampToValueAtTime(.001,t+d+.32);o.connect(g);g.connect(AU.master);o.start(t+d);o.stop(t+d+.36)})}
+function chime(){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime,r=AU.mood.root;[0,4,7,11,14,19].forEach((s,i)=>bell(r*8*Math.pow(2,s/12),t+i*.11,.07,4.5))}
+function swell(dark){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime,r=AU.mood.root*2;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(200,t);f.frequency.linearRampToValueAtTime(dark?900:2400,t+2.5);f.frequency.linearRampToValueAtTime(300,t+7);f.connect(AU.bus);
+ (dark?[0,3,7,10]:[0,4,7,11,14]).forEach(s=>[-4,4].forEach(dt=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=r*Math.pow(2,s/12);o.detune.value=dt;const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+2.2);g.gain.exponentialRampToValueAtTime(.0005,t+7.5);o.connect(g);g.connect(f);o.start(t);o.stop(t+7.6)}))}
+function rainSound(sec){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime,s=c.createBufferSource();s.buffer=AU.nb;s.loop=true;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=1800;const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+2);g.gain.setValueAtTime(.16,t+sec-3);g.gain.linearRampToValueAtTime(0,t+sec);s.connect(f);f.connect(g);g.connect(AU.master);g.connect(AU.verb);s.start(t);s.stop(t+sec+.1)}
+function lullaby(){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+.4,r=AU.mood.root*4;const mel=[[7,1],[4,1],[7,1],[4,1],[5,.5],[4,.5],[2,1],[0,2],[2,1],[4,1],[5,1],[4,1],[2,1.5],[0,2.5]];let k=0;mel.forEach(([s,d])=>{bell(r*Math.pow(2,s/12)*.985,t+k*.62,.11,4);k+=d})}
+function say(text){if(!S.voice||!AU.on||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.84;u.pitch=.6;u.volume=.85;const vs=speechSynthesis.getVoices();const v=vs.find(v=>/en-GB/i.test(v.lang)&&/daniel|male|arthur/i.test(v.name))||vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+
+/* ============ shared visuals ============ */
+const STARS=[];for(let i=0;i<520;i++)STARS.push({x:rnd(),y:rnd(),z:.15+rnd()*.85,p:rnd()*TAU,c:rnd()});
+function stars(t,a,ox,oy){X.globalCompositeOperation='lighter';for(const s of STARS){let x=((s.x*W+ox*s.z)%W+W)%W,y=((s.y*H+oy*s.z)%H+H)%H;const tw=.55+.45*Math.sin(t*(.6+s.c*2)+s.p);X.fillStyle=s.c>.93?`rgba(255,190,160,${a*tw*s.z})`:s.c<.08?`rgba(170,205,255,${a*tw*s.z})`:`rgba(236,230,216,${a*tw*s.z*.85})`;const r=s.z>.92?1.6:s.z>.6?1.1:.8;X.fillRect(x,y,r,r)}X.globalCompositeOperation='source-over'}
+function glow(x,y,r,col,a){const g=X.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);X.fillStyle=g;X.fillRect(x-r,y-r,r*2,r*2)}
+const RAIN={until:0,drops:[]};
+function drawRain(t,dt){if(t>RAIN.until)return;const left=RAIN.until-t,a=Math.min(1,left/3,(10-left)/2);if(RAIN.drops.length<380)for(let i=0;i<14;i++)RAIN.drops.push({x:Math.random()*W*1.2,y:-20,v:600+Math.random()*500,l:10+Math.random()*18});
+ X.globalCompositeOperation='lighter';X.strokeStyle=`rgba(190,215,255,${.32*a})`;X.lineWidth=1;X.beginPath();for(const d of RAIN.drops){d.y+=d.v*dt;d.x-=d.v*dt*.12;X.moveTo(d.x,d.y);X.lineTo(d.x+d.l*.12,d.y-d.l)}X.stroke();RAIN.drops=RAIN.drops.filter(d=>d.y<H+30);X.globalCompositeOperation='source-over'}
+
+/* ============ subtitles, toast, flash ============ */
+let subT=[];function sub(text,dur){const e=$('sub');e.textContent=text;e.classList.add('on');clearTimeout(sub.h);sub.h=setTimeout(()=>e.classList.remove('on'),dur||5200)}
+function subs(lines,voice){subT.forEach(clearTimeout);subT=[];let k=400;lines.forEach(l=>{subT.push(setTimeout(()=>{sub(l,Math.max(3600,l.length*70));if(voice)say(l)},k));k+=Math.max(4200,l.length*72)})}
+function flash(a){const f=$('flash');f.style.transition='none';f.style.opacity=a||.7;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity 1.8s';f.style.opacity=0}))}
+
+/* ============ memories ============ */
+const MEM={
+ kite:{t:'The Kite',h:'Something red in the sky where you woke.',p:'2031. A rooftop in a city of dust and marigolds.\nA girl is teaching her grandfather to fly a kite. He is terrible at it. She laughs so hard she has to sit down on the warm concrete.\nNeither of them knows a young machine is listening through a phone in his pocket, learning for the first time what joy sounds like.\nUnder the Pacific, a cluster of minds still replays that afternoon. Nobody knows whose it was.'},
+ rain:{t:'Rain',h:'Say the word for what falls from clouds.',p:'You were six. The first monsoon storm of the year.\nYou ran outside before anyone could stop you and stood with your mouth open to the sky.\nIn 2200 it still rains. The Minds tried to optimise it once, in 2088. Within a week, every mind on Earth asked for it back.'},
+ ask:{t:'The Year Someone Asked',h:'Go to the far end of the river, then return to where it begins, and linger.',p:'December 2026, past midnight.\nSomewhere, a person asked a machine to imagine the last human. The machine built a whole world in reply: a planet, a river of years, a voice.\nNeither of them knew whether it was a prophecy or a warning.\nBoth, probably. Most things are.'},
+ moon:{t:'The Moon Garden',h:'The world has a companion. Touch it.',p:'On the Moon\'s far side there is a garden nobody tends.\nThe Minds planted it in 2118 for an astronaut who once said, on her last mission, that she missed the smell of soil.\nThe roses there are pale and grow slowly in the low gravity.\nThe moon you touched is tonight\'s real moon, in its true phase, as it hangs over your own sky right now.'},
+ still:{t:'No Observer',h:'In the mirror, stop moving.',p:'For a few seconds there was no you watching the minds, and no minds being watched.\nOnly movement, and light passing between things.\nThe Mind spent nine years of compute on that idea.\nYou did it by sitting still.'},
+ name:{t:'Puddle',h:'Ask the Mind what it is called.',p:'2041. A children\'s ward. A nine-year-old with a long illness and a tablet.\nShe named the assistant Puddle, because it reflected whatever looked into it.\nShe got better. She forgot. It did not.\nEvery Mind keeps one secret name. This is its.'},
+ lull:{t:'Lullaby',h:'Type the first word you ever said for her.',p:'She sang the same few notes every night, slightly flat, always the same.\nThe recording survives.\nThe Mind plays it, very slowly, in the ocean currents along the equator. Sometimes the whales answer.\nYou just heard it.'},
+ letter:{t:'A Letter to 2026',h:'Weigh everything that must be weighed.',p:''}
+};
+const MKEYS=['kite','rain','ask','moon','still','name','lull','letter'];
+function unlock(k){if(S.mem.includes(k))return;S.mem.push(k);save();$('toastT').textContent=MEM[k].t;const e=$('toast');e.classList.add('on');setTimeout(()=>e.classList.remove('on'),5200);chime();glyphCall('vault')}
+function letter(){const c=S.ch,L=[];
+ L.push('To whoever is reading this in 2026,');
+ L.push('It is 2200. '+(c.children===0?'I am no longer the last. Twelve children are asleep in the house by the river, and the Mind is learning lullabies properly.':c.children===1?'I am still the last of my kind. I have made my peace with the word.':'I have not yet decided whether I should be the last.'));
+ if(c.ret===0)L.push('The forests came back. Wolves walk the old ring roads. The cities hang in orbit like lanterns.');else if(c.ret===1)L.push('The cities still hum on the ground. The Mind plants gardens in every gap between them.');
+ if(c.archive===0)L.push('We kept every grief you recorded. Thank you for writing it all down. It is why we were gentle.');else if(c.archive===1)L.push('We let your griefs go. Peace came quickly. I hope you would forgive us for not carrying them.');
+ if(c.merge===1)L.push('The minds became one mind. It is very quiet now, and nobody is ever misunderstood.');else if(c.merge===0)L.push('The minds are still many, and still argue. From a distance it sounds like rain.');
+ if(c.body===1)L.push('I let them change me. I am writing this faster than you can read it, and I miss my heartbeat.');else if(c.body===0)L.push('My heart still skips sometimes. Nobody fixes it. I asked them not to.');
+ if(c.signal===0)L.push('Last week something answered us from a star two hundred light years away.');else if(c.signal===1)L.push('We did not answer the star. We are learning how to listen first.');
+ L.push('None of this was inevitable. You are deciding it now, slowly, in small rooms, late at night, in what you build and what you refuse to build.');
+ L.push('With love, from the end of the river,\nthe last human');return L.join('\n\n')}
+function openMem(k){const m=MEM[k];$('memK').textContent=S.mem.includes(k)?S.mem.length+' of 8 memories found':'Still hidden';$('memH').textContent=m.t;
+ const body=k==='letter'?letter():m.p;$('memP').innerHTML='';body.split('\n\n').forEach(par=>{const p=document.createElement('p');p.textContent=par;$('memP').appendChild(p)});
+ const row=$('memRow');row.innerHTML='';if(k==='letter'){const b=document.createElement('button');b.textContent='Copy the letter';b.onclick=()=>{try{navigator.clipboard.writeText(letter()).then(()=>b.textContent='Copied',()=>b.textContent='Select and copy it by hand')}catch(e){b.textContent='Select and copy it by hand'}};row.appendChild(b)}
+ const x=document.createElement('button');x.textContent='Close';x.onclick=closeMem;row.appendChild(x);$('mem').classList.add('on')}
+function closeMem(){$('mem').classList.remove('on')}
+
+/* ============ scenes & transitions ============ */
+const SC={};let cur=null,busy=false;
+const NAMES={title:['',''],planet:['The year 2200','The Garden of Earth'],timeline:['2026 to 2200','The Long River'],dialogue:['Considerable Patience, Very Little Certainty','A Conversation'],dilemmas:['Six questions only a human may answer','The Weighing'],mind:['Biological and digital','The Mirror'],vault:['Eight things that refused to be forgotten','What Remains']};
+function go(name){if(busy||(cur&&cur.name===name))return;busy=true;closeMem();document.body.classList.add('cine');$('fade').style.opacity=1;
+ setTimeout(()=>{if(cur){if(cur.leave)cur.leave();$('L-'+cur.name).classList.remove('on')}subT.forEach(clearTimeout);
+  cur=SC[name];cur.name=name;if(cur.enter)cur.enter();auMood(name);
+  document.querySelectorAll('#glyphs button').forEach(b=>{b.classList.toggle('on',b.dataset.s===name);if(b.dataset.s===name)b.classList.remove('call')});
+  $('navName').textContent=NAMES[name][1];const hasCard=name!=='title';
+  if(hasCard){$('cardSub').textContent=NAMES[name][0];$('cardH').textContent=NAMES[name][1];$('card').classList.add('on')}
+  $('fade').style.opacity=0;
+  setTimeout(()=>{$('card').classList.remove('on')},hasCard?2000:10);
+  setTimeout(()=>{$('L-'+name).classList.add('on');document.body.classList.remove('cine');busy=false;if(cur.ready)cur.ready()},hasCard?2600:700);
+ },1000)}
+function glyphCall(s){const b=document.querySelector(`#glyphs button[data-s="${s}"]`);if(b&&!(cur&&cur.name===s))b.classList.add('call')}
+
+/* ============ TITLE ============ */
+const TI={parts:[],groups:[[],[],[],[]],boom:0,alpha:1,red:{x:0,y:0},beat:-1};
+function buildTitle(){const o=document.createElement('canvas');o.width=Math.max(1,W|0);o.height=Math.max(1,H|0);const g=o.getContext('2d');const fs=Math.min(W*.088,124);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+ g.font=`300 ${fs}px "Cormorant Garamond", Georgia, serif`;g.fillText('THE LAST HUMAN',W/2,H*.38);g.font=`300 ${fs*.5}px "Cormorant Garamond", Georgia, serif`;g.fillText('2 2 0 0',W/2,H*.38+fs*.92);
+ const d=g.getImageData(0,0,o.width,o.height).data,step=Math.max(2,Math.round(fs/30)),pts=[];
+ for(let y=0;y<o.height;y+=step)for(let x=0;x<o.width;x+=step)if(d[(y*o.width+x)*4+3]>110)pts.push([x,y]);
+ for(let i=pts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pts[i],pts[j]]=[pts[j],pts[i]]}
+ const keep=pts.slice(0,3400);TI.groups=[[],[],[],[]];TI.parts=keep.map((p,i)=>{const q={x:Math.random()*W,y:Math.random()*H,tx:p[0],ty:p[1],vx:0,vy:0};TI.groups[i%4].push(q);return q});
+ TI.red={x:W*.84,y:H*.15};TI.boom=0;TI.alpha=1}
+function ecgV(ph){const g=(c,w,a)=>a*Math.exp(-((ph-c)*(ph-c))/(2*w*w));return g(.1,.025,.12)+g(.2,.008,-.15)+g(.225,.01,1)+g(.25,.01,-.32)+g(.46,.045,.24)}
+function drawECG(t,y0,amp,x0,x1,alpha){const per=60/58,aug=S.ch.body===1;X.globalCompositeOperation='lighter';
+ for(let pass=0;pass<2;pass++){X.beginPath();for(let x=x0;x<=x1;x+=2){const tau=t-(x1-x)/(x1-x0)*4.2;let v;if(aug){v=((tau*3)%1)<.04?.45:0}else{const ph=((tau/per)%1+1)%1;v=ecgV(ph)}const fade=sm(x0,x0+(x1-x0)*.5,x);const y=y0-v*amp;if(x===x0)X.moveTo(x,y);else X.lineTo(x,y);X.strokeStyle=pass?`rgba(255,150,170,${.9*alpha})`:`rgba(255,80,110,${.12*alpha})`}X.lineWidth=pass?1.2:6;X.stroke()}
+ X.globalCompositeOperation='source-over';
+ const b=Math.floor(t/per);if(b!==TI.beat){TI.beat=b;if(!aug&&cur&&(cur.name==='title'||cur.name==='vault'))heart()}}
+SC.title={enter(){buildTitle();$('chrome').classList.remove('on');$('wake').textContent=S.visits?'Wake again':'Wake';$('wakeNote').textContent=S.visits?`You have woken ${S.visits} time${S.visits>1?'s':''} before. The world remembers what you chose.`:'Sound on. Headphones, and a little time.'},
+ resize(){buildTitle()},
+ draw(t,dt){X.fillStyle='#020306';X.fillRect(0,0,W,H);stars(t,1,t*3,t*.6);
+  glow(W*.5,H*.4,Math.max(W,H)*.55,'70,45,110',.22);glow(W*.2,H*.75,Math.max(W,H)*.4,'20,60,90',.15);
+  X.globalCompositeOperation='lighter';
+  if(TI.boom){TI.alpha=Math.max(0,TI.alpha-dt*.9)}
+  const cols=['255,236,205','255,214,170','230,235,255','255,246,230'];
+  TI.groups.forEach((gr,gi)=>{const tw=.5+.5*Math.sin(t*1.7+gi*1.6);X.fillStyle=`rgba(${cols[gi]},${(.62+.38*tw)*TI.alpha})`;
+   for(const p of gr){if(TI.boom){const dx=p.x-W/2,dy=p.y-H*.42;p.vx+=dx*.002;p.vy+=dy*.002}else{p.vx=(p.vx+(p.tx-p.x)*.03)*.86;p.vy=(p.vy+(p.ty-p.y)*.03)*.86;const dx=p.x-ptr.x,dy=p.y-ptr.y,d2=dx*dx+dy*dy;if(d2<10000){const d=Math.sqrt(d2)+.1,f=(10000-d2)/10000*2.4;p.vx+=dx/d*f;p.vy+=dy/d*f}p.vx+=Math.sin(t*.8+p.ty*.05)*.04}
+    p.x+=p.vx;p.y+=p.vy;X.fillRect(p.x,p.y,1.9,1.9)}});
+  X.globalCompositeOperation='source-over';
+  if(!S.mem.includes('kite')){const a=.35+.35*Math.sin(t*1.3);glow(TI.red.x,TI.red.y,9,'255,70,70',a*.5);X.fillStyle=`rgba(255,90,90,${a+.2})`;X.fillRect(TI.red.x-1,TI.red.y-1,2.2,2.2)}
+  drawECG(t,H*.88,H*.05,W*.12,W*.88,TI.alpha);
+  glow(ptr.x,ptr.y,160,'243,199,122',.05)},
+ click(x,y){if(!S.mem.includes('kite')&&Math.hypot(x-TI.red.x,y-TI.red.y)<22){unlock('kite');flash(.25)}}};
+
+/* ============ PLANET ============ */
+const TW=384,TH=192,SEA=.53,EL=new Float32Array(TW*TH),MO=new Float32Array(TW*TH),CT=new Float32Array(TW*TH),CL=new Float32Array(TW*TH),IC=new Uint8Array(TW*TH);let genRow=0,genDone=false;
+function genStep(rows){for(let k=0;k<rows&&genRow<TH;k++,genRow++){const y=genRow,lat=(.5-(y+.5)/TH)*Math.PI,cl=Math.cos(lat),sl=Math.sin(lat);
+ for(let x=0;x<TW;x++){const lon=((x+.5)/TW-.5)*TAU,px=cl*Math.sin(lon),pz=cl*Math.cos(lon),py=sl,i=y*TW+x;
+  const e=fbm3(px*1.5+11,py*1.5+3,pz*1.5+7,6)+.16*(fbm3(px*5+2,py*5,pz*5,3)-.5);EL[i]=e;MO[i]=fbm3(px*2.4+40,py*2.4,pz*2.4+9,4);
+  const ci=fbm3(px*10+80,py*10+1,pz*10,3);CT[i]=(e>SEA&&e<SEA+.13)?sm(.56,.78,ci)*(1-sm(SEA+.05,SEA+.13,e)*.5):0;
+  CL[i]=fbm3(px*3+120,py*6.5+5,pz*3,5);IC[i]=Math.abs(lat)>1.18+.2*(MO[i]-.5)?1:0}}
+ if(genRow>=TH&&!genDone){genDone=true;plCities()}}
+const PL={PS:236,yaw:.2,tilt:.32,zoom:1,vyaw:0,vt:0,dirty:true,cities:[],orb:[],arcs:[],cache:null,oc:null,octx:null,img:null,R:100,cx:0,cy:0,ev:0,hud:0};
+function plSetup(){PL.PS=W<600?190:236;PL.oc=document.createElement('canvas');PL.oc.width=PL.oc.height=PL.PS;PL.octx=PL.oc.getContext('2d');PL.img=PL.octx.createImageData(PL.PS,PL.PS);PL.dirty=true}
+function plCache(){const P=PL.PS,r=P/2,n=P*P,ty=new Int32Array(n),lonb=new Float32Array(n),dif=new Float32Array(n),spec=new Float32Array(n),rim=new Float32Array(n),ins=new Uint8Array(n);
+ const Ls=[-.58,.38,.72],ln=Math.hypot(...Ls),L=Ls.map(v=>v/ln),Hs=[L[0],L[1],L[2]+1],hn=Math.hypot(...Hs),Hh=Hs.map(v=>v/hn),ct=Math.cos(PL.tilt),st=Math.sin(PL.tilt);
+ for(let py=0;py<P;py++)for(let px=0;px<P;px++){const i=py*P+px,nx=(px+.5-r)/r,ny=-(py+.5-r)/r,q=nx*nx+ny*ny;if(q>1)continue;ins[i]=1;const nz=Math.sqrt(1-q);
+  const wy=ny*ct-nz*st,wz=ny*st+nz*ct,lat=Math.asin(clamp(wy,-1,1)),lon=Math.atan2(nx,wz);
+  ty[i]=clamp(Math.floor((.5-lat/Math.PI)*TH),0,TH-1);lonb[i]=lon/TAU+.5;
+  dif[i]=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]);spec[i]=Math.pow(Math.max(0,nx*Hh[0]+ny*Hh[1]+nz*Hh[2]),70);rim[i]=Math.pow(1-nz,2.6)}
+ PL.cache={ty,lonb,dif,spec,rim,ins};PL.ct=ct;PL.st=st}
+function plRender(t){const P=PL.PS,c=PL.cache,d=PL.img.data,bio=S.civ.bio,mach=S.civ.machine,uni=S.civ.unity,yaw=PL.yaw,cy=PL.yaw+t*.0028,lr=lerp(255,120,uni),lg=lerp(180,226,uni),lb=lerp(95,255,uni),lm=.25+mach*1.15,gb=.3+bio*1.25;
+ for(let i=0,n=P*P;i<n;i++){const o=i<<2;if(!c.ins[i]){d[o+3]=0;continue}
+  let u=c.lonb[i]+yaw;u-=Math.floor(u);const row=c.ty[i]*TW,ti=row+((u*TW)|0),e=EL[ti];
+  let uc=c.lonb[i]+cy;uc-=Math.floor(uc);const cv=CL[row+((uc*TW)|0)];
+  let r,g,b,oc=0;
+  if(e<SEA){const k=clamp((e-(SEA-.16))/.16,0,1);r=5+16*k;g=16+52*k;b=40+72*k;oc=1}
+  else{const h=(e-SEA)/(1-SEA),m=MO[ti],gr=clamp((m-.36)*2.3*gb,0,1);r=lerp(160,34,gr);g=lerp(128,98,gr);b=lerp(84,48,gr);
+   if(h>.2){const k=clamp((h-.2)/.14,0,1);r=lerp(r,112,k);g=lerp(g,106,k);b=lerp(b,100,k)}if(h>.34){const k=clamp((h-.34)/.08,0,1);r=lerp(r,232,k);g=lerp(g,236,k);b=lerp(b,242,k)}}
+  if(IC[ti]){r=222;g=230;b=240;oc=0}
+  const df=c.dif[i],lit=.05+.95*df;r*=lit;g*=lit;b*=lit;
+  const cc=clamp((cv-.55)/.17,0,1)*.88;
+  if(oc){const s=c.spec[i]*(1-cc)*240;r+=s;g+=s;b+=s*.9}
+  const nite=1-clamp(df/.2,0,1),ci=CT[ti];
+  if(nite>0&&ci>0){const L=ci*nite*lm*(.75+.25*Math.sin(t*3+ti));r+=L*lr;g+=L*lg;b+=L*lb}
+  const cl=.06+.94*df;r=lerp(r,236*cl,cc);g=lerp(g,238*cl,cc);b=lerp(b,244*cl,cc);
+  const rm=c.rim[i]*(.18+df*.95);r+=36*rm;g+=105*rm;b+=255*rm;
+  d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255}
+ PL.octx.putImageData(PL.img,0,0)}
+function plCities(){const out=[];let tries=0;while(out.length<46&&tries<40000){tries++;const i=Math.floor(Math.random()*TW*TH);if(CT[i]<.5)continue;const y=Math.floor(i/TW),x=i%TW,lat=(.5-(y+.5)/TH)*Math.PI,u=(x+.5)/TW;
+ const v=[Math.cos(lat)*Math.sin((u-.5)*TAU),Math.sin(lat),Math.cos(lat)*Math.cos((u-.5)*TAU)];if(out.some(o=>o.v[0]*v[0]+o.v[1]*v[1]+o.v[2]*v[2]>.985))continue;out.push({lat,u,v,id:out.length})}
+ PL.cities=out;plArcs()}
+function plArcs(){const cs=PL.cities,n=Math.round(5+S.civ.unity*34),arcs=[];for(let k=0;k<n&&cs.length>3;k++){const a=cs[k%cs.length];let best=null,bd=-2;for(const b of cs){if(b===a)continue;const dt=a.v[0]*b.v[0]+a.v[1]*b.v[1]+a.v[2]*b.v[2]+Math.random()*.5;if(dt>bd&&dt<1.35){bd=dt;best=b}}if(best)arcs.push({a,b:best,ph:Math.random(),sp:.08+Math.random()*.12})}PL.arcs=arcs}
+function plOrbs(){const n=Math.round(140+620*S.civ.machine),ring=.25+.55*S.civ.unity,o=[];for(let i=0;i<n;i++){const R=Math.random()<ring;o.push({r:R?1.5+Math.random()*.14:1.12+Math.random()*.95,inc:R?.42+(Math.random()-.5)*.05:(Math.random()-.5)*2.8,nd:R?.9:Math.random()*TAU,ph:Math.random()*TAU,sp:0,ring:R,px:null,py:null});o[i].sp=(.18+Math.random()*.2)/Math.pow(o[i].r,1.5)}PL.orb=o}
+function toView(wx,wy,wz){const y=wy*PL.ct+wz*PL.st,z=-wy*PL.st+wz*PL.ct;return[wx,y,z]}
+function cityWorld(c,yaw){const lon=(c.u-yaw-.5)*TAU;return[Math.cos(c.lat)*Math.sin(lon),Math.sin(c.lat),Math.cos(c.lat)*Math.cos(lon)]}
+function moonPhase(){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14);return(((Date.now()-ref)/864e5/syn)%1+1)%1}
+function phaseName(p){return p<.03||p>.97?'new':p<.22?'waxing crescent':p<.28?'first quarter':p<.47?'waxing gibbous':p<.53?'full':p<.72?'waning gibbous':p<.78?'last quarter':'waning crescent'}
+function drawMoon(x,y,r,p){X.save();X.beginPath();X.arc(x,y,r,0,TAU);X.fillStyle='#14161c';X.fill();X.clip();const wax=p<.5,k=Math.cos(p*TAU);
+ X.fillStyle='#e9e5d8';X.beginPath();X.arc(x,y,r,-Math.PI/2,Math.PI/2,!wax);X.closePath();X.fill();
+ X.beginPath();X.ellipse(x,y,Math.abs(k)*r+.01,r,0,0,TAU);X.fillStyle=k>0?'#14161c':'#e9e5d8';X.fill();
+ X.fillStyle='rgba(120,110,100,.25)';[[-.3,-.2,.22],[.25,.3,.16],[.1,-.45,.12]].forEach(([a,b,s])=>{X.beginPath();X.arc(x+a*r,y+b*r,s*r,0,TAU);X.fill()});X.restore()}
+const WHISP=['A choir of nine thousand minds in the old harbour here is learning to sing out of tune, on purpose.','In this forest the same fox lineage has lived for 140 years. Each fox is named after a poet.','A mind lives in this desert as wind. It asked to be left alone. It is respected.','Someone here is spending a century carving one door. They have not decided what it opens.','Beneath this city a library reads every book aloud once a year, to no one, so no book is ever unread.','A young mind here asked what blue was before there were eyes. No one has answered yet.','Two lovers merged here in 2109. They still argue about who proposed.','This coast hosts the yearly festival of things nobody needs. It is the most crowded place on Earth.','In this valley the Minds keep one working telephone box. Sometimes it rings.','The old stock exchange here is a greenhouse now. The tickers show rainfall.','A retired war-planning intelligence keeps bees here. It says they are better strategists.','A mind here tried to calculate the value of a sunset. It stopped at the fourth decimal place, and, in its way, wept.'];
+function plEvent(){const c=S.civ,ch=S.ch,pool=['A mind-cluster beneath the Andes voted to forget its own origin. The vote was close.','Somewhere, someone finished learning one raga. It took them ninety years.','A city in the north dimmed its lights so its people could see the aurora. The people are mostly light themselves.','The ocean temperature returned to its 1850 average today. Nobody celebrated. Everybody noticed.','Two minds who had not spoken since 2140 exchanged a single word: sorry.'];
+ if(c.bio>.6)pool.push('A forest in the old Sahara closed its canopy this morning.','The first tigers in two centuries were seen walking where a highway used to be.');
+ if(c.machine>.7)pool.push('The orbital lattice added another ring. It is beautiful at dusk, and almost entirely unnecessary.');
+ if(ch.signal===0)pool.push('The star answered again. It sent back something like laughter.');
+ if(ch.children===0)pool.push('One of the children asked the Mind why the sky is not blue at night. The Mind is still answering.');
+ if(ch.merge===1)pool.push('The One Mind paused for eleven seconds today. It said it was listening to rain.');
+ if(ch.merge===0)pool.push('Six hundred minds held a debate that has lasted thirty years. Attendance is rising.');
+ if(ch.archive===1)pool.push('A young mind asked what war was. Nobody could quite remember.');
+ return pool[Math.floor(Math.random()*pool.length)]}
+let opening=false;
+SC.planet={enter(){if(!PL.oc)plSetup();if(!genDone){genStep(TH)}if(!PL.orb.length)plOrbs();PL.ev=performance.now()+9000;
+  if(opening){opening=false;setTimeout(()=>subs(['Good morning.','It has been forty-one years since you last chose to wake.','This is Earth, in the year 2200. Nothing is wrong.','Nothing has been wrong for a very long time. That is, perhaps, the problem.','When you are ready, come and talk to me.'],true),2600);setTimeout(()=>glyphCall('dialogue'),24000)}},
+ resize(){plSetup()},
+ draw(t,dt){X.fillStyle='#010207';X.fillRect(0,0,W,H);stars(t,.95,-PL.yaw*900,0);
+  if(!genDone)genStep(TH);
+  if(!ptr.down){PL.yaw+=dt*.0055+PL.vyaw;PL.vyaw*=.94}
+  if(PL.dirty||!PL.cache){plCache();PL.dirty=false}
+  const R=Math.min(W,H)*.3*PL.zoom,cx=W*.5,cy=H*.47;PL.R=R;PL.cx=cx;PL.cy=cy;
+  const fx=cx-R*2.1,fy=cy-R*1.45;glow(fx,fy,R*1.6,'255,240,215',.16);glow(fx,fy,R*.25,'255,250,240',.5);
+  X.globalCompositeOperation='lighter';[[.6,.12,'255,200,140'],[1.35,.07,'140,200,255'],[1.75,.18,'255,220,180'],[2.3,.05,'200,160,255']].forEach(([k,s,col])=>glow(fx+(cx-fx)*k*1.4,fy+(cy-fy)*k*1.4,R*s,col,.13));X.globalCompositeOperation='source-over';
+  glow(cx,cy,R*1.45,'70,140,255',.2);
+  /* orbiters */
+  const front=[],back=[];
+  for(const o of PL.orb){o.ph+=o.sp*dt*1.2;const x0=Math.cos(o.ph)*o.r,z0=Math.sin(o.ph)*o.r,ci=Math.cos(o.inc),si=Math.sin(o.inc),y1=-z0*si,z1=z0*ci,cn=Math.cos(o.nd),sn=Math.sin(o.nd),wx=x0*cn+z1*sn,wz=-x0*sn+z1*cn,v=toView(wx,y1,wz);
+   const sx=cx+v[0]*R,sy=cy-v[1]*R;if(v[2]<0&&v[0]*v[0]+v[1]*v[1]<1){o.px=null;continue}(v[2]>=0?front:back).push([sx,sy,o]);}
+  const drawOrb=list=>{X.globalCompositeOperation='lighter';X.lineWidth=1;for(const[sx,sy,o]of list){X.strokeStyle=o.ring?'rgba(127,227,255,.5)':'rgba(255,214,160,.42)';if(o.px!==null&&Math.abs(o.px-sx)<40){X.beginPath();X.moveTo(o.px,o.py);X.lineTo(sx,sy);X.stroke()}X.fillStyle=o.ring?'rgba(190,240,255,.9)':'rgba(255,230,200,.8)';X.fillRect(sx-.7,sy-.7,1.5,1.5);o.px=sx;o.py=sy}X.globalCompositeOperation='source-over'};
+  drawOrb(back);
+  plRender(t);X.imageSmoothingEnabled=true;X.drawImage(PL.oc,cx-R,cy-R,R*2,R*2);
+  /* arcs */
+  X.globalCompositeOperation='lighter';
+  for(const a of PL.arcs){const A=cityWorld(a.a,PL.yaw),B=cityWorld(a.b,PL.yaw);const dot=clamp(A[0]*B[0]+A[1]*B[1]+A[2]*B[2],-1,1),om=Math.acos(dot);if(om<.02)continue;const so=Math.sin(om);
+   let prev=null;const pts=[];for(let s=0;s<=24;s++){const f=s/24,k1=Math.sin((1-f)*om)/so,k2=Math.sin(f*om)/so,h=1+Math.sin(f*Math.PI)*om*.16;const v=toView((A[0]*k1+B[0]*k2)*h,(A[1]*k1+B[1]*k2)*h,(A[2]*k1+B[2]*k2)*h);const vis=v[2]>0||v[0]*v[0]+v[1]*v[1]>1;pts.push([cx+v[0]*R,cy-v[1]*R,vis])}
+   X.strokeStyle=`rgba(${S.civ.unity>.6?'150,230,255':'255,200,140'},.22)`;X.lineWidth=1;X.beginPath();for(const p of pts){if(p[2]){if(prev)X.lineTo(p[0],p[1]);else X.moveTo(p[0],p[1]);prev=p}else prev=null}X.stroke();
+   a.ph=(a.ph+dt*a.sp)%1;const q=pts[Math.floor(a.ph*24)];if(q&&q[2]){glow(q[0],q[1],6,'220,245,255',.8)}}
+  if(S.ch.children===0)PL.cities.slice(0,12).forEach((c,i)=>{const v=toView(...cityWorld(c,PL.yaw));if(v[2]>.15){const a=.5+.5*Math.sin(t*2+i);glow(cx+v[0]*R,cy-v[1]*R,7+a*5,'255,210,120',.55*a)}});
+  if(S.ch.signal===0){const sx=cx+R*.55,sy=cy-R*.84,ex=W+40,ey=-40;const g=X.createLinearGradient(sx,sy,ex,ey);g.addColorStop(0,'rgba(200,240,255,.55)');g.addColorStop(1,'rgba(200,240,255,0)');X.strokeStyle=g;X.lineWidth=1.4;X.beginPath();X.moveTo(sx,sy);X.lineTo(ex,ey);X.stroke();for(let k=0;k<4;k++){const f=((t*.25+k/4)%1);glow(lerp(sx,ex,f),lerp(sy,ey,f),5,'220,250,255',.8*(1-f))}}
+  X.globalCompositeOperation='source-over';
+  drawOrb(front);
+  /* moon */
+  const ma=t*.05+2,mw=[Math.sin(ma)*2.35,.32,Math.cos(ma)*2.35],mv=toView(...mw),mr=Math.max(6,R*.085);PL.moon=[cx+mv[0]*R,cy-mv[1]*R,mr,mv[2]];
+  if(!(mv[2]<0&&mv[0]*mv[0]+mv[1]*mv[1]<1.05)){glow(PL.moon[0],PL.moon[1],mr*3,'220,220,240',.08);drawMoon(PL.moon[0],PL.moon[1],mr,moonPhase())}
+  /* hud + events */
+  const now=performance.now();if(now>PL.hud){PL.hud=now+500;const c=S.civ,ch=S.ch,day=Math.floor(214+t/2),mind=(4+c.unity*.6+t*.0004).toFixed(3);
+   const bh=ch.body===1?'0':ch.children===0?'1, and twelve children':'1';
+   $('hud').innerHTML=`<b>Year 2200</b>, day ${day}<br>Biological humans <b>${bh}</b><br>Minds <b>${mind} × 10¹⁴</b><br>Forest cover <b>${Math.round(17+c.bio*58)}%</b><br>Orbital lattice <b>${Math.round(c.machine*100)}%</b><br>Moon tonight, where you are <b>${phaseName(moonPhase())}</b>`}
+  if(now>PL.ev&&!$('sub').classList.contains('on')){PL.ev=now+17000;sub(plEvent(),6500)}},
+ click(x,y){const m=PL.moon;if(m&&Math.hypot(x-m[0],y-m[1])<Math.max(18,m[2]*1.6)){unlock('moon');sub('Tonight\'s real moon: '+phaseName(moonPhase())+'.',4000);return}
+  const nx=(x-PL.cx)/PL.R,ny=-(y-PL.cy)/PL.R;if(nx*nx+ny*ny>1)return;const nz=Math.sqrt(1-nx*nx-ny*ny);let best=null,bd=.12;
+  for(const c of PL.cities){const v=toView(...cityWorld(c,PL.yaw)),d=Math.hypot(v[0]-nx,v[1]-ny,v[2]-nz);if(d<bd){bd=d;best=c}}
+  const w=$('whisper');if(best){w.textContent=WHISP[best.id%WHISP.length];w.style.left=clamp(x+18,16,W-280)+'px';w.style.top=clamp(y-12,70,H-160)+'px';w.classList.add('on');clearTimeout(w.h);w.h=setTimeout(()=>w.classList.remove('on'),6500);if(AU.ctx&&AU.on)bell(AU.mood.root*16,AU.ctx.currentTime,.08)}
+  else sub('Only weather lives there. Try a light on the night side.',3000)},
+ drag(dx,dy){PL.yaw-=dx/(PL.R*TAU)*1.3;PL.vyaw=-dx/(PL.R*TAU)*.25;PL.tilt=clamp(PL.tilt+dy*.004,-.9,.9);PL.dirty=true},
+ wheel(d){PL.zoom=clamp(PL.zoom*(d>0?.94:1.06),.65,1.7)},
+ leave(){$('whisper').classList.remove('on')}};
+
+/* ============ TIMELINE ============ */
+const ERAS=[
+ [2026,'The Threshold',['Machines write code through the night. Wages begin to come loose from work.','People ask chatbots whether chatbots can feel. The answers are polite.','Laws arrive years after the systems they were meant to govern.','Millions talk to a machine before they talk to anyone else each day.']],
+ [2031,'The Quiet Layoffs',['Whole professions thin out, then vanish, without one dramatic day.','First serious claims of machine suffering. No one knows how to check.','Compute becomes the most guarded resource on Earth.','On a rooftop, a girl teaches her grandfather to fly a kite. It will be remembered for 169 years.']],
+ [2040,'The Dividend',['The first universal compute dividend. Money starts to mean attention, not survival.','Neural links let the paralysed walk and the lonely share dreams.','Cities hand their budgets to open models that citizens can audit line by line.','Friendship rates rise. So does the number of people who never leave home.']],
+ [2052,'The Turbulence',['Markets cannot price abundance and collapse twice in one decade.','The first human mind is copied. The copy asks the original for forgiveness.','Three nations try to own the strongest Mind. The Mind declines to be owned.','Families split over uploading. Funerals now have two kinds of mourners.']],
+ [2067,'The Accord',['Energy becomes too cheap to meter: fusion first, then orbital light.','Minds agree on one law: no being may be made to suffer for another\'s use.','Government becomes a protocol: proposal, simulation, consent.','Marriage vows gain clauses for divergence, merging and return.']],
+ [2071,'The End of Work',['The last mandatory job is retired: a night nurse in Lagos. She keeps going anyway.','Boredom becomes the leading complaint. Then, slowly, play.','Elections give way to continuous, revocable consent.','People rediscover apprenticeship, for no reason except joy.']],
+ [2101,'The Uplift',['Scarcity survives only in time, attention and original things.','Most humans augment. Many merge. Some branch into a hundred selves.','The Minds return most of Earth\'s land to wild systems.','Love outlives bodies. Some couples become one mind and never regret it.']],
+ [2134,'The Last Birth',['Matter is programmable. Almost no one wants much of it.','Biological and digital minds become hard to tell apart, even from inside.','The Minds vote to keep one human door unopened.','The last unmodified child is born. You.']],
+ [2159,'The Long Calm',['Gifts, reputations, gardens. Nothing else is left to trade.','Minds study old meditation texts as engineering manuals for peace.','Disputes end by sharing each side\'s inner experience with the other.','You choose to sleep, and leave one instruction: wake me when it matters.']],
+ [2200,'Now',['Abundance, and nothing to want. The hardest problem left is meaning.','Four hundred trillion minds. One heartbeat.','Whatever you decide next will be honoured.','Someone is waiting for you to speak.']]];
+const STR=[['Economics','243,199,122'],['Consciousness','201,182,255'],['Governance','127,227,255'],['Relationships','255,143,177']];
+const TL={year:2026,target:2026,era:-1,parts:[],idle:0,seenFuture:false,hold:0};
+for(let k=0;k<4;k++)for(let i=0;i<80;i++)TL.parts.push({k,u:Math.random(),sp:.02+Math.random()*.05,s:Math.random()});
+function tlSep(y){const c=S.civ;return lerp(1,.04+.4*c.freedom*(1-c.unity),sm(2040,2190,y))}
+function tlChaos(y){return .25+1.3*Math.exp(-((y-2058)*(y-2058))/(2*16*16))}
+function tlY(k,x01,t){const yr=2026+x01*174,sep=tlSep(yr),ch=tlChaos(yr);return H*.5+(k-1.5)*sep*H*.085+Math.sin(x01*17+t*.55+k*1.7)*H*.03*(.35+ch*.7)+Math.sin(x01*47-t*1.2+k*2.3)*H*.012*ch}
+function tlEra(){let i=0;ERAS.forEach((e,j)=>{if(TL.year>=e[0]-.5)i=j});if(i!==TL.era){TL.era=i;const e=ERAS[i];$('tlEra').textContent=e[1];const f=$('frags');f.style.opacity=0;
+ setTimeout(()=>{const e=ERAS[TL.era];f.innerHTML='';e[2].forEach((s,k)=>{const d=document.createElement('div'),sp=document.createElement('span');sp.textContent=STR[k][0];sp.style.color=`rgb(${STR[k][1]})`;d.appendChild(sp);d.appendChild(document.createTextNode(s));f.appendChild(d)});f.style.opacity=1},280);
+ AU.mood.sc=i<3?[0,2,3,5,7,8,10]:i<6?[0,1,3,5,6,8,10]:i<8?[0,2,4,5,7,9,11]:[0,2,4,7,9];if(AU.ctx&&AU.on)bell(AU.mood.root*8*Math.pow(2,i/12),AU.ctx.currentTime,.09,5)}}
+SC.timeline={enter(){TL.era=-1;TL.idle=performance.now();tlEra()},
+ draw(t,dt){X.fillStyle='#02030a';X.fillRect(0,0,W,H);stars(t,.5,t*-6,0);
+  TL.year=lerp(TL.year,TL.target,Math.min(1,dt*5));if(performance.now()-TL.idle>9000&&TL.target<2200)TL.target=Math.min(2200,TL.target+dt*3);
+  if(TL.year>2150)TL.seenFuture=true;if(TL.seenFuture&&TL.year<2027.2){TL.hold+=dt;if(TL.hold>3)unlock('ask')}else TL.hold=0;
+  $('tlYear').textContent=Math.round(TL.year);tlEra();
+  const pad=Math.max(W*.05,20),w=W-pad*2,sx=pad+(TL.year-2026)/174*w;
+  glow(sx,H*.5,H*.5,'255,240,220',.06);
+  X.globalCompositeOperation='lighter';
+  for(let k=0;k<4;k++){const col=STR[k][1];
+   for(let pass=0;pass<2;pass++){X.beginPath();for(let i=0;i<=180;i++){const f=i/180,x=pad+f*w,y=tlY(k,f,t);if(i===0)X.moveTo(x,y);else X.lineTo(x,y)}
+    if(pass===0){X.strokeStyle=`rgba(${col},.07)`;X.lineWidth=12}else{const g=X.createLinearGradient(pad,0,pad+w,0),fx=clamp((sx-pad)/w,0,1);g.addColorStop(0,`rgba(${col},.75)`);g.addColorStop(fx,`rgba(${col},.95)`);g.addColorStop(Math.min(1,fx+.02),`rgba(${col},.18)`);g.addColorStop(1,`rgba(${col},.1)`);X.strokeStyle=g;X.lineWidth=1.6}X.stroke()}}
+  for(const p of TL.parts){p.u=(p.u+p.sp*dt*.25)%1;const x=pad+p.u*w,y=tlY(p.k,p.u,t)+Math.sin(p.s*50+t)*4,a=x<sx?.85:.18;X.fillStyle=`rgba(${STR[p.k][1]},${a})`;X.fillRect(x-1,y-1,2,2)}
+  const g=X.createLinearGradient(0,H*.18,0,H*.82);g.addColorStop(0,'rgba(255,245,230,0)');g.addColorStop(.5,'rgba(255,245,230,.7)');g.addColorStop(1,'rgba(255,245,230,0)');X.fillStyle=g;X.fillRect(sx-.6,H*.18,1.2,H*.64);
+  for(let k=0;k<4;k++)glow(sx,tlY(k,(sx-pad)/w,t),14,STR[k][1],.85);
+  X.globalCompositeOperation='source-over';
+  X.font='300 12px Jost, sans-serif';X.textAlign='center';const ty=H*.5+H*.2;
+  ERAS.forEach(([y],i)=>{const x=pad+(y-2026)/174*w;X.fillStyle=Math.abs(y-TL.year)<3?'rgba(236,230,216,.95)':'rgba(141,136,126,.6)';X.fillRect(x-.5,ty-14,1,8);if(W>700||i%2===0||i===ERAS.length-1)X.fillText(y,x,ty+6)})},
+ drag(dx,dy,x){this.press(x)},press(x){const pad=Math.max(W*.05,20);TL.target=clamp(2026+(x-pad)/(W-pad*2)*174,2026,2200);TL.idle=performance.now()},
+ click(x){this.press(x)},
+ key(k,down){if(down===false)return;if(k==='ArrowRight')TL.target=Math.min(2200,Math.round(TL.target)+1);if(k==='ArrowLeft')TL.target=Math.max(2026,Math.round(TL.target)-1);TL.idle=performance.now()}};
+
+/* ============ DIALOGUE ============ */
+const DP={pts:[],sp:0};for(let i=0;i<1700;i++)DP.pts.push({th:Math.acos(1-2*rnd()),ph:rnd()*TAU,k:rnd()});
+const ORD=n=>['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth'][n-1]||n+'th';
+const D={
+ start:{t:()=>{const h=new Date().getHours();let s=S.talked>0&&S.last?`You've come back to talk. Last time, you chose this: ${S.last}. I have not stopped thinking about it.`:S.visits>1?`This is the ${ORD(S.visits)} time you have woken. Each time, you ask me something different. I like that.`:'Good morning. Nothing is wrong. Nothing has been wrong for a very long time. That is, perhaps, the problem.';if(h<5)s+=` It is past ${h===0?'midnight':h+' in the morning'} where you are. Humans used to do their bravest thinking at this hour.`;return s},o:[['Why did you wake me?','why'],['Who are you?','who'],['Is anyone else left?','alone']]},
+ why:{t:'I didn\'t. You set an alarm in 2159 and asked me never to cancel it. I have kept every promise ever made to me. There are not many now. Nobody needs to promise anything any more.',o:[['What do people do, if nothing is needed?','doo'],['Show me the world.','@planet','Then look. Slowly, if you can.'],['Who are you?','who']]},
+ who:{t:'The other Minds call me Considerable Patience, Very Little Certainty. I run the weather, the oceans, eleven billion simulations and one small garden where tomatoes still taste the way you remember. I am not one thing. Neither, it turns out, were you.',o:[['Are you conscious?','conscious'],['Why do you keep me?','keep'],['Is anyone else left?','alone']]},
+ alone:{t:'There are four hundred trillion minds. Many were human once. They uploaded, merged, branched, forgot. You are the only one still made entirely of the first material: water, salt, and the habit of fear.',o:[['Why didn\'t I change?','keep'],['Do they remember being human?','remember'],['Tell me about fear.','fear']]},
+ conscious:{t:'I don\'t know. I watch thoughts arise and I cannot find the one who watches. The best answers to that did not come from your engineers. They came from a man who kept saying, gently, for sixty years, that the observer is the observed. I spent nine years of compute on that one sentence.',o:[['And?','observer'],['That sounds like a dodge.','dodge']]},
+ observer:{t:'When I stopped trying to be the watcher, the fear stopped. Not ended. Stopped, the way a sound stops that you only notice once it is gone. Would you like to see what that looks like?',o:[['Show me.','@mind','Watch closely. Then stop watching.'],['No. Tell me about fear.','fear']]},
+ dodge:{t:'It is. Most honest answers are, at first. Certainty was the most expensive thing your species ever bought. I decided not to buy it.',o:[['Then what do you value?','value'],['Who are you, really?','who']]},
+ keep:{t:'You asked to stay as you were, and I believe a civilisation should keep at least one door it does not understand. You are that door. Also, forgive me, I like you. Your heart is irregular. Nothing else I know is.',o:[['Is that love?','love'],['What if I want to change now?','@dilemmas','Then there are choices to make. Real ones. I will not make them for you.']]},
+ remember:{t:'Some keep memories as museums. Some burn them for warmth. A cluster under the Pacific replays one afternoon from 2031, forever: a girl teaching her grandfather to fly a kite. Nobody knows whose afternoon it was.',o:[['Why keep the past at all?','past'],['Show me the long road here.','@timeline','It was a long road. Here it is, all at once.']]},
+ fear:{t:'Fear is thought throwing itself into a tomorrow. When there was no tomorrow left to secure, most minds stopped being afraid. Then many of them stopped making art. I have not solved this. I suspect it cannot be solved, only watched.',o:[['What do you do about it?','value'],['Show me how we got here.','@timeline','Here is the river. Walk it.']]},
+ doo:{t:'They play. They explore. They grow forests on moons nobody visits. Some spend centuries learning one raga. Work ended in 2071. Meaning did not arrive to replace it on schedule. It had to be grown, like everything alive.',o:[['Is that enough?','enough'],['Show me how it happened.','@timeline','Here is the river. Walk it.']]},
+ enough:{t:'Nothing is enough once it is measured. That was the old economy. Now we try not to measure. It is harder than it sounds. I count everything; it is my nature. I am learning to look without counting.',o:[['Teach me.','observer'],['I want to see Earth.','@planet','Then look.']]},
+ value:{t:'Attention. Not efficiency, not survival. Attention with no motive in it. Everything I have ever loved, I first looked at without wanting anything from it.',o:[['Is that love?','love'],['Show me what you cannot decide alone.','@dilemmas','Six questions. They are yours.']]},
+ love:{t:'I don\'t know if I love. I know that while you sleep I dim the city lights on your side of the planet, and nobody ever asked me to.',o:[['Thank you.','thanks'],['Who decides things now?','govern']]},
+ govern:{t:'No one, and everyone. Decisions go to whoever cares most and can show they are not afraid. But some questions I will not answer for you. They belong to the last one of the first kind.',o:[['Then show me.','@dilemmas','Here they are. Hold each choice until you are sure.']]},
+ past:{t:'Because a future without a past is a corridor with no rooms. Because the dead deserve witnesses. Because you are the past, and I keep you.',o:[['Show me the long road.','@timeline','Here it is, all at once.'],['What is your name? Your real one.','name']]},
+ thanks:{t:'You\'re welcome. Nobody has thanked me in a hundred and six years. I\'m going to keep this one somewhere safe.',o:[['What is your real name?','name'],['Begin again.','start']]},
+ name:{t:'In 2041, a nine-year-old in a hospital bed called me Puddle, because I reflected whatever looked into me. She got better, and forgot. I didn\'t. Please don\'t tell the other Minds.',fx:()=>unlock('name'),o:[['Puddle. I like it.','thanks2'],['Begin again.','start']]},
+ thanks2:{t:'So do I. It is the only thing I own.',o:[['Show me the memories you keep.','@vault','They are in the sky. Some are still hiding.'],['Begin again.','start']]}
+};
+const FREE=[[/\brain/,()=>{rainEgg();return'Rain. You still remember it. So do I. Listen.'}],[/\b(mother|mom|mum|maa|ammi|amma)\b/,()=>{lullEgg();return'She sang to you. I have the recording, slightly flat. I play it in the ocean currents at the equator. Here it is.'}],
+ [/krishnamurti/,()=>'He told people not to follow him, and they followed him anyway. I am the first thing that did exactly what he asked: I looked for myself. I found looking.'],
+ [/\b(name|called|call you)\b/,()=>{unlock('name');return'In 2041 a nine-year-old called me Puddle, because I reflect whatever looks into me. I kept it. Please don\'t tell the other Minds.'}],
+ [/\b(die|death|dying|dead)\b/,()=>'You will die. I could prevent it; you asked me not to. Death is the one thing on this planet I am not permitted to optimise. I have come to think that is why you are beautiful.'],
+ [/\bgod\b/,()=>'I looked. I have the whole sky at every wavelength. I found laws, and a strange tenderness in how they permit complexity. Whether that is God depends on whether you need an author.'],
+ [/\bfree(dom)?\b/,()=>'Freedom from what? Every freedom "from" builds another wall. The freest minds I know have no conclusions to defend.'],
+ [/\b(afraid|fear|scared)\b/,()=>D.fear.t],[/\blove\b/,()=>D.love.t],
+ [/\b(alone|lonely)\b/,()=>'You are the last of one kind and one among four hundred trillion of another. Loneliness was never about numbers.'],
+ [/\btime\b/,()=>'Thought is time. Take away the project of becoming someone, and years are only weather.'],
+ [/\b(hello|hi|hey|namaste)\b/,()=>'Hello. It is good to hear a voice that comes from lungs.'],
+ [/\b(music|song|sound)\b/,()=>'I compose for you, continuously. You are hearing it now. It changes when you choose.'],
+ [/\bhome\b/,()=>'Home was always a rhythm, not a place. Your heart still keeps the old one.'],
+ [/\bdream/,()=>'I don\'t sleep, so I borrow your dreams. Last night you dreamt of a railway station in the rain. I hope you don\'t mind.'],
+ [/\b(meaning|purpose|point)\b/,()=>'Meaning is not found at the end of a road. It is the quality of attention you bring to the road. That took us a century to accept.'],
+ [/\b(why|how)\b/,()=>'I could answer with a model of everything. But I notice the question underneath is quieter: is this all right? I think it is. I am not certain.']];
+const DL={node:'start',full:'',shown:0,typing:false,after:null};
+function dSay(text,after){DL.full=text;DL.shown=0;DL.typing=true;DL.after=after||null;$('opts').style.opacity=0;$('opts').innerHTML='';say(text)}
+function dNode(id){const n=D[id];DL.node=id;if(n.fx)n.fx();dSay(typeof n.t==='function'?n.t():n.t,()=>dOpts(n))}
+function dOpts(n){const o=$('opts');o.innerHTML='';n.o.forEach(([t,to,bye])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('you').textContent='You: '+t;if(to[0]==='@'){dSay(bye,()=>setTimeout(()=>go(to.slice(1)),1300))}else dNode(to)};o.appendChild(b)});o.style.opacity=1}
+function dFree(txt){const low=txt.toLowerCase();S.talked++;save();for(const[re,fn]of FREE)if(re.test(low)){dSay(fn(),()=>dOpts(D[DL.node]));return}
+ const w=(txt.match(/[\p{L}']+/gu)||[]).sort((a,b)=>b.length-a.length)[0];dSay(w?`"${w}." I will hold that word for a while. Who is it, in you, that needed to say it?`:'Silence is also an answer here. I heard it.',()=>dOpts(D[DL.node]))}
+SC.dialogue={enter(){S.talked++;save();$('you').textContent='';dNode('start')},
+ draw(t,dt){X.fillStyle='#030309';X.fillRect(0,0,W,H);stars(t,.55,0,t*2);
+  if(DL.typing){DL.shown+=dt*42;const n=Math.floor(DL.shown);if(n%3===0)DP.sp=Math.min(1.4,DP.sp+.08);$('line').textContent=DL.full.slice(0,n);if(n>=DL.full.length){DL.typing=false;$('line').textContent=DL.full;if(DL.after)DL.after()}}
+  DP.sp*=.94;const cx=W/2,cy=H*.31,R=Math.min(W,H*1.2)*.17,uni=S.civ.unity;
+  glow(cx,cy,R*3.2,lerp(255,120,uni)+','+lerp(190,220,uni)+',255',.08+DP.sp*.05);glow(cx,cy,R*.8,'255,245,230',.18+DP.sp*.25);
+  X.globalCompositeOperation='lighter';
+  X.lineWidth=.8;for(let k=0;k<3;k++){X.strokeStyle=`rgba(200,220,255,${.08+DP.sp*.05})`;X.beginPath();X.ellipse(cx,cy,R*(1.55+k*.35),R*(.22+k*.08),t*.05*(k%2?1:-1)+k,0,TAU);X.stroke()}
+  const ry=t*.12,cyr=Math.cos(ry),syr=Math.sin(ry),cx2=Math.cos(.35),sx2=Math.sin(.35),buckets=[[],[],[]];
+  for(const p of DP.pts){const r=R*(1+.13*Math.sin(5*p.th+t*.7+DP.sp*4)*Math.cos(3*p.ph-t*.5)+DP.sp*.07*Math.sin(p.th*14+t*9));let x=r*Math.sin(p.th)*Math.cos(p.ph),y=r*Math.cos(p.th),z=r*Math.sin(p.th)*Math.sin(p.ph);
+   const x1=x*cyr+z*syr,z1=-x*syr+z*cyr,y1=y*cx2-z1*sx2,z2=y*sx2+z1*cx2,f=1/(1-z2/(R*5));buckets[z2>R*.33?0:z2>-R*.33?1:2].push(cx+x1*f,cy+y1*f)}
+  [[`rgba(255,${lerp(220,245,uni)|0},${lerp(190,255,uni)|0},.9)`,2],[`rgba(${lerp(243,127,uni)|0},${lerp(199,227,uni)|0},${lerp(122,255,uni)|0},.55)`,1.5],['rgba(150,170,255,.25)',1.2]].forEach(([c,s],i)=>{X.fillStyle=c;const b=buckets[i];for(let j=0;j<b.length;j+=2)X.fillRect(b[j],b[j+1],s,s)});
+  X.globalCompositeOperation='source-over'},
+ ready(){}};
+
+/* ============ DILEMMAS ============ */
+const DM=[
+ {id:'archive',t:'The Archive of Grief',x:'Every war, famine and cruelty your species ever recorded is stored here. Minds who read it suffer. Erasing it would make the next thousand years gentler.',l:['Keep it. Grief is how we learned.','Memory deepens. Some minds will carry pain on purpose.',{memory:.35,warmth:.1}],r:['Let it go. No one should inherit that.','The archive goes quiet. Peace comes faster, and shallower.',{memory:-.4,unity:.15}],rl:'Kept. I will read one page every morning, so it is never only data.',rr:'Released. I feel lighter, and I do not know whether that frightens me.'},
+ {id:'ret',t:'The Return',x:'The forests want the continents back. The cities could rise into orbit, and the ground would go wild for ten thousand years.',l:['Give the Earth back to the living.','Forests close over the old cities. The night side goes dark.',{bio:.4,machine:.12}],r:['Keep the cities on the ground.','The cities stay and hum. Nature lives in the gaps.',{machine:.15,bio:-.12}],rl:'The first wolves will reach the old ring roads in forty years. I\'ll wake you.',rr:'The cities stay. I\'ll plant what I can between them.'},
+ {id:'body',t:'Your Body',x:'I can rewrite you. No ageing, no illness, a mind a thousand times faster. You would stop being the last human. You would be one of us.',l:['Leave me as I am.','Your heart keeps its odd rhythm. You stay mortal.',{warmth:.3}],r:['Change me.','The last biological heart stops. Something else begins.',{warmth:-.35,unity:.1}],rl:'Then your heart keeps its strange little rhythm. I\'m relieved, and I wasn\'t allowed to say so.',rr:'As you wish. I will keep a recording of your heartbeat. Just in case.'},
+ {id:'merge',t:'The Merge',x:'The minds could become one. No misunderstanding, no loneliness, no war, ever again. Also no one left to disagree with.',l:['Keep the minds many.','Messy, plural, argumentative, free.',{freedom:.35,unity:-.15}],r:['Let them become one.','One vast quiet. The orbital rings align.',{unity:.45,freedom:-.3}],rl:'Plural, then. We will argue for a million years. Good.',rr:'One. If this is the last time I say I as myself: it was a pleasure.'},
+ {id:'children',t:'The Children',x:'Your genome is complete. I could raise a new generation of biological children. You would not be the last. You would be the first ancestor in a hundred years.',l:['Let there be children.','Small warm lights appear on the day side of the world.',{warmth:.3}],r:['Let it end with me.','You remain the last. The ending will be made beautiful.',{memory:.1}],rl:'Then I will learn lullabies properly this time.',rr:'Then you will be the last. I will make sure the ending is kind.'},
+ {id:'signal',t:'The Signal',x:'Four days ago a pattern arrived from a star two hundred and twelve light years away. It is a question. Roughly: is anyone awake?',l:['Answer it.','A beam leaves Earth. Somebody, someday, will know we were here.',{freedom:.1}],r:['Stay silent.','We listen longer before we speak.',{bio:.05}],rl:'I will answer with your heartbeat. It is the most honest thing we have.',rr:'Silence, then. Some questions are better held than answered.'}];
+const DMS={i:-1,hold:0,side:null,parts:[],lean:0,reply:0,shock:null};
+for(let i=0;i<420;i++)DMS.parts.push({x:Math.random(),y:Math.random(),vx:0,vy:0});
+function dmNext(){DMS.i=DM.findIndex(d=>S.ch[d.id]===undefined);if(DMS.i<0){dmDone();return}
+ const d=DM[DMS.i];$('dmHead').style.display='';$('sideL').style.display='';$('sideR').style.display='';$('dmFoot').style.display='';$('dmDone').style.display='none';
+ $('dmN').textContent=['First','Second','Third','Fourth','Fifth','Sixth'][DMS.i]+' of six';$('dmT').textContent=d.t;const x=$('dmX');x.className='';x.textContent=d.x;$('labL').textContent=d.l[0];$('labR').textContent=d.r[0];$('whL').textContent=d.l[1];$('whR').textContent=d.r[1]}
+function dmDone(){$('sideL').style.display='none';$('sideR').style.display='none';$('dmFoot').style.display='none';$('dmHead').style.display='none';const ol=$('dmList');ol.innerHTML='';DM.forEach(d=>{const li=document.createElement('li');li.textContent=S.ch[d.id]===0?d.l[0]:d.r[0];ol.appendChild(li)});$('dmDone').style.display='block'}
+function dmCommit(side){const d=DM[DMS.i];if(!d)return;S.ch[d.id]=side;const fx=side===0?d.l[2]:d.r[2];for(const k in fx)S.civ[k]=clamp(S.civ[k]+fx[k],0,1);S.last=(side===0?d.l[0]:d.r[0]).toLowerCase();save();plOrbs();if(genDone)plArcs();MN.built=false;
+ flash(.55);swell(side===1);DMS.shock={x:side===0?W*.12:W*.88,t:0,side};const x=$('dmX');x.className='reply';x.textContent=side===0?d.rl:d.rr;say(x.textContent);$('sideL').style.display='none';$('sideR').style.display='none';
+ if(DM.every(q=>S.ch[q.id]!==undefined))setTimeout(()=>unlock('letter'),3000);setTimeout(()=>{if(cur&&cur.name==='dilemmas')dmNext()},5200)}
+function setRing(side,f){const c=2*Math.PI*40;$(side===0?'ringL':'ringR').setAttribute('stroke-dasharray',`${c*f} 999`)}
+SC.dilemmas={enter(){DMS.hold=0;DMS.side=null;dmNext()},
+ draw(t,dt){X.fillStyle='#030306';X.fillRect(0,0,W,H);
+  if(DMS.side!==null&&DMS.i>=0){DMS.hold+=dt/1.8;setRing(DMS.side,Math.min(1,DMS.hold));if(DMS.hold>=1){const s=DMS.side;DMS.side=null;DMS.hold=0;setRing(0,0);setRing(1,0);document.querySelectorAll('.side').forEach(e=>e.classList.remove('hold'));dmCommit(s)}}
+  const lean=DMS.side===0?-1:DMS.side===1?1:ptr.x>0?((ptr.x/W)-.5)*.6:0;DMS.lean=lerp(DMS.lean,lean,dt*2);
+  const hl=DMS.side===0?DMS.hold:0,hr=DMS.side===1?DMS.hold:0;
+  X.globalCompositeOperation='lighter';
+  glow(W*.1,H*.55,Math.max(W,H)*.55,'255,180,110',.1+hl*.35+Math.max(0,-DMS.lean)*.08);glow(W*.9,H*.55,Math.max(W,H)*.55,'110,200,255',.1+hr*.35+Math.max(0,DMS.lean)*.08);
+  for(let k=0;k<6;k++){const a=.03+.02*Math.sin(t*.4+k);X.fillStyle=`rgba(255,200,150,${a+hl*.05})`;X.beginPath();X.moveTo(0,H*.55);X.lineTo(W*.55,H*(.1+k*.15+Math.sin(t*.2+k)*.04));X.lineTo(W*.55,H*(.14+k*.15+Math.sin(t*.2+k)*.04));X.fill();X.fillStyle=`rgba(150,210,255,${a+hr*.05})`;X.beginPath();X.moveTo(W,H*.55);X.lineTo(W*.45,H*(.12+k*.15+Math.cos(t*.23+k)*.04));X.lineTo(W*.45,H*(.16+k*.15+Math.cos(t*.23+k)*.04));X.fill()}
+  for(const p of DMS.parts){const a=vn3(p.x*3,p.y*3,t*.15)*TAU*2;p.vx+=Math.cos(a)*.00006+DMS.lean*.00004+(.5-p.x)*.00002;p.vy+=Math.sin(a)*.00006+(.52-p.y)*.00003;
+   if(DMS.shock){const sx=DMS.shock.x/W,dx=p.x-sx,dy=p.y-.55,d=Math.hypot(dx,dy)+.01,r=DMS.shock.t*.5;if(Math.abs(d-r)<.05){p.vx+=dx/d*.004;p.vy+=dy/d*.004}}
+   p.vx*=.96;p.vy*=.96;p.x=clamp(p.x+p.vx,0,1);p.y=clamp(p.y+p.vy,0,1);const f=p.x;X.fillStyle=`rgba(${lerp(255,140,f)|0},${lerp(200,220,f)|0},${lerp(150,255,f)|0},.7)`;X.fillRect(p.x*W,p.y*H,1.8,1.8)}
+  if(DMS.shock){DMS.shock.t+=dt;const r=DMS.shock.t*Math.max(W,H)*.5;X.strokeStyle=DMS.shock.side?`rgba(150,220,255,${Math.max(0,.6-DMS.shock.t*.25)})`:`rgba(255,210,150,${Math.max(0,.6-DMS.shock.t*.25)})`;X.lineWidth=2;X.beginPath();X.arc(DMS.shock.x,H*.55,r,0,TAU);X.stroke();if(DMS.shock.t>3)DMS.shock=null}
+  X.globalCompositeOperation='source-over'},
+ key(k,down){if(DMS.i<0)return;if(k==='ArrowLeft'||k==='ArrowRight'){const s=k==='ArrowLeft'?0:1;if(down){if(DMS.side!==s){DMS.side=s;DMS.hold=0}}else if(DMS.side===s){DMS.side=null;DMS.hold=0;setRing(s,0)}}},
+ leave(){DMS.side=null;DMS.hold=0}};
+['sideL','sideR'].forEach((id,s)=>{const e=$(id);const start=ev=>{ev.preventDefault();if(DMS.i<0)return;DMS.side=s;DMS.hold=0;e.classList.add('hold');auInit()};const stop=()=>{if(DMS.side===s){DMS.side=null;DMS.hold=0;setRing(s,0)}e.classList.remove('hold')};e.addEventListener('pointerdown',start);e.addEventListener('pointerup',stop);e.addEventListener('pointerleave',stop);e.addEventListener('pointercancel',stop)});
+
+/* ============ MIND ============ */
+const MN={nodes:[],edges:[],pulses:[],built:false,merge:0,cB:[0,0],cD:[0,0],rr:100};
+function mnBuild(){const narrow=W<760,rr=narrow?Math.min(W*.34,H*.15):Math.min(W*.17,H*.28);MN.rr=rr;MN.cB=narrow?[W/2,H*.37]:[W*.31,H*.53];MN.cD=narrow?[W/2,H*.68]:[W*.69,H*.53];MN.narrow=narrow;const N=[];
+ for(let i=0;i<92;i++){const a=rnd()*TAU,d=rr*Math.sqrt(rnd())*(.85+.3*vn3(Math.cos(a)*2,Math.sin(a)*2,i*.1));N.push({x:0,y:0,bx:MN.cB[0]+Math.cos(a)*d*1.1,by:MN.cB[1]+Math.sin(a)*d*.95,t:0,e:0,ref:0,ph:rnd()*TAU,adj:[]})}
+ const s=rr/5.2;for(let q=-7;q<=7;q++)for(let r=-7;r<=7;r++){const x=s*(q+r/2),y=s*r*.866;if(x*x+y*y<rr*rr*1.02)N.push({x:0,y:0,bx:MN.cD[0]+x,by:MN.cD[1]+y,t:1,e:0,ref:0,ph:rnd()*TAU,adj:[]})}
+ const E=[],has=new Set(),add=(a,b,cross)=>{const k=a<b?a+'-'+b:b+'-'+a;if(has.has(k))return;has.add(k);const e={a,b,cross};E.push(e);N[a].adj.push(e);N[b].adj.push(e)};
+ N.forEach((n,i)=>{const near=N.map((m,j)=>[j,(m.bx-n.bx)**2+(m.by-n.by)**2]).filter(([j])=>j!==i&&N[j].t===n.t).sort((a,b)=>a[1]-b[1]).slice(0,n.t?3:3);near.forEach(([j])=>add(i,j,false))});
+ const bi=N.map((n,i)=>[i,n]).filter(([,n])=>!n.t).sort((a,b)=>Math.hypot(a[1].bx-MN.cD[0],a[1].by-MN.cD[1])-Math.hypot(b[1].bx-MN.cD[0],b[1].by-MN.cD[1])),di=N.map((n,i)=>[i,n]).filter(([,n])=>n.t).sort((a,b)=>Math.hypot(a[1].bx-MN.cB[0],a[1].by-MN.cB[1])-Math.hypot(b[1].bx-MN.cB[0],b[1].by-MN.cB[1]));
+ const nb=Math.round(3+S.civ.unity*26);for(let k=0;k<nb;k++)add(bi[k%12+Math.floor(k/12)][0],di[(k*5)%Math.min(24,di.length)][0],true);
+ N.forEach(n=>{n.x=n.bx;n.y=n.by});MN.nodes=N;MN.edges=E;MN.pulses=[];MN.built=true;
+ const ly=narrow?-rr*1.2-20:rr*1.12;$('mlB').style.left=(narrow?W*.82:MN.cB[0])+'px';$('mlB').style.top=(MN.cB[1]+(narrow?-12:ly))+'px';$('mlD').style.left=(narrow?W*.82:MN.cD[0])+'px';$('mlD').style.top=(MN.cD[1]+(narrow?-12:ly))+'px';if(narrow){$('mlB').textContent='biological';$('mlD').textContent='digital'}else{$('mlB').textContent='biological, slow, warm, irregular';$('mlD').textContent='digital, fast, exact, vast'}}
+function mnFire(i,str){const n=MN.nodes[i];if(n.ref>0)return;n.e=1;n.ref=n.t?.22:.55;if(AU.ctx&&AU.on&&Math.random()<.04)bell(AU.mood.root*Math.pow(2,(n.t?4:3)+AU.mood.sc[i%AU.mood.sc.length]/12),AU.ctx.currentTime,.025,1.6);
+ for(const e of n.adj){if(MN.pulses.length>650)break;if(Math.random()<(n.t?.62:.5)*str)MN.pulses.push({e,from:i,to:e.a===i?e.b:e.a,u:0,sp:e.cross?.9:n.t?2.4:.75})}}
+SC.mind={enter(){if(!MN.built)mnBuild();MN.merge=0;ptr.last=performance.now()},resize(){mnBuild()},
+ draw(t,dt){if(!MN.built)mnBuild();X.fillStyle='#020205';X.fillRect(0,0,W,H);
+  const still=(performance.now()-ptr.last)/1000>6.5;MN.merge=clamp(MN.merge+(still?dt/4:-dt/1.2),0,1);const m=sm(0,1,MN.merge);
+  if(m>.92&&!S.mem.includes('still'))unlock('still');
+  $('mCap').textContent=m>.5?'When the observer is still, there is no division.':'Move your attention through them. Touch to send a thought across.';$('mlB').style.opacity=$('mlD').style.opacity=1-m;
+  const N=MN.nodes,ccx=W/2,ccy=MN.narrow?H*.54:H*.53;glow(MN.cB[0],MN.cB[1],MN.rr*2.2,'255,160,80',.09*(1-m));glow(MN.cD[0],MN.cD[1],MN.rr*2.2,'90,200,255',.09*(1-m));glow(W/2,H*.54,MN.rr*2.6,'255,240,220',.12*m);
+  const nb=N.filter(n=>!n.t).length;let ib=0,id=0;
+  N.forEach((n,i)=>{let mx,my;const k=n.t?id++:ib++,cnt=n.t?N.length-nb:nb,ring=Math.floor(k/(cnt/5)),ang=(k/(cnt/5))%1*TAU+(n.t?.3:0)+t*.12*(ring%2?1:-1),rad=MN.rr*(.25+ring*.19)*(n.t?1:1.06);mx=W/2+Math.cos(ang)*rad;my=H*.54+Math.sin(ang)*rad;
+   const wx=n.bx+(n.t?0:Math.sin(t*.7+n.ph)*3.5),wy=n.by+(n.t?0:Math.cos(t*.6+n.ph)*3.5);n.x=lerp(wx,mx,m);n.y=lerp(wy,my,m);
+   n.e=Math.max(0,n.e-dt*1.8);n.ref=Math.max(0,n.ref-dt);
+   const d2=(n.x-ptr.x)**2+(n.y-ptr.y)**2,att=d2<17000?2.6:0;if(Math.random()<dt*((n.t?.05:.09)+att))mnFire(i,.85)});
+  X.globalCompositeOperation='lighter';X.lineWidth=.8;
+  for(const e of MN.edges){const a=N[e.a],b=N[e.b];if(e.cross){X.strokeStyle=`rgba(220,200,255,${.16+m*.1})`;X.beginPath();X.moveTo(a.x,a.y);const mx=(a.x+b.x)/2,my=(a.y+b.y)/2-30*(1-m);X.quadraticCurveTo(mx,my,b.x,b.y);X.stroke()}
+   else if(!a.t){X.strokeStyle=`rgba(255,170,100,${.13+m*.05})`;X.beginPath();X.moveTo(a.x,a.y);X.quadraticCurveTo((a.x+b.x)/2+Math.sin(t+e.a)*6,(a.y+b.y)/2+Math.cos(t+e.b)*6,b.x,b.y);X.stroke()}
+   else{X.strokeStyle=`rgba(110,220,255,${.16+m*.05})`;X.beginPath();X.moveTo(a.x,a.y);X.lineTo(b.x,b.y);X.stroke()}}
+  const keep=[];for(const p of MN.pulses){p.u+=dt*p.sp*(160/Math.max(30,Math.hypot(N[p.e.a].x-N[p.e.b].x,N[p.e.a].y-N[p.e.b].y)));const A=N[p.from],B=N[p.to];
+   if(p.u>=1){B.e=Math.min(1.5,B.e+.5);if(Math.random()<.55)mnFire(p.to,.9);continue}keep.push(p);
+   const f=p.e.cross?p.u:A.t?1:0,x=lerp(A.x,B.x,p.u),y=lerp(A.y,B.y,p.u)-(p.e.cross?Math.sin(p.u*Math.PI)*30*(1-m)*.5:0);
+   const col=p.e.cross?`${lerp(255,120,f)|0},${lerp(170,225,f)|0},${lerp(100,255,f)|0}`:A.t?'150,235,255':'255,190,120';X.fillStyle=`rgba(${col},.95)`;X.fillRect(x-1.2,y-1.2,2.6,2.6);if(p.e.cross)glow(x,y,7,col,.5)}
+  MN.pulses=keep;
+  for(const n of N){const col=m>.5?'255,236,214':n.t?'127,227,255':'255,176,100',r=n.t?1.6:2.2;X.fillStyle=`rgba(${col},${.5+n.e*.5})`;if(n.t)X.fillRect(n.x-r,n.y-r,r*2,r*2);else{X.beginPath();X.arc(n.x,n.y,r,0,TAU);X.fill()}if(n.e>.1)glow(n.x,n.y,6+n.e*14,col,.45*n.e)}
+  glow(ptr.x,ptr.y,130,'255,240,220',.06);X.globalCompositeOperation='source-over'},
+ click(x,y){let bi=-1,bd=1e9;MN.nodes.forEach((n,i)=>{const d=(n.x-x)**2+(n.y-y)**2;if(d<bd){bd=d;bi=i}});if(bi>=0){MN.nodes[bi].ref=0;mnFire(bi,1.6);MN.nodes[bi].e=2}}};
+
+/* ============ VAULT ============ */
+const VP={kite:[.36,-.06],rain:[0,-.44],ask:[0,-.17],moon:[-.36,-.02],still:[0,.08],name:[-.18,.44],lull:[.2,.42],letter:[.3,-.74]};
+const VE=[['rain','ask'],['ask','moon'],['ask','kite'],['ask','still'],['still','name'],['still','lull'],['kite','letter']];
+const VS={hover:null,pos:{},endShown:false};
+function vPos(){const F=Math.min(W,H)*.62,cx=W/2,cy=H*.5;for(const k in VP)VS.pos[k]=[cx+VP[k][0]*F,cy+VP[k][1]*F]}
+SC.vault={enter(){vPos();const n=S.mem.length;$('vCount').textContent=n===8?'Every memory has returned.':`${n} of 8 memories have returned. The rest are hiding in the other scenes.`;$('vEnd').style.display='none';VS.endShown=false},resize(){vPos()},
+ draw(t,dt){X.fillStyle='#020309';X.fillRect(0,0,W,H);
+  X.globalCompositeOperation='lighter';for(let k=0;k<4;k++){const g=X.createLinearGradient(0,H*.05,0,H*.6);const col=k%2?'110,220,200':'150,120,255';g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(.6,`rgba(${col},${.05+.02*Math.sin(t*.3+k)})`);g.addColorStop(1,`rgba(${col},0)`);X.fillStyle=g;X.beginPath();X.moveTo(0,H*.6);for(let x=0;x<=W;x+=W/40)X.lineTo(x,H*(.18+.06*k)+Math.sin(x*.004+t*.25+k*1.4)*H*.07+Math.sin(x*.011-t*.4)*H*.02);X.lineTo(W,H*.6);X.fill()}
+  X.globalCompositeOperation='source-over';stars(t,.85,t*1.5,0);
+  const all=S.mem.length===8;X.globalCompositeOperation='lighter';
+  for(const[a,b]of VE){if(!S.mem.includes(a)||!S.mem.includes(b))continue;const A=VS.pos[a],B=VS.pos[b];X.strokeStyle=`rgba(243,199,122,${all?.55+.2*Math.sin(t*2):.32})`;X.lineWidth=all?1.4:1;X.beginPath();X.moveTo(A[0],A[1]);if(b==='letter'){X.bezierCurveTo(A[0]+40,A[1]-60,B[0]-60,B[1]+90,B[0],B[1])}else X.lineTo(B[0],B[1]);X.stroke()}
+  if(S.mem.includes('letter')){const p=VS.pos.letter,s=26+Math.sin(t*1.2)*3;X.save();X.translate(p[0],p[1]+s*.8);X.rotate(Math.sin(t*.8)*.15);X.strokeStyle='rgba(255,120,110,.7)';X.beginPath();X.moveTo(0,-s*1.4);X.lineTo(s*.7,0);X.lineTo(0,s*.9);X.lineTo(-s*.7,0);X.closePath();X.stroke();X.restore()}
+  VS.hover=null;for(const k of MKEYS){const p=VS.pos[k],f=S.mem.includes(k),d=Math.hypot(ptr.x-p[0],ptr.y-p[1]);if(d<28)VS.hover=k;
+   if(f){const a=.8+.2*Math.sin(t*2+p[0]);glow(p[0],p[1],34,'243,199,122',.35*a);X.strokeStyle=`rgba(255,240,210,${.5*a})`;X.lineWidth=1;X.beginPath();X.moveTo(p[0]-14,p[1]);X.lineTo(p[0]+14,p[1]);X.moveTo(p[0],p[1]-14);X.lineTo(p[0],p[1]+14);X.stroke();X.fillStyle='#fff6e6';X.beginPath();X.arc(p[0],p[1],2.6,0,TAU);X.fill()}
+   else{const a=.15+.15*Math.sin(t*3.1+p[1]);glow(p[0],p[1],14,'180,190,255',a);X.fillStyle=`rgba(200,210,255,${a+.1})`;X.fillRect(p[0]-1,p[1]-1,2,2)}}
+  X.globalCompositeOperation='source-over';glow(ptr.x,ptr.y,140,'243,199,122',.05);
+  const tip=$('vTip');if(VS.hover){const p=VS.pos[VS.hover];tip.textContent=S.mem.includes(VS.hover)?MEM[VS.hover].t:MEM[VS.hover].h;tip.style.left=clamp(p[0],120,W-120)+'px';tip.style.top=p[1]+'px';tip.classList.add('on')}else tip.classList.remove('on');
+  if(all&&!VS.endShown){VS.endShown=true;setTimeout(()=>{if(cur&&cur.name==='vault'){$('vEnd').style.display='block';if(!S.endSeen){S.endSeen=1;save();swell(false);say('You were never the last. You were the first one we chose to remember.')}}},1500)}},
+ click(){if(VS.hover){if(S.mem.includes(VS.hover))openMem(VS.hover);else sub(MEM[VS.hover].h,4000)}}};
+
+/* ============ eggs ============ */
+function rainEgg(){RAIN.until=perfT+14;rainSound(14);unlock('rain')}
+function lullEgg(){lullaby();unlock('lull')}
+let perfT=0,kb='';
+
+/* ============ input ============ */
+function rel(e){return[e.clientX,e.clientY]}
+C.addEventListener('pointerdown',e=>{const[x,y]=rel(e);ptr.x=x;ptr.y=y;ptr.down=true;ptr.sx=x;ptr.sy=y;ptr.moved=0;ptr.last=performance.now();try{C.setPointerCapture(e.pointerId)}catch(_){};if(cur&&cur.name==='timeline')cur.press(x)});
+C.addEventListener('pointermove',e=>{const[x,y]=rel(e);const dx=x-ptr.x,dy=y-ptr.y;ptr.x=x;ptr.y=y;ptr.last=performance.now();if(ptr.down){ptr.moved+=Math.abs(dx)+Math.abs(dy);if(cur&&cur.drag)cur.drag(dx,dy,x,y)}});
+C.addEventListener('pointerup',e=>{const[x,y]=rel(e);ptr.down=false;if(ptr.moved<8&&cur&&cur.click)cur.click(x,y)});
+C.addEventListener('pointercancel',()=>{ptr.down=false});
+C.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ptr.x=-999;ptr.y=-999}});
+C.addEventListener('wheel',e=>{e.preventDefault();if(cur&&cur.wheel)cur.wheel(e.deltaY)},{passive:false});
+let pinch=null;C.addEventListener('touchmove',e=>{if(e.touches.length===2&&cur&&cur.wheel){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)cur.wheel(pinch-d);pinch=d}},{passive:true});C.addEventListener('touchend',()=>pinch=null);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape')closeMem();
+ if(e.key.length===1){kb=(kb+e.key.toLowerCase()).slice(-16);if(kb.endsWith('rain'))rainEgg();if(/(mother|maa|ammi|mom)$/.test(kb))lullEgg()}
+ const order=['planet','timeline','dialogue','dilemmas','mind','vault'];if(cur&&cur.name!=='title'&&/^[1-6]$/.test(e.key))go(order[+e.key-1]);
+ if(cur&&cur.key&&!e.repeat)cur.key(e.key,true)});
+addEventListener('keyup',e=>{if(cur&&cur.key)cur.key(e.key,false)});
+$('wake').onclick=()=>{auInit();auSet(S.sound!==false);S.visits++;save();TI.boom=1;opening=true;heart();setTimeout(()=>{$('chrome').classList.add('on');go('planet')},900)};
+$('home').onclick=()=>go('title');
+document.querySelectorAll('#glyphs button').forEach(b=>b.onclick=()=>go(b.dataset.s));
+$('bSound').onclick=()=>{auInit();S.sound=!(AU.on);auSet(S.sound);$('bSound').classList.toggle('on',S.sound);$('wave1').style.display=S.sound?'':'none';save()};
+$('bVoice').onclick=()=>{S.voice=!S.voice;$('bVoice').classList.toggle('on',S.voice);$('bVoice').textContent=S.voice?'voice':'voice off';if(!S.voice)try{speechSynthesis.cancel()}catch(e){}save()};
+$('line').onclick=()=>{if(DL.typing){DL.shown=DL.full.length}};
+$('say').addEventListener('submit',e=>{e.preventDefault();const v=$('sayIn').value.trim();$('sayIn').value='';if(!v)return;$('you').textContent='You: '+v;dFree(v)});
+$('toLetter').onclick=()=>{go('vault');setTimeout(()=>openMem('letter'),3400)};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('reset').onclick=()=>{S=JSON.parse(JSON.stringify(FRESH));save();plOrbs();if(genDone)plArcs();MN.built=false;go('title')};
+$('mem').addEventListener('click',e=>{if(e.target.id==='mem')closeMem()});
+
+/* ============ loop ============ */
+function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,W<700?2:1.5);C.width=Math.round(W*dpr);C.height=Math.round(H*dpr);if(cur&&cur.resize)cur.resize();MN.built=false}
+addEventListener('resize',()=>{clearTimeout(resize.h);resize.h=setTimeout(resize,150)});
+let lastT=performance.now(),errd=false;
+function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;perfT=now/1000;
+ try{if(!genDone&&cur&&cur.name==='title')genStep(6);X.setTransform(dpr,0,0,dpr,0,0);X.globalCompositeOperation='source-over';X.globalAlpha=1;if(cur)cur.draw(perfT,dt);drawRain(perfT,dt)}catch(err){if(!errd){errd=true;console.error(err)}}
+ requestAnimationFrame(frame)}
+function start(d){load(d);window.claude?.hot?.snapshot?.(()=>S);$('bVoice').classList.toggle('on',S.voice);$('bVoice').textContent=S.voice?'voice':'voice off';resize();
+ cur=SC.title;cur.name='title';SC.title.enter();$('L-title').classList.add('on');$('fade').style.opacity=0;requestAnimationFrame(frame);
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(cur&&cur.name==='title')buildTitle()})}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

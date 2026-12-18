@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Physics Playground 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090f;--panel:#0d121d;--line:#1d2636;--text:#e6ecf5;--mut:#8d99ad;--acc:#58b4ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+#app{display:grid;grid-template-columns:1fr 390px;height:100vh}
+#stage{position:relative;min-height:0;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#hud{position:absolute;left:12px;top:10px;right:12px;pointer-events:none;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.55;color:#d6e8ff;text-shadow:0 1px 4px #000;white-space:pre-line}
+#msg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-weight:700;font-size:18px;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#hint{position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--mut);pointer-events:none}
+#panel{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px 16px 32px}
+h1{font-size:15px;margin:2px 0 12px;letter-spacing:.2px;color:var(--mut);font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.tab{background:#131a28;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 4px;font:600 12px Inter,sans-serif;cursor:pointer;line-height:1.25}
+.tab span{display:block;font-size:18px;margin-bottom:2px}
+.tab.on{background:#16314f;border-color:var(--acc)}
+h2{font-size:20px;margin:4px 0 6px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;margin-bottom:10px}
+.proven{background:#103a26;color:#6ff0a8}.spec{background:#3d2e0c;color:#ffcf5a}
+.ctrl{margin:10px 0}
+.ctrl label{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:4px}
+.ctrl label b{color:var(--text);font-family:'JetBrains Mono',monospace;font-weight:500}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;background:#131a28;border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer}
+.chk input{accent-color:var(--acc)}
+button.b{background:var(--acc);color:#04121f;border:0;border-radius:9px;padding:8px 12px;font:700 13px Inter,sans-serif;cursor:pointer}
+.info{font-size:14px;line-height:1.55;color:#cfd7e4}
+.info h3{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);margin:16px 0 4px}
+.info p{margin:4px 0}
+.info ul{margin:4px 0;padding-left:18px}
+.info li{margin:3px 0}
+.try{background:#101a2b;border-left:3px solid var(--acc);padding:8px 10px;border-radius:6px}
+@media(max-width:820px){
+ #app{grid-template-columns:1fr;grid-template-rows:50vh 1fr;height:100dvh}
+ #panel{border-left:0;border-top:1px solid var(--line)}
+ #hud{font-size:11px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="stage"><canvas id="c"></canvas><div id="hud"></div><div id="msg"></div><div id="hint">drag to rotate · pinch / scroll to zoom</div></div>
+ <div id="panel">
+  <h1>PHYSICS PLAYGROUND · 3D</h1>
+  <div class="tabs" id="tabs"></div>
+  <div id="head"></div>
+  <div id="controls"></div>
+  <div class="info" id="info"></div>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- core ----------
+const canvas=document.getElementById('c'),hud=document.getElementById('hud'),msgEl=document.getElementById('msg');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07090f);
+const camera=new THREE.PerspectiveCamera(50,1,0.1,600);
+scene.add(new THREE.AmbientLight(0xffffff,.55));
+const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(6,12,8);scene.add(dl);
+let root=new THREE.Group();scene.add(root);
+
+// stars backdrop
+(function(){const n=900,p=new Float32Array(n*3);for(let i=0;i<n;i++){let x,y,z,d;do{x=Math.random()*2-1;y=Math.random()*2-1;z=Math.random()*2-1;d=x*x+y*y+z*z}while(d>1||d<.01);d=Math.sqrt(d);p[i*3]=x/d*250;p[i*3+1]=y/d*250;p[i*3+2]=z/d*250}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x8aa0c0,size:.8,sizeAttenuation:true})))})();
+
+const cam={th:.6,ph:1,r:30,tgt:new THREE.Vector3()};
+function placeCam(){cam.ph=Math.max(.08,Math.min(Math.PI-.08,cam.ph));cam.r=Math.max(4,Math.min(160,cam.r));
+ camera.position.set(cam.tgt.x+cam.r*Math.sin(cam.ph)*Math.sin(cam.th),cam.tgt.y+cam.r*Math.cos(cam.ph),cam.tgt.z+cam.r*Math.sin(cam.ph)*Math.cos(cam.th));camera.lookAt(cam.tgt)}
+const ptrs=new Map();let pinch0=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size==2){const a=[...ptrs.values()];pinch0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
+canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);
+ if(ptrs.size==1){cam.th-=(e.clientX-p.x)*.006;cam.ph-=(e.clientY-p.y)*.006}
+ p.x=e.clientX;p.y=e.clientY;
+ if(ptrs.size==2){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch0>0)cam.r*=pinch0/d;pinch0=d}placeCam()});
+const up=e=>{ptrs.delete(e.pointerId);pinch0=0};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.r*=Math.exp(e.deltaY*.001);placeCam()},{passive:false});
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);
+
+const sphere=(c,r,basic)=>new THREE.Mesh(new THREE.SphereGeometry(r,24,16),basic?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshPhongMaterial({color:c,emissive:c,emissiveIntensity:.35,shininess:60}));
+const box=(w,h,d,c,op)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshPhongMaterial({color:c,transparent:op<1,opacity:op??1}));
+function makeTrail(n,c,op){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setDrawRange(0,0);
+ const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:op??.8}));l.userData={pts:[],n};l.frustumCulled=false;return l}
+function trailPush(l,x,y,z){const u=l.userData;u.pts.push(x,y,z);if(u.pts.length>u.n*3)u.pts.splice(0,3);const a=l.geometry.attributes.position;a.array.set(u.pts);a.needsUpdate=true;l.geometry.setDrawRange(0,u.pts.length/3)}
+function trailClear(l){l.userData.pts=[];l.geometry.setDrawRange(0,0)}
+let msgT=0;function flash(t){msgEl.textContent=t;msgEl.style.opacity=1;msgT=1.8}
+const tri=p=>1-Math.abs(2*(p-Math.floor(p))-1);
+function disposeAll(o){o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material)(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>m.dispose())})}
+
+// ---------- modules ----------
+const M={};
+
+// 1. GRAVITY
+M.gravity={icon:'🌀',tab:'Gravity',title:'Gravity = curved spacetime',status:['proven','Proven · General Relativity (1915)'],
+ camera:{th:.55,ph:.9,r:34,ty:-3},
+ ui:[{t:'range',id:'mass',label:'Mass of the star',min:1,max:10,step:.1,val:4,fmt:v=>v.toFixed(1)},
+     {t:'range',id:'speed',label:'Planet launch speed (× circular)',min:.3,max:1.6,step:.01,val:1,fmt:v=>v.toFixed(2)+'×'},
+     {t:'check',id:'bh',label:'Collapse into black hole',val:false},
+     {t:'check',id:'bin',label:'Binary stars',val:false},
+     {t:'btn',id:'launch',label:'Relaunch planet'}],
+ info:`<h3>What you're seeing</h3><p>The blue grid is a 2D slice of space. Mass sinks it into a well; the green planet isn't "pulled" by a force — it just follows the straightest possible path through curved geometry. That path happens to be an orbit.</p>
+ <h3>The real idea</h3><p>Einstein: <i>matter tells spacetime how to curve; spacetime tells matter how to move.</i> The rubber-sheet picture is a cartoon — real curvature also bends <b>time</b> (clocks run slower deep in a well), and that time-warp does most of the work for everyday falling.</p>
+ <h3>Evidence</h3><ul><li>Mercury's orbit drifts exactly as GR predicts</li><li>GPS satellites correct for gravitational time shift every day</li><li>LIGO detected ripples in spacetime from merging black holes (2015)</li><li>Event Horizon Telescope imaged a black hole's shadow (2019)</li></ul>
+ <h3>Black holes</h3><p>Squeeze enough mass small enough and the well gets so deep that inside a certain radius (the event horizon, the black disk) every path leads inward — even light's.</p>
+ <div class="try"><b>Try this:</b> set speed to ~1.3× for a stretched ellipse, ~1.45× to escape. Then turn on black hole and drop speed to 0.4× — watch the planet get swallowed. Turn on binary stars for chaotic orbits (the 3-body problem has no general formula).</div>`,
+ build(g,s){const G=new THREE.PlaneGeometry(44,44,72,72);G.rotateX(-Math.PI/2);
+  s.grid=new THREE.Mesh(G,new THREE.MeshBasicMaterial({color:0x3fa9ff,wireframe:true,transparent:true,opacity:.35}));g.add(s.grid);s.base=G.attributes.position.array.slice();
+  s.s1=sphere(0xffc94d,.8);s.s2=sphere(0xff7a59,.6);g.add(s.s1,s.s2);
+  s.hz=new THREE.Group();const disk=new THREE.Mesh(new THREE.CircleGeometry(1,48),new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide}));disk.rotation.x=-Math.PI/2;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.12,64),new THREE.MeshBasicMaterial({color:0xff9a3c,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.01;
+  const bhs=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshBasicMaterial({color:0x000000}));s.hz.add(disk,ring,bhs);g.add(s.hz);
+  s.pl=sphere(0x7dffb2,.38);g.add(s.pl);s.tr=makeTrail(500,0x7dffb2,.85);g.add(s.tr);s.phi=0;this.launch(s)},
+ launch(s){const p=s.p;s.pos=new THREE.Vector2(11,0);const v=Math.sqrt(6*p.mass/11)*p.speed;s.vel=new THREE.Vector2(0,-v);trailClear(s.tr);s.dead=0},
+ change(s,id){if(id=='launch'||id=='speed'||id=='bin')this.launch(s);if(id=='mass'&&!s.p.bin)this.launch(s)},
+ masses(s){const p=s.p;if(!p.bin)return[{x:0,z:0,m:p.mass}];const D=5,a=D/2;return[{x:a*Math.cos(s.phi),z:a*Math.sin(s.phi),m:p.mass/2},{x:-a*Math.cos(s.phi),z:-a*Math.sin(s.phi),m:p.mass/2}]},
+ depth(ms,x,z,bh){let y=0;for(const m of ms){const d2=(x-m.x)**2+(z-m.z)**2;y-=1.5*m.m/Math.sqrt(d2+(bh?.12:1.4))}return Math.max(y,-20)},
+ update(s,dt){const p=s.p,G=6,bh=p.bh&&!p.bin;if(p.bin)s.phi+=Math.sqrt(G*p.mass/125)*dt;const ms=this.masses(s);
+  const a=s.grid.geometry.attributes.position,arr=a.array,b=s.base;for(let i=0;i<arr.length;i+=3)arr[i+1]=this.depth(ms,b[i],b[i+2],bh);a.needsUpdate=true;
+  const rs=.22*p.mass;s.hz.visible=bh;s.hz.scale.setScalar(rs);s.hz.position.set(0,this.depth(ms,rs*1.05,0,bh),0);s.s1.visible=!bh;s.s2.visible=p.bin;
+  s.s1.position.set(ms[0].x,this.depth(ms,ms[0].x,ms[0].z,bh)+.8,ms[0].z);if(p.bin)s.s2.position.set(ms[1].x,this.depth(ms,ms[1].x,ms[1].z,bh)+.6,ms[1].z);
+  if(s.dead>0){s.dead-=dt;if(s.dead<=0)this.launch(s);}
+  else{const n=12,h=dt/n;for(let k=0;k<n;k++){let ax=0,az=0;for(const m of this.masses(s)){const dx=m.x-s.pos.x,dz=m.z-s.pos.y,d2=dx*dx+dz*dz+.05,f=G*m.m/(d2*Math.sqrt(d2));ax+=f*dx;az+=f*dz}
+    s.vel.x+=ax*h;s.vel.y+=az*h;s.pos.x+=s.vel.x*h;s.pos.y+=s.vel.y*h}
+   const r=s.pos.length();
+   if(bh&&r<rs*1.05){flash('Crossed the event horizon — gone.');s.dead=1.8}
+   else if(!bh&&!p.bin&&r<1){flash('Crashed into the star');s.dead=1.5}
+   else if(r>26){flash('Escaped to infinity');s.dead=1.2}}
+  const y=this.depth(ms,s.pos.x,s.pos.y,bh)+.38;s.pl.position.set(s.pos.x,y,s.pos.y);if(s.dead<=0)trailPush(s.tr,s.pos.x,y,s.pos.y);
+  const r=s.pos.length(),v=s.vel.length();
+  hud.textContent=`distance  ${r.toFixed(2)}\nspeed     ${v.toFixed(2)}\nescape v  ${Math.sqrt(2*G*p.mass/Math.max(r,.1)).toFixed(2)}`+(bh?`\nhorizon r ${rs.toFixed(2)}`:'')}
+};
+
+// 2. RELATIVITY
+M.rel={icon:'🚀',tab:'Time',title:'Moving clocks run slow',status:['proven','Proven · Special Relativity (1905)'],
+ camera:{th:.35,ph:1.2,r:26,ty:2},
+ ui:[{t:'range',id:'v',label:'Ship speed (fraction of light speed)',min:0,max:.995,step:.005,val:.6,fmt:v=>v.toFixed(3)+' c'},
+     {t:'check',id:'trail',label:'Show light path',val:true},
+     {t:'btn',id:'reset',label:'Reset clocks'}],
+ info:`<h3>What you're seeing</h3><p>Two identical <b>light clocks</b>: a pulse of light bouncing between two mirrors. One tick = one round trip. The bottom one sits still; the top one rides a ship.</p>
+ <h3>Why time slows</h3><p>From the ground, the ship's light has to travel a slanted zig-zag (turn on the light path). The speed of light is the same for everyone — so a longer path means <b>each tick takes longer</b>. Nothing is "wrong" with the clock: time itself passes slower for the ship, by the factor γ = 1/√(1−v²/c²).</p>
+ <h3>Length contraction</h3><p>The ship also gets shorter along its direction of motion by the same γ. Watch the hull squeeze as you push past 0.9c.</p>
+ <h3>Evidence</h3><ul><li>Muons made in the upper atmosphere survive to the ground only because their clocks run slow</li><li>Atomic clocks flown around the world came back out of sync (1971)</li><li>GPS would drift kilometres per day without relativity corrections</li></ul>
+ <div class="try"><b>Try this:</b> at 0.6c, γ = 1.25 — the ship ticks 4 times while the ground ticks 5. At 0.995c, γ ≈ 10: a 1-year trip for the crew is ~10 years back home. That's the real "twin paradox."</div>`,
+ build(g,s){s.H=5;s.c=8;s.t=0;
+  const grid=new THREE.GridHelper(40,40,0x1d3350,0x14223a);grid.position.y=-1.2;g.add(grid);
+  const mk=(col)=>{const k=new THREE.Group();const m1=box(1.6,.15,1.2,0xc7d6ee),m2=m1.clone();m2.position.y=s.H;const ph=sphere(col,.22,true);const rail=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,s.H,24,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false}));rail.position.y=s.H/2;k.add(rail);const glow=sphere(col,.45,true);glow.material.transparent=true;glow.material.opacity=.25;ph.add(glow);k.add(m1,m2,ph);k.userData.ph=ph;return k};
+  s.gc=mk(0xffe36b);s.gc.position.set(0,0,5);g.add(s.gc);
+  s.ship=new THREE.Group();const hull=box(7,.7,2.2,0x3a6fb0);hull.position.y=-.55;const nose=new THREE.Mesh(new THREE.ConeGeometry(1.1,1.8,4),new THREE.MeshPhongMaterial({color:0x5b8fd4}));nose.rotation.z=-Math.PI/2;nose.position.set(4.4,-.55,0);
+  s.hullG=new THREE.Group();s.hullG.add(hull,nose);s.sc=mk(0x6bf0ff);s.ship.add(s.hullG,s.sc);s.ship.position.z=-4;g.add(s.ship);
+  s.tr=makeTrail(700,0x6bf0ff,.7);g.add(s.tr);this.reset(s)},
+ reset(s){s.t=0;trailClear(s.tr)},change(s,id){this.reset(s)},
+ update(s,dt){const p=s.p,v=p.v,ga=1/Math.sqrt(1-v*v),T0=2*s.H/s.c;s.t+=dt;const t=s.t;
+  s.gc.userData.ph.position.y=tri(t/T0)*s.H;
+  const L=30,x=-15+((v*s.c*t)%L);if(s.lastx!==undefined&&x<s.lastx)trailClear(s.tr);s.lastx=x;
+  s.ship.position.x=x;s.hullG.scale.x=1/ga;s.sc.scale.x=1/ga;const tau=t/ga;s.sc.userData.ph.position.y=tri(tau/T0)*s.H;
+  s.tr.visible=p.trail;trailPush(s.tr,x,s.sc.userData.ph.position.y,-4);
+  hud.textContent=`speed      ${v.toFixed(3)} c\nγ (gamma)  ${ga.toFixed(3)}\nground ticks  ${Math.floor(t/T0)}\nship ticks    ${Math.floor(tau/T0)}\nship length   ${(100/ga).toFixed(1)}%`}
+};
+
+// 3. QUANTUM
+M.quantum={icon:'〰️',tab:'Quantum',title:'The double-slit experiment',status:['proven','Proven · Quantum Mechanics (1920s)'],
+ camera:{th:2.45,ph:1.05,r:30,tz:2},
+ ui:[{t:'range',id:'lam',label:'Wavelength λ',min:.25,max:.9,step:.01,val:.5,fmt:v=>v.toFixed(2)},
+     {t:'range',id:'d',label:'Slit separation',min:1,max:4,step:.05,val:2,fmt:v=>v.toFixed(2)},
+     {t:'range',id:'rate',label:'Particles per second',min:5,max:250,step:1,val:120,fmt:v=>v},
+     {t:'check',id:'obs',label:'Watch which slit (detector on)',val:false},
+     {t:'check',id:'wave',label:'Show waves',val:true},
+     {t:'btn',id:'clear',label:'Clear screen'}],
+ info:`<h3>What you're seeing</h3><p>Particles (think electrons) are fired <b>one at a time</b> at a wall with two slits. Each lands as a single dot. But as dots pile up, they form stripes — an <b>interference pattern</b>, which only waves make.</p>
+ <h3>The weird part</h3><p>Each particle travels as a wave of possibilities through <i>both</i> slits, the two halves interfere with themselves, and only when it hits the screen does it show up in one spot. The faint curve above the screen is the prediction (|ψ|²); the dots are the "data."</p>
+ <h3>Now measure it</h3><p>Turn on the detector. Once you know which slit each particle used, the stripes vanish and you get two plain blobs. Gaining which-path information destroys the interference.</p>
+ <h3>Evidence</h3><ul><li>Done with single electrons (1989), buckyballs of 60 atoms (1999), and molecules of ~2,000 atoms (2019)</li><li>Every chip, laser and MRI relies on this same quantum math</li></ul>
+ <h3>Still open</h3><p>Why measurement picks one outcome is the <b>measurement problem</b> — Copenhagen, Many-Worlds, pilot-wave and others all match experiments but tell different stories.</p>
+ <div class="try"><b>Try this:</b> raise λ or shrink slit separation → stripes spread out (spacing = λL/d). Then flip the detector on and off on the same settings.</div>`,
+ build(g,s){s.L=10;s.a=.35;s.t=0;s.acc=0;s.max=7000;
+  const src=sphere(0xffffff,.35,true);src.position.z=-10;g.add(src);
+  s.wall=new THREE.Group();g.add(s.wall);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(18,5),new THREE.MeshBasicMaterial({color:0x0b1220,side:THREE.DoubleSide}));scr.position.z=10.02;g.add(scr);
+  const frame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(18,5)),new THREE.LineBasicMaterial({color:0x2c4a73}));frame.position.z=10;g.add(frame);
+  const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(s.max*3),3));hg.setDrawRange(0,0);
+  s.hits=new THREE.Points(hg,new THREE.PointsMaterial({color:0x7fe9ff,size:.09}));s.hits.frustumCulled=false;s.n=0;g.add(s.hits);
+  s.curve=makeTrail(240,0xffd36b,.9);g.add(s.curve);
+  s.pool=[];for(let i=0;i<260;i++){const m=sphere(0x9ff4ff,.1,true);m.visible=false;g.add(m);s.pool.push({m,on:false})}
+  s.waves=new THREE.Group();g.add(s.waves);s.det=[sphere(0xff4d4d,.25,true),sphere(0xff4d4d,.25,true)];g.add(...s.det);
+  this.rebuild(s)},
+ I(s,x){const p=s.p,k=Math.PI/(p.lam*s.L),sinc=u=>Math.abs(u)<1e-6?1:Math.sin(u)/u;
+  if(!p.obs)return Math.cos(k*p.d*x)**2*sinc(k*s.a*x)**2;
+  return .5*(sinc(k*s.a*(x-p.d/2))**2+sinc(k*s.a*(x+p.d/2))**2)},
+ rebuild(s){const p=s.p,a=s.a,d=p.d;disposeAll(s.wall);s.wall.clear();
+  const pieces=[[-9,-d/2-a/2],[-d/2+a/2,d/2-a/2],[d/2+a/2,9]];for(const[x0,x1]of pieces){const b=box(x1-x0,5,.3,0x4d5d78);b.position.x=(x0+x1)/2;s.wall.add(b)}
+  s.det[0].position.set(-d/2,2.85,0);s.det[1].position.set(d/2,2.85,0);
+  const pts=[];for(let i=0;i<240;i++){const x=-9+18*i/239;pts.push(x,2.7+this.I(s,x)*2,10)}s.curve.userData.pts=pts;const at=s.curve.geometry.attributes.position;at.array.set(pts);at.needsUpdate=true;s.curve.geometry.setDrawRange(0,240);
+  disposeAll(s.waves);s.waves.clear();s.arcs=[];const N=Math.ceil(11/p.lam);
+  const half=new THREE.BufferGeometry().setFromPoints([...Array(49)].map((_,i)=>{const t=Math.PI*i/48;return new THREE.Vector3(Math.cos(t),0,Math.sin(t))}));
+  const mkArc=(cx,cz,k)=>{const l=new THREE.Line(half,new THREE.LineBasicMaterial({color:0x58b4ff,transparent:true,opacity:.5}));l.position.set(cx,0,cz);l.userData.k=k;s.waves.add(l);s.arcs.push(l)};
+  for(let k=0;k<N;k++){mkArc(0,-10,k);mkArc(-d/2,0,k);mkArc(d/2,0,k)}},
+ change(s,id){if(id=='clear'){s.n=0;s.hits.geometry.setDrawRange(0,0);return}
+  if(id=='lam'||id=='d'||id=='obs'){this.rebuild(s);s.n=0;s.hits.geometry.setDrawRange(0,0)}},
+ sample(s){for(let i=0;i<400;i++){const x=Math.random()*18-9;if(Math.random()<this.I(s,x))return x}return 0},
+ update(s,dt){const p=s.p;s.t+=dt;s.waves.visible=p.wave&&!p.obs;s.det.forEach(d=>d.visible=p.obs);
+  const N=s.arcs.length/3,span=N*p.lam;for(const a of s.arcs){const r=((s.t*3)+a.userData.k*p.lam)%span;a.scale.setScalar(Math.max(r,.01));a.material.opacity=.55*(1-r/span)*(r<10.2?1:0)}
+  s.acc+=dt*p.rate;while(s.acc>=1&&s.n<s.max){s.acc--;const f=s.pool.find(q=>!q.on);if(!f)break;f.on=true;f.m.visible=true;f.u=0;f.slit=(Math.random()<.5?-1:1)*p.d/2;f.x=this.sample(s);f.y=(Math.random()*2-1)*2.2}
+  if(s.n>=s.max)s.acc=0;
+  for(const q of s.pool){if(!q.on)continue;q.u+=dt*3;let P;
+   if(q.u<1)P=new THREE.Vector3(q.slit*q.u,q.y*q.u,-10+10*q.u);else if(q.u<2){const w=q.u-1;P=new THREE.Vector3(q.slit+(q.x-q.slit)*w,q.y,10*w)}
+   else{q.on=false;q.m.visible=false;const a=s.hits.geometry.attributes.position;a.array[s.n*3]=q.x;a.array[s.n*3+1]=q.y;a.array[s.n*3+2]=9.98;s.n++;a.needsUpdate=true;s.hits.geometry.setDrawRange(0,s.n);continue}
+   q.m.position.copy(P)}
+  hud.textContent=`particles landed  ${s.n}${s.n>=s.max?' (full)':''}\nfringe spacing    ${(p.lam*s.L/p.d).toFixed(2)}\nmode  ${p.obs?'MEASURED → no interference':'unobserved → interference'}`}
+};
+
+// 4. STRINGS
+M.strings={icon:'🎻',tab:'Strings',title:'String theory & hidden dimensions',status:['spec','Speculative · no experimental evidence yet'],
+ camera:{th:.5,ph:1.05,r:17,ty:-1.5},
+ ui:[{t:'range',id:'n',label:'Vibration mode',min:1,max:7,step:1,val:2,fmt:v=>v},
+     {t:'range',id:'amp',label:'Energy (amplitude)',min:.1,max:1.2,step:.01,val:.55,fmt:v=>v.toFixed(2)},
+     {t:'check',id:'hose',label:'Show the hidden-dimension "hose"',val:true}],
+ info:`<h3>What you're seeing</h3><p>A closed string — a tiny loop of vibrating energy. String theory proposes every particle is one of these, ~10⁻³⁵ m across. Different <b>vibration patterns</b> would appear to us as different particles: one mode an electron, another a photon, another a graviton.</p>
+ <h3>The hose (hidden dimensions)</h3><p>The math only works in 9–10 space dimensions. Where are the extras? Maybe curled up tiny. Zoom out on the hose below: from far away it's a 1D line. Zoom in and there's a whole circular direction the little dot can walk around. Extra dimensions could be like that, at every point of space.</p>
+ <h3>Why people care</h3><ul><li>It's one of the few frameworks that includes gravity <i>and</i> quantum mechanics without blowing up mathematically</li><li>It's generated huge spin-off math and insights into black holes (holography, AdS/CFT)</li></ul>
+ <h3>Honest status</h3><p>No experiment has confirmed it. The LHC hasn't found supersymmetry or extra dimensions so far, and the theory allows an enormous number of possible universes, which makes clean predictions hard. Rivals include loop quantum gravity and asymptotic safety. Treat this tab as <b>"plausible idea, not established physics."</b></p>
+ <div class="try"><b>Try this:</b> step through modes 1→7 — higher modes mean more nodes and (in the theory) heavier particles. Pinch way out to make the hose look like a line, then zoom back in.</div>`,
+ build(g,s){s.t=0;s.ghost=new THREE.Mesh(new THREE.TorusGeometry(2.4,.015,6,120),new THREE.MeshBasicMaterial({color:0x334766}));s.ghost.rotation.x=Math.PI/2;g.add(s.ghost);
+  s.str=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshPhongMaterial({color:0xff6bd6,emissive:0xff6bd6,emissiveIntensity:.5,shininess:80}));g.add(s.str);
+  s.hose=new THREE.Group();const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,60,28,30,true),new THREE.MeshBasicMaterial({color:0x58b4ff,wireframe:true,transparent:true,opacity:.35}));cyl.rotation.z=Math.PI/2;
+  s.ant=sphere(0xffe36b,.1,true);s.ant2=makeTrail(260,0xffe36b,.9);s.hose.add(cyl,s.ant,s.ant2);s.hose.position.y=-6;g.add(s.hose)},
+ change(){},
+ update(s,dt){const p=s.p,n=p.n,A=p.amp;s.t+=dt;const w=1.5+.6*n,t=s.t;const pts=[];
+  for(let i=0;i<180;i++){const th=2*Math.PI*i/180;const r=2.4+A*Math.sin(n*th)*Math.cos(w*t);const y=A*.8*Math.cos(n*th+.7)*Math.sin(w*t*1.07);pts.push(new THREE.Vector3(r*Math.cos(th),y,r*Math.sin(th)))}
+  const cv=new THREE.CatmullRomCurve3(pts,true);s.str.geometry.dispose();s.str.geometry=new THREE.TubeGeometry(cv,240,.09,8,true);
+  s.str.material.color.setHSL(.85-.1*n,.85,.62);s.str.material.emissive.setHSL(.85-.1*n,.85,.35);
+  s.hose.visible=p.hose;const x=-26+((t*3)%52),ang=t*4;if(x<-25.8)trailClear(s.ant2);s.ant.position.set(x,.56*Math.cos(ang),.56*Math.sin(ang));trailPush(s.ant2,s.ant.position.x,s.ant.position.y,s.ant.position.z);
+  hud.textContent=`mode n         ${n}\nnodes          ${2*n}\nrel. mass²  ∝  ${n}\nstatus         hypothesis`}
+};
+
+// ---------- UI wiring ----------
+const order=['gravity','rel','quantum','strings'];let cur=null,S=null;
+const tabs=document.getElementById('tabs');
+order.forEach(k=>{const b=document.createElement('button');b.className='tab';b.innerHTML=`<span>${M[k].icon}</span>${M[k].tab}`;b.onclick=()=>load(k);b.dataset.k=k;tabs.appendChild(b)});
+function load(k){if(cur===k)return;cur=k;try{history.replaceState(null,'','#'+k)}catch(e){}
+ [...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.k==k));
+ disposeAll(root);scene.remove(root);root=new THREE.Group();scene.add(root);
+ const m=M[k];S={p:{}};m.ui.forEach(u=>{if(u.t!='btn')S.p[u.id]=u.val});
+ document.getElementById('head').innerHTML=`<h2>${m.title}</h2><span class="badge ${m.status[0]=='proven'?'proven':'spec'}">${m.status[1]}</span>`;
+ const c=document.getElementById('controls');c.innerHTML='';let row=null;
+ m.ui.forEach(u=>{if(u.t=='range'){const d=document.createElement('div');d.className='ctrl';d.innerHTML=`<label>${u.label}<b>${u.fmt(u.val)}</b></label><input type="range" min="${u.min}" max="${u.max}" step="${u.step}" value="${u.val}">`;
+   const inp=d.querySelector('input'),out=d.querySelector('b');inp.oninput=()=>{S.p[u.id]=+inp.value;out.textContent=u.fmt(+inp.value);m.change(S,u.id)};c.appendChild(d);row=null}
+  else{if(!row){row=document.createElement('div');row.className='row';c.appendChild(row)}
+   if(u.t=='check'){const l=document.createElement('label');l.className='chk';l.innerHTML=`<input type="checkbox" ${u.val?'checked':''}>${u.label}`;l.querySelector('input').onchange=e=>{S.p[u.id]=e.target.checked;m.change(S,u.id)};row.appendChild(l)}
+   else{const b=document.createElement('button');b.className='b';b.textContent=u.label;b.onclick=()=>m.change(S,u.id);row.appendChild(b)}}});
+ document.getElementById('info').innerHTML=m.info;
+ Object.assign(cam,m.camera);cam.tgt.set(0,m.camera.ty||0,m.camera.tz||0);placeCam();m.build(root,S);document.getElementById('panel').scrollTop=0}
+const clock=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),1/30);
+ if(msgT>0){msgT-=dt;if(msgT<=0)msgEl.style.opacity=0}
+ M[cur].update(S,dt);renderer.render(scene,camera)}
+resize();const h0=(location.hash||'').slice(1);load(order.includes(h0)?h0:'gravity');
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(order.includes(h))load(h)});
+new ResizeObserver(resize).observe(canvas);loop();
+</script>
+</body>
+</html>

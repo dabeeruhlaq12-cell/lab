@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hearer Protocol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, exact, unsentimental; a practice manual, not a sermon.
+   IDEA: a sound fades into the silence it came from; the practice is noticing who hears it.
+   PICTURE: a dark pool where every bell strike sends rings outward and then stills.
+   COLOUR and TYPE: fixed night palette: deep jade water, pale jade rings, warm ink; Cormorant for titles, Karla for text.
+   LAYOUT: the session pool first with its controls, then the 90-day path, the five phases and the log. */
+:root{color-scheme:dark;--bg:#0f1d1b;--deep:#0a1513;--panel:#16302b;--ink:#eef3ef;--mute:#9db8b0;--ring:#9fe0c8;--warm:#e8c9a0;--line:#24423b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Karla,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",serif;font-weight:600;margin:0;line-height:1.08;text-wrap:balance}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.band{padding:clamp(22px,3.6vw,48px) max(4vw,16px);max-width:1180px;margin:0 auto}
+.top h1{font-size:clamp(36px,5vw,52px)}
+.top p{color:var(--mute);max-width:66ch;margin:8px 0 0}
+.pool{position:relative;height:clamp(340px,52vh,520px);background:radial-gradient(60% 70% at 50% 45%,#173a33,var(--deep));border-radius:22px;overflow:hidden;margin-top:20px}
+.pool canvas{position:absolute;inset:0;width:100%;height:100%}
+.say{position:absolute;inset:auto 0 18%;text-align:center;font:500 clamp(20px,2.6vw,28px) "Cormorant Garamond",serif;color:var(--warm);opacity:0;transition:opacity 2.5s;padding:0 20px}
+.clock{position:absolute;top:14px;right:18px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.phase{position:absolute;top:14px;left:18px;color:var(--mute);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{min-height:46px;padding:0 22px;border-radius:999px;border:0;background:var(--ring);color:#0a1513;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+select{min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--deep);padding:0 14px;font-size:16px}
+.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.card{background:var(--panel);border-radius:18px;padding:18px}
+.card h3{font-size:26px}
+.card p{margin:8px 0 0}
+.card .k{font-size:13px;color:var(--mute)}
+.path{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:5px;margin-top:14px}
+.path i{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--line)}
+.path i.p1{border-color:#3d6b60}.path i.p2{border-color:#5a8a7d}.path i.p3{border-color:#7fb0a1}.path i.p4{border-color:#c8a07a}.path i.p5{border-color:#e8c9a0}
+.path i.done{background:var(--ring)}
+.path i.now{box-shadow:0 0 0 3px var(--warm)}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:14px}
+.phases div{border-top:3px solid var(--line);padding-top:10px}
+.phases b{font-family:"Cormorant Garamond",serif;font-size:22px;display:block}
+.phases small{color:var(--mute)}
+.log{display:grid;gap:10px}
+.log label{font-size:14px;color:var(--mute)}
+.scale{display:flex;gap:6px}
+.scale button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:transparent}
+.scale button[aria-pressed=true]{background:var(--ring);color:#0a1513}
+textarea,input[type=number]{width:100%;border-radius:12px;border:1.5px solid var(--line);background:var(--deep);padding:10px;font-size:16px}
+.hist{font-size:14px;color:var(--mute);margin-top:10px}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:760px){.today{grid-template-columns:1fr}.path{grid-template-columns:repeat(15,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band top">
+  <h1>The Hearer Protocol</h1>
+  <p>A 90-day practice that uses sound as the doorway. Each session, a tone rises out of silence and fades back into it. The work is to notice the sound, the silence after it, and who is doing the hearing. It draws on four moves found across traditions: steady the mind, take experience apart, release, and recognise.</p>
+  <div class="pool" id="pool"><canvas id="cv"></canvas><span class="phase" id="phaseTag"></span><span class="clock" id="clock">00:00</span><div class="say" id="say"></div></div>
+  <div class="ctl">
+    <button class="btn" id="go">Begin session</button>
+    <select id="len" aria-label="Session length"><option value="10">10 minutes</option><option value="20" selected>20 minutes</option><option value="30">30 minutes</option></select>
+    <span class="note">Headphones help. Sit or lie down, eyes closed after the first minute.</span>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="today">
+    <div class="card"><span class="k" id="dayK">Day 1 of 90</span><h3 id="phT"></h3><p id="phD"></p><p><b>Inquiry:</b> <span id="phQ"></span></p><button class="btn ghost" id="startBtn" style="margin-top:12px">Start my 90 days today</button></div>
+    <div class="card log"><h3>After the session</h3>
+      <label>How settled did you feel? (1 restless – 5 very still)</label><div class="scale" id="calm"></div>
+      <label for="gaps">Gaps you noticed (moments with no thought)</label><input type="number" id="gaps" min="0" max="99" value="0">
+      <label for="noteIn">One line: what did you notice about the hearer?</label><textarea id="noteIn" rows="2" maxlength="300"></textarea>
+      <button class="btn" id="save">Save today</button><span class="note" id="saveMsg"></span>
+      <div class="hist" id="hist"></div></div>
+  </div>
+  <h2 style="font-size:32px;margin-top:34px">The 90-day path</h2>
+  <div class="path" id="path" aria-label="90 days, filled where a session is logged"></div>
+  <div class="phases" id="phases"></div>
+  <p class="note" style="margin-top:22px">This is a designed practice, not a clinically tested one. Mental chaos in the first weeks is common and usually means you're noticing what was already there. If a session stirs up more than you want, shorten it to 10 minutes or switch to Shunya-style breathing for that day.</p>
+</section>
+
+<script>
+{
+const PH=[
+ {n:"Listen",a:1,b:14,s:"Count sounds as they arrive: near, far, inside the body. Don't name them, just note 'sound' and let each one go.",q:"Can you hear a sound without a word attached to it?",gap:[25,45],drone:true},
+ {n:"Find the hearer",a:15,b:35,s:"Each time the bell rings, turn attention around: who heard that? Look for the hearer the way you'd look for your keys.",q:"Where is the one who hears? Can you find its edges?",gap:[30,60],drone:true},
+ {n:"The gap",a:36,b:56,s:"Rest in the silence after each bell. The drone is gone. Notice that silence is also heard, and stay with it.",q:"Is the silence after the bell in front of you, or are you in it?",gap:[45,90],drone:false},
+ {n:"Release",a:57,b:75,s:"First half: move, shake or dance freely to the pulse, as hard as feels right. Second half: lie completely still and listen.",q:"After the storm, what is still here?",gap:[40,70],drone:false,pulse:true},
+ {n:"Rest as hearing",a:76,b:90,s:"No technique. Sounds come and go; you don't go anywhere. When you notice you've drifted, that noticing is the practice.",q:"Was the hearer ever absent?",gap:[60,120],drone:true}];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+let S={start:"",logs:{}},docRef=null,calm=0;
+try{const r=localStorage.getItem("hearer");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+function dayNum(){if(!S.start)return 1;const a=new Date(S.start+"T00:00"),b=new Date(ymd(new Date())+"T00:00");return Math.min(90,Math.max(1,Math.round((b-a)/864e5)+1))}
+const phOf=d=>PH.find(p=>d>=p.a&&d<=p.b)||PH[4];
+function render(){const d=dayNum(),p=phOf(d);
+  $("dayK").textContent=S.start?`Day ${d} of 90 · phase ${PH.indexOf(p)+1}`:"Preview: day 1 of 90";$("phT").textContent=p.n;$("phD").textContent=p.s;$("phQ").textContent=p.q;
+  $("phaseTag").textContent=`Phase ${PH.indexOf(p)+1} · ${p.n}`;$("startBtn").hidden=!!S.start;
+  const st=S.start?new Date(S.start+"T00:00"):null;
+  $("path").innerHTML=Array.from({length:90},(_,i)=>{const n=i+1,pi=PH.indexOf(phOf(n))+1;let k="";if(st){const dt=new Date(st);dt.setDate(dt.getDate()+i);if(S.logs[ymd(dt)])k+=" done"}if(S.start&&n===d)k+=" now";return`<i class="p${pi}${k}" title="Day ${n}"></i>`}).join("");
+  $("phases").innerHTML=PH.map((p,i)=>`<div><small>Days ${p.a}–${p.b}</small><b>${i+1}. ${p.n}</b><small>${esc(p.q)}</small></div>`).join("");
+  $("calm").innerHTML=[1,2,3,4,5].map(n=>`<button data-c="${n}" aria-pressed="${n===calm}">${n}</button>`).join("");
+  const last=Object.entries(S.logs).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,4);
+  $("hist").innerHTML=last.length?"<b>Recent:</b><br>"+last.map(([k,v])=>`${esc(k)} · settled ${esc(v.calm)}/5 · ${esc(v.gaps)} gaps${v.note?" · "+esc(v.note):""}`).join("<br>"):"No sessions logged yet.";
+}
+$("calm").onclick=e=>{const b=e.target.closest("[data-c]");if(b){calm=+b.dataset.c;render()}};
+$("startBtn").onclick=()=>{S.start=ymd(new Date());save();render()};
+$("save").onclick=()=>{if(!calm){$("saveMsg").textContent=" Pick how settled you felt first.";return}
+  S.logs[ymd(new Date())]={calm,gaps:Math.max(0,Math.min(99,+$("gaps").value||0)),note:$("noteIn").value.slice(0,300),phase:PH.indexOf(phOf(dayNum()))+1};
+  if(!S.start)S.start=ymd(new Date());save();$("saveMsg").textContent=" Saved.";render()};
+let writing=false;
+async function save(){try{localStorage.setItem("hearer",JSON.stringify(S))}catch(e){}
+  if(docRef&&!writing){writing=true;try{await docRef.set(JSON.parse(JSON.stringify(S)))}catch(e){$("saveMsg").textContent=" Saved on this device only."}writing=false}}
+
+/* pool + sound */
+const cv=$("cv"),g=cv.getContext("2d");let W=0,H=0,rings=[],t0=0,running=false,endAt=0,ac=null,nodes=[],nextBell=0,breath=0,pulseT=0;
+function size(){const r=cv.getBoundingClientRect(),dp=Math.min(devicePixelRatio,2);W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;g.setTransform(dp,0,0,dp,0,0)}
+const poolRO=new ResizeObserver(size);poolRO.observe(cv);
+function draw(t){g.clearRect(0,0,W,H);const cx=W/2,cy=H*.45;breath=(Math.sin(t/2400)+1)/2;
+  g.beginPath();g.arc(cx,cy,18+breath*6,0,7);g.fillStyle="rgba(232,201,160,.85)";g.fill();
+  rings=rings.filter(r=>r.a>.01);for(const r of rings){r.r+=r.v;r.a*=.993;g.beginPath();g.ellipse(cx,cy,r.r,r.r*.55,0,0,7);g.strokeStyle=`rgba(159,224,200,${r.a})`;g.lineWidth=1.5;g.stroke()}
+  if(running){const left=Math.max(0,endAt-performance.now());$("clock").textContent=String(Math.floor(left/6e4)).padStart(2,"0")+":"+String(Math.floor(left/1e3)%60).padStart(2,"0");tick();if(left<=0)stop(true)}
+  requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+function bell(){const p=phOf(dayNum()),f=[196,261.6,293.7,392][Math.floor(Math.random()*4)];
+  for(let i=0;i<5;i++)rings.push({r:24+i*10,v:.35+i*.05,a:.9-i*.12});
+  if(!ac)return;const now=ac.currentTime;[[1,.22],[2.76,.07],[5.4,.03]].forEach(([m,v])=>{const o=ac.createOscillator(),e=ac.createGain();o.frequency.value=f*m;e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(v,now+.01);e.gain.exponentialRampToValueAtTime(.0001,now+9);o.connect(e).connect(ac.destination);o.start(now);o.stop(now+9.2)})}
+function drone(){const now=ac.currentTime,m=ac.createGain();m.gain.setValueAtTime(0,now);m.gain.linearRampToValueAtTime(.05,now+6);const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=900;m.connect(lp).connect(ac.destination);
+  [[130.8,0],[196,3],[130.8*2,-4],[98,2]].forEach(([f,d])=>{const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=f;o.detune.value=d;const gg=ac.createGain();gg.gain.value=.25;o.connect(gg).connect(m);o.start();nodes.push(o)});nodes.push(m)}
+function thump(){if(!ac)return;const now=ac.currentTime,o=ac.createOscillator(),e=ac.createGain();o.frequency.setValueAtTime(120,now);o.frequency.exponentialRampToValueAtTime(45,now+.25);e.gain.setValueAtTime(.5,now);e.gain.exponentialRampToValueAtTime(.001,now+.3);o.connect(e).connect(ac.destination);o.start(now);o.stop(now+.32);rings.push({r:20,v:1.2,a:.5})}
+let saidAt=0;
+function tick(){const now=performance.now(),p=phOf(dayNum()),half=now<(t0+endAt)/2;
+  if(p.pulse&&half){if(now>pulseT){thump();pulseT=now+500}}
+  else if(now>nextBell){bell();nextBell=now+(p.gap[0]+Math.random()*(p.gap[1]-p.gap[0]))*1000;if(now-saidAt>180000&&Math.random()<.5){saidAt=now;const s=$("say");s.textContent=p.q;s.style.opacity=1;setTimeout(()=>s.style.opacity=0,9000)}}}
+function start(){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}
+  const p=phOf(dayNum());if(ac&&p.drone)drone();t0=performance.now();endAt=t0+(+$("len").value)*60000;nextBell=t0+(p.pulse?1e12:8000);pulseT=t0;running=true;$("go").textContent="End session";
+  const s=$("say");s.textContent=p.pulse?"Move. Shake. Let the body go.":"Close your eyes. Listen.";s.style.opacity=1;setTimeout(()=>s.style.opacity=0,7000);
+  if(p.pulse)setTimeout(()=>{if(running){nextBell=performance.now()+3000;const s2=$("say");s2.textContent="Now lie still. Listen.";s2.style.opacity=1;setTimeout(()=>s2.style.opacity=0,7000)}},(endAt-t0)/2)}
+function stop(done){running=false;$("go").textContent="Begin session";$("clock").textContent="00:00";
+  if(ac){const a=ac;nodes.forEach(n=>{try{n.stop?n.stop(a.currentTime+3):n.gain.linearRampToValueAtTime(0,a.currentTime+3)}catch(e){}});setTimeout(()=>a.close().catch(()=>{}),4000)}ac=null;nodes=[];
+  if(done){bell();const s=$("say");s.textContent="Done. Before moving, notice what is here.";s.style.opacity=1;setTimeout(()=>s.style.opacity=0,9000);$("calm").scrollIntoView({behavior:"smooth",block:"center"})}}
+$("go").onclick=()=>running?stop(false):start();
+
+async function boot(){if(!(window.claude&&claude.use))return;const[db,user]=await Promise.all([claude.use("db").catch(()=>null),claude.use("user").catch(()=>null)]);
+  const id=user&&await user.id().catch(()=>null);if(!db||!id)return;docRef=db.collection("data/users/"+id).doc("hearer");
+  try{const s=await docRef.get();if(s.exists){const d=s.data()||{};if(typeof d.start==="string")S.start=d.start;if(d.logs&&typeof d.logs==="object")S.logs=Object.assign({},d.logs,S.logs);render()}}catch(e){}}
+render();boot();
+}
+</script>
+</body>
+</html>

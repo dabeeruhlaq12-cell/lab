@@ -1,0 +1,556 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Slime Railways</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab bench. The dish (map) takes the stage, a narrow notebook panel sits beside it and drops below on phones.
+   Single deliberate dark look: agar in a dark incubator, slime in Physarum yellow. */
+:root {
+  --agar: #1a1912;
+  --bench: #0d0e0c;
+  --panel: #151612;
+  --line: #2c2c22;
+  --ink: #ece6cf;
+  --muted: #9a957c;
+  --slime: #f2c81f;
+  --probe: #6fd3c8;
+  --cut: #e4664a;
+  --display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bench); color: var(--ink);
+  font: 14px/1.5 var(--mono);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px;
+  box-sizing: border-box;
+}
+* { box-sizing: border-box; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; height: 100%; min-height: 560px; }
+.stage { position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 45%, #17170f 0%, var(--bench) 75%); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+#view { display: block; touch-action: none; cursor: crosshair; }
+.stage-tag { position: absolute; left: 12px; bottom: 10px; font-size: 11px; color: var(--muted); letter-spacing: .04em; pointer-events: none; }
+.stage-hint { position: absolute; right: 12px; top: 10px; font-size: 11px; color: var(--muted); pointer-events: none; text-align: right; }
+aside { min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding-right: 2px; }
+h1 { font: 800 40px/0.95 var(--display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h1 span { color: var(--slime); }
+.lede { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { background: transparent; color: var(--ink); border: 0; padding: 8px 6px; font: 600 12px var(--mono); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--slime); color: #1a1600; }
+.seg button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 2px solid var(--probe); outline-offset: 2px; }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 12px; }
+.slider output { color: var(--slime); font-variant-numeric: tabular-nums; }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--slime); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; }
+.checks label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.checks input { accent-color: var(--probe); }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; font: 600 12px var(--mono); cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--slime); color: #1a1600; border-color: var(--slime); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.stat { background: var(--panel); padding: 10px 12px; }
+.stat b { display: block; font: 800 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.stat small { color: var(--muted); font-size: 10.5px; letter-spacing: .06em; }
+.stat.wide { grid-column: 1 / -1; }
+.bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--slime); transition: width .4s; }
+.notes { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; }
+.notes p { margin: 0; }
+.notes b { color: var(--ink); font-weight: 600; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+@media (max-width: 820px) {
+  html, body { height: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .stage { height: min(78vh, 640px); }
+  h1 { font-size: 34px; }
+}
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="view" aria-label="Slime mold simulation map"></canvas>
+    <div class="stage-hint" id="hint">Tap the map to add or remove a city</div>
+    <div class="stage-tag" id="tag">Physarum model · 0 steps</div>
+  </div>
+
+  <aside>
+    <header>
+      <h1>Slime <span>Railways</span></h1>
+      <p class="lede">A brainless single cell, simulated, designs a transport network between the cities you feed it.</p>
+    </header>
+
+    <div class="group">
+      <div class="label">Dish</div>
+      <div class="seg" id="mapSeg">
+        <button id="mapIndia" aria-pressed="true" data-v="india">India</button>
+        <button id="mapDish" aria-pressed="false" data-v="dish">Petri dish</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="label">Where the slime starts</div>
+      <div class="seg" id="seedSeg">
+        <button id="seedAll" aria-pressed="true" data-v="all">Everywhere</button>
+        <button id="seedOne" aria-pressed="false" data-v="one">From Ujjain</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="label">Your finger is</div>
+      <div class="seg" id="toolSeg">
+        <button id="toolFood" aria-pressed="true" data-v="food">Food</button>
+        <button id="toolCut" aria-pressed="false" data-v="cut">Knife</button>
+        <button id="toolWall" aria-pressed="false" data-v="wall">Salt wall</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn primary" id="play">Pause</button>
+      <button class="btn" id="restart">Restart</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat wide"><small>CITIES JOINED BY SLIME</small><b id="sJoined">0 / 0</b><div class="bar"><i id="sBar"></i></div></div>
+      <div class="stat"><small>SLIME TUBES <span id="sRatio"></span></small><b id="sSlime">–</b></div>
+      <div class="stat"><small>SHORTEST POSSIBLE</small><b id="sMst">–</b></div>
+    </div>
+
+    <div class="checks">
+      <label><input type="checkbox" id="showMst"> Shortest network</label>
+      <label><input type="checkbox" id="showNames" checked> City names</label>
+    </div>
+    <div class="legend"><span><i style="background:var(--slime)"></i>slime tube</span><span><i style="background:var(--probe)"></i>shortest network</span></div>
+
+    <div class="group">
+      <div class="label">Biology</div>
+      <div class="slider"><label for="pop">Population</label><output id="popOut"></output><input type="range" id="pop" min="5" max="60" step="5" value="20"></div>
+      <div class="slider"><label for="reach">Sensor reach</label><output id="reachOut"></output><input type="range" id="reach" min="4" max="22" step="1" value="9"></div>
+      <div class="slider"><label for="evap">Trail evaporation</label><output id="evapOut"></output><input type="range" id="evap" min="2" max="30" step="1" value="10"></div>
+      <div class="slider"><label for="speed">Speed</label><output id="speedOut"></output><input type="range" id="speed" min="1" max="6" step="1" value="3"></div>
+    </div>
+
+    <div class="notes">
+      <p><b>The real experiment.</b> In 2010 Atsushi Tero's team put oat flakes on a wet dish in the pattern of cities around Tokyo and let <i>Physarum polycephalum</i> loose. In about a day it grew a network close to the real rail system in length, efficiency and fault tolerance (Science 327:439). Both came out at roughly 1.7 to 1.8 times the shortest possible network: a little extra track buys a lot of backup routes.</p>
+      <p><b>The model.</b> Each dot is a tiny agent that sniffs ahead, left and right, turns toward the strongest chemical trail and leaves a little of its own. Food keeps pumping trail. Busy routes thicken, idle ones evaporate. Nobody plans anything.</p>
+      <p><b>Try this.</b> Let a network form, switch to the knife and cut a tube. Watch it reroute. Draw a salt wall where the Western Ghats are and see what it does to Mumbai.</p>
+      <p>The slime-tube length is estimated from the tube centrelines, so read it as a rough figure. The India outline is approximate.</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  // ---------- grid & geography ----------
+  const RES = 15;                    // cells per degree of latitude
+  const LON0 = 67.5, LAT1 = 37.5, LAT0 = 6;
+  const KX = Math.cos(22 * Math.PI / 180);
+  const W = Math.round(30.5 * KX * RES), H = Math.round((LAT1 - LAT0) * RES);
+  const N = W * H;
+  const KM_PER_CELL = 111.2 / RES;
+
+  const INDIA = [[68.4,23.6],[69.6,22.4],[70.2,20.9],[71.6,20.8],[72.6,21.3],[72.95,19.0],[73.45,16.5],[74.05,14.8],[74.6,13.0],[75.4,11.4],[76.4,9.5],[77.3,8.1],[77.8,8.4],[78.4,9.2],[79.3,10.3],[79.9,11.5],[80.45,13.3],[80.3,15.2],[81.3,16.3],[82.4,16.5],[83.6,17.9],[85.1,19.5],[86.9,20.6],[87.1,21.6],[88.6,21.7],[89.0,22.0],[88.7,23.3],[88.6,24.3],[88.1,24.6],[89.0,25.3],[89.8,25.9],[90.2,25.3],[92.0,25.1],[92.3,24.2],[92.6,23.1],[93.2,22.4],[93.4,23.6],[93.8,25.0],[95.2,26.6],[96.2,27.3],[97.3,28.2],[96.1,29.4],[94.6,29.3],[92.5,27.8],[91.6,27.0],[89.8,26.8],[88.9,27.3],[88.1,27.9],[88.1,26.6],[86.9,26.5],[85.0,27.0],[83.3,27.4],[81.1,28.4],[80.1,28.8],[80.3,30.1],[79.0,31.1],[78.7,31.9],[78.4,32.6],[79.4,32.9],[78.9,34.3],[77.8,35.5],[76.0,36.4],[74.4,37.0],[73.5,36.0],[74.0,35.0],[73.8,34.0],[74.6,32.6],[75.4,32.3],[74.6,31.0],[74.0,30.0],[73.3,29.0],[72.3,28.0],[71.0,27.6],[70.1,26.6],[70.7,25.6],[71.1,24.6],[69.6,24.3],[68.7,24.2]];
+
+  const CITIES = [
+    ["Delhi",77.21,28.61],["Mumbai",72.88,19.08],["Kolkata",88.36,22.57],["Chennai",80.27,13.08],
+    ["Bengaluru",77.59,12.97,"L"],["Hyderabad",78.49,17.39],["Ahmedabad",72.57,23.02],["Pune",73.86,18.52],
+    ["Jaipur",75.79,26.91],["Lucknow",80.95,26.85],["Kota",75.86,25.18],["Ujjain",75.78,23.18,"B"],
+    ["Bhopal",77.41,23.26],["Nagpur",79.09,21.15],["Patna",85.14,25.59],["Guwahati",91.74,26.14],
+    ["Bhubaneswar",85.82,20.30],["Kochi",76.27,9.93],["Chandigarh",76.78,30.73],["Srinagar",74.80,34.08],
+    ["Varanasi",82.97,25.32,"L"],["Visakhapatnam",83.22,17.69],["Surat",72.83,21.17],["Goa",73.83,15.49]
+  ];
+  const HOME = new Set(["Kota", "Ujjain"]);
+  const toGrid = (lon, lat) => [(lon - LON0) * KX * RES, (LAT1 - lat) * RES];
+  const toLonLat = (x, y) => [x / (KX * RES) + LON0, LAT1 - y / RES];
+
+  function inPoly(px, py, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // mask: 0 = agar, 1 = sea / outside dish, 2 = salt wall
+  const baseMask = { india: new Uint8Array(N), dish: new Uint8Array(N) };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const [lon, lat] = toLonLat(x + .5, y + .5);
+    baseMask.india[y * W + x] = inPoly(lon, lat, INDIA) ? 0 : 1;
+    const dx = x - W / 2, dy = y - H / 2, r = Math.min(W, H) / 2 - 6;
+    baseMask.dish[y * W + x] = dx * dx + dy * dy < r * r ? 0 : 1;
+  }
+  const DISH_MM_PER_CELL = 90 / (Math.min(W, H) - 12);
+
+  // ---------- state ----------
+  const S = {
+    map: "india", seed: "all", tool: "food", running: true,
+    pop: 20000, SO: 9, decay: 0.10, speed: 3,
+    SA: 22.5 * Math.PI / 180, RA: 45 * Math.PI / 180, SS: 1, DEP: 5, FOOD: 60, CAP: 60,
+    steps: 0, showMst: false, showNames: true,
+  };
+  let mask = new Uint8Array(N), trail = new Float32Array(N), tmp = new Float32Array(N);
+  let ax, ay, ah;
+  let cities = [];   // {name, x, y, lon, lat}
+
+  function presetCities() {
+    if (S.map === "india") return CITIES.map(([name, lon, lat, side]) => { const [x, y] = toGrid(lon, lat); return { name, x, y, lon, lat, left: side === "L", below: side === "B" }; });
+    // a few oat flakes in the dish
+    const r = Math.min(W, H) / 2 - 40, out = [];
+    const pts = [[0,-.8],[.7,-.35],[.55,.6],[-.5,.7],[-.75,-.25],[0,0],[.1,.4]];
+    pts.forEach(([u, v], i) => out.push({ name: "Oat " + (i + 1), x: W / 2 + u * r, y: H / 2 + v * r }));
+    return out;
+  }
+
+  function carve(x, y) {
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const gx = (x | 0) + dx, gy = (y | 0) + dy;
+      if (dx * dx + dy * dy <= 9 && gx >= 0 && gy >= 0 && gx < W && gy < H && mask[gy * W + gx] === 1) mask[gy * W + gx] = 0;
+    }
+  }
+
+  function spawnAgents() {
+    const n = S.pop;
+    ax = new Float32Array(n); ay = new Float32Array(n); ah = new Float32Array(n);
+    const origin = S.map === "india" ? cities.find(c => c.name === "Ujjain") || cities[0] : cities[0];
+    for (let i = 0; i < n; i++) {
+      let x, y, tries = 0;
+      do {
+        if (S.seed === "one" && origin) {
+          const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 7;
+          x = origin.x + Math.cos(a) * r; y = origin.y + Math.sin(a) * r;
+        } else { x = Math.random() * W; y = Math.random() * H; }
+        tries++;
+      } while ((x < 0 || y < 0 || x >= W || y >= H || mask[(y | 0) * W + (x | 0)]) && tries < 60);
+      ax[i] = x; ay[i] = y; ah[i] = Math.random() * Math.PI * 2;
+    }
+  }
+
+  function reset(keepCities) {
+    mask = baseMask[S.map].slice();
+    trail.fill(0); tmp.fill(0);
+    if (!keepCities) cities = presetCities();
+    // coastal cities sit right on the rough outline: give each a patch of agar
+    for (const c of cities) carve(c.x, c.y);
+    spawnAgents();
+    S.steps = 0;
+    mstCache = null;
+    updateSeedLabel();
+  }
+
+  // ---------- simulation ----------
+  function sense(x, y, a) {
+    const sx = (x + Math.cos(a) * S.SO) | 0, sy = (y + Math.sin(a) * S.SO) | 0;
+    if (sx < 0 || sy < 0 || sx >= W || sy >= H) return -1;
+    const i = sy * W + sx;
+    return mask[i] ? -1 : trail[i];
+  }
+
+  function step() {
+    const n = ax.length, SA = S.SA, RA = S.RA, SS = S.SS, DEP = S.DEP;
+    for (let i = 0; i < n; i++) {
+      const x = ax[i], y = ay[i]; let h = ah[i];
+      const F = sense(x, y, h), L = sense(x, y, h - SA), R = sense(x, y, h + SA);
+      if (F > L && F > R) { /* keep heading */ }
+      else if (F < L && F < R) h += (Math.random() < .5 ? -RA : RA);
+      else if (L > R) h -= RA;
+      else if (R > L) h += RA;
+      const nx = x + Math.cos(h) * SS, ny = y + Math.sin(h) * SS;
+      const ix = nx | 0, iy = ny | 0;
+      if (nx < 0 || ny < 0 || ix >= W || iy >= H || mask[iy * W + ix]) { ah[i] = Math.random() * Math.PI * 2; continue; }
+      ax[i] = nx; ay[i] = ny; ah[i] = h;
+      const ti = iy * W + ix;
+      trail[ti] = Math.min(S.CAP, trail[ti] + DEP);
+    }
+    // food sources keep pumping chemoattractant
+    for (const c of cities) {
+      const cx = c.x | 0, cy = c.y | 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        if (dx * dx + dy * dy > 5) continue;
+        const x = cx + dx, y = cy + dy;
+        if (x >= 0 && y >= 0 && x < W && y < H && !mask[y * W + x]) trail[y * W + x] += S.FOOD;
+      }
+    }
+    // 3x3 diffusion + evaporation
+    const k = (1 - S.decay) / 9;
+    for (let y = 0; y < H; y++) {
+      const y0 = y > 0 ? y - 1 : y, y2 = y < H - 1 ? y + 1 : y;
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (mask[i]) { tmp[i] = 0; continue; }
+        const x0 = x > 0 ? x - 1 : x, x2 = x < W - 1 ? x + 1 : x;
+        tmp[i] = k * (trail[y0 * W + x0] + trail[y0 * W + x] + trail[y0 * W + x2]
+                    + trail[y * W + x0] + trail[i] + trail[y * W + x2]
+                    + trail[y2 * W + x0] + trail[y2 * W + x] + trail[y2 * W + x2]);
+      }
+    }
+    const t = trail; trail = tmp; tmp = t;
+    S.steps++;
+  }
+
+  // ---------- analysis ----------
+  const comp = new Int32Array(N);
+  const queue = new Int32Array(N);
+  let lastStats = { joined: 0, slimeCells: 0 };
+  function threshold() {
+    // a tube is a cell well above the typical trail level on open agar
+    let sum = 0, cnt = 0;
+    for (let s = 0; s < 4000; s++) {
+      const i = (Math.random() * N) | 0;
+      if (!mask[i]) { sum += trail[i]; cnt++; }
+    }
+    const mean = cnt ? sum / cnt : 0;
+    return Math.max(6, mean * 2.2);
+  }
+  function analyse() {
+    const th = threshold();
+    comp.fill(0);
+    let label = 0, slimeCells = 0;
+    // tube length: in each 16-cell tile, count crossings of tube centrelines by rows (hx) and by columns (vx).
+    // A straight tube of length L at angle a gives hx = L|sin a|, vx = L|cos a|, so L = hypot(hx, vx).
+    const T = 16;
+    for (let ty = 1; ty < H - 1; ty += T) for (let tx = 1; tx < W - 1; tx += T) {
+      let hx = 0, vx = 0;
+      for (let y = ty; y < Math.min(H - 1, ty + T); y++) for (let x = tx; x < Math.min(W - 1, tx + T); x++) {
+        const i = y * W + x, v = trail[i];
+        if (v <= th) continue;
+        if (v > trail[i - 1] && v >= trail[i + 1]) hx++;
+        if (v > trail[i - W] && v >= trail[i + W]) vx++;
+      }
+      slimeCells += Math.hypot(hx, vx);
+    }
+    // flood-fill components that touch a city
+    const cityComp = cities.map(c => {
+      const cx = c.x | 0, cy = c.y | 0;
+      let best = 0;
+      for (let dy = -3; dy <= 3 && !best; dy++) for (let dx = -3; dx <= 3; dx++) {
+        const x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const i = y * W + x;
+        if (trail[i] <= th) continue;
+        if (!comp[i]) {
+          label++;
+          let qh = 0, qt = 0; queue[qt++] = i; comp[i] = label;
+          while (qh < qt) {
+            const j = queue[qh++], jx = j % W, jy = (j / W) | 0;
+            if (jx > 0 && !comp[j - 1] && trail[j - 1] > th) { comp[j - 1] = label; queue[qt++] = j - 1; }
+            if (jx < W - 1 && !comp[j + 1] && trail[j + 1] > th) { comp[j + 1] = label; queue[qt++] = j + 1; }
+            if (jy > 0 && !comp[j - W] && trail[j - W] > th) { comp[j - W] = label; queue[qt++] = j - W; }
+            if (jy < H - 1 && !comp[j + W] && trail[j + W] > th) { comp[j + W] = label; queue[qt++] = j + W; }
+          }
+        }
+        best = comp[i]; break;
+      }
+      return best;
+    });
+    const counts = {};
+    cityComp.forEach(l => { if (l) counts[l] = (counts[l] || 0) + 1; });
+    const joined = Math.max(0, ...Object.values(counts));
+    lastStats = { joined: cities.length > 1 ? joined : 0, slimeCells, th };
+  }
+
+  function haversine(a, b) {
+    const R = 6371, r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+  }
+  function dist(a, b) {
+    if (S.map === "india") return haversine(a, b);
+    return Math.hypot(a.x - b.x, a.y - b.y) * DISH_MM_PER_CELL;
+  }
+  let mstCache = null;
+  function mst() {
+    if (mstCache) return mstCache;
+    const n = cities.length, inT = new Array(n).fill(false), best = new Array(n).fill(Infinity), par = new Array(n).fill(-1);
+    const edges = []; let total = 0;
+    if (n) best[0] = 0;
+    for (let k = 0; k < n; k++) {
+      let u = -1;
+      for (let i = 0; i < n; i++) if (!inT[i] && (u < 0 || best[i] < best[u])) u = i;
+      inT[u] = true;
+      if (par[u] >= 0) { edges.push([par[u], u]); total += best[u]; }
+      for (let v = 0; v < n; v++) if (!inT[v]) { const d = dist(cities[u], cities[v]); if (d < best[v]) { best[v] = d; par[v] = u; } }
+    }
+    return (mstCache = { edges, total });
+  }
+
+  // ---------- rendering ----------
+  const view = document.getElementById("view"), ctx = view.getContext("2d");
+  const off = document.createElement("canvas"); off.width = W; off.height = H;
+  const octx = off.getContext("2d"), img = octx.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+  const rgba = (r, g, b) => (255 << 24) | (b << 16) | (g << 8) | r;
+  const SEA = rgba(11, 13, 15), WALL = rgba(58, 52, 46);
+  // agar → amber → slime yellow → pale core
+  const LUT = new Uint32Array(1024);
+  const stops = [[0, [26, 25, 18]], [.18, [70, 56, 14]], [.5, [196, 150, 18]], [.78, [242, 200, 31]], [1, [255, 246, 200]]];
+  for (let i = 0; i < 1024; i++) {
+    const t = i / 1023;
+    let s = 0; while (s < stops.length - 2 && t > stops[s + 1][0]) s++;
+    const [t0, c0] = stops[s], [t1, c1] = stops[s + 1], u = (t - t0) / (t1 - t0);
+    LUT[i] = rgba(...[0, 1, 2].map(k => Math.round(c0[k] + (c1[k] - c0[k]) * u)));
+  }
+  let view2grid = { s: 1, ox: 0, oy: 0 };
+
+  function fit() {
+    const stage = document.getElementById("stage"), r = stage.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const s = Math.min((r.width - 16) / W, (r.height - 16) / H);
+    const cw = Math.floor(W * s), ch = Math.floor(H * s);
+    view.style.width = cw + "px"; view.style.height = ch + "px";
+    view.width = Math.floor(cw * dpr); view.height = Math.floor(ch * dpr);
+    view2grid = { s, dpr };
+  }
+
+  function draw() {
+    // agents leave the trail; the trail is what we see, like stained agar
+    const K = 1 / 26;
+    for (let i = 0; i < N; i++) {
+      const m = mask[i];
+      if (m) { px[i] = m === 2 ? WALL : SEA; continue; }
+      const v = trail[i];
+      px[i] = LUT[Math.min(1023, ((1 - Math.exp(-v * K)) * 1023) | 0)];
+    }
+    octx.putImageData(img, 0, 0);
+    const { s, dpr } = view2grid, sc = s * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(off, 0, 0, view.width, view.height);
+    ctx.setTransform(sc, 0, 0, sc, 0, 0);
+
+    if (S.showMst && cities.length > 1) {
+      ctx.strokeStyle = "rgba(111,211,200,.85)"; ctx.lineWidth = 1.4 / s; ctx.setLineDash([4 / s, 3 / s]);
+      ctx.beginPath();
+      for (const [a, b] of mst().edges) { ctx.moveTo(cities[a].x, cities[a].y); ctx.lineTo(cities[b].x, cities[b].y); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (const c of cities) {
+      const home = HOME.has(c.name);
+      ctx.beginPath(); ctx.arc(c.x, c.y, (home ? 4.2 : 3.2) / s * 1.6, 0, Math.PI * 2);
+      ctx.fillStyle = home ? "#6fd3c8" : "#efe7cc"; ctx.fill();
+      ctx.lineWidth = 1.2 / s; ctx.strokeStyle = "#0d0e0c"; ctx.stroke();
+      if (S.showNames) {
+        ctx.font = `600 ${11 / s}px "JetBrains Mono", monospace`;
+        ctx.lineWidth = 3 / s; ctx.strokeStyle = "rgba(13,14,12,.85)"; ctx.fillStyle = home ? "#6fd3c8" : "#ece6cf";
+        ctx.textAlign = c.left ? "right" : c.below ? "center" : "left";
+        const tx = c.x + (c.left ? -7 : c.below ? 0 : 7) / s, ty = c.y + (c.below ? 17 : 4) / s;
+        ctx.strokeText(c.name, tx, ty); ctx.fillText(c.name, tx, ty);
+      }
+    }
+  }
+
+  // ---------- UI ----------
+  const $ = id => document.getElementById(id);
+  const unit = () => S.map === "india" ? "km" : "mm";
+  const fmt = v => v >= 1000 ? Math.round(v).toLocaleString("en-IN") : Math.round(v).toString();
+  function updateStats() {
+    const n = cities.length, j = lastStats.joined;
+    $("sJoined").textContent = `${j} / ${n}`;
+    $("sBar").style.width = n ? (100 * j / n) + "%" : "0";
+    const len = lastStats.slimeCells * (S.map === "india" ? KM_PER_CELL : DISH_MM_PER_CELL);
+    $("sSlime").textContent = S.steps > 40 ? `~${fmt(len)} ${unit()}` : "–";
+    $("sRatio").textContent = S.steps > 40 && n > 1 ? `· ${(len / mst().total).toFixed(2)}×` : "";
+    $("sMst").textContent = n > 1 ? `${fmt(mst().total)} ${unit()}` : "–";
+    $("tag").textContent = `Physarum model · ${ax.length.toLocaleString("en-IN")} agents · ${S.steps.toLocaleString("en-IN")} steps`;
+  }
+  function updateSeedLabel() {
+    $("seedOne").textContent = S.map === "india" ? "From Ujjain" : "From one flake";
+  }
+  function bindSeg(segId, key, after) {
+    const seg = $(segId);
+    seg.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      S[key] = b.dataset.v;
+      seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+      after && after();
+    });
+  }
+  bindSeg("mapSeg", "map", () => { reset(false); fit(); });
+  bindSeg("seedSeg", "seed", () => reset(true));
+  bindSeg("toolSeg", "tool", () => {
+    $("hint").textContent = { food: "Tap the map to add or remove a city", cut: "Drag across a tube to cut it", wall: "Drag to lay salt the slime won't cross" }[S.tool];
+  });
+
+  function bindSlider(id, apply, show) {
+    const el = $(id), out = $(id + "Out");
+    const f = () => { apply(+el.value); out.textContent = show(+el.value); };
+    el.addEventListener("input", f); f();
+  }
+  bindSlider("pop", v => { S.pop = v * 1000; }, v => v + "k");
+  $("pop").addEventListener("change", () => spawnAgents());
+  bindSlider("reach", v => { S.SO = v; }, v => `${v} cells`);
+  bindSlider("evap", v => { S.decay = v / 100; }, v => v + "%/step");
+  bindSlider("speed", v => { S.speed = v; }, v => v + "×");
+  $("showMst").addEventListener("change", e => { S.showMst = e.target.checked; draw(); });
+  $("showNames").addEventListener("change", e => { S.showNames = e.target.checked; draw(); });
+  $("play").addEventListener("click", () => { S.running = !S.running; $("play").textContent = S.running ? "Pause" : "Play"; });
+  $("restart").addEventListener("click", () => reset(true));
+
+  // pointer tools
+  let dragging = false;
+  function gridPoint(e) {
+    const r = view.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+  }
+  function paint(x, y) {
+    const R = S.tool === "wall" ? 3 : 5;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      if (dx * dx + dy * dy > R * R) continue;
+      const gx = (x | 0) + dx, gy = (y | 0) + dy;
+      if (gx < 0 || gy < 0 || gx >= W || gy >= H) continue;
+      const i = gy * W + gx;
+      trail[i] = 0; tmp[i] = 0;
+      if (S.tool === "wall" && mask[i] === 0) mask[i] = 2;
+    }
+  }
+  view.addEventListener("pointerdown", e => {
+    const [x, y] = gridPoint(e);
+    if (S.tool === "food") {
+      const near = cities.findIndex(c => Math.hypot(c.x - x, c.y - y) < 9);
+      if (near >= 0) cities.splice(near, 1);
+      else if (!mask[(y | 0) * W + (x | 0)]) {
+        const [lon, lat] = toLonLat(x, y);
+        const name = S.map === "india" ? `Stop ${cities.length + 1}` : `Oat ${cities.length + 1}`;
+        cities.push({ name, x, y, lon, lat });
+      }
+      mstCache = null; analyse(); updateStats(); draw();
+      return;
+    }
+    dragging = true; view.setPointerCapture(e.pointerId); paint(x, y); draw();
+  });
+  view.addEventListener("pointermove", e => { if (dragging) { const [x, y] = gridPoint(e); paint(x, y); } });
+  const stop = () => { dragging = false; };
+  view.addEventListener("pointerup", stop); view.addEventListener("pointercancel", stop);
+
+  // ---------- loop ----------
+  let frame = 0;
+  function loop() {
+    if (S.running) for (let k = 0; k < S.speed; k++) step();
+    if (S.running || dragging) draw();
+    if (++frame % 20 === 0) { analyse(); updateStats(); }
+    requestAnimationFrame(loop);
+  }
+
+  reset(false);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (let i = 0; i < (reduced ? 500 : 160); i++) step();   // open on a network already forming
+  if (reduced) { S.running = false; $("play").textContent = "Play"; }
+  fit(); analyse(); updateStats(); draw();
+  addEventListener("resize", () => { fit(); draw(); });
+  document.fonts && document.fonts.ready.then(() => draw());
+  requestAnimationFrame(loop);
+  window.__slime = { S, step, reset, stats: () => { analyse(); return lastStats; }, cities: () => cities };
+})();
+</script>
+
+</body></html>

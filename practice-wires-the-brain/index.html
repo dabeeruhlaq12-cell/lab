@@ -1,0 +1,553 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Practice Wires the Brain</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: lab-bench scene on top (the model is the hero), controls docked under it, lesson as a single reading column. Deliberately one dark look: a neuron under a fluorescence microscope. */
+:root{
+  --ink:#170a13;        /* page ground, deep rose-black */
+  --panel:#24111e;      /* control + card surface */
+  --line:#4a2340;       /* hairlines */
+  --text:#fdeef6;       /* body text */
+  --muted:#c99bb6;      /* captions */
+  --signal:#ec4899;     /* the action potential, signature pink */
+  --myelin:#f9b8d8;     /* myelin / speed, blush */
+  --fizz:#8fa8d8;       /* failed signal, cold blue-grey */
+  --btn:#3a1830;        /* secondary button */
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--ink);color:var(--text)}
+body{font-family:var(--body);font-size:17px;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--myelin)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,52px);line-height:1.02;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--signal)}
+.hook{color:var(--muted);margin:0;max-width:62ch}
+
+/* scene */
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#3a1430 0%,var(--ink) 70%);height:min(62vh,560px);min-height:360px;touch-action:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);font-family:var(--mono);font-size:12px;white-space:nowrap;padding:3px 7px;border-radius:6px;background:rgba(23,10,19,.8);border:1px solid var(--line);color:var(--text)}
+.tag.part{color:var(--myelin);border-color:rgba(127,216,232,.35)}
+.tag.step{font-family:var(--body);font-weight:700;font-size:13px}
+.tag.step.on{color:var(--signal);border-color:var(--signal)}
+.tag.step.off{color:var(--fizz);border-color:var(--fizz)}
+.hud{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:2px;font-family:var(--mono);font-size:12px;color:var(--muted);pointer-events:none}
+.hud b{color:var(--text);font-weight:500}
+.status{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);text-align:center;font-weight:700;font-size:15px;padding:8px 14px;border-radius:999px;background:rgba(18,15,31,.85);border:1px solid var(--line);pointer-events:none}
+.status.ok{color:var(--signal);border-color:var(--signal)}
+.status.bad{color:var(--fizz);border-color:var(--fizz)}
+.corner{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.chip{font-family:var(--mono);font-size:12px;background:rgba(18,15,31,.8);color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:6px 9px;cursor:pointer}
+.chip[aria-pressed="true"]{color:var(--text);border-color:var(--myelin)}
+
+/* controls */
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.sliderrow{display:flex;flex-direction:column;gap:6px}
+.sliderrow label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:700}
+.sliderrow output{font-family:var(--mono);font-size:22px;color:var(--signal);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--signal) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-moz-range-track{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--signal) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:var(--text);border:4px solid var(--signal)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--text);border:4px solid var(--signal)}
+.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.btns{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+button.act{font-family:var(--body);font-weight:700;font-size:16px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--text);cursor:pointer;padding:8px 10px}
+button.act.primary{background:var(--signal);color:#fff;border-color:var(--signal);font-size:18px}
+button.act:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--myelin);outline-offset:2px}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.meter{display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--signal);border-radius:4px}
+.bar .th{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text);left:60%}
+.stats{display:flex;flex-wrap:wrap;gap:8px 20px;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.stats b{color:var(--myelin);font-weight:500}
+
+/* lesson */
+.lesson{display:flex;flex-direction:column;gap:26px;max-width:68ch}
+.step-h{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}
+.step-h span{font-family:var(--mono);font-size:12px;color:var(--myelin);letter-spacing:.08em;text-transform:uppercase;min-width:7.5em}
+.step-h h2{font-family:var(--display);font-weight:800;font-size:24px;margin:0;line-height:1.15;text-wrap:balance}
+.lesson p{margin:0 0 10px}
+.analogy{border-left:3px solid var(--signal);padding:4px 0 4px 14px;color:var(--text)}
+.note{font-size:15px;color:var(--muted)}
+.note b{color:var(--text)}
+ul.jobs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+ul.jobs li{padding-bottom:10px;border-bottom:1px solid var(--line)}
+ul.jobs b{color:var(--signal)}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.task ol{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.predict{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.predict button{font-family:var(--mono);font-size:15px;min-height:44px;min-width:64px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--text);cursor:pointer}
+.predict button[aria-pressed="true"]{border-color:var(--signal);color:var(--signal)}
+.reveal{margin-top:10px;color:var(--muted);font-size:15px}
+.question{font-family:var(--display);font-weight:500;font-size:21px;line-height:1.3;color:var(--myelin)}
+@media (max-width:560px){
+  .btns{grid-template-columns:1fr 1fr}
+  .btns .primary{grid-column:1/-1}
+  .meters{grid-template-columns:repeat(2,1fr)}
+  .tag{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Mind · Neuroscience · L1 Foothold</div>
+    <h1>Neurons that fire together <em>wire together</em></h1>
+    <p class="hook">Pehli baar G chord bajaya tha toh fingers dhoondhne mein 3 second lage. Aaj bina soche baj jaata hai. Brain ke andar physically kya badla? Neeche wala circuit tumhara "G chord" pathway hai. Practice karo aur dekho.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-label="3D model of five neurons in a chain, the G chord pathway"></canvas>
+    <div class="labels" id="labels"></div>
+    <div class="hud" aria-hidden="true">
+      <span>drag = rotate · pinch = zoom</span>
+    </div>
+    <div class="corner">
+      <button class="chip" id="tglLabels" aria-pressed="true">Labels</button>
+      <button class="chip" id="tglSpin" aria-pressed="false">Spin</button>
+      <button class="chip" id="tglSound" aria-pressed="true">Sound</button>
+    </div>
+    <div class="status" id="status">Tap Fire to send a signal</div>
+  </div>
+
+  <section class="controls" aria-label="Controls">
+    <div class="sliderrow">
+      <label for="reps">Practice reps <output id="repsOut">0</output></label>
+      <input type="range" id="reps" min="0" max="120" step="1" value="0">
+      <div class="ticks"><span>0 · first day</span><span>60</span><span>120 · automatic</span></div>
+    </div>
+    <div class="btns">
+      <button class="act primary" id="fire">Fire signal (+1 rep)</button>
+      <button class="act" id="ten">Practise ×10</button>
+      <button class="act" id="week">Skip a week</button>
+    </div>
+    <div class="meters" id="meters"></div>
+    <div class="stats">
+      <span>Signal speed <b id="speed">2 m/s</b></span>
+      <span>Myelin <b id="myel">0%</b></span>
+      <span>Feels <b id="feel">slow, effortful</b></span>
+    </div>
+  </section>
+
+  <article class="lesson">
+    <section>
+      <div class="step-h"><span>First principle</span><h2>A synapse gets stronger every time it's used</h2></div>
+      <p>Brain mein ~86 billion neurons hain. Ek neuron ka kaam simple hai: dendrites se signals collect karo, aur agar total input ek <b>threshold</b> cross kare, toh "fire" karo, matlab axon ke through ek electrical spike bhejo. Axon ke end pe <b>synapse</b> hai, ek chhota gap jahan chemicals (neurotransmitters) agle neuron ko push karte hain.</p>
+      <p>Core idea, Donald Hebb ne 1949 mein diya: jab neuron A baar baar neuron B ko fire karwata hai, toh A→B connection <b>physically strong</b> ho jaata hai. Zyada receptors bante hain, zyada chemical release hota hai. Aur jo axons bahut use hote hain, unpe <b>myelin</b> (fatty insulation) chadh jaata hai, toh signal 1–2 m/s se 100 m/s tak tez ho jaata hai.</p>
+      <p class="analogy">Analogy: ghaas ke maidan mein pehli baar chalo toh raasta mushkil hai. 100 baar chalo toh ek saaf pagdandi ban jaati hai. Chalna band karo, ghaas wapas ugne lagti hai.</p>
+      <p class="note"><b>Simplified view.</b> Real skill mein lakhon neurons aur hazaaron synapses involved hote hain, sirf 5 nahi. Strengthening ko LTP (long-term potentiation) kehte hain, weakening ko LTD, aur bahut saara wiring neend mein consolidate hota hai. "70 reps" yahan illustrative number hai, koi fixed rule nahi.</p>
+    </section>
+
+    <section>
+      <div class="step-h"><span>Try it</span><h2>Predict, then practise</h2></div>
+      <div class="task">
+        <strong>Slider ko 0 pe rakho. Kitne reps ke baad signal "Sound!" tak pahunchega?</strong>
+        <div class="predict" id="predict">
+          <button data-v="10" aria-pressed="false">10</button>
+          <button data-v="30" aria-pressed="false">30</button>
+          <button data-v="70" aria-pressed="false">70</button>
+          <button data-v="110" aria-pressed="false">110</button>
+        </div>
+        <div class="reveal" id="reveal">Pick a guess, then find out by tapping Fire and Practise ×10.</div>
+        <ol>
+          <li>Fire tap karte raho. Har synapse ka bar dekho: white line threshold hai.</li>
+          <li>Jab poora chain fire ho jaaye, "Skip a week" dabao. Kaunsa link sabse pehle toot'ta hai?</li>
+          <li>Reps 120 pe le jao aur signal ki chaal dekho: myelin ke baad wo "jump" karta hai (saltatory conduction).</li>
+          <li>Sound on rakho (headphones best). Reps 0 vs 120 pe chord suno: pehle buzzy, slow, out of tune strum, baad mein crisp. Wahi farak jo tumhari ungliyon mein aaya tha. Full mastery pe ek surprise hai.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section>
+      <div class="step-h"><span>Who uses this</span><h2>Professions that live on this idea</h2></div>
+      <ul class="jobs">
+        <li><b>Neuroscientist.</b> Lab mein brain slices pe electrodes lagake synapse ki strength measure karte hain, ya fMRI se dekhte hain kaunse areas practice ke saath change hote hain.</li>
+        <li><b>Neuro-rehab therapist / physio.</b> Stroke ke baad damaged pathway ki jagah naya pathway banwate hain. Same movement hazaar baar, exactly is model ki tarah.</li>
+        <li><b>Learning designer (ed-tech).</b> Duolingo, Anki jaisi apps spaced repetition pe chalti hain: tumhe exactly tab revise karwate hain jab connection weak hone wala hai.</li>
+        <li><b>UX designer.</b> Users ke haath mein muscle memory ban jaati hai. Isliye app mein button ki jagah badalne pe log naraz hote hain: tumne unka pathway tod diya.</li>
+        <li><b>Coach / music teacher.</b> Slow, correct reps pehle, speed baad mein. Galat cheez 100 baar practise ki toh galat pathway hi strong hoga.</li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="step-h"><span>Bridge</span><h2>Mind → Information (AI)</h2></div>
+      <p>Artificial neural networks (ChatGPT, Claude, face unlock) isi idea se bane hain. Synapse ki strength ko wahan <b>"weight"</b> kehte hain. Model ko "train" karna matlab har example ke baad weights thode adjust karna: exactly reps ki tarah. Farak yeh hai ki AI ek formula (backpropagation) se weights badalta hai, brain local rule se: "jo saath fire hue, wo saath jude."</p>
+      <p>Aur ek Exchange wala bridge: Swiggy ka "Reorder" button aur Instagram ka scroll habit-forming products hain. Wo jaan-bujhke tumhara ek pathway itna strong karte hain ki action automatic ho jaaye.</p>
+    </section>
+
+    <section>
+      <p class="question">Open question: agar har rep pathway strong karta hai, toh raat ko bina practice kiye subah guitar better kaise baj jaata hai? Neend mein brain kya replay kar raha hai?</p>
+    </section>
+  </article>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  const C = {signal:0xec4899, myelin:0xf9b8d8, fizz:0x8fa8d8, soma:0xc77bb0, idle:0x5a2a4c, dim:0x34162b};
+  const stage = document.getElementById('stage');
+  const canvas = document.getElementById('scene');
+  const labelsEl = document.getElementById('labels');
+  const statusEl = document.getElementById('status');
+
+  if (!window.THREE) { statusEl.textContent = '3D library did not load. Check your connection and reload.'; return; }
+
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x170a13, 0.035);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 6; controls.maxDistance = 40; controls.enablePan = false;
+
+  scene.add(new THREE.AmbientLight(0x9a5a86, 0.7));
+  const key = new THREE.PointLight(0xffffff, 1.1, 60); key.position.set(4, 8, 10); scene.add(key);
+  const rim = new THREE.PointLight(0xf9b8d8, 0.6, 60); rim.position.set(-8, -4, -6); scene.add(rim);
+
+  // ---------- the G-chord pathway ----------
+  const NAMES = ['See chord chart','Recall shape','Place fingers','Strum','Sound!'];
+  const POS = [[-7.2,0.6,0.4],[-3.6,-0.9,-1.0],[0,0.8,0.6],[3.6,-0.7,-0.8],[7.2,0.5,0.3]].map(p=>new THREE.Vector3(...p));
+  const BASE = [0.55,0.42,0.32,0.20];   // starting synapse strengths
+  const GAIN = 0.0058;                  // strength added per rep
+  const TH = 0.6;                       // firing threshold
+
+  function rand(s){ let x = Math.sin(s*999.13)*43758.5453; return x - Math.floor(x); }
+
+  function makeNeuron(pos, seed, big){
+    const g = new THREE.Group(); g.position.copy(pos);
+    const mat = new THREE.MeshStandardMaterial({color:C.soma, emissive:C.idle, emissiveIntensity:0.6, roughness:0.45, metalness:0.1});
+    const soma = new THREE.Mesh(new THREE.IcosahedronGeometry(big?0.5:0.32, 2), mat);
+    g.add(soma);
+    const dmat = new THREE.MeshStandardMaterial({color:0xa8628f, emissive:0x34162b, roughness:0.7});
+    const dendrites = [];
+    for (let i=0;i<7;i++){
+      const theta = rand(seed+i)*Math.PI*2, phi = (rand(seed+i*3.1)-0.5)*Math.PI*0.9;
+      const dir = new THREE.Vector3(-Math.abs(Math.cos(phi)*Math.cos(theta))-0.3, Math.sin(phi), Math.cos(phi)*Math.sin(theta)).normalize();
+      const len = (big?1.0:0.6) + rand(seed+i*7)*0.6;
+      const d = new THREE.Mesh(new THREE.ConeGeometry(big?0.07:0.05, len, 6), dmat);
+      d.position.copy(dir.clone().multiplyScalar(len/2 + 0.25));
+      d.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().negate());
+      g.add(d); dendrites.push(d);
+      // one branch
+      const b = new THREE.Mesh(new THREE.ConeGeometry(0.03, len*0.5, 5), dmat);
+      const bdir = dir.clone().add(new THREE.Vector3(0, rand(seed+i*11)-0.5, rand(seed+i*13)-0.5)).normalize();
+      b.position.copy(dir.clone().multiplyScalar(len*0.75+0.25).add(bdir.clone().multiplyScalar(len*0.25)));
+      b.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), bdir.clone().negate());
+      g.add(b);
+    }
+    scene.add(g);
+    return {group:g, soma, mat, dendrite:dendrites[0], flash:0, flashColor:new THREE.Color(C.signal), base:new THREE.Color(C.idle)};
+  }
+
+  const neurons = POS.map((p,i)=>makeNeuron(p, i*17+3, true));
+
+  // axons, myelin, synapses
+  const links = [];
+  for (let k=0;k<4;k++){
+    const a = POS[k], b = POS[k+1];
+    const start = a.clone().add(new THREE.Vector3(0.45,0,0));
+    const end = b.clone().add(new THREE.Vector3(-1.05,0,0));
+    const mid1 = start.clone().lerp(end,0.33).add(new THREE.Vector3(0, (k%2?-1:1)*0.7, 0.5));
+    const mid2 = start.clone().lerp(end,0.66).add(new THREE.Vector3(0, (k%2?1:-1)*0.4, -0.4));
+    const curve = new THREE.CatmullRomCurve3([start, mid1, mid2, end]);
+    const amat = new THREE.MeshStandardMaterial({color:0xb86c9f, emissive:0x34162b, transparent:true, opacity:0.9, roughness:0.5});
+    const axon = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.06, 8, false), amat);
+    scene.add(axon);
+    // myelin beads with gaps (nodes of Ranvier)
+    const beads = [];
+    const N = 6;
+    const bmat = new THREE.MeshStandardMaterial({color:C.myelin, emissive:0x5a2346, roughness:0.35, transparent:true, opacity:0.85});
+    for (let j=0;j<N;j++){
+      const t0 = (j+0.12)/N, t1 = (j+0.88)/N;
+      const pts = []; for (let s=0;s<=8;s++) pts.push(curve.getPoint(t0+(t1-t0)*s/8));
+      const sub = new THREE.CatmullRomCurve3(pts);
+      const bead = new THREE.Mesh(new THREE.TubeGeometry(sub, 12, 0.16, 10, false), bmat);
+      bead.scale.setScalar(0.001); bead.visible=false;
+      scene.add(bead); beads.push(bead);
+    }
+    // synaptic knob + gap glow
+    const smat = new THREE.MeshStandardMaterial({color:C.signal, emissive:C.signal, emissiveIntensity:0.2, roughness:0.4});
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), smat);
+    knob.position.copy(end); scene.add(knob);
+    const gapEnd = b.clone().add(new THREE.Vector3(-0.55,0,0));
+    links.push({curve, axon, amat, beads, bmat, knob, smat, end, gapEnd, w:BASE[k]});
+  }
+
+  // background neurons: other pathways, faint
+  const bgMat = new THREE.LineBasicMaterial({color:0x5a2a4c, transparent:true, opacity:0.55});
+  const bgPts = [], bgNeurons = [];
+  for (let i=0;i<14;i++){
+    const p = new THREE.Vector3((rand(i+50)-0.5)*20, (rand(i+80)-0.5)*9, -3-rand(i+90)*7);
+    const n = makeNeuron(p, i*31+100, false);
+    n.mat.color.set(0x66374f); n.mat.emissive.set(0x2a1022); n.base.set(0x2a1022);
+    bgPts.push(p); bgNeurons.push(n);
+  }
+  for (let i=0;i<bgPts.length;i++){
+    const j = (i*5+3)%bgPts.length;
+    const g = new THREE.BufferGeometry().setFromPoints([bgPts[i], bgPts[i].clone().lerp(bgPts[j],0.5).add(new THREE.Vector3(0,1,0)), bgPts[j]]);
+    scene.add(new THREE.Line(g, bgMat));
+  }
+
+  // signal pulse
+  const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({color:C.signal}));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), new THREE.MeshBasicMaterial({color:C.signal, transparent:true, opacity:0.25, depthWrite:false}));
+  pulse.add(halo); pulse.visible=false; scene.add(pulse);
+  const pulseLight = new THREE.PointLight(C.signal, 0, 5); pulse.add(pulseLight);
+
+  // neurotransmitter sparks (pool)
+  const sparkGeo = new THREE.SphereGeometry(0.05, 8, 6);
+  const sparks = [];
+  for (let i=0;i<160;i++){
+    const s = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({color:C.signal, transparent:true, opacity:1, depthWrite:false}));
+    s.visible=false; scene.add(s);
+    sparks.push({m:s, from:new THREE.Vector3(), to:new THREE.Vector3(), t:1, dur:0.5, lift:0});
+  }
+  let sparkI = 0;
+  function burst(from, to, n, spread, dur, color){
+    for (let i=0;i<n;i++){
+      const s = sparks[sparkI++ % sparks.length];
+      s.from.copy(from).add(new THREE.Vector3((Math.random()-.5)*0.15,(Math.random()-.5)*0.15,(Math.random()-.5)*0.15));
+      s.to.copy(to).add(new THREE.Vector3((Math.random()-.5)*spread,(Math.random()-.5)*spread,(Math.random()-.5)*spread));
+      s.t = -Math.random()*0.25; s.dur = dur*(0.7+Math.random()*0.6); s.lift = (Math.random()-.3)*spread*0.4;
+      s.m.material.color.set(color||C.signal); s.m.visible = true;
+    }
+  }
+
+  // ---------- sound: a real G major strum ----------
+  let actx = null, soundOn = true;
+  function audio(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ soundOn=false; } } if(actx && actx.state==='suspended') actx.resume(); return actx; }
+  function pluck(freq, when, dur, gain, bright){
+    const a = audio(); if(!a||!soundOn) return;
+    const o1 = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+    o1.type='sawtooth'; o2.type='triangle'; o1.frequency.value=freq; o2.frequency.value=freq*2.002;
+    f.type='lowpass'; f.frequency.setValueAtTime(bright, when); f.frequency.exponentialRampToValueAtTime(400, when+dur);
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(gain, when+0.008); g.gain.exponentialRampToValueAtTime(0.0001, when+dur);
+    o1.connect(f); o2.connect(f); f.connect(g); g.connect(a.destination);
+    o1.start(when); o2.start(when); o1.stop(when+dur+0.05); o2.stop(when+dur+0.05);
+  }
+  const G_CHORD = [98.00, 123.47, 146.83, 196.00, 246.94, 392.00];
+  function strum(m){
+    const a = audio(); if(!a||!soundOn) return;
+    const gap = 0.11 - 0.095*m;          // clumsy slow strum → crisp strum
+    const sloppy = (1-m)*35;             // cents out of tune from bad finger pressure
+    G_CHORD.forEach((fq,i)=>{
+      const cents = (Math.random()-.5)*2*sloppy;
+      const muted = m<0.3 && i===2 && Math.random()<0.7; // a buzzing, muted string early on
+      pluck(fq*Math.pow(2,cents/1200), a.currentTime + i*gap + Math.random()*(1-m)*0.04, muted?0.15:1.6+m, muted?0.05:0.09, 1500+3500*m);
+    });
+  }
+  const BLIPS = [392, 440, 523.25, 587.33];
+  function blip(k){ const a=audio(); if(a) pluck(BLIPS[k], a.currentTime, 0.18, 0.04, 2500); }
+  function thunk(){ const a=audio(); if(a) pluck(73.4, a.currentTime, 0.12, 0.08, 500); }
+  let mastered = false;
+
+  // ---------- state ----------
+  let reps = 0;
+  const repsIn = document.getElementById('reps');
+  const repsOut = document.getElementById('repsOut');
+  const metersEl = document.getElementById('meters');
+  metersEl.innerHTML = links.map((l,k)=>`<div class="meter"><span>Synapse ${k+1}: <span id="wv${k}">0.00</span></span><div class="bar"><i id="wb${k}"></i><span class="th"></span></div></div>`).join('');
+
+  const strength = k => Math.min(1, BASE[k] + reps*GAIN);
+  const myelin = () => Math.max(0, Math.min(1, (reps-25)/75));
+
+  function applyState(){
+    repsIn.value = reps; repsOut.textContent = reps;
+    repsIn.style.setProperty('--p', (reps/120*100)+'%');
+    const m = myelin();
+    links.forEach((l,k)=>{
+      const w = strength(k); l.w = w;
+      l.amat.opacity = 0.35 + w*0.6;
+      l.amat.emissive.setRGB(0.18+w*0.5, 0.06+w*0.1, 0.14+w*0.25);
+      l.smat.emissiveIntensity = 0.1 + w*1.1;
+      l.knob.scale.setScalar(0.6 + w*0.9);
+      l.beads.forEach((b,j)=>{
+        const local = Math.max(0, Math.min(1, m*1.4 - j*0.07));
+        b.visible = local>0.02; b.scale.setScalar(Math.max(0.001, local));
+      });
+      document.getElementById('wv'+k).textContent = w.toFixed(2);
+      const bar = document.getElementById('wb'+k);
+      bar.style.width = (w*100)+'%';
+      bar.style.background = w>=TH ? 'var(--signal)' : 'var(--fizz)';
+    });
+    const speed = Math.round(2 + 98*m);
+    document.getElementById('speed').textContent = speed+' m/s';
+    document.getElementById('myel').textContent = Math.round(m*100)+'%';
+    const allPass = links.every(l=>l.w>=TH);
+    document.getElementById('feel').textContent = !allPass ? 'slow, effortful, signal breaks' : m<0.5 ? 'works, but you have to think' : m<0.9 ? 'smooth' : 'automatic, no thinking';
+    checkPrediction();
+  }
+
+  // ---------- firing ----------
+  let run = null; // {k, t, phase}
+  function setStatus(txt, cls){ statusEl.textContent = txt; statusEl.className = 'status' + (cls?' '+cls:''); }
+  function flash(n, color){ n.flash = 1; n.flashColor.set(color); }
+  const stepState = NAMES.map(()=>'');
+
+  function fire(){
+    if (run) return;
+    reps = Math.min(120, reps+1); applyState();
+    stepState.fill(''); stepState[0]='on';
+    flash(neurons[0], C.signal);
+    run = {k:0, t:0};
+    pulse.visible = true; pulseLight.intensity = 1.6;
+    setStatus('Signal travelling…');
+  }
+
+  function arrive(k){
+    const l = links[k];
+    // neurotransmitter crosses the gap: more sparks for a stronger synapse
+    burst(l.end, l.gapEnd, Math.round(4 + l.w*18), 0.35, 0.45);
+    if (l.w >= TH){
+      flash(neurons[k+1], C.signal); stepState[k+1]='on';
+      if (k+1 < links.length) blip(k);
+      if (k+1 === links.length){
+        run = null; pulse.visible=false;
+        const m = myelin();
+        strum(m);
+        burst(POS[4], POS[4], 40, 3, 1.2);
+        if (m>=0.9 && !mastered){
+          mastered = true;
+          bgNeurons.forEach((n,i)=>setTimeout(()=>{ flash(n, C.signal); burst(n.group.position, n.group.position, 6, 1.5, 0.9); }, 60*i));
+          NAMES.forEach((_,i)=>setTimeout(()=>flash(neurons[i], C.myelin), 80*i));
+          setStatus('Muscle memory unlocked: this chord now plays itself', 'ok');
+        } else {
+          setStatus(m>0.9 ? 'Sound! Crisp, automatic strum' : m>0.4 ? 'Sound! Cleaner, but still a bit slow' : 'Sound! Bajaa toh… but buzzy and out of tune', 'ok');
+        }
+        return;
+      }
+      run = {k:k+1, t:0};
+    } else {
+      flash(neurons[k+1], C.fizz); stepState[k+1]='off'; thunk();
+      run = null; pulse.visible=false;
+      setStatus(`Fizzled at synapse ${k+1}: input ${l.w.toFixed(2)} is below the 0.60 threshold`, 'bad');
+    }
+  }
+
+  // ---------- labels ----------
+  let showLabels = true;
+  const labelDefs = [];
+  NAMES.forEach((n,i)=> labelDefs.push({el:mk('tag step', n), pos:()=>POS[i].clone().add(new THREE.Vector3(0,0.9,0)), step:i}));
+  labelDefs.push({el:mk('tag part','Cell body (soma)'), pos:()=>POS[2].clone().add(new THREE.Vector3(0,-0.75,0)), part:true, below:true});
+  labelDefs.push({el:mk('tag part','Dendrites'), pos:()=>POS[0].clone().add(new THREE.Vector3(-1.1,-0.8,0)), part:true, below:true});
+  labelDefs.push({el:mk('tag part','Axon'), pos:()=>links[1].curve.getPoint(0.5).add(new THREE.Vector3(0,-0.35,0)), part:true, below:true});
+  labelDefs.push({el:mk('tag part','Synapse'), pos:()=>links[2].end.clone().add(new THREE.Vector3(0,-0.4,0)), part:true, below:true});
+  const myelinTag = {el:mk('tag part','Myelin'), pos:()=>links[3].curve.getPoint(0.42).add(new THREE.Vector3(0,0.35,0)), part:true, myelin:true};
+  labelDefs.push(myelinTag);
+  function mk(cls, txt){ const d=document.createElement('div'); d.className=cls; d.textContent=txt; labelsEl.appendChild(d); return d; }
+  const v = new THREE.Vector3();
+  function placeLabels(w,h){
+    labelDefs.forEach(L=>{
+      let vis = showLabels;
+      if (L.myelin && myelin()<0.15) vis=false;
+      if (!vis){ L.el.hidden = true; return; }
+      v.copy(L.pos()).project(camera);
+      if (v.z>1){ L.el.hidden = true; return; }
+      L.el.hidden = false;
+      L.el.style.left = ((v.x*0.5+0.5)*w)+'px';
+      L.el.style.top = ((-v.y*0.5+0.5)*h + (L.below?24:0))+'px';
+      if (L.step!==undefined) L.el.className = 'tag step' + (stepState[L.step]?' '+stepState[L.step]:'');
+    });
+  }
+
+  // ---------- layout ----------
+  function resize(){
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+    const dist = Math.max(17, 9.2 / (Math.tan(THREE.MathUtils.degToRad(22.5)) * camera.aspect));
+    if (!resize.done){ camera.position.set(0, 3, dist); controls.target.set(0,0,0); resize.done=true; }
+    else { const dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(dir.multiplyScalar(dist)); }
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  // ---------- loop ----------
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let spin = false, last = performance.now();
+  function tick(now){
+    const dt = Math.min(0.05, (now-last)/1000); last = now;
+    if (run){
+      const m = myelin();
+      const dur = 1.7 - 1.35*m;            // seconds per axon
+      run.t += dt/dur;
+      const l = links[run.k];
+      if (run.t >= 1){ pulse.position.copy(l.end); arrive(run.k); }
+      else {
+        // with myelin the pulse jumps node to node (saltatory conduction)
+        const N=6, seg=Math.floor(run.t*N), f=run.t*N-seg;
+        const sharp = Math.pow(f, 1+ m*5);
+        const t = run.t*(1-m) + ((seg + sharp)/N)*m;
+        pulse.position.copy(l.curve.getPoint(Math.min(1,Math.max(0,t))));
+        halo.scale.setScalar(1 + Math.sin(now/80)*0.15);
+      }
+    }
+    sparks.forEach(s=>{
+      if (!s.m.visible) return;
+      s.t += dt/s.dur;
+      if (s.t>=1){ s.m.visible=false; return; }
+      const t = Math.max(0, s.t);
+      s.m.position.copy(s.from).lerp(s.to, 1-Math.pow(1-t,3));
+      s.m.position.y += Math.sin(t*Math.PI)*s.lift;
+      s.m.material.opacity = 1-t;
+    });
+    neurons.concat(bgNeurons).forEach(n=>{
+      if (n.flash>0){
+        n.flash = Math.max(0, n.flash - dt*0.9);
+        n.mat.emissive.copy(n.base).lerp(n.flashColor, n.flash);
+        n.mat.emissiveIntensity = 0.6 + n.flash*1.6;
+        n.soma.scale.setScalar(1 + n.flash*0.25);
+      }
+    });
+    if (spin && !reduce){ const a = dt*0.25; const p=camera.position; const x=p.x*Math.cos(a)-p.z*Math.sin(a), z=p.x*Math.sin(a)+p.z*Math.cos(a); p.x=x; p.z=z; }
+    controls.update();
+    renderer.render(scene, camera);
+    placeLabels(stage.clientWidth, stage.clientHeight);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // ---------- UI wiring ----------
+  repsIn.addEventListener('input', ()=>{ reps = +repsIn.value; applyState(); });
+  document.getElementById('fire').addEventListener('click', fire);
+  document.getElementById('ten').addEventListener('click', ()=>{ if(run) return; reps = Math.min(120, reps+9); fire(); });
+  document.getElementById('week').addEventListener('click', ()=>{ if(run) return; reps = Math.max(0, reps-15); if (myelin()<0.9) mastered=false; applyState(); setStatus('A week off: every connection weakened by 15 reps. Fire to test it.'); });
+  const tL = document.getElementById('tglLabels');
+  tL.addEventListener('click', ()=>{ showLabels=!showLabels; tL.setAttribute('aria-pressed', showLabels); });
+  const tS = document.getElementById('tglSpin');
+  tS.addEventListener('click', ()=>{ spin=!spin; tS.setAttribute('aria-pressed', spin); });
+  const tA = document.getElementById('tglSound');
+  tA.addEventListener('click', ()=>{ soundOn=!soundOn; tA.setAttribute('aria-pressed', soundOn); });
+
+  // prediction
+  let guess = null;
+  const reveal = document.getElementById('reveal');
+  const needed = Math.ceil((TH - BASE[3]) / GAIN); // reps for the weakest synapse
+  document.querySelectorAll('#predict button').forEach(b=>b.addEventListener('click', ()=>{
+    guess = +b.dataset.v;
+    document.querySelectorAll('#predict button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    reveal.textContent = `Locked in: ${guess}. Now practise and see.`;
+  }));
+  function checkPrediction(){
+    if (guess===null || reps < needed) return;
+    const close = Math.abs(guess-needed) <= 15;
+    reveal.textContent = `In this model the weakest link (synapse 4) crosses threshold at ${needed} reps. Your guess: ${guess}. ${close ? 'Sahi pakde.' : 'Interesting: the chain is only as strong as its weakest synapse.'}`;
+  }
+
+  applyState();
+})();
+</script>
+
+</body></html>

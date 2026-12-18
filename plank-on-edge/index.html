@@ -1,0 +1,414 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Plank on Edge</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: workshop bench. 3D plank on top (sticky on desktop, left), controls + lesson cards stacked beside/below. */
+:root{
+  --bg:#f1ece7; --panel:#e4dcd4; --card:#faf7f4; --fg:#1f2124; --muted:#5d6066; --line:#cfcbc0;
+  --accent:#F97316; --accent-ink:#1c1208; --comp:#2f7fd1; --tens:#d62839; --ok:#2e8b57;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15110d; --panel:#211a14; --card:#2a211a; --fg:#ecebe6; --muted:#a3a5aa; --line:#383b40;
+  --accent:#F97316; --accent-ink:#1c1208; --comp:#5aa2f0; --tens:#ff5468; --ok:#4cc38a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15110d; --panel:#211a14; --card:#2a211a; --fg:#ecebe6; --muted:#a3a5aa; --line:#383b40;
+  --accent:#F97316; --accent-ink:#1c1208; --comp:#5aa2f0; --tens:#ff5468; --ok:#4cc38a; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font:16px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:20px}
+@media(min-width:960px){.wrap{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.stage-col{position:sticky;top:16px}}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-stretch:80%;font-weight:900;font-size:clamp(34px,7vw,58px);line-height:.95;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1 em{font-style:normal;background:var(--accent);color:var(--accent-ink);padding:0 .12em}
+h2{font-family:var(--display);font-stretch:85%;font-weight:800;font-size:22px;line-height:1.15;margin:0 0 6px;text-wrap:balance}
+.stage-col{display:grid;gap:12px;min-width:0}
+.stage{position:relative;height:min(58vh,520px);min-height:320px;background:var(--panel);border-radius:6px;overflow:hidden;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:none;font:600 12px/1.2 var(--mono);white-space:nowrap;padding:3px 7px;border-radius:3px;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.lbl.comp{color:var(--comp)} .lbl.tens{color:var(--tens)} .lbl.load{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.snap{position:absolute;inset:auto 0 14px;margin:auto;width:max-content;max-width:90%;font:900 22px/1 var(--display);font-stretch:80%;letter-spacing:.04em;background:var(--tens);color:#fff;padding:10px 16px;border-radius:4px;text-align:center}
+.hint{position:absolute;top:10px;left:12px;font:500 12px var(--mono);color:var(--muted)}
+.legend{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:6px;font:500 11px var(--mono);color:var(--muted)}
+.legend i{display:block;width:70px;height:8px;border-radius:2px;background:linear-gradient(90deg,var(--comp),#d9c9a8,var(--tens))}
+.readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ro{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-width:0}
+.ro b{display:block;font:600 22px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.ro span{font:500 11px/1.3 var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.ro.bad b{color:var(--tens)} .ro.good b{color:var(--ok)}
+.controls{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:14px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.ctl label output{font:600 15px var(--mono);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent);margin:2px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px var(--body);min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--comp);outline-offset:2px}
+.section{display:grid;gap:12px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;min-width:0}
+.card p{margin:0 0 8px;max-width:65ch} .card p:last-child{margin-bottom:0}
+.tag{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.formula{font:600 17px var(--mono);background:var(--bg);border-left:4px solid var(--accent);padding:10px 12px;margin:8px 0;overflow-x:auto}
+.quiz .row button{flex:1 1 70px}
+.quiz button.right{background:var(--ok);color:#fff;border-color:transparent}
+.quiz button.wrong{opacity:.5}
+.result{margin-top:10px;font-weight:500}
+ul{margin:0;padding-left:18px} li{margin:4px 0;max-width:65ch}
+.note{font-size:14px;color:var(--muted)}
+.xsec{display:flex;align-items:center;gap:12px}
+.xsec svg{flex:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Universe Explorer · Domain 2 · Forces &amp; Motion · L1</div>
+    <h1>Why beams stand <em>on edge</em></h1>
+  </header>
+
+  <div class="stage-col">
+    <div class="stage" id="stage">
+      <div class="hint">Drag to rotate · pinch to zoom</div>
+      <div class="legend">squeezed <i></i> stretched</div>
+      <div class="snap" id="snap" hidden>SNAP! Plank broke</div>
+    </div>
+    <div class="readouts">
+      <div class="ro" id="roSag"><b id="vSag">0</b><span>Sag (mm)</span></div>
+      <div class="ro" id="roStress"><b id="vStress">0</b><span>Max stress (MPa)</span></div>
+      <div class="ro" id="roSafe"><b id="vSafe">0</b><span>Safety factor</span></div>
+      <div class="ro"><b id="vStiff">1×</b><span>Stiffness vs 20 mm flat</span></div>
+    </div>
+    <div class="controls">
+      <div class="ctl">
+        <label for="mass">Load in the middle <output id="oMass">75 kg</output></label>
+        <input type="range" id="mass" min="0" max="300" step="5" value="75">
+      </div>
+      <div class="ctl">
+        <label for="depth">Plank depth (height) <output id="oDepth">20 mm</output></label>
+        <input type="range" id="depth" min="10" max="200" step="1" value="20">
+      </div>
+      <div class="ctl">
+        <label for="width">Plank width <output id="oWidth">100 mm</output></label>
+        <input type="range" id="width" min="10" max="200" step="1" value="100">
+      </div>
+      <div class="row">
+        <button class="primary" id="flip" type="button">Turn plank on its edge</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <div class="row" id="presets" aria-label="Drop something on the plank">
+        <button type="button" data-m="4">Cat 4 kg</button>
+        <button type="button" data-m="75">You 75 kg</button>
+        <button type="button" data-m="150">Scooter + 2 riders 150 kg</button>
+        <button type="button" data-m="250">Elephant calf 250 kg</button>
+      </div>
+      <div class="row"><button type="button" id="stress">Stress test: add weight until it snaps</button></div>
+      <div class="note" id="stressRes" aria-live="polite">Stress test finds the exact breaking weight of this shape.</div>
+      <div class="xsec">
+        <svg id="xsvg" width="84" height="84" viewBox="0 0 84 84" aria-label="Cross-section of the plank"></svg>
+        <div class="note">Cross-section, to scale. Same wood, same span of 2 m between supports. Only the shape changes.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="card">
+      <span class="tag">Hook</span>
+      <h2>Lay a ruler flat across two books and press. It bends easily. Turn it on its edge. Suddenly it won't budge.</h2>
+      <p>Same ruler, same plastic, same weight. So where did the strength come from? This is why every floor joist, metro girder and steel I-beam is tall and thin, never short and wide.</p>
+    </div>
+
+    <div class="card">
+      <span class="tag">First principle</span>
+      <h2>When a beam bends, the top gets squeezed and the bottom gets stretched</h2>
+      <p>The middle line (the <b>neutral axis</b>) does nothing. The further material sits from that middle line, the harder it fights the bend, and the more leverage it has while fighting.</p>
+      <p>Two effects stack: material far away resists <i>more</i>, and pushes back with a <i>longer lever</i>. Add the thickness itself and you get depth cubed:</p>
+      <div class="formula">Stiffness ∝ width × depth³</div>
+      <p><b>Analogy:</b> a tug of war team. Put your strongest people at the far end of a long rope lever and they move far more than the same people crowded in the middle.</p>
+    </div>
+
+    <div class="card">
+      <span class="tag">See it</span>
+      <p>Watch the colours on the plank. Blue on top is being <span style="color:var(--comp);font-weight:600">squeezed</span>, orange underneath is being <span style="color:var(--tens);font-weight:600">stretched</span>. The hottest colour sits in the middle, right under the load, because that is where the bending moment peaks. Push the load up until the plank snaps, then hit <b>Turn plank on its edge</b>.</p>
+    </div>
+
+    <div class="card quiz" id="quiz">
+      <span class="tag">Try it · predict first</span>
+      <h2>You double the depth from 50 mm to 100 mm. How much less does it sag?</h2>
+      <div class="row" style="margin-top:10px">
+        <button type="button" data-a="2">2× less</button>
+        <button type="button" data-a="4">4× less</button>
+        <button type="button" data-a="8">8× less</button>
+      </div>
+      <div class="result" id="quizRes" hidden></div>
+    </div>
+
+    <div class="card" id="challenge">
+      <span class="tag">Try it · challenge</span>
+      <h2>Make a 100 mm wide plank hold a 75 kg person using the least depth possible</h2>
+      <p>Set the load to 75 kg and width to 100 mm, then slide depth down until it is just about to snap. Live check: <b id="chal">set load 75 kg, width 100 mm</b></p>
+      <p class="note">Pro move: the formula answer is depth = √(3·F·L ÷ (2·width·strength)). Plug in F = 736 N, L = 2 m, width = 0.1 m, strength = 40 MPa and you get about 23.5 mm.</p>
+    </div>
+
+    <div class="card">
+      <span class="tag">Who uses this</span>
+      <ul>
+        <li><b>Structural engineers</b> size every beam, slab and column in a building. In India they work to IS 456 (concrete) and IS 800 (steel), checking two things all day: will it break (stress) and will it sag too much (deflection, often capped near span ÷ 250).</li>
+        <li><b>Bridge and metro engineers</b> design the deep box girders you see on metro viaducts. Deep and hollow, for exactly this reason.</li>
+        <li><b>Aerospace engineers</b> build wing spars as I-beams: thick caps top and bottom, a thin web in the middle, minimum weight.</li>
+        <li><b>Mechanical and robotics engineers</b> shape robot arms, car chassis and cycle frames as tubes and channels instead of solid bars.</li>
+        <li><b>Carpenters and furniture makers</b> know it by feel: shelf boards on edge, table aprons deep.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <span class="tag">Bridge · Life</span>
+      <h2>Your thigh bone is an I-beam rolled into a tube</h2>
+      <p>The femur and a bamboo stalk are both hollow. Material near the centre carries almost no bending load, so evolution removed it and put it on the outside, far from the neutral axis. Same logic as the steel I-beam, arrived at by natural selection instead of a design code.</p>
+      <p><b>Open question for next round:</b> if far-away material is so good, why don't we make beams 2 metres deep and paper-thin? (Hint: they crumple sideways. That's called buckling.)</p>
+    </div>
+
+    <div class="card note">
+      <span class="tag">Simplified view</span>
+      <p>This model uses textbook beam theory: a 2 m span, a point load in the middle, wood with stiffness E = 10 GPa and a breaking stress of 40 MPa. Clear lab samples of wood break higher, knotty boards lower. Real design also adds safety factors, the beam's own weight, long-term creep, and sideways buckling for very thin deep beams.</p>
+      <p><b>Build it in Blender:</b> add a cube, scale it to 2 × 0.1 × 0.02 m, loop-cut it about 40 times along its length, add a Simple Deform modifier set to Bend, and keyframe the angle. Then do the same with the plank turned on edge and compare.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const L=2, OVER=0.15, E=10e9, SY=40e6, g=9.81;
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,0.05,50);
+camera.position.set(1.4,0.9,2.8);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(0,-0.15,0); controls.enableDamping=true; controls.enablePan=false;
+controls.minDistance=1.2; controls.maxDistance=7; controls.maxPolarAngle=Math.PI*0.55;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x555555,0.85));
+const sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(2,4,3); scene.add(sun);
+
+const FLOOR=-0.9;
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshLambertMaterial({color:0x888888}));
+floor.rotation.x=-Math.PI/2; floor.position.y=FLOOR; scene.add(floor);
+const grid=new THREE.GridHelper(12,48,0x000000,0x000000); grid.position.y=FLOOR+0.001; grid.material.opacity=0.12; grid.material.transparent=true; scene.add(grid);
+
+// supports: triangular prisms
+const supMat=new THREE.MeshLambertMaterial({color:0x4a4d52});
+function support(x){
+  const s=new THREE.Shape(); const hgt=-FLOOR; s.moveTo(-0.12,0); s.lineTo(0.12,0); s.lineTo(0,hgt); s.lineTo(-0.12,0);
+  const geo=new THREE.ExtrudeGeometry(s,{depth:0.36,bevelEnabled:false});
+  const m=new THREE.Mesh(geo,supMat); m.position.set(x,FLOOR,-0.18); scene.add(m); return m;
+}
+support(-L/2); support(L/2);
+
+// weight
+const wMat=new THREE.MeshLambertMaterial({color:0xF97316});
+const weight=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),wMat); scene.add(weight);
+
+// beam
+let beam=null, base=null, colors=null;
+const beamMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const st={mass:75,h:0.02,b:0.1, shownF:0, broken:0};
+
+function buildBeam(){
+  if(beam){scene.remove(beam);beam.geometry.dispose();}
+  const geo=new THREE.BoxGeometry(L+2*OVER,st.h,st.b,160,2,1);
+  base=Float32Array.from(geo.attributes.position.array);
+  colors=new Float32Array(base.length);
+  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  beam=new THREE.Mesh(geo,beamMat); scene.add(beam);
+}
+
+const cC=new THREE.Color(), cN=new THREE.Color(0xd9c9a8), cT=new THREE.Color(), tmp=new THREE.Color();
+function physics(F){
+  const I=st.b*Math.pow(st.h,3)/12;
+  const sag=F*L*L*L/(48*E*I);
+  const sigma=(F*L/4)*(st.h/2)/I;
+  return {I,sag,sigma};
+}
+function w(u,F,I){ // downward deflection at u in [0,L]
+  const x=Math.min(u,L-u);
+  return F*x*(3*L*L-4*x*x)/(48*E*I);
+}
+
+function deform(){
+  const F=st.shownF, {I,sigma}=physics(F);
+  const pos=beam.geometry.attributes.position.array;
+  cC.set(css('--comp')); cT.set(css('--tens'));
+  const theta=F*L*L/(16*E*I);
+  const brk=st.broken, drop=0.42;
+  for(let i=0;i<base.length;i+=3){
+    const x0=base[i], y0=base[i+1];
+    const u=x0+L/2;
+    let d;
+    if(u<0) d=-theta*(-u); else if(u>L) d=-theta*(u-L); else d=w(u,F,I);
+    d=Math.min(d,0.6);
+    // broken V shape
+    const vb=(u<0||u>L)? -drop*0.2*Math.abs(u<0?-u:u-L)/OVER*OVER/0.5 : drop*(1-Math.abs(u-L/2)/(L/2));
+    const dd=d*(1-brk)+vb*brk;
+    pos[i+1]=y0-dd;
+    // colour by stress
+    let M=0; if(u>0&&u<L) M=(F/2)*Math.min(u,L-u);
+    const s=-M*y0/I; // y0>0 top => compression (negative)
+    let t=Math.max(-1,Math.min(1,s/SY));
+    if(t<0) tmp.copy(cN).lerp(cC,Math.min(1,-t*1.3)); else tmp.copy(cN).lerp(cT,Math.min(1,t*1.3));
+    if(brk>0.01){ const near=Math.max(0,1-Math.abs(u-L/2)/0.12); tmp.lerp(cT,near*brk); }
+    colors[i]=tmp.r; colors[i+1]=tmp.g; colors[i+2]=tmp.b;
+  }
+  beam.geometry.attributes.position.needsUpdate=true;
+  beam.geometry.attributes.color.needsUpdate=true;
+  beam.geometry.computeVertexNormals();
+  const mid=Math.min(w(L/2,F,I),0.6)*(1-brk)+drop*brk;
+  const side=0.08+0.17*Math.cbrt(Math.max(st.mass,1)/100);
+  weight.scale.set(side,side,side);
+  weight.position.set(0,-mid+st.h/2+side/2+brk*0.0,0);
+  weight.visible=st.mass>0;
+  return mid;
+}
+
+// labels
+const labels={};
+function mk(key,cls,text){const d=document.createElement('div');d.className='lbl '+cls;d.textContent=text;stage.appendChild(d);labels[key]=d;}
+mk('comp','comp','Top: squeezed'); mk('tens','tens','Bottom: stretched'); mk('load','load','75 kg');
+mk('s1','','Support'); mk('s2','','Support');
+const v=new THREE.Vector3();
+function place(key,x,y,z){
+  v.set(x,y,z).project(camera); const el=labels[key];
+  if(v.z>1){el.hidden=true;return;} el.hidden=false;
+  el.style.left=((v.x+1)/2*stage.clientWidth)+'px'; el.style.top=((1-v.y)/2*stage.clientHeight)+'px';
+}
+
+function resize(){const W=stage.clientWidth,H=stage.clientHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage); resize();
+
+function setBg(){const c=new THREE.Color(css('--panel'));scene.background=c;floor.material.color.set(c).offsetHSL(0,0,-0.05);}
+setBg();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',setBg);
+new MutationObserver(setBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function fmt(n,d){return n.toLocaleString('en-IN',{maximumFractionDigits:d,minimumFractionDigits:d});}
+function ui(){
+  const F=st.mass*g, p=physics(F);
+  $('oMass').textContent=st.mass+' kg'; $('oDepth').textContent=Math.round(st.h*1000)+' mm'; $('oWidth').textContent=Math.round(st.b*1000)+' mm';
+  labels.load.textContent=st.mass+' kg';
+  const broken=p.sigma>SY;
+  $('vSag').textContent=broken?'—':fmt(p.sag*1000,p.sag*1000<10?1:0);
+  $('vStress').textContent=fmt(p.sigma/1e6,1);
+  const sf=p.sigma>0?SY/p.sigma:Infinity;
+  $('vSafe').textContent=isFinite(sf)?(sf>99?'99+':fmt(sf,1)):'∞';
+  $('roStress').className='ro'+(broken?' bad':'');
+  $('roSafe').className='ro'+(broken?' bad':(sf>=2?' good':''));
+  const stiff=(st.b*Math.pow(st.h,3))/(0.1*Math.pow(0.02,3));
+  $('vStiff').textContent=(stiff<10?fmt(stiff,1):fmt(stiff,0))+'×';
+  $('snap').hidden=!broken;
+  $('flip').textContent=st.h>st.b?'Lay plank flat':'Turn plank on its edge';
+  // challenge
+  const ch=$('chal');
+  if(st.mass!==75||Math.round(st.b*1000)!==100){ch.textContent='set load 75 kg, width 100 mm';ch.style.color='';}
+  else if(broken){ch.textContent='snapped. Go a bit deeper.';ch.style.color='var(--tens)';}
+  else if(st.h*1000<=25){ch.textContent=Math.round(st.h*1000)+' mm holds. Nailed it, that is near the limit.';ch.style.color='var(--ok)';}
+  else {ch.textContent=Math.round(st.h*1000)+' mm holds. Can you go thinner?';ch.style.color='';}
+  drawX();
+}
+function drawX(){
+  const s=$('xsvg'), mx=200, k=76/mx, wpx=Math.max(2,st.b*1000*k), hpx=Math.max(2,st.h*1000*k);
+  s.innerHTML=`<rect x="1" y="1" width="82" height="82" fill="none" stroke="var(--line)"/>`+
+   `<rect x="${42-wpx/2}" y="${42-hpx/2}" width="${wpx}" height="${hpx}" fill="var(--accent)" stroke="var(--fg)" stroke-width="1"/>`+
+   `<line x1="4" x2="80" y1="42" y2="42" stroke="var(--muted)" stroke-dasharray="3 3"/>`;
+}
+
+function setH(mm){st.h=mm/1000;$('depth').value=mm;buildBeam();ui();}
+$('mass').addEventListener('input',e=>{stressOn=false;st.mass=+e.target.value;ui();});
+$('depth').addEventListener('input',e=>{setH(+e.target.value);});
+$('width').addEventListener('input',e=>{st.b=e.target.value/1000;buildBeam();ui();});
+$('flip').addEventListener('click',()=>{const b=Math.round(st.b*1000),h=Math.round(st.h*1000);st.b=h/1000;$('width').value=h;setH(b);});
+$('reset').addEventListener('click',()=>{st.mass=75;$('mass').value=75;st.b=0.1;$('width').value=100;setH(20);});
+
+// quiz
+document.querySelectorAll('#quiz button').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('#quiz button').forEach(b=>{b.classList.toggle('right',b.dataset.a==='8');b.classList.toggle('wrong',b.dataset.a!=='8');});
+  const r=$('quizRes'); r.hidden=false;
+  r.innerHTML=(btn.dataset.a==='8'?'<b>Correct.</b> ':'<b>Not quite, it is 8×.</b> ')+'Depth is cubed: 2 × 2 × 2 = 8. The plank in the model is now set to 100 mm deep with 150 kg on it. Drag depth back to 50 mm and watch the sag jump 8 times.';
+  st.mass=150;$('mass').value=150;st.b=0.1;$('width').value=100;setH(100);
+}));
+
+
+// presets
+document.querySelectorAll('#presets button').forEach(b=>b.addEventListener('click',()=>{stressOn=false;st.mass=+b.dataset.m;$('mass').value=st.mass;ui();}));
+// stress test
+let stressOn=false;
+$('stress').addEventListener('click',()=>{st.mass=0;$('mass').value=0;stressOn=true;$('stressRes').textContent='Loading...';ui();});
+// crack sound
+let ac=null;
+function crack(){try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const n=ac.sampleRate*0.35, buf=ac.createBuffer(1,n,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++){const t=i/n; d[i]=(Math.random()*2-1)*Math.pow(1-t,3)*(i%97<6?1:0.35);}
+  const src=ac.createBufferSource(); src.buffer=buf;
+  const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1800; f.Q.value=0.6;
+  const gn=ac.createGain(); gn.gain.value=0.7; src.connect(f); f.connect(gn); gn.connect(ac.destination); src.start();
+}catch(e){}}
+// splinters
+const splinters=[]; const spMat=new THREE.MeshLambertMaterial({color:0xd9b27c});
+function burst(){
+  for(let i=0;i<46;i++){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(0.03+Math.random()*0.07,0.012,0.015),spMat);
+    m.position.set((Math.random()-0.5)*0.2,-0.35+Math.random()*0.1,(Math.random()-0.5)*st.b);
+    m.userData={v:new THREE.Vector3((Math.random()-0.5)*1.6,1+Math.random()*1.8,(Math.random()-0.5)*1.4),r:new THREE.Vector3(Math.random()*8,Math.random()*8,Math.random()*8),life:2};
+    scene.add(m); splinters.push(m);
+  }
+}
+let wasBroken=false, shake=0, lastT=performance.now();
+buildBeam(); ui();
+function tick(){
+  const now=performance.now(), dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  if(stressOn){
+    st.mass=Math.min(300,st.mass+60*dt); const mm=Math.round(st.mass); $('mass').value=mm; 
+    if(physics(st.mass*g).sigma>SY||st.mass>=300){
+      stressOn=false;
+      const hit=physics(st.mass*g).sigma>SY;
+      $('stressRes').innerHTML=hit?('<b>Snapped at '+mm+' kg.</b> Now change depth or flip the plank and run it again.'):'<b>Held the full 300 kg.</b> This shape is very strong.';
+    }
+    ui();
+  }
+  for(let i=splinters.length-1;i>=0;i--){const m=splinters[i],u=m.userData;
+    u.v.y-=6*dt; m.position.addScaledVector(u.v,dt); m.rotation.x+=u.r.x*dt; m.rotation.z+=u.r.z*dt; u.life-=dt;
+    if(m.position.y<FLOOR+0.01){m.position.y=FLOOR+0.01;u.v.multiplyScalar(0.3);}
+    if(u.life<=0){scene.remove(m);m.geometry.dispose();splinters.splice(i,1);}}
+
+  const F=st.mass*g;
+  st.shownF+=(F-st.shownF)*0.12;
+  const target=physics(F).sigma>SY?1:0;
+  if(target&&!wasBroken){burst();crack();shake=0.5;}
+  wasBroken=!!target;
+  st.broken+=(target-st.broken)*(target?0.25:0.15);
+  const mid=deform();
+  controls.update();
+  if(shake>0){shake-=dt;const a=shake*0.06;camera.position.x+=(Math.random()-0.5)*a;camera.position.y+=(Math.random()-0.5)*a;}
+  place('comp',0.32,st.h/2-w(L/2-0.32,st.shownF,physics(0).I||1)*(1-st.broken)+0.07,0);
+  place('tens',0.32,-mid-st.h/2-0.08,0);
+  place('load',0,-mid+st.h/2+weight.scale.y+0.08,0);
+  place('s1',-L/2,FLOOR+0.12,0.25); place('s2',L/2,FLOOR+0.12,0.25);
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+tick();
+})();
+</script>
+
+</body></html>

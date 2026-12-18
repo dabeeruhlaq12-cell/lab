@@ -1,0 +1,543 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Swar Yantra</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&family=Poppins:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-screen instrument. Control bar on top, the strings fill the middle, the raga card and tala ring sit below. Single night-concert look. */
+:root{
+  --night:#0d0b1a; --panel:#17142b; --line:#2c2746; --text:#f3ead8; --muted:#a59db9;
+  --marigold:#e8a33d; --sindoor:#d0532f; --teal:#2fa79c;
+  --display:"Baloo 2","Noto Sans Devanagari",system-ui,sans-serif;
+  --body:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-width:0}
+body{background:var(--night);color:var(--text);font-family:var(--body);font-size:14px;overflow:hidden}
+#app{height:100%;width:100%;display:flex;flex-direction:column;overflow:hidden}
+#app>*{min-width:0;max-width:100%}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:baseline;gap:8px;margin-right:auto}
+.brand b{font-family:var(--display);font-size:24px;font-weight:700;color:var(--marigold);line-height:1}
+.brand span{font-family:var(--display);font-size:17px;font-weight:600;letter-spacing:.02em}
+.ctl{display:flex;align-items:center;gap:6px}
+.ctl label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+select,button,input[type=range]{font:inherit;color:var(--text)}
+select{background:var(--night);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+button{background:var(--night);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--marigold)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--marigold);outline-offset:2px}
+button[aria-pressed=true]{background:var(--marigold);color:var(--night);border-color:var(--marigold);font-weight:600}
+button.rec[aria-pressed=true]{background:var(--sindoor);border-color:var(--sindoor);color:var(--text)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 11px}
+input[type=range]{width:90px;accent-color:var(--marigold)}
+#laya{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:52px}
+#stage{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#video{display:none}
+#start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 28px;background:color-mix(in srgb,var(--night) 82%,transparent);border:1px solid var(--line);border-radius:18px;max-width:min(420px,calc(100% - 32px))}
+#start button{font-size:17px;padding:12px 26px;background:var(--marigold);color:var(--night);border:0;font-weight:600}
+#start p{margin:0;color:var(--muted);line-height:1.5}
+#start h1{margin:0;font-family:var(--display);font-size:30px;line-height:1.1;text-wrap:balance}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;max-width:min(520px,calc(100% - 32px));line-height:1.45;font-size:13px}
+.info{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 22px;align-items:center;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-top:1px solid var(--line);background:var(--panel)}
+.raga{display:flex;flex-wrap:wrap;gap:4px 22px;min-width:0}
+.raga h2{margin:0;font-family:var(--display);font-size:22px;font-weight:700;line-height:1.1;width:100%;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.raga h2 small{font-family:var(--body);font-size:12px;font-weight:400;color:var(--muted)}
+.kv{display:flex;flex-direction:column;min-width:0}
+.kv span:first-child{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.kv span:last-child{font-family:var(--display);font-size:15px;font-weight:600}
+#tala{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}
+#talaName{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+#bol{font-family:var(--display);font-size:22px;font-weight:700;color:var(--marigold);min-height:30px}
+#dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:220px}
+#dots i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block;position:relative}
+#dots i.sam{background:var(--sindoor)} #dots i.khali{background:transparent;border:1px solid var(--muted);width:7px;height:7px}
+#dots i.on{background:var(--marigold);box-shadow:0 0 8px var(--marigold)}
+.keys{font-size:11px;color:var(--muted);width:100%}
+@media (max-width:640px){
+  .bar{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;padding-block:8px}
+  .controls{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+  .controls>*{flex:none}
+  .ctl label{display:none}
+  .brand b{font-size:21px}
+  .info{padding-block:8px;gap:6px}
+  .raga .kv:nth-of-type(3),.raga .kv:nth-of-type(4){display:none}
+  #start{padding:16px 18px} #start h1{font-size:24px}
+  .info{grid-template-columns:1fr}
+  #tala{flex-direction:row;gap:10px;justify-content:flex-start}
+  .keys{display:none}
+  .raga h2{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="app">
+  <header class="bar">
+    <div class="brand"><b>स्वर यंत्र</b><span>Swar Yantra</span></div>
+    <div class="controls">
+    <div class="ctl"><label for="raga">Raga</label><select id="raga"></select></div>
+    <div class="ctl"><label for="sa">Sa</label><select id="sa"></select></div>
+    <div class="seg" role="group" aria-label="Voice">
+      <button id="v-sitar" aria-pressed="true">Sitar</button>
+      <button id="v-santoor" aria-pressed="false">Santoor</button>
+      <button id="v-bansuri" aria-pressed="false">Bansuri</button>
+    </div>
+    <button id="tanpura" aria-pressed="false">Tanpura</button>
+    <div class="ctl"><label for="talaSel">Tabla</label><select id="talaSel">
+      <option value="off">Off</option><option value="teentaal">Teentaal · 16</option><option value="keherwa">Keherwa · 8</option><option value="rupak">Rupak · 7</option><option value="dadra">Dadra · 6</option>
+    </select><input id="bpm" type="range" min="50" max="240" value="112" aria-label="Laya in beats per minute"><span id="laya">112 bpm</span></div>
+    <button id="auto" aria-pressed="false">Let it play</button>
+    <button id="cam" aria-pressed="false">Hands (camera)</button>
+    <button id="rec" class="rec" aria-pressed="false">Record</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="cv" aria-label="Playing surface: each vertical string is one note of the raga"></canvas>
+    <video id="video" playsinline muted></video>
+    <div id="start">
+      <h1 id="startTitle">Play a raga with your hands</h1>
+      <p id="startHint">Drag across the strings, press keys A to L, or wave at your camera. Wrong notes are impossible: only the raga's swaras are strung.</p>
+      <button id="go">Start the tanpura</button>
+    </div>
+    <div id="toast" hidden></div>
+  </main>
+
+  <footer class="info">
+    <div class="raga">
+      <h2><span id="rName"></span><small id="rMeta"></small></h2>
+      <div class="kv"><span>Aroha</span><span id="rAroha"></span></div>
+      <div class="kv"><span>Avaroha</span><span id="rAvaroha"></span></div>
+      <div class="kv"><span>Pakad</span><span id="rPakad"></span></div>
+      <div class="kv"><span>Vadi · Samvadi</span><span id="rVadi"></span></div>
+      <div class="keys">Keys: Z to M lower octave, A to ' middle, Q to P upper. Space: let it play. Hold Shift for softer notes.</div>
+    </div>
+    <div id="tala"><span id="talaName">Tabla off</span><span id="bol">·</span><div id="dots"></div></div>
+  </footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+// ---------- music data ----------
+// semitones from Sa: S0 r1 R2 g3 G4 M5 m6(tivra) P7 d8 D9 n10 N11
+const SW = ["सा","रे","रे","ग","ग","म","म","प","ध","ध","नि","नि"];
+const KOMAL = new Set([1,3,8,10]);
+const LAT = ["S","r","R","g","G","M","m","P","d","D","n","N"];
+// phrases: semitone offsets, negative = mandra, >=12 = taar
+const RAGAS = {
+  bhairav:{name:"Bhairav",dev:"भैरव",thaat:"Bhairav",time:"Dawn, 4 to 7 am",mood:"Solemn, devotional",set:[0,1,4,5,7,8,11],aro:[0,1,4,5,7,8,11],ava:[0,1,4,5,7,8,11],vadi:8,samvadi:1,pakad:[4,5,8,8,7,4,5,1,1,0]},
+  bhairavi:{name:"Bhairavi",dev:"भैरवी",thaat:"Bhairavi",time:"Morning, 7 to 10 am",mood:"Tender, longing",set:[0,1,3,5,7,8,10],aro:[0,1,3,5,7,8,10],ava:[0,1,3,5,7,8,10],vadi:5,samvadi:0,pakad:[5,3,1,3,1,0,-2,0]},
+  todi:{name:"Miyan ki Todi",dev:"तोड़ी",thaat:"Todi",time:"Late morning, 10 am to 1 pm",mood:"Yearning, intense",set:[0,1,3,6,7,8,11],aro:[0,1,3,6,8,11],ava:[0,1,3,6,7,8,11],vadi:8,samvadi:3,pakad:[8,6,3,1,0,1,3,1,0]},
+  bhimpalasi:{name:"Bhimpalasi",dev:"भीमपलासी",thaat:"Kafi",time:"Afternoon, 1 to 4 pm",mood:"Romantic, warm",set:[0,2,3,5,7,9,10],aro:[0,3,5,7,10],ava:[0,2,3,5,7,9,10],vadi:5,samvadi:0,pakad:[-2,0,3,5,7,5,3,5,3,2,0]},
+  marwa:{name:"Marwa",dev:"मारवा",thaat:"Marwa",time:"Sunset, 4 to 7 pm",mood:"Restless, twilight",set:[0,1,4,6,9,11],aro:[0,1,4,6,9,11],ava:[0,1,4,6,9,11],vadi:1,samvadi:9,pakad:[9,6,4,1,4,6,4,1,0]},
+  yaman:{name:"Yaman",dev:"यमन",thaat:"Kalyan",time:"Evening, 7 to 9 pm",mood:"Serene, devotional",set:[0,2,4,6,7,9,11],aro:[0,2,4,6,7,9,11],ava:[0,2,4,6,7,9,11],vadi:4,samvadi:11,pakad:[-1,2,4,2,0,7,6,4,2,0]},
+  bhoopali:{name:"Bhoopali",dev:"भूपाली",thaat:"Kalyan",time:"Night, 9 to 10 pm",mood:"Calm, joyful",set:[0,2,4,7,9],aro:[0,2,4,7,9],ava:[0,2,4,7,9],vadi:4,samvadi:9,pakad:[4,2,0,-3,0,2,4,7,4,2,0]},
+  desh:{name:"Desh",dev:"देस",thaat:"Khamaj",time:"Night, monsoon season",mood:"Rain, romance",set:[0,2,4,5,7,9,10,11],aro:[0,2,5,7,11],ava:[0,2,4,5,7,9,10],vadi:2,samvadi:7,pakad:[2,5,7,10,9,7,5,4,2,0]},
+  darbari:{name:"Darbari Kanada",dev:"दरबारी",thaat:"Asavari",time:"Late night, 10 pm to midnight",mood:"Grave, majestic",set:[0,2,3,5,7,8,10],aro:[0,2,3,5,7,8,10],ava:[0,2,3,5,7,8,10],vadi:2,samvadi:7,pakad:[3,3,5,2,0,-2,-4,-2,0]},
+  malkauns:{name:"Malkauns",dev:"मालकौंस",thaat:"Bhairavi",time:"Midnight, 12 to 3 am",mood:"Meditative, deep",set:[0,3,5,8,10],aro:[0,3,5,8,10],ava:[0,3,5,8,10],vadi:5,samvadi:0,pakad:[5,3,5,8,10,8,5,3,5,3,0]},
+};
+const TIME_ORDER = [[0,4,"malkauns"],[4,7,"bhairav"],[7,10,"bhairavi"],[10,13,"todi"],[13,16,"bhimpalasi"],[16,19,"marwa"],[19,21,"yaman"],[21,22,"bhoopali"],[22,24,"darbari"]];
+const TALAS = {
+  teentaal:{name:"Teentaal",bols:["dha","dhin","dhin","dha","dha","dhin","dhin","dha","dha","tin","tin","ta","ta","dhin","dhin","dha"],sam:[0],khali:[8],vib:[0,4,8,12]},
+  keherwa:{name:"Keherwa",bols:["dha","ge","na","tin","na","ke","dhin","na"],sam:[0],khali:[4],vib:[0,4]},
+  rupak:{name:"Rupak",bols:["tin","tin","na","dhi","na","dhi","na"],sam:[0],khali:[0],vib:[0,3,5]},
+  dadra:{name:"Dadra",bols:["dha","dhin","na","dha","tu","na"],sam:[0],khali:[3],vib:[0,3]},
+};
+const NOTES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+// ---------- state ----------
+const S = { raga:null, saIdx:1, voice:"sitar", tanpura:false, tala:"off", bpm:112, auto:false, cam:false, rec:false, started:false };
+let lanes = []; // {semi, freq, amp, phase}
+const $ = id => document.getElementById(id);
+
+function nowRaga(){ const h=new Date().getHours(); return (TIME_ORDER.find(([a,b])=>h>=a&&h<b)||[0,0,"yaman"])[2]; }
+function swaraText(semi){ const m=((semi%12)+12)%12; return SW[m]+(m===6?"॑":""); }
+function phraseText(arr){ return arr.map(s=>{const m=((s%12)+12)%12; let t=LAT[m]; if(s<0)t+="̣"; if(s>=12)t+="'"; return t;}).join(" "); }
+function saHz(){ return 261.6256*Math.pow(2,S.saIdx/12); }
+
+function buildLanes(){
+  const r = RAGAS[S.raga]; lanes=[];
+  for(let s=-5;s<=19;s++){ const m=((s%12)+12)%12; if(r.set.includes(m)) lanes.push({semi:s,freq:saHz()*Math.pow(2,s/12),amp:0,phase:Math.random()*6,glow:0,cool:0}); }
+}
+function renderInfo(){
+  const r=RAGAS[S.raga];
+  $("rName").textContent = `${r.dev} · ${r.name}`;
+  $("rMeta").textContent = `${r.thaat} thaat · ${r.time} · ${r.mood}`;
+  $("rAroha").textContent = phraseText([...r.aro,12]);
+  $("rAvaroha").textContent = phraseText([12,...[...r.ava].reverse()]);
+  $("rPakad").textContent = phraseText(r.pakad);
+  $("rVadi").textContent = `${LAT[r.vadi]} · ${LAT[r.samvadi]}`;
+}
+
+// ---------- audio ----------
+let ctx=null, master, dry, wet, recDest, tanBus, voiceBus, tablaBus;
+const cache = new Map();
+function initAudio(){
+  ctx = new (window.AudioContext||window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value=0.9;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=3;
+  const conv = ctx.createConvolver(); conv.buffer = makeIR(3.2);
+  wet = ctx.createGain(); wet.gain.value=0.32; dry = ctx.createGain(); dry.gain.value=1;
+  tanBus=ctx.createGain(); tanBus.gain.value=0.55; voiceBus=ctx.createGain(); voiceBus.gain.value=0.8; tablaBus=ctx.createGain(); tablaBus.gain.value=0.7;
+  [tanBus,voiceBus,tablaBus].forEach(b=>{b.connect(dry); b.connect(conv);});
+  conv.connect(wet); dry.connect(master); wet.connect(master); master.connect(comp); comp.connect(ctx.destination);
+  try{ recDest = ctx.createMediaStreamDestination(); comp.connect(recDest);}catch(e){ recDest=null; }
+}
+function makeIR(sec){
+  const len=Math.floor(ctx.sampleRate*sec), b=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){ const d=b.getChannelData(c); let lp=0; for(let i=0;i<len;i++){ lp=lp*0.6+(Math.random()*2-1)*0.4; d[i]=lp*Math.pow(1-i/len,3.2);} }
+  return b;
+}
+// Karplus-Strong string with optional jawari buzz
+function ksBuffer(freq, dur, t60, buzz, bright){
+  const key=`${freq.toFixed(2)}|${dur}|${t60}|${buzz}|${bright}`; if(cache.has(key)) return cache.get(key);
+  const sr=ctx.sampleRate, len=Math.floor(sr*dur), out=new Float32Array(len);
+  const period=sr/freq-0.5, N=Math.ceil(period)+2;
+  const rho=Math.pow(0.001,1/(freq*t60));
+  let lp=0; for(let i=0;i<N&&i<len;i++){ lp=lp*(1-bright)+(Math.random()*2-1)*bright; out[i]=lp; }
+  for(let i=N;i<len;i++){ const p=i-period, k=Math.floor(p), f=p-k; const a=out[k]*(1-f)+out[k+1]*f, b=out[k-1]*(1-f)+out[k]*f; out[i]=rho*0.5*(a+b); }
+  let peak=0;
+  for(let i=0;i<len;i++){ let x=out[i]; if(buzz) x = x + buzz*Math.tanh(x*x*9)*Math.sign(x+0.15); out[i]=x; const ax=Math.abs(x); if(ax>peak)peak=ax; }
+  const g=0.9/(peak||1), fade=Math.floor(sr*0.05);
+  for(let i=0;i<len;i++){ out[i]*=g; if(i>len-fade) out[i]*=(len-i)/fade; }
+  const buf=ctx.createBuffer(1,len,sr); buf.copyToChannel?buf.copyToChannel(out,0):buf.getChannelData(0).set(out);
+  cache.set(key,buf); return buf;
+}
+function playBuf(buf, when, gain, dest, rate=1, pan=0){
+  const s=ctx.createBufferSource(); s.buffer=buf; s.playbackRate.value=rate;
+  const g=ctx.createGain(); g.gain.value=gain; let node=g;
+  if(ctx.createStereoPanner){ const p=ctx.createStereoPanner(); p.pan.value=pan; g.connect(p); node=p; }
+  s.connect(g); node.connect(dest); s.start(when); return s;
+}
+function pluck(laneIdx, vel=0.8, when){
+  const L=lanes[laneIdx]; if(!L||!ctx) return;
+  const t=when??ctx.currentTime;
+  if(S.voice==="sitar"){
+    playBuf(ksBuffer(L.freq,4,3.2,0.5,0.9),t,0.55*vel,voiceBus,1,(laneIdx/lanes.length-0.5)*0.6);
+  } else if(S.voice==="santoor"){
+    playBuf(ksBuffer(L.freq,3.5,2.6,0,0.75),t,0.4*vel,voiceBus,1,-0.25);
+    playBuf(ksBuffer(L.freq,3.5,2.6,0,0.75),t+0.004,0.4*vel,voiceBus,1.0025,0.25);
+  } else { flutePulse(L.freq, vel, t); }
+  const delay=Math.max(0,(t-ctx.currentTime)*1000);
+  setTimeout(()=>{ L.amp=Math.min(1,L.amp+0.6+vel*0.4); L.glow=1; burst(laneX(laneIdx), lastY??H*0.5, laneIdx); }, delay);
+}
+// bansuri: a sustained voice that glides
+let flute=null;
+function fluteVoice(){
+  if(flute) return flute;
+  const o=ctx.createOscillator(); o.type="sine";
+  const o2=ctx.createOscillator(); o2.type="triangle";
+  const g2=ctx.createGain(); g2.gain.value=0.12;
+  const lfo=ctx.createOscillator(); lfo.frequency.value=5.2; const lg=ctx.createGain(); lg.gain.value=0;
+  lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+  const nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate); const nd=nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+  const ns=ctx.createBufferSource(); ns.buffer=nb; ns.loop=true; const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.Q.value=1.2; const ng=ctx.createGain(); ng.gain.value=0.05;
+  const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=2600;
+  const env=ctx.createGain(); env.gain.value=0;
+  o.connect(lp); o2.connect(g2); g2.connect(lp); ns.connect(bp); bp.connect(ng); ng.connect(lp); lp.connect(env); env.connect(voiceBus);
+  o.start(); o2.start(); lfo.start(); ns.start();
+  flute={o,o2,lg,bp,env,on:false}; return flute;
+}
+function fluteTo(freq, vel=0.8, glide=0.05, t){
+  const f=fluteVoice(); t=t??ctx.currentTime;
+  f.o.frequency.setTargetAtTime(freq,t,glide); f.o2.frequency.setTargetAtTime(freq*2,t,glide); f.bp.frequency.setTargetAtTime(freq*2,t,glide);
+  f.lg.gain.setTargetAtTime(freq*0.007,t+0.25,0.3); f.lg.gain.setTargetAtTime(0,t,0.02);
+  if(!f.on){ f.env.gain.cancelScheduledValues(t); f.env.gain.setTargetAtTime(0.42*vel,t,0.06); f.on=true; }
+  else f.env.gain.setTargetAtTime(0.42*vel,t,0.08);
+}
+function fluteOff(t){ if(!flute) return; t=t??ctx.currentTime; flute.env.gain.setTargetAtTime(0,t,0.12); flute.on=false; }
+function flutePulse(freq, vel, t){ fluteTo(freq, vel, 0.035, t); clearTimeout(flutePulse.tm); flutePulse.tm=setTimeout(()=>{ if(!pointers.size) fluteOff(); }, 650); }
+
+// tanpura cycle: Pa(mandra) Sa Sa Sa(kharaj)
+function tanStrings(){
+  const r=RAGAS[S.raga]; const base=saHz()/2;
+  const first = r.set.includes(7) ? 7 : (r.set.includes(5)?5:(r.set.includes(11)?11:7));
+  const fst = first===5 ? base*Math.pow(2,5/12)/2*1 : base*Math.pow(2,first/12)/2;
+  return [fst, base, base, base/2];
+}
+// tabla strokes
+function tone(freq, t, gain, decay, partials, dest){
+  partials.forEach(([ratio,amp])=>{
+    const o=ctx.createOscillator(); o.frequency.value=freq*ratio; const g=ctx.createGain();
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain*amp,t+0.003); g.gain.exponentialRampToValueAtTime(0.0001,t+decay/ratio**0.3);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t+decay+0.05);
+  });
+}
+let noiseBuf=null;
+function click(t,gain,freq,dur){
+  if(!noiseBuf){ noiseBuf=ctx.createBuffer(1,ctx.sampleRate*0.3,ctx.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  const s=ctx.createBufferSource(); s.buffer=noiseBuf; const f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq; f.Q.value=0.9;
+  const g=ctx.createGain(); g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  s.connect(f); f.connect(g); g.connect(tablaBus); s.start(t); s.stop(t+dur+0.02);
+}
+function ge(t,v){ const o=ctx.createOscillator(); const g=ctx.createGain(); o.frequency.setValueAtTime(72,t); o.frequency.linearRampToValueAtTime(98,t+0.12); o.frequency.exponentialRampToValueAtTime(88,t+0.6);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.75*v,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+0.75); o.connect(g); g.connect(tablaBus); o.start(t); o.stop(t+0.8); }
+function stroke(bol,t,v=1){
+  const d=saHz(); // dayan tuned to Sa
+  const na=()=>{ tone(d,t,0.32*v,0.42,[[1,0.5],[2,0.55],[3,0.35],[4,0.22],[5.1,0.1]],tablaBus); click(t,0.25*v,4200,0.02); };
+  const tin=()=>{ tone(d,t,0.26*v,0.2,[[1,0.15],[2,0.6],[3,0.3]],tablaBus); click(t,0.12*v,3000,0.015); };
+  const dhin=()=>{ tone(d,t,0.32*v,0.7,[[1,0.8],[2,0.35],[3,0.18]],tablaBus); click(t,0.1*v,2500,0.015); };
+  const tu=()=>tone(d,t,0.3*v,0.6,[[1,1]],tablaBus);
+  const ke=()=>click(t,0.5*v,380,0.07);
+  ({dha:()=>{na();ge(t,v);}, dhin:()=>{dhin();ge(t,v);}, dhi:()=>{dhin();ge(t,v);}, tin, ta:na, na, ge:()=>ge(t,v), ke, tu})[bol]?.();
+}
+
+// ---------- scheduler ----------
+let nextTan=0, tanStep=0, nextBeat=0, beat=0; const visQ=[];
+function schedule(){
+  if(!ctx) return;
+  const ahead=ctx.currentTime+0.18;
+  if(S.tanpura){
+    const strs=tanStrings();
+    while(nextTan<ahead){ const f=strs[tanStep%4]; playBuf(ksBuffer(f,7,6.5,0.65,0.55),nextTan,tanStep%4===3?0.6:0.5,tanBus,1,[-0.3,-0.1,0.1,0.3][tanStep%4]); visQ.push({t:nextTan,type:"tan",i:tanStep%4}); tanStep++; nextTan+=tanStep%4===0?1.35:0.95; }
+  }
+  if(S.tala!=="off"){
+    const T=TALAS[S.tala], spb=60/S.bpm;
+    while(nextBeat<ahead){ const i=beat%T.bols.length; stroke(T.bols[i],nextBeat,T.sam.includes(i)?1.1:0.85); visQ.push({t:nextBeat,type:"beat",i,bol:T.bols[i]}); beat++; nextBeat+=spb; }
+  }
+}
+setInterval(schedule,25);
+
+// ---------- auto alaap ----------
+let autoTm=null, autoIdx=0;
+function laneOf(semi){ return lanes.findIndex(l=>l.semi===semi); }
+function stepToward(i,dir){
+  const r=RAGAS[S.raga], allowed=dir>0?r.aro:r.ava;
+  for(let j=i+dir;j>=0&&j<lanes.length;j+=dir){ const m=((lanes[j].semi%12)+12)%12; if(allowed.includes(m)) return j; }
+  return i-dir>=0&&i-dir<lanes.length?i-dir:i;
+}
+function makePhrase(){
+  const r=RAGAS[S.raga];
+  if(Math.random()<0.22){ const p=r.pakad.map(laneOf).filter(i=>i>=0); if(p.length>3) return p.map((i,k)=>({i,d:k===p.length-1?2.2:0.5})); }
+  const homes=[0,12,7,r.vadi,r.samvadi,r.vadi+12,r.samvadi-12].map(laneOf).filter(i=>i>=0);
+  const target=homes[Math.floor(Math.random()*homes.length)];
+  const out=[]; let i=autoIdx, guard=0;
+  while(i!==target && guard++<14){
+    const dir=target>i?1:-1;
+    if(Math.random()<0.18 && out.length){ const k=stepToward(i,-dir); out.push({i:k,d:0.35}); }
+    i=stepToward(i,dir); out.push({i,d:0.3+Math.random()*0.45});
+  }
+  out.push({i:target,d:1.6+Math.random()*1.4});
+  return out;
+}
+function autoRun(){
+  if(!S.auto) return;
+  const ph=makePhrase(); let t=0;
+  const spb=S.tala!=="off"?60/S.bpm:null;
+  ph.forEach((n)=>{ let d=n.d; if(spb) d=Math.max(0.5,Math.round(d/spb*2)/2)*spb;
+    const when=t; setTimeout(()=>{ if(!S.auto) return; autoIdx=n.i; lastY=H*(0.3+Math.random()*0.4);
+      if(S.voice==="bansuri"){ fluteTo(lanes[n.i].freq,0.75,0.07); lanes[n.i].amp=Math.min(1,lanes[n.i].amp+0.7); lanes[n.i].glow=1; burst(laneX(n.i),lastY,n.i); }
+      else pluck(n.i,0.6+Math.random()*0.35);
+      if(S.voice!=="bansuri" && d>1.2 && Math.random()<0.5) setTimeout(()=>S.auto&&pluck(n.i,0.35),d*500);
+    }, when*1000); t+=d; });
+  autoTm=setTimeout(()=>{ if(S.voice==="bansuri"&&Math.random()<0.4){ fluteOff(); autoTm=setTimeout(autoRun,500);} else autoRun(); }, t*1000+ (Math.random()<0.5?300:0));
+}
+
+// ---------- visuals ----------
+const cv=$("cv"), g=cv.getContext("2d"); let W=0,H=0,DPR=1,lastY=null;
+function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); const r=cv.getBoundingClientRect(); W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); g.setTransform(DPR,0,0,DPR,0,0); }
+new ResizeObserver(resize).observe(cv);
+const PADX=()=>Math.max(18,W*0.04);
+function laneX(i){ const p=PADX(); return p+(W-2*p)*(i+0.5)/lanes.length; }
+function laneAt(x){ const p=PADX(); const i=Math.floor((x-p)/((W-2*p)/lanes.length)); return Math.max(0,Math.min(lanes.length-1,i)); }
+function laneFrac(x){ const p=PADX(); return Math.max(0,Math.min(lanes.length-1,(x-p)/((W-2*p)/lanes.length)-0.5)); }
+const parts=[];
+function burst(x,y,i){ const n=lanes[i]; const hue=n&&((n.semi%12)+12)%12===0?40:(n?(28+((n.semi%12)+12)%12*14):40);
+  for(let k=0;k<16;k++){ const a=Math.random()*Math.PI*2, s=0.6+Math.random()*2.6; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.2,life:1,hue,r:1+Math.random()*2.2}); } }
+const diyas=Array.from({length:42},()=>({x:Math.random(),y:Math.random(),s:0.2+Math.random()*0.8,r:0.6+Math.random()*1.6}));
+let mandalaRot=0, tanPulse=[0,0,0,0], beatPulse=0, sounding=-1, camMotion=null;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function draw(ts){
+  requestAnimationFrame(draw);
+  if(!W) return;
+  const t=ts/1000;
+  // consume visual queue
+  if(ctx){ while(visQ.length&&visQ[0].t<=ctx.currentTime){ const e=visQ.shift(); if(e.type==="tan") tanPulse[e.i]=1; else { beatPulse=1; showBeat(e); } } }
+  g.fillStyle="#0d0b1a"; g.fillRect(0,0,W,H);
+  const grd=g.createRadialGradient(W/2,H*0.55,10,W/2,H*0.55,Math.max(W,H)*0.7);
+  grd.addColorStop(0,`rgba(232,163,61,${0.10+beatPulse*0.06})`); grd.addColorStop(0.5,"rgba(47,167,156,0.05)"); grd.addColorStop(1,"rgba(13,11,26,0)");
+  g.fillStyle=grd; g.fillRect(0,0,W,H);
+  if(camMotion && video.readyState>=2){ g.save(); g.globalAlpha=0.16; g.translate(W,0); g.scale(-1,1); g.drawImage(video,0,0,W,H); g.restore(); }
+  // rising embers
+  diyas.forEach(d=>{ if(!reduce){ d.y-=0.0006*d.s; if(d.y<-0.02){d.y=1.02;d.x=Math.random();} }
+    g.fillStyle=`rgba(232,163,61,${0.15+0.25*d.s})`; g.beginPath(); g.arc(d.x*W,d.y*H,d.r,0,6.283); g.fill(); });
+  drawMandala(t);
+  // strings
+  const top=H*0.07, bot=H*0.93;
+  lanes.forEach((L,i)=>{
+    const x=laneX(i), m=((L.semi%12)+12)%12, isSa=m===0;
+    L.amp*=0.955; L.glow*=0.93;
+    const amp=L.amp*Math.min(14,(W/lanes.length)*0.35);
+    g.lineWidth=isSa?2.2:1.4;
+    g.strokeStyle= isSa?`rgba(232,163,61,${0.55+L.glow*0.45})`:`rgba(243,234,216,${0.28+L.glow*0.6})`;
+    if(L.glow>0.05){ g.shadowColor="#e8a33d"; g.shadowBlur=16*L.glow; }
+    g.beginPath();
+    for(let k=0;k<=40;k++){ const y=top+(bot-top)*k/40; const dx=amp*Math.sin(Math.PI*k/40)*Math.sin(t*38+L.phase+i); k?g.lineTo(x+dx,y):g.moveTo(x+dx,y); }
+    g.stroke(); g.shadowBlur=0;
+    // bridge beads
+    g.fillStyle=isSa?"#e8a33d":"#a59db9"; g.beginPath(); g.arc(x,top,2.2,0,6.283); g.arc(x,bot,2.2,0,6.283); g.fill();
+    // labels
+    const lw=(W-2*PADX())/lanes.length, fs=Math.max(11,Math.min(22,lw*0.55));
+    g.font=`700 ${fs}px "Baloo 2", "Noto Sans Devanagari", sans-serif`; g.textAlign="center"; g.textBaseline="alphabetic";
+    g.fillStyle=isSa?"#e8a33d":`rgba(243,234,216,${0.75+L.glow*0.25})`;
+    const ly=bot+fs*1.05>H-4?H-6:bot+fs*1.05; g.fillText(swaraText(L.semi),x,ly);
+    if(KOMAL.has(m)){ g.fillRect(x-fs*0.38,ly+2,fs*0.76,1.5); }
+    if(L.semi<0){ g.beginPath(); g.arc(x,ly+6,1.8,0,6.283); g.fill(); }
+    if(L.semi>=12){ g.beginPath(); g.arc(x,ly-fs*0.95,1.8,0,6.283); g.fill(); }
+    if(camMotion){ const v=camMotion[i]||0; g.fillStyle=`rgba(47,167,156,${Math.min(0.5,v*3)})`; g.fillRect(x-lw/2+2,top,lw-4,bot-top); }
+  });
+  // particles
+  for(let k=parts.length-1;k>=0;k--){ const p=parts[k]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; p.life-=0.018; if(p.life<=0){parts.splice(k,1);continue;}
+    g.fillStyle=`hsla(${p.hue},85%,62%,${p.life})`; g.beginPath(); g.arc(p.x,p.y,p.r*p.life+0.4,0,6.283); g.fill(); }
+  tanPulse=tanPulse.map(v=>v*0.94); beatPulse*=0.9;
+  if(recOn){ g.font='600 14px "Baloo 2", sans-serif'; g.fillStyle="rgba(243,234,216,0.7)"; g.textAlign="left"; g.fillText(`Raga ${RAGAS[S.raga].name} · Sa ${NOTES[S.saIdx]}  —  Swar Yantra`,14,H-12); }
+}
+function drawMandala(t){
+  const r=RAGAS[S.raga], cx=W/2, cy=H*0.47, R=Math.min(W,H)*0.3;
+  if(!reduce) mandalaRot+=0.0009;
+  g.save(); g.translate(cx,cy); g.rotate(mandalaRot);
+  g.strokeStyle="rgba(165,157,185,0.18)"; g.lineWidth=1;
+  for(let k=0;k<4;k++){ g.beginPath(); g.arc(0,0,R*(0.55+k*0.15)+tanPulse[k]*6,0,6.283); g.globalAlpha=0.5+tanPulse[k]*0.5; g.stroke(); }
+  g.globalAlpha=1;
+  const pts=r.set.map(m=>{ const a=-Math.PI/2+m/12*Math.PI*2; return [Math.cos(a)*R,Math.sin(a)*R]; });
+  g.beginPath(); pts.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y)); g.closePath();
+  g.fillStyle="rgba(47,167,156,0.07)"; g.fill(); g.strokeStyle="rgba(47,167,156,0.45)"; g.lineWidth=1.4; g.stroke();
+  // star lines between every raga note
+  g.strokeStyle="rgba(232,163,61,0.08)"; g.beginPath(); for(let a=0;a<pts.length;a++) for(let b=a+2;b<pts.length;b++){ g.moveTo(...pts[a]); g.lineTo(...pts[b]); } g.stroke();
+  for(let m=0;m<12;m++){ const a=-Math.PI/2+m/12*Math.PI*2, on=r.set.includes(m); const x=Math.cos(a)*R, y=Math.sin(a)*R;
+    const lit=lanes.reduce((s,L)=>(((L.semi%12)+12)%12===m?Math.max(s,L.glow):s),0);
+    g.fillStyle=on?(m===0?"#e8a33d":`rgba(243,234,216,${0.55+lit*0.45})`):"rgba(165,157,185,0.18)";
+    g.beginPath(); g.arc(x,y,on?4+lit*7:2,0,6.283); g.fill(); }
+  g.restore();
+}
+function showBeat(e){
+  $("bol").textContent=e.bol; const ds=$("dots").children; for(let k=0;k<ds.length;k++) ds[k].classList.toggle("on",k===e.i);
+}
+function renderDots(){
+  const d=$("dots"); d.textContent=""; if(S.tala==="off"){ $("talaName").textContent="Tabla off"; $("bol").textContent="·"; return; }
+  const T=TALAS[S.tala]; $("talaName").textContent=`${T.name} · ${T.bols.length} matras`;
+  T.bols.forEach((b,i)=>{ const el=document.createElement("i"); if(T.sam.includes(i)) el.className="sam"; else if(T.khali.includes(i)) el.className="khali"; el.title=b; d.appendChild(el); });
+}
+requestAnimationFrame(draw);
+
+// ---------- input ----------
+const pointers=new Map();
+function ensureStarted(){ if(!S.started) start(); }
+cv.addEventListener("pointerdown",e=>{ ensureStarted(); cv.setPointerCapture(e.pointerId); const i=laneAt(e.offsetX); lastY=e.offsetY; pointers.set(e.pointerId,{i});
+  const vel=0.45+0.55*(1-e.offsetY/H);
+  if(S.voice==="bansuri") fluteTo(fluteFreq(e.offsetX),vel,0.02); else pluck(i,vel); });
+cv.addEventListener("pointermove",e=>{ const p=pointers.get(e.pointerId); if(!p) return; lastY=e.offsetY; const vel=0.45+0.55*(1-e.offsetY/H);
+  if(S.voice==="bansuri"){ fluteTo(fluteFreq(e.offsetX),vel,0.05); const i=laneAt(e.offsetX); if(i!==p.i){p.i=i; lanes[i].glow=1; lanes[i].amp+=0.4;} return; }
+  const i=laneAt(e.offsetX); if(i!==p.i){ const step=i>p.i?1:-1; for(let j=p.i+step;j!==i+step;j+=step) pluck(j,vel*0.85); p.i=i; } });
+const up=e=>{ pointers.delete(e.pointerId); if(S.voice==="bansuri"&&!pointers.size&&!S.auto) fluteOff(); };
+cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
+// meend: hold the swara in the middle of its lane, glide between lanes at the edges
+function fluteFreq(x){ const f=laneFrac(x), i=Math.floor(f), fr=f-i; const a=lanes[i], b=lanes[Math.min(lanes.length-1,i+1)];
+  let w= fr<0.3?0:fr>0.7?1:(fr-0.3)/0.4; const la=Math.log(a.freq), lb=Math.log(b.freq); sounding=i; return Math.exp(la+(lb-la)*w); }
+const KEYROWS=["zxcvbnm,./","asdfghjkl;'","qwertyuiop"];
+window.addEventListener("keydown",e=>{
+  if(e.target.closest&&e.target.closest("select,input")) return;
+  if(e.code==="Space"){ e.preventDefault(); toggleAuto(); return; }
+  if(e.repeat) return;
+  const k=e.key.toLowerCase(); let idx=-1;
+  const saIdx=laneOf(0); const lowStart=laneOf(-5)>=0?0:0;
+  for(let r=0;r<3;r++){ const c=KEYROWS[r].indexOf(k); if(c>=0){ idx = r===0? lowStart+c : r===1? saIdx+c : laneOf(12)+c; } }
+  if(idx<0||idx>=lanes.length) return; ensureStarted();
+  const vel=e.shiftKey?0.45:0.85; lastY=H*(e.shiftKey?0.7:0.35);
+  if(S.voice==="bansuri"){ fluteTo(lanes[idx].freq,vel,0.05); lanes[idx].glow=1; lanes[idx].amp+=0.6; burst(laneX(idx),lastY,idx); heldKeys.add(k); } else pluck(idx,vel);
+});
+const heldKeys=new Set();
+window.addEventListener("keyup",e=>{ heldKeys.delete(e.key.toLowerCase()); if(S.voice==="bansuri"&&!heldKeys.size&&!pointers.size&&!S.auto) fluteOff(); });
+
+// ---------- camera: motion in each lane plucks it ----------
+const video=$("video"); let camStream=null, mctx=null, prev=null;
+async function toggleCam(){
+  if(S.cam){ stopCam(); return; }
+  ensureStarted();
+  try{
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error("no api");
+    camStream=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240,facingMode:"user"},audio:false});
+    video.srcObject=camStream; await video.play();
+    const c=document.createElement("canvas"); c.width=64; c.height=48; mctx=c.getContext("2d",{willReadFrequently:true}); prev=null;
+    S.cam=true; camMotion=new Array(lanes.length).fill(0); setPressed("cam",true);
+    toast("Camera on. Wave over a string to pluck it. Higher hands play brighter. Nothing leaves your device.",4000);
+    camLoop();
+  }catch(err){
+    toast("The camera is blocked inside the Claude viewer. Open the laptop copy (swar-yantra.html) in Chrome and allow the camera to play with your hands. Mouse, touch and keys work here.",8000);
+  }
+}
+function stopCam(){ S.cam=false; camMotion=null; setPressed("cam",false); camStream?.getTracks().forEach(t=>t.stop()); camStream=null; }
+function camLoop(){
+  if(!S.cam) return; requestAnimationFrame(camLoop);
+  if(video.readyState<2) return;
+  mctx.save(); mctx.translate(64,0); mctx.scale(-1,1); mctx.drawImage(video,0,0,64,48); mctx.restore();
+  const d=mctx.getImageData(0,0,64,48).data, gray=new Float32Array(64*48);
+  for(let i=0;i<gray.length;i++) gray[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/765;
+  if(prev){
+    const n=lanes.length, col=new Float32Array(n), ysum=new Float32Array(n);
+    for(let y=0;y<48;y++) for(let x=0;x<64;x++){ const i=y*64+x, diff=Math.abs(gray[i]-prev[i]); if(diff>0.09){ const li=Math.min(n-1,Math.floor(x/64*n)); col[li]+=diff; ysum[li]+=diff*y; } }
+    const now=performance.now();
+    for(let li=0;li<n;li++){ const v=col[li]/(48*64/n); camMotion[li]=camMotion[li]*0.6+v*0.4;
+      if(v>0.035 && now>lanes[li].cool){ lanes[li].cool=now+220; const yy=ysum[li]/col[li]/48; lastY=yy*H; const vel=Math.min(1,0.4+v*6)*(1.1-yy*0.5);
+        if(S.voice==="bansuri") flutePulse(lanes[li].freq,vel); else pluck(li,vel); } }
+  }
+  prev=gray;
+}
+
+// ---------- recording ----------
+let recorder=null, chunks=[], recOn=false;
+async function toggleRec(){
+  if(recOn){ recorder?.stop(); return; }
+  ensureStarted();
+  if(!window.MediaRecorder||!cv.captureStream){ toast("This browser cannot record. Try Chrome on a laptop.",5000); return; }
+  const stream=cv.captureStream(30); recDest?.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
+  const types=["video/mp4;codecs=avc1,mp4a","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  const mime=types.find(tp=>MediaRecorder.isTypeSupported(tp))||"";
+  try{ recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5e6}:{}); }catch(e){ toast("Recording could not start in this browser.",4000); return; }
+  chunks=[]; recorder.ondataavailable=ev=>ev.data.size&&chunks.push(ev.data);
+  recorder.onstop=async()=>{ recOn=false; setPressed("rec",false); $("rec").textContent="Record";
+    const ext=(recorder.mimeType||mime).includes("mp4")?"mp4":"webm"; const blob=new Blob(chunks,{type:recorder.mimeType||mime});
+    const name=`swar-yantra-${S.raga}-${new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")}.${ext}`;
+    await saveFile(name,blob); };
+  recorder.start(500); recOn=true; setPressed("rec",true); $("rec").textContent="Stop and save";
+  toast("Recording the screen and sound. Press Stop and save when you finish.",3500);
+}
+async function saveFile(name,blob){
+  const dl = window.claude?.use ? await window.claude.use("downloads").catch(()=>null) : null;
+  if(dl){ try{ await dl.save({filename:name,data:blob}); toast("Saved "+name,4000); }catch(e){ toast(e?.code==="declined"?"Recording not saved.":"The recording could not be saved here.",4000); } return; }
+  if(window.claude?.use){ toast("Saving files is not available in this view.",4000); return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); toast("Saved "+name,4000);
+}
+
+// ---------- UI wiring ----------
+function setPressed(id,v){ $(id).setAttribute("aria-pressed",String(v)); }
+let toastTm; function toast(msg,ms=3000){ const el=$("toast"); el.textContent=msg; el.hidden=false; clearTimeout(toastTm); toastTm=setTimeout(()=>el.hidden=true,ms); }
+function start(){
+  if(S.started) return; S.started=true; initAudio(); ctx.resume?.();
+  $("start").hidden=true; S.tanpura=true; setPressed("tanpura",true); nextTan=ctx.currentTime+0.1; tanStep=0;
+}
+function toggleAuto(){ ensureStarted(); S.auto=!S.auto; setPressed("auto",S.auto); clearTimeout(autoTm); if(S.auto){ autoIdx=Math.max(0,laneOf(0)); autoRun(); } else fluteOff(); }
+function setRaga(k){ S.raga=k; buildLanes(); renderInfo(); if(S.cam) camMotion=new Array(lanes.length).fill(0); autoIdx=Math.max(0,laneOf(0)); }
+const rs=$("raga"), now=nowRaga();
+Object.entries(RAGAS).forEach(([k,r])=>{ const o=document.createElement("option"); o.value=k; o.textContent=r.name+(k===now?" (now)":""); rs.appendChild(o); });
+rs.value=now; rs.onchange=()=>setRaga(rs.value);
+NOTES.forEach((n,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=n; $("sa").appendChild(o); }); $("sa").value=S.saIdx;
+$("sa").onchange=()=>{ S.saIdx=+$("sa").value; setRaga(S.raga); };
+["sitar","santoor","bansuri"].forEach(v=>$("v-"+v).onclick=()=>{ S.voice=v; ["sitar","santoor","bansuri"].forEach(w=>setPressed("v-"+w,w===v)); if(v!=="bansuri") fluteOff(); });
+$("tanpura").onclick=()=>{ ensureStarted(); S.tanpura=!S.tanpura; setPressed("tanpura",S.tanpura); if(S.tanpura){ nextTan=ctx.currentTime+0.05; tanStep=0; } };
+$("talaSel").onchange=()=>{ ensureStarted(); S.tala=$("talaSel").value; beat=0; nextBeat=ctx.currentTime+0.1; renderDots(); };
+$("bpm").oninput=()=>{ S.bpm=+$("bpm").value; $("laya").textContent=S.bpm+" bpm"; };
+$("auto").onclick=toggleAuto; $("cam").onclick=toggleCam; $("rec").onclick=toggleRec; $("go").onclick=start;
+setRaga(now);
+$("startTitle").textContent=`It is the hour of ${RAGAS[now].name}`;
+renderDots();
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reelpack</title>
+<meta name="claude:search" content="A sales page for a video tool that turns one event's footage and one song into a pack of vertical reels, cut on the beat, without uploading anything. It shows three playing sample reels, how it works, the price and common questions. Pink and marigold wedding colours. Also known as a landing page for a wedding reel maker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0712);--cream:light-dark(#fff2d6,#2c0d1e);--ink:light-dark(#2a0a1a,#ffeef3);--soft:light-dark(#694053,#d9b0c0);--pink:light-dark(#c90f5a,#a80a4a);--link:light-dark(#b80c51,#ff7dac);--gold:#ffb41f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Rethink Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}h1,h2,h3{font-weight:800;line-height:1.06;text-wrap:balance}h2{font-size:clamp(30px,4.4vw,46px)}h3{font-size:22px}
+.in{max-width:1180px;margin:auto;padding:0 clamp(18px,4vw,40px)}section{padding:clamp(52px,8vw,96px) 0}
+.b{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:14px;font-weight:800;text-decoration:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--pink);color:#fff;padding:0;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding-block:18px}.top b{font-size:22px;margin-inline-end:auto}.top a{color:#fff;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:40px;align-items:center;padding-block:28px 0}
+.lead h1{font-size:clamp(40px,6vw,68px);line-height:1}.lead p{font-size:19px;margin:18px 0 26px;max-width:44ch}
+.lead .b{background:var(--gold);color:#2a0a1a}.lead>div:first-child{padding-bottom:44px}.lead small{display:block;margin-top:14px;font-size:15px}
+.phones{display:flex;gap:14px;align-items:flex-start;margin-bottom:-40px}
+.phones button{font:inherit;flex:1;padding:0;border:6px solid #2a0a1a;border-radius:26px;overflow:hidden;background:#2a0a1a;aspect-ratio:9/16;cursor:pointer;position:relative}
+.phones button:nth-child(1){margin-top:56px}.phones button:nth-child(3){margin-top:96px}
+.phones video{display:block;width:100%;height:100%;object-fit:cover;border-radius:19px}
+.phones span{position:absolute;right:8px;top:8px;background:#fff;color:#c90f5a;border-radius:99px;font-size:13px;font-weight:800;padding:4px 10px}
+@media(max-width:820px){.lead>div:first-child{padding-bottom:0}.lead{grid-template-columns:minmax(0,1fr);gap:26px;padding-top:8px}.phones{gap:8px}.phones button{border-width:4px;border-radius:18px}.phones video{border-radius:13px}.phones button:nth-child(1){margin-top:24px}.phones button:nth-child(3){margin-top:44px}}
+</style>
+<section class="hero"><div class="in">
+  <div class="top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><g fill="#ffb41f"><rect x="1" y="7" width="6" height="12" rx="2"/><rect x="19" y="7" width="6" height="12" rx="2"/></g><rect x="8.5" y="2" width="9" height="22" rx="2.5" fill="#fff"/></svg><b>Reelpack</b><a href="#price">Price</a></div>
+  <div class="lead">
+    <div><h1>One wedding. Ten reels.</h1>
+    <p>Drop in the day's footage and one song. Reelpack finds the good moments, cuts them on the beat and gives you a set of different reels to send the couple.</p>
+    <a class="b" href="../reelpack-studio/">Try it with your footage</a>
+    <small>Runs on your computer. Your footage is never uploaded.</small></div>
+    <div class="phones" id="phones">
+      <button aria-label="Play sound for sample reel 1"><video src="reel-1.mp4" poster="reel-1.jpg" muted loop autoplay playsinline></video><span>Sound</span></button>
+      <button aria-label="Play sound for sample reel 2"><video src="reel-2.mp4" poster="reel-2.jpg" muted loop autoplay playsinline></video><span>Sound</span></button>
+      <button aria-label="Play sound for sample reel 3"><video src="reel-3.mp4" poster="reel-3.jpg" muted loop autoplay playsinline></video><span>Sound</span></button>
+    </div>
+  </div>
+</div></section>
+<style>
+.how{background:var(--bg)}.how>.in{display:grid;gap:36px}.note{font-size:15px;color:var(--soft)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;list-style:none}.flow li{display:grid;gap:14px;align-content:start}
+.flow svg{width:100%;height:auto;border-radius:18px;background:var(--cream);display:block}.flow p{color:var(--soft)}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="how"><div class="in">
+  <p class="note">The three reels above were made in Reelpack from illustrated sample clips.</p>
+  <h2>From a full card to a finished pack</h2>
+  <ol class="flow">
+    <li><svg viewBox="0 0 320 200" role="img" aria-label="A folder of clips, the sharp and lively ones marked" id="f1"></svg><h3>Add the footage</h3><p>Videos and photos, wide or vertical. Each clip is checked for sharpness, light and movement, and empty stretches are passed over.</p></li>
+    <li><svg viewBox="0 0 320 200" role="img" aria-label="A song with cuts falling on its beats" id="f2"></svg><h3>Add a song</h3><p>Cuts land on the beat, faster where the music is loud and slower where it is quiet. Each reel uses a different part of the song where it can.</p></li>
+    <li><svg viewBox="0 0 320 200" role="img" aria-label="Ten finished vertical reels" id="f3"></svg><h3>Save the pack</h3><p>Swap any shot with one tap, change the title or colour, and save full HD MP4 files ready for Instagram, YouTube and WhatsApp.</p></li>
+  </ol>
+</div></section>
+<style>
+.who{background:var(--gold);color:#2a0a1a}.who>.in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px;align-items:start}
+.who ul{list-style:none;display:grid;gap:22px}.who li b{display:block;font-size:22px;font-weight:800;line-height:1.2}
+@media(max-width:760px){.who>.in{grid-template-columns:minmax(0,1fr);gap:26px}}
+</style>
+<section class="who"><div class="in">
+  <h2>For people who film events for a living</h2>
+  <ul>
+    <li><b>Wedding filmmakers</b>Send teasers while the family is still talking about the day, then take your time over the film.</li>
+    <li><b>Event and rental companies</b>Turn every setup into a week of posts without booking an editor.</li>
+    <li><b>Venues, DJs and planners</b>Keep your page busy with your own work instead of stock clips.</li>
+  </ul>
+</div></section>
+<style>
+.price>.in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.tag{background:var(--pink);color:#fff;border-radius:28px;padding:clamp(26px,4vw,44px);display:grid;gap:16px}
+.tag strong{font-size:clamp(72px,11vw,120px);line-height:.9;font-weight:800}.tag ul{list-style:none;display:grid;gap:8px}.tag li{border-top:1px solid #ffffff55;padding-top:8px}
+.soon{background:#fff;color:#8c0a40;border-radius:14px;padding:14px 18px;font-weight:800;text-align:center}
+.price p{color:var(--soft);margin-top:16px;max-width:48ch}.tag p{color:#fff;margin:0}
+@media(max-width:760px){.price>.in{grid-template-columns:minmax(0,1fr);gap:28px}}
+</style>
+<section class="price" id="price"><div class="in">
+  <div><h2>Pay once. Use it at every event.</h2><p>No monthly plan and no charge per wedding. The work happens on your own computer, so there is no server bill to pass on to you.</p></div>
+  <div class="tag"><p>Launch price</p><strong>$49</strong><p>₹2,999 in India, one payment</p>
+    <ul><li>Unlimited events and reels</li><li>Full HD, no watermark</li><li>Vertical, 4:5, square and wide</li><li>All updates to this version</li></ul>
+    <div class="soon">Checkout opens at launch</div></div>
+</div></section>
+<style>
+.faq{background:var(--cream)}.faq .in{display:grid;gap:28px}.faq dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}.faq dt{font-weight:800;font-size:19px;line-height:1.25}.faq dd{margin:6px 0 0;color:var(--soft)}
+footer{background:#2a0a1a;color:#ffeef3;padding:34px 0}footer .in{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}footer a{color:var(--gold);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:760px){.faq dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="faq"><div class="in"><h2>Good to know</h2><dl>
+  <div><dt>Does my footage leave my computer?</dt><dd>No. Clips are read, cut and saved on your own device. Nothing is sent to us.</dd></div>
+  <div><dt>What do I need?</dt><dd>An up-to-date Chrome or Edge on a Windows or Mac computer. There is nothing to install.</dd></div>
+  <div><dt>Which files work?</dt><dd>MP4 and MOV in H.264 work best. HEVC clips from newer phones and cameras open if your computer can play them. Some 10-bit camera files may not; Reelpack tells you which ones it could not open.</dd></div>
+  <div><dt>Can I change what it picks?</dt><dd>Yes. Tap a shot to swap it, ask for a fresh set, or change the cutting speed, colour and title for each reel.</dd></div>
+  <div><dt>Can I use any song?</dt><dd>You bring the song, so use music you have the rights to. Instagram and YouTube may mute or block tracks you are not licensed to use.</dd></div>
+  <div><dt>Does it replace my editor?</dt><dd>Not for the wedding film. It is made for the short reels people want the same day.</dd></div>
+</dl></div></section>
+<footer><div class="in"><span>Reelpack, made in India</span><a href="../reelpack-studio/">Open the studio</a></div></footer>
+<script>
+{
+const P='var(--pink)',G='#ffb41f',$=i=>document.getElementById(i),r=(x,y,w,h,f,q=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"/>`;
+const good=[1,4,6,11,13,14];
+$('f1').innerHTML=Array.from({length:18},(_,i)=>{const x=22+i%6*47,y=24+Math.floor(i/6)*54,g=good.includes(i);return r(x,y,41,44,g?P:'light-dark(#f0d6a4,#57283f)')+(g?`<path d="M${x+12} ${y+23}l6 6 11-13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`:'')}).join('');
+$('f2').innerHTML=Array.from({length:46},(_,i)=>{const loud=i>13&&i<34,b=i%4===2,h=(loud?58:22)*(b?1.35:.55+.35*Math.abs(Math.sin(i*2.3)));return r(22+i*6,82-h/2,4,h,P,2)}).join('')+[0,12,16,20,24,28,32,46].slice(0,-1).map((a,i,l)=>{const z=[12,16,20,24,28,32,46][i];return r(22+a*6,150,(z-a)*6-3,26,i%2?P:G,5)}).join('');
+$('f3').innerHTML=Array.from({length:10},(_,i)=>{const x=24+i%5*56,y=14+Math.floor(i/5)*90;return r(x,y,47,82,[P,G,'#7a1fa0','#1d8c80','#ff7a3d'][(i*3+Math.floor(i/5))%5],9)+`<path d="M${x+18} ${y+32}l15 9-15 9z" fill="#fff"/>`}).join('');
+const v=[...document.querySelectorAll('#phones video')],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(calm)v.forEach(x=>{x.removeAttribute('autoplay');x.pause()});
+$('phones').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.querySelector('video'),on=x.muted||x.paused;v.forEach(y=>{y.muted=true;y.nextElementSibling.textContent='Sound'});if(on){x.muted=false;x.currentTime=0;x.play().catch(()=>{});b.querySelector('span').textContent='Mute'}else if(calm)x.pause()};
+}
+</script>
+</body>
+</html>

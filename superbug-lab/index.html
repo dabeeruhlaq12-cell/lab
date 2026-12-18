@@ -1,0 +1,386 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Superbug Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow column. Lesson text in sections, the 3D dish is the centrepiece with a control deck under it. */
+:root{
+  --bg:#f5f9e8; --surface:#ffffff; --fg:#18240a; --muted:#5a6648; --line:#d9e3bd;
+  --accent:#4d7c0f; --accent-fg:#ffffff; --sus:#2f7fd1; --res:#d6432f; --warn:#b4570a;
+  --stage:#0e1507;
+  --display:'Familjen Grotesk',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1105; --surface:#161f0a; --fg:#eef5dc; --muted:#a3b283; --line:#2c3a14;
+  --accent:#84cc16; --accent-fg:#1a2e05; --sus:#5aa5f0; --res:#ff6a52; --warn:#f0a050; --stage:#080c03; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1105; --surface:#161f0a; --fg:#eef5dc; --muted:#a3b283; --line:#2c3a14;
+  --accent:#84cc16; --accent-fg:#1a2e05; --sus:#5aa5f0; --res:#ff6a52; --warn:#f0a050; --stage:#080c03; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--display);
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font-size:clamp(30px,8vw,46px);line-height:1.05;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:13px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin:0 0 6px;font-weight:500}
+p{margin:0 0 8px;max-width:65ch}
+.tag{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.sec{display:block}
+.sec p{color:var(--fg)}
+.big{font-size:19px;line-height:1.4}
+.stage{position:relative;background:var(--stage);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+#view{display:block;width:100%;height:min(62vh,460px);min-height:320px;touch-action:none}
+.lbl{position:absolute;pointer-events:none;font:500 12px var(--mono);color:#e8f3ec;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:5px;transform:translate(-50%,-50%);white-space:nowrap}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.hud span{font:500 13px var(--mono);background:rgba(0,0,0,.6);color:#e8f3ec;padding:5px 9px;border-radius:6px}
+.msg{position:absolute;left:10px;right:10px;bottom:10px;font:500 14px var(--display);background:rgba(0,0,0,.72);color:#fff;padding:8px 12px;border-radius:8px;pointer-events:none}
+.deck{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+label.sl{display:flex;flex-direction:column;gap:6px;font-weight:600}
+label.sl .v{font-family:var(--mono);font-weight:500;color:var(--accent)}
+.top{display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+button{font:600 16px var(--display);min-height:48px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;flex:1 1 130px}
+button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.chart{display:flex;flex-direction:column;gap:4px}
+canvas#hist{width:100%;height:110px;display:block}
+.axis{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opts button{text-align:left;flex:none}
+.opts button.right{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.opts button.wrong{border-color:var(--res);color:var(--res)}
+.fb{margin-top:10px;color:var(--muted)}
+ul.pro{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.legend{display:flex;align-items:center;gap:8px;font:12px var(--mono);color:var(--muted)}
+.bar{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--sus),#b7a8a0,var(--res))}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<main>
+  <header>
+    <div class="tag">Domain 5 · Life · Level 1 Foothold</div>
+    <h1>Superbug Lab</h1>
+  </header>
+
+  <section class="sec">
+    <h2>Hook</h2>
+    <p class="big">Doctor ne kaha "5 din ki antibiotic course complete karo". Teen din mein bukhar utar gaya, aapne goli chhod di. Kya fark padta hai?</p>
+    <p>Fark yeh hai ki aapne shayad apne body mein ek <b>superbug</b> ko train kar diya. Chaliye dekhte hain kaise, ek petri dish ke andar.</p>
+  </section>
+
+  <section class="sec">
+    <h2>First principle</h2>
+    <p>Koi bhi population ke andar sab bilkul same nahi hote. Bacteria ki ek dish mein kuch thode zyada tough hote hain, random mutation ki wajah se. Jab ek cheez (dawai) kamzor ko maarti hai, toh tough wale bachte hain, aur <b>wahi bachche paida karte hain</b>. Agli peedhi tough hoti hai.</p>
+    <p>Yeh Darwin ka natural selection hai: <b>variation + survival ka filter + inheritance</b>. Koi bacteria "seekhta" nahi. Dawai bas kamzor ko hata deti hai aur bachha hua tough wala poori dish bhar deta hai. Bacteria har ~20 minute mein divide ho sakta hai, isliye yeh sab ghanton mein hota hai, hazaron saal mein nahi.</p>
+  </section>
+
+  <section class="sec">
+    <h2>See it</h2>
+    <p>Neeli = dawai se marne wale. Laal = resistant. Dish ko ghumao ya zoom karo. Har "generation" mein dawai kamzor ko maarti hai, bache hue divide karte hain, aur dish ka khana limited hai (max 320).</p>
+  </section>
+
+  <div>
+    <div class="stage">
+      <canvas id="view" aria-label="3D petri dish with bacteria"></canvas>
+      <div class="hud"><span id="hGen">Gen 0</span><span id="hPop">Pop 60</span><span id="hTox" hidden>Patient 0%</span></div>
+      <div class="lbl" id="l1">Agar (khana)</div>
+      <div class="lbl" id="l2">Dish wall</div>
+      <div class="msg" id="msg" hidden></div>
+    </div>
+  </div>
+
+  <div class="deck">
+    <label class="sl" for="dose">
+      <span class="top"><span>Antibiotic dose (taqat)</span><span class="v" id="doseV">0.25</span></span>
+      <input id="dose" type="range" min="0" max="1" step="0.01" value="0.25">
+    </label>
+    <div class="row">
+      <button class="pri" id="step">Next generation</button>
+      <button id="auto" aria-pressed="false">Auto-play</button>
+      <button id="reset">Reset dish</button>
+      <button id="doc">Doctor challenge</button>
+      <button id="snd" aria-pressed="true">Sound on</button>
+    </div>
+    <div class="tag" id="chal" hidden></div>
+    <div class="chart">
+      <div class="tag">Resistance spread (kitne bacteria kitne tough)</div>
+      <canvas id="hist" width="640" height="220"></canvas>
+      <div class="axis"><span>0 kamzor</span><span>resistance</span><span>1 tough</span></div>
+      <div class="legend"><span>dawai se mare</span><div class="bar"></div><span>resistant</span></div>
+      <div class="tag" id="stats">Average resistance 0.12 · Dose line shown in orange</div>
+    </div>
+  </div>
+
+  <section class="sec">
+    <h2>Try it</h2>
+    <div class="card">
+      <p><b>Predict karo:</b> dose 0.25 pe 10 generations chalao (course), phir dawai band kar do (dose 0). 10 generations ke baad dish mein kaun dominate karega?</p>
+      <div class="opts" id="opts">
+        <button data-a="0">Neeli (susceptible) wapas aa jayengi, kyunki dawai band hai</button>
+        <button data-a="1">Laal (resistant) hi dominate karengi</button>
+        <button data-a="2">Dish khaali ho jayegi</button>
+      </div>
+      <div class="fb" id="fb"></div>
+      <div class="row" style="margin-top:10px"><button class="pri" id="exp">Run the experiment</button></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Doctor challenge</h2>
+    <div class="card"><p>Ab tum doctor ho. 15 generations mein dish saaf karo, lekin har dose patient ko thoda toxic bhi karti hai (strong dose = zyada nuksan). Patient 100% hone se pehle sab bacteria khatam karo. Upar "Doctor challenge" dabao aur har generation pe dose khud chuno. Hint: shuru mein halki dose dene wale doctor aksar haarte hain. Kyun?</p></div>
+  </section>
+
+  <section class="sec">
+    <h2>Who uses this</h2>
+    <ul class="pro">
+      <li><b>Infectious disease doctor / clinical microbiologist:</b> culture report dekhte hain aur chunte hain kaun si dawai abhi bhi kaam karegi.</li>
+      <li><b>Hospital antimicrobial stewardship pharmacist:</b> ICU mein antibiotics ka use control karte hain taaki resistance na bane.</li>
+      <li><b>Farmers and vets:</b> poultry aur dairy mein antibiotic ka overuse resistance ko food chain mein bhejta hai. India mein yeh bada policy mudda hai.</li>
+      <li><b>Evolutionary biologists and pharma R&amp;D:</b> naye antibiotics aur phage therapy design karte hain, kyunki purani dawaiyan kamzor ho rahi hain.</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2>Bridge</h2>
+    <p>Yahi logic <b>Money &amp; Value</b> aur <b>Exchange</b> mein bhi hai: market ek dawai ki tarah kamzor businesses ko hata deti hai, aur bache hue tough companies hi agle saal ka "gene pool" ban jaate hain. Aur <b>Information</b> mein bhi: ek spam filter jitna strict hoga, spammers utni hi smart trick evolve karenge. Selection pressure har jagah evolution chalata hai.</p>
+    <p class="tag">Simplified view: asli bacteria plasmids se resistance genes ek dusre ko bhi de dete hain (horizontal transfer). Yeh model sirf mutation + selection dikhata hai.</p>
+    <p><b>Open question:</b> agar dawai kamzor ko hi maarti hai, toh kya hum aisi dawai bana sakte hain jo resistance ko hi expensive bana de? Next round mein isse genes ke andar jaake dekhte hain.</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  var MAXP=320, START=60, DISH=5;
+  var $=function(id){return document.getElementById(id)};
+  var canvas=$('view');
+  var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  var scene=new THREE.Scene();
+  var cam=new THREE.PerspectiveCamera(45,1,0.1,100);
+  cam.position.set(0,9,9);
+  var controls=new THREE.OrbitControls(cam,canvas);
+  controls.enableDamping=true; controls.minDistance=5; controls.maxDistance=18; controls.maxPolarAngle=Math.PI*0.48;
+  controls.target.set(0,0,0);
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x334438,0.9));
+  var dl=new THREE.DirectionalLight(0xffffff,0.8); dl.position.set(5,10,4); scene.add(dl);
+
+  // dish
+  var base=new THREE.Mesh(new THREE.CylinderGeometry(DISH+.2,DISH+.2,.3,64),new THREE.MeshStandardMaterial({color:0xe4ecb0,roughness:.8}));
+  base.position.y=-.2; scene.add(base);
+  var wall=new THREE.Mesh(new THREE.CylinderGeometry(DISH+.3,DISH+.3,.9,64,1,true),new THREE.MeshStandardMaterial({color:0xbfe3f0,transparent:true,opacity:.28,side:THREE.DoubleSide}));
+  wall.position.y=.15; scene.add(wall);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(DISH+.3,.05,8,64),new THREE.MeshStandardMaterial({color:0xdff3fa}));
+  rim.rotation.x=Math.PI/2; rim.position.y=.6; scene.add(rim);
+  // drug overlay
+  var drugMat=new THREE.MeshBasicMaterial({color:0xff9a2e,transparent:true,opacity:0});
+  var drug=new THREE.Mesh(new THREE.CircleGeometry(DISH,64),drugMat);
+  drug.rotation.x=-Math.PI/2; drug.position.y=.02; scene.add(drug);
+
+  // superbug halo
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(.45,.04,8,32),new THREE.MeshBasicMaterial({color:0xfff176}));
+  ring.rotation.x=Math.PI/2;ring.visible=false;scene.add(ring);
+  var star=null,alerted=false,chal=null,soundOn=true,ac=null;
+  function tone(f0,f1,dur,vol){
+    if(!soundOn)return;
+    try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+      var o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+      o.frequency.setValueAtTime(f0,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f1,ac.currentTime+dur);
+      g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
+      o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur);}catch(e){}
+  }
+  // bacteria
+  var geo=new THREE.SphereGeometry(.2,14,10);
+  var inst=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.4}),MAXP*2);
+  inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(inst);
+  var dummy=new THREE.Object3D();
+  var cS=new THREE.Color(), cR=new THREE.Color(), tmp=new THREE.Color();
+  function setColors(){
+    var cs=getComputedStyle(document.documentElement);
+    cS.set(cs.getPropertyValue('--sus').trim()||'#2f7fd1');
+    cR.set(cs.getPropertyValue('--res').trim()||'#d6432f');
+  }
+  function gauss(){var u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+  function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+  function rndPos(){var a=Math.random()*6.283,r=Math.sqrt(Math.random())*(DISH-.5);return [Math.cos(a)*r,Math.sin(a)*r]}
+
+  var bugs=[], dying=[], gen=0, history=[];
+  function reset(){
+    bugs=[];dying=[];gen=0;star=null;alerted=false;ring.visible=false;
+    for(var i=0;i<START;i++){var p=rndPos();bugs.push({x:p[0],z:p[1],tx:p[0],tz:p[1],r:clamp(0.15+gauss()*0.07,0,1),s:1,ph:Math.random()*6})}
+    hideMsg();updateUI();
+  }
+  function showMsg(t){$('msg').textContent=t;$('msg').hidden=false}
+  function hideMsg(){$('msg').hidden=true}
+
+  function step(){
+    if(!bugs.length&&chal===null&&false){}
+    var d=parseFloat($('dose').value);
+    if(!bugs.length){showMsg('Dish khaali hai. Reset karo.');return false}
+    var surv=[];
+    bugs.forEach(function(b){
+      var gap=Math.max(0,d-b.r);
+      var p=0.95*Math.exp(-8*gap);
+      if(Math.random()<p)surv.push(b);else{b.dead=true;dying.push(b)}
+    });
+    // divide
+    var next=[];
+    surv.forEach(function(b){
+      next.push(b);
+      var c=rndPos();
+      var a=Math.random()*6.283;
+      var nx=clamp(b.x+Math.cos(a)*.6,-(DISH-.5),DISH-.5), nz=clamp(b.z+Math.sin(a)*.6,-(DISH-.5),DISH-.5);
+      if(nx*nx+nz*nz>(DISH-.4)*(DISH-.4)){nx=c[0];nz=c[1]}
+      next.push({x:nx,z:nz,tx:nx,tz:nz,r:clamp(b.r+gauss()*0.04,0,1),s:0,ph:Math.random()*6});
+    });
+    // food limit
+    while(next.length>MAXP){var k=(Math.random()*next.length)|0;var x=next.splice(k,1)[0];x.dead=true;dying.push(x)}
+    // spread out a bit
+    next.forEach(function(b){if(b.s>0){var j=rndPos();b.tx=b.x*.85+j[0]*.15;b.tz=b.z*.85+j[1]*.15}});
+    bugs=next;gen++;
+    updateUI();
+    tone(300+Math.random()*120,160,.12,.05);
+    if(chal){
+      chal.tox+=d*d*30;
+      $('hTox').textContent='Patient '+Math.min(100,Math.round(chal.tox))+'%';
+      if(!bugs.length){showMsg('Jeet gaye! Dish saaf, patient '+Math.round(chal.tox)+'% pe. Doctor of the year.');tone(400,900,.5,.08);chal=null;$('chal').hidden=true;return false}
+      if(chal.tox>=100){showMsg('Patient dawai se bimar ho gaya (100%). Dish mein abhi '+bugs.length+' bacteria bache.');tone(200,60,.6,.08);chal=null;$('chal').hidden=true;return false}
+      if(gen>=15){showMsg('15 generations khatam. '+bugs.length+' bacteria bache, superbug jeet gaya.');tone(200,60,.6,.08);chal=null;$('chal').hidden=true;return false}
+      $('chal').textContent='Challenge: generation '+gen+' / 15 · patient '+Math.round(chal.tox)+'% · bacteria '+bugs.length;
+    }
+    if(!alerted&&d>=0.1){
+      for(var q=0;q<bugs.length;q++)if(bugs[q].r>=d+0.08){star=bugs[q];alerted=true;
+        showMsg('SUPERBUG paida hua! Is bacteria ke liye dose '+d.toFixed(2)+' ab kaafi nahi hai.');
+        tone(220,880,.45,.09);break}
+    }
+    if(!bugs.length&&!chal)showMsg('Dawai ne sabko maar diya. Itni strong dose real body ke liye toxic bhi ho sakti hai.');
+    else if(!alerted||!star)hideMsg();
+    return true;
+  }
+
+  function mean(){return bugs.length?bugs.reduce(function(a,b){return a+b.r},0)/bugs.length:0}
+  function updateUI(){
+    $('hGen').textContent='Gen '+gen;$('hPop').textContent='Pop '+bugs.length;
+    var m=mean();
+    $('stats').textContent='Average resistance '+m.toFixed(2)+' · Dose line shown in orange';
+    drawHist();
+  }
+  function drawHist(){
+    var c=$('hist'),g=c.getContext('2d'),W=c.width,H=c.height;
+    g.clearRect(0,0,W,H);
+    var cs=getComputedStyle(document.documentElement);
+    var line=cs.getPropertyValue('--line').trim(),warn=cs.getPropertyValue('--warn').trim(),muted=cs.getPropertyValue('--muted').trim();
+    var N=20,bins=new Array(N).fill(0);
+    bugs.forEach(function(b){bins[Math.min(N-1,(b.r*N)|0)]++});
+    var mx=Math.max(10,Math.max.apply(null,bins));
+    var bw=W/N;
+    g.fillStyle=line;g.fillRect(0,H-2,W,2);
+    for(var i=0;i<N;i++){
+      tmp.copy(cS).lerp(cR,(i+.5)/N);
+      g.fillStyle='#'+tmp.getHexString();
+      var h=(bins[i]/mx)*(H-18);
+      g.fillRect(i*bw+2,H-2-h,bw-4,h);
+    }
+    var d=parseFloat($('dose').value);
+    g.strokeStyle=warn;g.lineWidth=3;g.setLineDash([8,6]);
+    g.beginPath();g.moveTo(d*W,0);g.lineTo(d*W,H);g.stroke();g.setLineDash([]);
+    g.fillStyle=muted;g.font='20px IBM Plex Mono, monospace';
+    g.fillText('max '+mx,6,18);
+  }
+
+  function frame(t){
+    requestAnimationFrame(frame);
+    var n=0;
+    for(var i=0;i<bugs.length;i++){
+      var b=bugs[i];
+      b.x+=(b.tx-b.x)*.08;b.z+=(b.tz-b.z)*.08;
+      b.s+=(1-b.s)*.1;
+      var wob=Math.sin(t*.002+b.ph)*.03;
+      dummy.position.set(b.x,.22+wob,b.z);
+      dummy.scale.setScalar(Math.max(.01,b.s));
+      dummy.updateMatrix();inst.setMatrixAt(n,dummy.matrix);
+      tmp.copy(cS).lerp(cR,b.r);inst.setColorAt(n,tmp);n++;
+    }
+    for(var j=dying.length-1;j>=0;j--){
+      var q=dying[j];q.s-=.12;
+      if(q.s<=0){dying.splice(j,1);continue}
+      dummy.position.set(q.x,.22,q.z);dummy.scale.setScalar(q.s);dummy.updateMatrix();
+      inst.setMatrixAt(n,dummy.matrix);inst.setColorAt(n,tmp.set(0x555555));n++;
+    }
+    inst.count=n;inst.instanceMatrix.needsUpdate=true;
+    if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
+    drugMat.opacity=parseFloat($('dose').value)*.45;
+    if(star&&bugs.indexOf(star)>-1){ring.visible=true;ring.position.set(star.x,.25,star.z);var pu=1+.35*Math.sin(t*.008);ring.scale.set(pu,pu,pu)}else ring.visible=false;
+    controls.update();
+    renderer.render(scene,cam);
+    place($('l1'),new THREE.Vector3(0,0,DISH*.5));
+    place($('l2'),new THREE.Vector3(DISH+.3,.6,0));
+  }
+  function place(el,v){
+    var p=v.clone().project(cam);
+    var r=canvas.getBoundingClientRect();
+    el.style.left=((p.x*.5+.5)*r.width)+'px';
+    el.style.top=((-p.y*.5+.5)*r.height)+'px';
+    el.style.opacity=p.z<1?1:0;
+  }
+  function resize(){
+    var w=canvas.clientWidth,h=canvas.clientHeight;
+    renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  }
+  window.addEventListener('resize',resize);
+
+  // UI
+  $('dose').addEventListener('input',function(){$('doseV').textContent=parseFloat(this.value).toFixed(2);drawHist()});
+  $('step').addEventListener('click',step);
+  $('reset').addEventListener('click',function(){stopAuto();chal=null;$('chal').hidden=true;$('hTox').hidden=true;reset()});
+  var timer=null;
+  function stopAuto(){if(timer){clearInterval(timer);timer=null}$('auto').setAttribute('aria-pressed','false');$('auto').textContent='Auto-play'}
+  $('auto').addEventListener('click',function(){
+    if(timer){stopAuto();return}
+    $('auto').setAttribute('aria-pressed','true');$('auto').textContent='Pause';
+    timer=setInterval(function(){if(!step())stopAuto()},900);
+  });
+  $('snd').addEventListener('click',function(){soundOn=!soundOn;this.setAttribute('aria-pressed',soundOn);this.textContent=soundOn?'Sound on':'Sound off'});
+  $('doc').addEventListener('click',function(){
+    stopAuto();reset();chal={tox:0};
+    $('hTox').hidden=false;$('hTox').textContent='Patient 0%';
+    $('chal').hidden=false;$('chal').textContent='Challenge: generation 0 / 15 · dose chuno aur Next generation dabao';
+    showMsg('Doctor challenge shuru. Dish saaf karo, patient ko bachao.');
+    $('dose').value=.5;$('doseV').textContent='0.50';drawHist();
+  });
+  var picked=false;
+  document.querySelectorAll('#opts button').forEach(function(b){
+    b.addEventListener('click',function(){
+      if(picked)return;picked=true;
+      var a=+b.dataset.a;
+      document.querySelectorAll('#opts button')[1].classList.add('right');
+      if(a!==1)b.classList.add('wrong');
+      $('fb').textContent=(a===1?'Sahi. ':'Close, lekin nahi. ')+'Dawai band hone se resistant bacteria wapas nahi jaate. Wo already dish pe qabza kar chuke the, aur ab unke paas poora khana hai. Run the experiment dabake khud dekho.';
+    });
+  });
+  $('exp').addEventListener('click',function(){
+    stopAuto();chal=null;$('chal').hidden=true;$('hTox').hidden=true;reset();
+    $("dose").value=.25;$("doseV").textContent="0.25";
+    var n=0;
+    showMsg('Course chal raha hai: dose 0.25');
+    timer=setInterval(function(){
+      n++;
+      if(n===11){$('dose').value=0;$('doseV').textContent='0.00';showMsg('Course band (dose 0). Dekho kaun dish bharta hai.')}
+      step();
+      if(n>=20){stopAuto();showMsg('Result: dish laal hai. Average resistance '+mean().toFixed(2)+'. Course adhura chhodne ka matlab yahi.')}
+    },700);
+    $('auto').setAttribute('aria-pressed','true');$('auto').textContent='Pause';
+  });
+
+  setColors();
+  if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setColors();drawHist()});
+  reset();resize();requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

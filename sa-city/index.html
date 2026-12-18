@@ -1,0 +1,716 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SA City</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: a night-time city of standards you fly over, with lab "rooms" behind tabs. Single dark look by choice. */
+:root{
+  color-scheme: dark;
+  --ink:#0d1520; --panel:#151f2c; --panel2:#1b2838; --line:#283749;
+  --fg:#e9eef4; --muted:#97a6ba; --tick:#ff6a55; --gold:#f3c25b; --ok:#59d6a5;
+  --c-g:#7aa7ff; --c-r:#ff8a5c; --c-e:#59d6a5; --c-o:#c08cff; --c-c:#ffd166; --c-s:#5ec8e0; --c-q:#d8dee8;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--ink);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mono{font-family:var(--mono)}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.brand h1{font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.02em}
+.brand h1 .tk{color:var(--tick)}
+.brand p{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.prog{min-width:220px;flex:0 1 280px}
+.prog .lbl{display:flex;justify-content:space-between;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--tick),var(--gold));transition:width .5s}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--ink);z-index:5;scrollbar-width:none}
+nav.tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--fg);color:var(--ink);border-color:var(--fg)}
+section.view{display:none}
+section.view.on{display:block}
+.lead{color:var(--muted);margin:0 0 14px;max-width:70ch}
+
+/* City */
+.city{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px}
+@media (max-width:900px){.city{grid-template-columns:1fr}}
+.stage{position:relative;height:min(64vh,620px);min-height:360px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#1d2c40,var(--ink));border:1px solid var(--line);touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;left:12px;top:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.hud span{background:rgba(13,21,32,.75);border:1px solid var(--line);padding:5px 10px;border-radius:99px;font-size:12px;color:var(--muted)}
+.hud button{pointer-events:auto;background:rgba(13,21,32,.85);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0;max-height:min(64vh,620px);overflow:auto}
+@media (max-width:900px){.panel{max-height:none}}
+.panel .num{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.06em;padding:3px 9px;border-radius:6px;display:inline-block;color:var(--ink)}
+.panel h2{font-size:22px;margin:10px 0 8px}
+.panel .obj{color:var(--fg);margin:0 0 12px}
+.panel ul{margin:0 0 14px;padding-left:0;list-style:none;display:grid;gap:8px}
+.panel li{padding-left:24px;position:relative}
+.panel li::before{content:"✓";position:absolute;left:2px;top:0;color:var(--tick);font-weight:700}
+.note{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.note b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.note.hook{background:rgba(243,194,91,.1);border:1px solid rgba(243,194,91,.35)}
+.note.hook b{color:var(--gold)}
+.note.trap{background:rgba(255,106,85,.1);border:1px solid rgba(255,106,85,.35)}
+.note.trap b{color:var(--tick)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 14px;font-weight:700}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.btn.done{background:transparent;border-color:var(--gold);color:var(--gold)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.legend button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 12px;font-size:13px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend button[aria-pressed="true"]{border-color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font-family:var(--mono);font-size:12px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 8px;color:var(--muted)}
+.chips button.m{color:var(--gold);border-color:rgba(243,194,91,.5)}
+.chips button.sel{background:var(--fg);color:var(--ink)}
+
+/* generic lab card */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.card h3{font-size:19px;margin-bottom:10px}
+.lbl2{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 12px;font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--ink);border-color:var(--fg)}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+
+/* opinion flip card */
+.flip{perspective:900px;height:210px;margin-top:6px}
+.flip .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.flip.turn .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:18px;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.face.front{background:repeating-linear-gradient(45deg,var(--panel2) 0 12px,var(--panel) 12px 24px)}
+.face.back{transform:rotateY(180deg)}
+.face .big{font-family:var(--display);font-size:clamp(26px,4vw,36px);font-weight:800}
+.face q{color:var(--fg);opacity:.9;margin-top:8px;font-style:italic}
+.matrix{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-top:14px;font-size:13px}
+.matrix div{padding:10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);text-align:center}
+.matrix .h{background:transparent;border:none;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;justify-content:center}
+.matrix .lit{background:var(--gold);color:var(--ink);font-weight:700;border-color:var(--gold);transform:translateY(-2px);box-shadow:0 6px 18px rgba(243,194,91,.25)}
+.case{font-size:17px;min-height:96px;margin:6px 0 12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.opts button{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px;font-weight:700;text-align:left;font-size:14px}
+.opts button.right{background:rgba(89,214,165,.18);border-color:var(--ok)}
+.opts button.wrong{background:rgba(255,106,85,.16);border-color:var(--tick)}
+.fb{margin-top:12px;font-size:14px;min-height:44px}
+.score{font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+/* risk lab */
+input[type=range]{width:100%;accent-color:var(--gold)}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin-bottom:10px}
+.sl label{font-weight:700}
+.sl output{font-family:var(--mono);color:var(--gold)}
+.sl input{grid-column:1/-1}
+.sl small{grid-column:1/-1;color:var(--muted)}
+.cheese{height:300px;perspective:900px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stack{position:relative;width:220px;height:220px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-32deg)}
+.layer{position:absolute;inset:0;border-radius:14px;transform-style:preserve-3d;border:1px solid rgba(255,255,255,.18);overflow:hidden}
+.layer span{position:absolute;border-radius:50%;background:var(--ink);box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.layer em{position:absolute;left:8px;bottom:6px;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--ink);font-weight:700}
+.verdict{font-family:var(--display);font-size:24px;font-weight:800;margin:6px 0}
+.formula{font-family:var(--mono);background:var(--panel2);border-radius:10px;padding:10px 12px;font-size:14px;overflow-x:auto}
+
+/* materiality */
+.mtiers{display:grid;gap:10px;margin-top:10px}
+.tier{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.tier b{font-size:14px}
+.tier .v{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--gold)}
+.tier .tb{grid-column:1/-1;height:12px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.tier .tb i{display:block;height:100%;border-radius:99px;transition:width .4s}
+.tier small{grid-column:1/-1;color:var(--muted)}
+select,input[type=text]{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:10px;font:inherit}
+
+/* audit trail */
+.trail{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.trail button{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px;font-weight:700;display:flex;gap:10px;align-items:flex-start}
+.trail button .n{font-family:var(--mono);min-width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;background:var(--panel);border:1px solid var(--line);font-size:12px}
+.trail button.ok{border-color:var(--ok);background:rgba(89,214,165,.12)}
+.trail button.ok .n{background:var(--ok);color:var(--ink);border-color:var(--ok)}
+.trail button.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* quiz */
+.qtop{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.qq{font-family:var(--display);font-size:clamp(19px,2.6vw,24px);font-weight:700;margin:12px 0 14px}
+.qopts{display:grid;gap:8px}
+.qopts button{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px 14px;font-size:15px}
+.qopts button.right{background:rgba(89,214,165,.18);border-color:var(--ok)}
+.qopts button.wrong{background:rgba(255,106,85,.16);border-color:var(--tick)}
+.streak{font-family:var(--mono);color:var(--tick)}
+footer{margin-top:28px;color:var(--muted);font-size:13px;max-width:80ch}
+footer a{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>SA City<span class="tk">✓</span></h1>
+      <p>Every Standard on Auditing is a building. Fly around, tap a tower, learn it, tick it off. Then test yourself in the labs.</p>
+    </div>
+    <div class="prog">
+      <div class="lbl"><span>Towers mastered</span><span class="mono" id="progTxt">0 / 0</span></div>
+      <div class="bar"><i id="progBar"></i></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-v="city" aria-selected="true">3D City</button>
+    <button role="tab" data-v="opinion" aria-selected="false">Opinion Machine</button>
+    <button role="tab" data-v="risk" aria-selected="false">Risk Lab</button>
+    <button role="tab" data-v="materiality" aria-selected="false">Materiality</button>
+    <button role="tab" data-v="trail" aria-selected="false">Audit Trail</button>
+    <button role="tab" data-v="quiz" aria-selected="false">Quiz</button>
+  </nav>
+
+  <!-- CITY -->
+  <section class="view on" id="v-city">
+    <div class="city">
+      <div>
+        <div class="stage" id="stage">
+          <div class="hud"><span>Drag to orbit · pinch or scroll to zoom · tap a tower</span><button id="resetCam">Whole city</button></div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <aside class="panel" id="panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- OPINION -->
+  <section class="view" id="v-opinion">
+    <p class="lead">SA 705 boils down to two questions: what went wrong, and how big is it? Build an opinion, then crack the case files.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Build the opinion</h3>
+        <span class="lbl2">1 · What's the problem?</span>
+        <div class="seg" id="opNature">
+          <button data-v="none" aria-pressed="true">Nothing material</button>
+          <button data-v="mis" aria-pressed="false">FS are misstated</button>
+          <button data-v="saae" aria-pressed="false">Can't get enough evidence</button>
+        </div>
+        <span class="lbl2">2 · Is it material?</span>
+        <div class="seg" id="opMat">
+          <button data-v="no" aria-pressed="true">No</button>
+          <button data-v="yes" aria-pressed="false">Yes</button>
+        </div>
+        <span class="lbl2">3 · Is it pervasive?</span>
+        <div class="seg" id="opPerv">
+          <button data-v="no" aria-pressed="true">No, it's contained</button>
+          <button data-v="yes" aria-pressed="false">Yes, it spreads</button>
+        </div>
+        <div class="flip" id="flip">
+          <div class="inner">
+            <div class="face front" id="faceA"></div>
+            <div class="face back" id="faceB"></div>
+          </div>
+        </div>
+        <div class="matrix" id="matrix"></div>
+      </div>
+      <div class="card">
+        <div class="qtop"><h3>Case files</h3><span class="score" id="caseScore"></span></div>
+        <p class="case" id="caseText"></p>
+        <div class="opts" id="caseOpts"></div>
+        <div class="fb" id="caseFb"></div>
+        <div class="row"><button class="btn pri" id="caseNext">Next case</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RISK -->
+  <section class="view" id="v-risk">
+    <p class="lead">Audit risk is three slices of Swiss cheese. A misstatement gets through only when holes line up. The fewer holes management's side leaves closed, the tighter your own slice has to be.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Set the risks</h3>
+        <div class="sl"><label for="ir">Inherent risk</label><output id="irO"></output><input type="range" id="ir" min="0.1" max="1" step="0.05" value="0.8"><small>How likely is a misstatement before controls? Complex estimates, cash, related parties push it up.</small></div>
+        <div class="sl"><label for="cr">Control risk</label><output id="crO"></output><input type="range" id="cr" min="0.1" max="1" step="0.05" value="0.6"><small>Will the entity's controls fail to catch it? Weak IT, no segregation of duties push it up.</small></div>
+        <div class="sl"><label for="ar">Acceptable audit risk</label><output id="arO"></output><input type="range" id="ar" min="0.01" max="0.10" step="0.01" value="0.05"><small>How much risk of a wrong opinion can you live with? Usually low.</small></div>
+        <div class="formula" id="formula"></div>
+      </div>
+      <div class="card">
+        <div class="cheese"><div class="stack" id="stack"></div></div>
+        <div class="verdict" id="riskVerdict"></div>
+        <p id="riskText" style="margin:0;color:var(--muted)"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MATERIALITY -->
+  <section class="view" id="v-materiality">
+    <p class="lead">SA 320 asks: how big would a misstatement have to be before it changes a user's decision? Play with a real-looking company.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Pick a benchmark</h3>
+        <label class="lbl2" for="bm">Benchmark</label>
+        <select id="bm">
+          <option value="pbt">Profit before tax (profit-making company)</option>
+          <option value="rev">Total revenue (thin margins, loss, or not-for-profit)</option>
+          <option value="ta">Total assets (asset-heavy, e.g. investment entity)</option>
+          <option value="eq">Equity (net-asset focused)</option>
+        </select>
+        <label class="lbl2" for="amt">Benchmark amount (₹)</label>
+        <input type="text" id="amt" inputmode="numeric" value="2,40,00,000">
+        <div class="sl" style="margin-top:14px"><label for="pct">Percentage applied</label><output id="pctO"></output><input type="range" id="pct" step="0.1"><small id="pctHint"></small></div>
+        <div class="sl"><label for="pm">Performance materiality (% of overall)</label><output id="pmO"></output><input type="range" id="pm" min="50" max="75" step="5" value="65"><small>Lower when risk is high or past errors were many.</small></div>
+        <div class="sl"><label for="ct">Clearly trivial (% of overall)</label><output id="ctO"></output><input type="range" id="ct" min="1" max="5" step="1" value="5"><small>Below this, you don't even accumulate it (SA 450).</small></div>
+      </div>
+      <div class="card">
+        <h3>Your thresholds</h3>
+        <div class="mtiers" id="mtiers"></div>
+        <p style="color:var(--muted);font-size:13px;margin-top:16px">SA 320's own example: 5% of profit before tax for a profit-oriented manufacturer, 1% of revenue or expenses for a not-for-profit. The ranges here are common practice; the SA leaves the final figure to professional judgment.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRAIL -->
+  <section class="view" id="v-trail">
+    <p class="lead">An audit has a rhythm. Tap the stages in the order they happen. A wrong tap shakes.</p>
+    <div class="card">
+      <div class="qtop"><h3>Put the audit in order</h3><span class="score" id="trailScore"></span></div>
+      <div class="trail" id="trail" style="margin-top:12px"></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="trailReset">Shuffle again</button></div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="view" id="v-quiz">
+    <div class="card" style="max-width:760px">
+      <div class="qtop"><span class="score" id="qCount"></span><span class="streak" id="qStreak"></span></div>
+      <div class="qq" id="qq"></div>
+      <div class="qopts" id="qopts"></div>
+      <div class="fb" id="qfb"></div>
+      <div class="row"><button class="btn pri" id="qnext">Next question</button></div>
+    </div>
+  </section>
+
+  <footer>
+    Built around the ICAI Standards on Auditing as currently applicable in India. ICAI has issued SQM 1, SQM 2 and a revised SA 220 but deferred their mandatory date, so SQC 1 and the existing SA 220 still apply. Always check the latest ICAI study material and announcements before the exam.
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const SERIES={
+ q:{name:'Quality Control',range:'SQC 1',color:'#d8dee8'},
+ g:{name:'General Principles',range:'200–299',color:'#7aa7ff'},
+ r:{name:'Risk Assessment & Response',range:'300–499',color:'#ff8a5c'},
+ e:{name:'Audit Evidence',range:'500–599',color:'#59d6a5'},
+ o:{name:'Using Work of Others',range:'600–699',color:'#c08cff'},
+ c:{name:'Conclusions & Reporting',range:'700–799',color:'#ffd166'},
+ s:{name:'Specialised Areas',range:'800–899',color:'#5ec8e0'}
+};
+const SA=[
+{id:'SQC 1',s:'q',t:'Quality Control for Firms that Perform Audits and Reviews',obj:'The firm sets up a system of quality control so every engagement follows standards and law, and reports are appropriate.',pts:['Elements: leadership, ethics, acceptance & continuance, human resources, engagement performance, monitoring','Engagement documentation retained at least 7 years from the report date','Applies at firm level; SA 220 applies it to each audit','SQM 1, SQM 2 and revised SA 220 are issued but deferred; SQC 1 still applies'],hook:'SQC 1 is the firm. SA 220 is the single audit.',trap:'Don\'t mix them up: firm-wide system = SQC 1; engagement partner duties = SA 220.'},
+{id:'SA 200',s:'g',t:'Overall Objectives of the Independent Auditor',obj:'Get reasonable assurance that the financial statements are free from material misstatement, whether from fraud or error, and report on them.',pts:['Reasonable assurance is high, never absolute, because of inherent limitations','Professional skepticism and professional judgment throughout the audit','Audit risk = Risk of material misstatement × Detection risk','Comply with ethics and every SA relevant to the audit'],hook:'200 is the constitution. Every other SA lives under it.',trap:'Preventing and detecting fraud is primarily management\'s and TCWG\'s responsibility, not the auditor\'s.'},
+{id:'SA 210',s:'g',t:'Agreeing the Terms of Audit Engagements',obj:'Accept or continue an audit only when its preconditions exist and both sides agree on the terms.',pts:['Preconditions: an acceptable financial reporting framework, and management acknowledges its responsibilities','Management\'s responsibilities: preparing the FS, internal control, giving access to all information','Terms recorded in an audit engagement letter or other written agreement','Recurring audit: check whether terms need revising; a change needs reasonable justification'],hook:'No preconditions, no handshake.',trap:'If management limits scope so badly that you\'d have to disclaim, don\'t accept, unless law requires you to.'},
+{id:'SA 220',s:'g',t:'Quality Control for an Audit of Financial Statements',obj:'Put quality control procedures in place at the engagement level so the audit follows SAs and the report fits the circumstances.',pts:['The engagement partner takes responsibility for overall quality','Ethics and independence are checked and confirmed','Direction, supervision and review of the team','Engagement quality control review for listed entities, done before the report is dated'],hook:'One audit, one captain: the engagement partner.',trap:'EQCR must be completed before the report date, not after it.'},
+{id:'SA 230',s:'g',t:'Audit Documentation',obj:'Record enough to show the basis for the report and that the audit followed SAs and law.',pts:['Experienced auditor test: someone with no prior link to the audit can understand it','Final audit file assembled within 60 days of the report date','Retained at least 7 years from the report date (SQC 1)','Working papers belong to the auditor'],hook:'If it isn\'t documented, it wasn\'t done.',trap:'After the file is assembled you can add to it, but never delete or discard anything.'},
+{id:'SA 240',s:'g',t:'Auditor\'s Responsibilities Relating to Fraud',obj:'Identify and assess fraud risks, respond to them, and deal properly with fraud found or suspected.',pts:['Two types: fraudulent financial reporting and misappropriation of assets','Fraud triangle: incentive or pressure, opportunity, rationalisation','Fraud risk in revenue recognition is presumed, but can be rebutted','Management override is always a risk: test journal entries, review estimates for bias, examine unusual transactions'],hook:'Pressure, Opportunity, Excuse. POE.',trap:'Revenue recognition presumption is rebuttable. Management override is never rebuttable.'},
+{id:'SA 250',s:'g',t:'Consideration of Laws and Regulations',obj:'Get evidence of compliance with laws that directly affect the FS, and react to non-compliance found.',pts:['Laws with a direct effect on amounts and disclosures (tax, labour dues): get sufficient appropriate evidence','Other laws (licences, environment): limited procedures, inquiry and inspecting correspondence','Suspected non-compliance: discuss with management and TCWG, consider legal advice','Report to authorities where law or regulation requires it'],hook:'Direct laws: prove it. Other laws: ask and look.',trap:'The auditor isn\'t expected to detect every non-compliance with every law.'},
+{id:'SA 260',s:'g',t:'Communication with Those Charged with Governance',obj:'Keep effective two-way communication with TCWG during the audit.',pts:['Auditor\'s responsibilities in the FS audit','Planned scope and timing of the audit','Significant findings: accounting practices, difficulties, written representations requested','Independence statement for listed entities'],hook:'Talk to the board, and listen back.',trap:'Communicating with TCWG doesn\'t relieve management of its responsibilities.'},
+{id:'SA 265',s:'g',t:'Communicating Deficiencies in Internal Control',obj:'Tell TCWG and management about internal control deficiencies found during the audit.',pts:['A deficiency: a control is missing or doesn\'t work as designed','A significant deficiency merits TCWG\'s attention','Significant deficiencies go to TCWG in writing, on time','Also tell management at the right level'],hook:'Significant = in writing.',trap:'This SA doesn\'t mean you\'re giving an opinion on internal control effectiveness.'},
+{id:'SA 299',s:'g',t:'Joint Audit of Financial Statements',obj:'Set out how joint auditors share work and responsibility.',pts:['Joint auditors divide the work and record the division in writing','Each is responsible for the work allocated to them','Jointly and severally responsible for undivided work and joint decisions','If they disagree, each may issue a separate report'],hook:'Split work, split blame. Shared work, shared blame.',trap:'A joint auditor isn\'t responsible for work allocated to the other joint auditor.'},
+{id:'SA 300',s:'r',t:'Planning an Audit of Financial Statements',obj:'Plan so the audit runs effectively.',pts:['Preliminary activities: SA 220 checks, ethics and independence, terms under SA 210','Overall audit strategy: scope, timing and direction','Audit plan: nature, timing and extent of procedures','Planning continues and gets updated through the audit'],hook:'Strategy is the map. The plan is turn-by-turn directions.',trap:'Planning isn\'t a one-off phase at the start.'},
+{id:'SA 315',s:'r',t:'Identifying and Assessing the Risks of Material Misstatement',obj:'Understand the entity, its environment and internal control well enough to identify and assess risks of material misstatement.',pts:['Risk assessment procedures: inquiry, analytical procedures, observation and inspection','Understand the entity, its industry, framework, objectives and how it measures performance','5 components of internal control: control environment, risk assessment, information system, control activities, monitoring','Assess risks at FS level and assertion level; identify significant risks'],hook:'Control environment, Risk assessment, Information, Control activities, Monitoring. "Can Risk Ignore Controls? Monitor!"',trap:'Risk assessment procedures alone don\'t give enough evidence for the opinion.'},
+{id:'SA 320',s:'r',t:'Materiality in Planning and Performing an Audit',obj:'Apply materiality properly when planning and performing the audit.',pts:['Material: could reasonably influence users\' economic decisions','Overall materiality = benchmark × percentage, by judgment','Performance materiality is set lower to cover aggregation risk','Revise materiality if new information would have changed it'],hook:'Big enough to change a decision.',trap:'The SA gives examples, not a fixed percentage.'},
+{id:'SA 330',s:'r',t:'The Auditor\'s Responses to Assessed Risks',obj:'Design and perform responses that fit the assessed risks of material misstatement.',pts:['FS-level risks: overall responses such as more skepticism, senior staff, unpredictable procedures','Further audit procedures: tests of controls and substantive procedures','Substantive procedures for every material class of transactions, balance and disclosure, always','Significant risk addressed only by substantive work: include tests of details'],hook:'Risk sets the dose. Higher risk, stronger medicine.',trap:'Controls relied on from an earlier audit: retest at least once in every third audit. Controls over significant risks must be tested in the current period.'},
+{id:'SA 402',s:'r',t:'Entity Using a Service Organisation',obj:'Understand and respond to risks when the client outsources work (payroll, IT, custody) to a service organisation.',pts:['User entity, user auditor, service organisation, service auditor','Type 1 report: design and implementation of controls at a date','Type 2 report: design plus operating effectiveness over a period','Don\'t refer to the service auditor in an unmodified report'],hook:'Type 1 = snapshot. Type 2 = movie.',trap:'Only a Type 2 report gives evidence about controls operating over a period.'},
+{id:'SA 450',s:'r',t:'Evaluation of Misstatements Identified',obj:'Evaluate the effect of identified and uncorrected misstatements.',pts:['Accumulate every misstatement except clearly trivial ones','Types: factual, judgmental, projected','Ask management to correct; get reasons if they refuse','Evaluate uncorrected misstatements individually and in aggregate'],hook:'Count every crumb except the dust.',trap:'Clearly trivial is far below "not material".'},
+{id:'SA 500',s:'e',t:'Audit Evidence',obj:'Design and perform procedures to get sufficient appropriate audit evidence.',pts:['Sufficient = quantity. Appropriate = relevance and reliability (quality)','More reliable: external over internal, direct over indirect, documents over oral, originals over copies','Procedures: inspection, observation, external confirmation, recalculation, reperformance, analytical procedures, inquiry','Inquiry alone is never enough'],hook:'I-O-E-R-R-A-I: "I Observe Every Rupee, Recalculate And Inquire."',trap:'More evidence can\'t make up for poor-quality evidence.'},
+{id:'SA 501',s:'e',t:'Specific Considerations for Selected Items',obj:'Get evidence on inventory, litigation and claims, and segment information.',pts:['Inventory material: attend the physical count, observe, inspect, do test counts','Attendance impracticable: alternative procedures, else modify the opinion','Litigation and claims: inquiry, board minutes, legal expense accounts; letter to the lawyer if risk exists','Segment information: presentation and disclosure per the framework'],hook:'Count it, ask the lawyer, check the segments.',trap:'Inconvenience isn\'t impracticability. "Too far" or "too costly" doesn\'t excuse skipping the count.'},
+{id:'SA 505',s:'e',t:'External Confirmations',obj:'Design and perform confirmations that give relevant and reliable evidence.',pts:['Positive: the party always replies. Negative: replies only if it disagrees','The auditor controls the requests from sending to receiving','Management refuses: ask why, evaluate, use alternative procedures','Negative confirmations alone only when risk is low and other conditions hold'],hook:'Positive talks back always. Negative speaks only when angry.',trap:'Silence on a negative confirmation isn\'t strong evidence.'},
+{id:'SA 510',s:'e',t:'Initial Audit Engagements: Opening Balances',obj:'In a first-year audit, get evidence that opening balances don\'t materially misstate the current FS.',pts:['Check opening balances are correctly brought forward','Check accounting policies are applied consistently','Review the predecessor auditor\'s working papers; test via current-year procedures','No sufficient evidence: qualified opinion or disclaimer'],hook:'Yesterday\'s closing is today\'s opening.',trap:'The predecessor\'s report doesn\'t replace your own procedures.'},
+{id:'SA 520',s:'e',t:'Analytical Procedures',obj:'Use analytical procedures as substantive procedures where useful, and near the end of the audit.',pts:['Evaluate plausible relationships among financial and non-financial data','Substantive analytics: develop a precise expectation, compare, investigate differences','Required near the end to check the FS make sense overall','Also used in planning under SA 315'],hook:'Expect, compare, investigate.',trap:'Substantive analytics are optional; final-stage analytics are mandatory.'},
+{id:'SA 530',s:'e',t:'Audit Sampling',obj:'Give a reasonable basis to conclude about a population from a sample.',pts:['Sampling risk: concluding differently than if the whole population were tested','Non-sampling risk: wrong procedure or misread evidence','Selection: random, systematic, monetary unit, haphazard, block','Project sample misstatements to the population'],hook:'Taste the curry, judge the pot.',trap:'Block selection is rarely appropriate for audit sampling.'},
+{id:'SA 540',s:'e',t:'Auditing Accounting Estimates and Related Disclosures',obj:'Check that accounting estimates, including fair values, and their disclosures are reasonable.',pts:['Understand how management makes estimates: method, assumptions, data','Responses: events up to the report date, test management\'s process, or develop your own estimate or range','Watch for indicators of management bias','Review how last year\'s estimates turned out'],hook:'Method, assumptions, data. MAD.',trap:'A difference between your range and management\'s figure isn\'t automatically a misstatement.'},
+{id:'SA 550',s:'e',t:'Related Parties',obj:'Understand related party relationships and transactions and check they\'re properly accounted for and disclosed.',pts:['Identify related parties and transactions with them','Stay alert for related parties management hasn\'t disclosed','An "arm\'s length" claim in the FS needs evidence','Significant transactions outside the normal course: treat as significant risks'],hook:'Family business needs extra eyes.',trap:'Undisclosed related parties are a fraud warning sign.'},
+{id:'SA 560',s:'e',t:'Subsequent Events',obj:'Handle events between the FS date and the report date, and facts found afterwards.',pts:['FS date to report date: actively perform procedures to find events','After report, before FS issued: no duty to search, but act on facts that come to light','After FS issued: no duty to search, but act on facts that would have changed the report','Adjusting vs non-adjusting events'],hook:'Active, then reactive, then reactive.',trap:'After the report date the auditor has no obligation to keep searching.'},
+{id:'SA 570',s:'e',t:'Going Concern',obj:'Conclude on management\'s use of the going concern basis and whether a material uncertainty exists.',pts:['Management assesses going concern for at least 12 months from the FS date','Indicators: financial (losses, defaults), operating (loss of key market or staff), other (legal)','Material uncertainty, adequately disclosed: unmodified opinion plus a "Material Uncertainty Related to Going Concern" section','Inadequate disclosure: qualified or adverse. Going concern basis wrong: adverse'],hook:'Will the shop be open next year?',trap:'Material uncertainty is no longer an Emphasis of Matter. It gets its own section.'},
+{id:'SA 580',s:'e',t:'Written Representations',obj:'Get written confirmation from management of its responsibilities and other matters.',pts:['Management confirms it prepared the FS and gave all information and access','Addressed to the auditor','Dated as near as practicable to, but not after, the report date','Refused or unreliable: consider a disclaimer'],hook:'Signed, sealed, just before delivery.',trap:'Written representations never replace other evidence you\'re supposed to get.'},
+{id:'SA 600',s:'o',t:'Using the Work of Another Auditor',obj:'Guide the principal auditor when another auditor audits components such as branches or subsidiaries.',pts:['Principal auditor decides whether its own participation is enough','Assess the other auditor\'s competence and independence','The principal auditor alone is responsible for the opinion','Report may mention that components were audited by other auditors'],hook:'Borrow the work, keep the responsibility.',trap:'Using another auditor\'s work doesn\'t reduce the principal auditor\'s responsibility.'},
+{id:'SA 610',s:'o',t:'Using the Work of Internal Auditors',obj:'Decide whether and how much to use the internal audit function\'s work.',pts:['Evaluate internal audit: objectivity, competence, systematic and disciplined approach','Decide the nature and extent of use','Direct assistance from internal auditors isn\'t permitted in India','The external auditor keeps sole responsibility for the opinion'],hook:'Use the in-house team\'s work, not the in-house team.',trap:'Less use when judgment is high or risk is significant.'},
+{id:'SA 620',s:'o',t:'Using the Work of an Auditor\'s Expert',obj:'Use an expert in a field other than accounting or auditing, and judge whether their work is adequate.',pts:['Experts: valuers, actuaries, engineers, lawyers','Evaluate competence, capabilities and objectivity','Agree the scope of work, in writing where appropriate','Don\'t refer to the expert in an unmodified report'],hook:'Hire the brain, keep the signature.',trap:'Mentioning an expert in a modified report is fine only if it explains the modification, and you must say it doesn\'t reduce your responsibility.'},
+{id:'SA 700',s:'c',t:'Forming an Opinion and Reporting on Financial Statements',obj:'Form an opinion on the FS and express it clearly in a written report.',pts:['Opinion: FS prepared, in all material respects, per the framework (true and fair view)','Report order: Opinion first, then Basis for Opinion','Adds Going Concern, KAM and Other Information sections where they apply','Signed with membership number, UDIN, place and date'],hook:'Opinion first, reasons second.',trap:'The report date can\'t be earlier than when you got sufficient appropriate evidence.'},
+{id:'SA 701',s:'c',t:'Communicating Key Audit Matters',obj:'Tell users which matters mattered most in the current audit.',pts:['Required for listed entities; also when the auditor decides or law requires','Funnel: matters told to TCWG → needed significant attention → most significant = KAMs','Each KAM: why it mattered and how the audit addressed it','A KAM can\'t replace a modified opinion'],hook:'The KAM funnel: talked about, worked hard on, most important.',trap:'Matters behind a qualification or a going concern uncertainty are reported in their own sections, not as KAMs.'},
+{id:'SA 705',s:'c',t:'Modifications to the Opinion',obj:'Issue the right modified opinion when the FS are materially misstated or evidence can\'t be obtained.',pts:['Qualified: material but not pervasive','Adverse: misstatement that\'s material and pervasive','Disclaimer: can\'t get enough evidence, possible effects material and pervasive','A "Basis for Qualified / Adverse / Disclaimer of Opinion" section explains why'],hook:'Problem type × size = opinion. Try the Opinion Machine.',trap:'There\'s no such thing as a "pervasive but not material" matter.'},
+{id:'SA 706',s:'c',t:'Emphasis of Matter and Other Matter Paragraphs',obj:'Draw users\' attention to something important without modifying the opinion.',pts:['Emphasis of Matter: something presented or disclosed in the FS that\'s fundamental to understanding them','Other Matter: something not in the FS that matters for understanding the audit or report','Neither modifies the opinion','Not a substitute for a modification or a required disclosure'],hook:'EOM points inside the FS. OM points outside.',trap:'If the matter is a KAM, it goes in KAM, not EOM.'},
+{id:'SA 710',s:'c',t:'Comparative Information',obj:'Meet reporting duties for prior-period figures.',pts:['Corresponding figures: opinion covers the current period only','Comparative FS: opinion covers each period presented','Prior-period misstatement not fixed: modify the opinion','Prior period audited by a predecessor: Other Matter paragraph'],hook:'Corresponding = one opinion. Comparative = many.',trap:'India mostly uses the corresponding figures approach.'},
+{id:'SA 720',s:'c',t:'The Auditor\'s Responsibility for Other Information',obj:'Read other information in the annual report and respond to material inconsistencies.',pts:['Other information: annual report contents beyond the FS and audit report (e.g. Board\'s report)','Read and consider inconsistency with the FS or the auditor\'s knowledge','Report it in an "Other Information" section','No opinion is given on other information'],hook:'Read the whole annual report, not just the numbers.',trap:'An uncorrected misstatement in other information isn\'t a reason to modify the FS opinion on its own.'},
+{id:'SA 800',s:'s',t:'Special Purpose Frameworks',obj:'Address audits of FS prepared for a specific use, like tax or regulatory filings.',pts:['Special purpose framework: designed for specific users\' needs','Check the framework is acceptable','Report describes the purpose and the framework','Often includes an EOM alerting readers to the special purpose'],hook:'Made for one reader.',trap:'May restrict distribution or use of the report.'},
+{id:'SA 805',s:'s',t:'Single Financial Statements and Specific Elements',obj:'Audit one statement (e.g. a balance sheet) or one element (e.g. receivables).',pts:['Apply all relevant SAs adapted to that element','Materiality is set for the element itself','Consider effects on any opinion on the complete FS','Report is separate and distinct'],hook:'Zoom into one piece.',trap:'Materiality for one element can be lower than for the full FS.'},
+{id:'SA 810',s:'s',t:'Engagements to Report on Summary Financial Statements',obj:'Report on whether summary FS are consistent with the audited FS.',pts:['Accept only if you audited the full FS','Check summary FS against the agreed criteria','Opinion: consistent, in all material respects, with the audited FS','Report not dated earlier than when you got the evidence'],hook:'Is the trailer faithful to the film?',trap:'No opinion is possible on summary FS from FS you didn\'t audit.'}
+];
+
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mastered=new Set(store.get('sa-mastered',[]));
+let selected=null;
+
+/* ---------- tabs ---------- */
+const views=['city','opinion','risk','materiality','trail','quiz'];
+function show(v){
+  if(!views.includes(v))v='city';
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  city.active=v==='city';
+  if(city.active)city.resize();
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v;show(b.dataset.v)});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ---------- progress ---------- */
+function updateProg(){
+  $('#progTxt').textContent=mastered.size+' / '+SA.length;
+  $('#progBar').style.width=(mastered.size/SA.length*100)+'%';
+}
+
+/* ---------- panel ---------- */
+function renderPanel(sa){
+  const p=$('#panel');
+  if(!sa){
+    p.innerHTML='<span class="num" style="background:var(--gold)">START HERE</span><h2>Pick any tower</h2><p class="obj">Each district is one series of Standards on Auditing. Tower colour shows the series. Gold towers are ones you\'ve marked as mastered.</p><ul><li>200s: general principles, the rules of the game</li><li>300–400s: planning, risk and response</li><li>500s: evidence, the heaviest district for exams</li><li>600s: using other people\'s work</li><li>700s: the audit report and opinions</li><li>800s: special-purpose engagements</li><li>Centre plaza: SQC 1, quality control for the firm</li></ul><div class="row"><button class="btn pri" id="startTour">Start at SA 200</button></div>';
+    $('#startTour').onclick=()=>select('SA 200');
+    return;
+  }
+  const c=SERIES[sa.s].color, m=mastered.has(sa.id);
+  p.innerHTML=`<span class="num" style="background:${c}">${sa.id}</span> <span style="color:var(--muted);font-size:12px;margin-left:6px">${SERIES[sa.s].name}</span>
+  <h2>${sa.t}</h2><p class="obj">${sa.obj}</p>
+  <ul>${sa.pts.map(x=>`<li>${x}</li>`).join('')}</ul>
+  <div class="note hook"><b>Remember it</b>${sa.hook}</div>
+  <div class="note trap"><b>Exam trap</b>${sa.trap}</div>
+  <div class="row"><button class="btn ${m?'done':'pri'}" id="mBtn">${m?'✓ Mastered':'Mark as mastered'}</button><button class="btn" id="prevBtn">← Prev</button><button class="btn" id="nextBtn">Next →</button></div>`;
+  $('#mBtn').onclick=()=>{m?mastered.delete(sa.id):mastered.add(sa.id);store.set('sa-mastered',[...mastered]);updateProg();city.paint();renderChips();renderPanel(sa)};
+  const i=SA.indexOf(sa);
+  $('#nextBtn').onclick=()=>select(SA[(i+1)%SA.length].id);
+  $('#prevBtn').onclick=()=>select(SA[(i-1+SA.length)%SA.length].id);
+}
+function select(id){
+  selected=SA.find(x=>x.id===id)||null;
+  renderPanel(selected);renderChips();city.focus(selected);
+  if(window.innerWidth<=900&&selected){$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}
+}
+
+/* ---------- legend & chips ---------- */
+let filter=null;
+function renderLegend(){
+  $('#legend').innerHTML=Object.entries(SERIES).map(([k,v])=>`<button data-k="${k}" aria-pressed="${filter===k}"><i style="background:${v.color}"></i>${v.range} · ${v.name}</button>`).join('');
+  document.querySelectorAll('#legend button').forEach(b=>b.onclick=()=>{filter=filter===b.dataset.k?null:b.dataset.k;renderLegend();renderChips();city.paint();if(filter)city.focusDistrict(filter);else city.reset()});
+}
+function renderChips(){
+  $('#chips').innerHTML=SA.filter(x=>!filter||x.s===filter).map(x=>`<button class="${mastered.has(x.id)?'m':''} ${selected&&selected.id===x.id?'sel':''}" data-id="${x.id}">${x.id}</button>`).join('');
+  document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>select(b.dataset.id));
+}
+
+/* ---------- 3D city ---------- */
+const city={active:true,resize(){},paint(){},focus(){},focusDistrict(){},reset(){}};
+(function build(){
+  if(!window.THREE){$('#stage').insertAdjacentHTML('beforeend','<p style="padding:60px 20px;color:var(--muted)">The 3D view couldn\'t load. Use the chips below to explore every standard.</p>');return}
+  const stage=$('#stage');
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  stage.prepend(renderer.domElement);
+  const scene=new THREE.Scene();
+  scene.fog=new THREE.Fog(0x0d1520,38,80);
+  const cam=new THREE.PerspectiveCamera(45,1,0.1,200);
+  scene.add(new THREE.HemisphereLight(0xbcd2ff,0x101820,0.75));
+  const sun=new THREE.DirectionalLight(0xffffff,0.85);sun.position.set(12,24,8);scene.add(sun);
+  const rim=new THREE.PointLight(0xff6a55,0.6,60);rim.position.set(0,6,0);scene.add(rim);
+
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.MeshStandardMaterial({color:0x111b27,roughness:1}));
+  ground.rotation.x=-Math.PI/2;scene.add(ground);
+  const grid=new THREE.PolarGridHelper(34,24,12,64,0x23324a,0x1a2738);grid.position.y=0.01;scene.add(grid);
+
+  function label(text,opts={}){
+    const cv=document.createElement('canvas');const w=opts.w||256,h=opts.h||96;cv.width=w;cv.height=h;
+    const g=cv.getContext('2d');
+    if(opts.bg){g.fillStyle=opts.bg;g.beginPath();if(g.roundRect)g.roundRect(4,4,w-8,h-8,18);else g.rect(4,4,w-8,h-8);g.fill()}
+    g.fillStyle=opts.color||'#e9eef4';g.font=`${opts.weight||700} ${opts.size||52}px ${opts.font||'JetBrains Mono, monospace'}`;g.textAlign='center';g.textBaseline='middle';
+    g.fillText(text,w/2,h/2+2);
+    const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    sp.scale.set(opts.sx||1.5,opts.sy||0.56,1);return sp;
+  }
+
+  const towers=[];const districts={};
+  const keys=['g','r','e','o','c','s'];
+  keys.forEach((k,i)=>{
+    const a=i/keys.length*Math.PI*2-Math.PI/2;
+    const cx=Math.cos(a)*11,cz=Math.sin(a)*11;
+    const col=new THREE.Color(SERIES[k].color);
+    const plat=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.5,0.35,6),new THREE.MeshStandardMaterial({color:col.clone().multiplyScalar(0.25),roughness:0.8}));
+    plat.position.set(cx,0.17,cz);scene.add(plat);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(4.35,0.04,6,6),new THREE.MeshBasicMaterial({color:col}));
+    ring.rotation.x=Math.PI/2;ring.rotation.z=Math.PI/6;ring.position.set(cx,0.36,cz);scene.add(ring);
+    const lab=label(SERIES[k].range,{w:384,h:96,size:44,color:SERIES[k].color,bg:'rgba(13,21,32,0.8)',sx:3,sy:0.75});
+    lab.position.set(Math.cos(a)*17.2,1.1,Math.sin(a)*17.2);scene.add(lab);
+    districts[k]={x:cx,z:cz};
+    const list=SA.filter(x=>x.s===k);
+    const cols=Math.ceil(Math.sqrt(list.length));const sp=1.55;
+    list.forEach((sa,j)=>{
+      const r=Math.floor(j/cols),c=j%cols;const rows=Math.ceil(list.length/cols);
+      const lx=(c-(cols-1)/2)*sp,lz=(r-(rows-1)/2)*sp;
+      const h=1.6+((j*37)%5)*0.55+ (k==='e'?0.4:0);
+      const mat=new THREE.MeshStandardMaterial({color:col,roughness:0.45,metalness:0.15,emissive:new THREE.Color(0x000000)});
+      const m=new THREE.Mesh(new THREE.BoxGeometry(0.95,h,0.95),mat);
+      m.position.set(cx+lx,0.35+h/2,cz+lz);m.userData={sa,h,base:0.35};
+      scene.add(m);
+      // window stripes
+      const edges=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x0d1520,transparent:true,opacity:0.5}));
+      m.add(edges);
+      const t=label(sa.id.replace('SA ',''),{bg:'rgba(13,21,32,0.85)'});t.position.set(0,h/2+0.55,0);m.add(t);
+      towers.push(m);
+    });
+  });
+  // centre plaza SQC 1
+  {
+    const sa=SA[0];const h=4.2;
+    const mat=new THREE.MeshStandardMaterial({color:new THREE.Color(SERIES.q.color),roughness:0.3,metalness:0.4,emissive:new THREE.Color(0)});
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(0.7,1.1,h,8),mat);m.position.set(0,h/2,0);m.userData={sa,h,base:0};
+    scene.add(m);const t=label('SQC 1',{bg:'rgba(13,21,32,0.85)',w:288,sx:1.7});t.position.set(0,h/2+0.6,0);m.add(t);towers.push(m);
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.6,0.2,32),new THREE.MeshStandardMaterial({color:0x1d2a3b}));disc.position.y=0.1;scene.add(disc);
+  }
+  // floating particles
+  const pg=new THREE.BufferGeometry();const N=260;const pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*60;pos[i*3+1]=Math.random()*18+2;pos[i*3+2]=(Math.random()-.5)*60}
+  pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xf3c25b,size:0.08,transparent:true,opacity:0.7}));scene.add(pts);
+
+  const gold=new THREE.Color('#f3c25b');
+  city.paint=()=>{towers.forEach(m=>{
+    const sa=m.userData.sa;const mat=m.material;
+    const base=new THREE.Color(SERIES[sa.s].color);
+    const dim=filter&&sa.s!==filter&&sa.s!=='q';
+    mat.color.copy(mastered.has(sa.id)?gold:base);
+    if(dim)mat.color.multiplyScalar(0.25);
+    mat.emissive.set(mastered.has(sa.id)?0x6b4d10:0x000000);
+    if(selected&&selected.id===sa.id)mat.emissive.set(0x555555);
+  })};
+
+  // camera orbit state
+  const tgt=new THREE.Vector3(0,1,0),want=new THREE.Vector3(0,1,0);
+  let theta=0.6,phi=0.95,rad=34,wantRad=34,auto=!matchMedia('(prefers-reduced-motion: reduce)').matches,idle=0;
+  city.focus=sa=>{city.paint();if(!sa)return;const m=towers.find(t=>t.userData.sa===sa);if(!m)return;want.set(m.position.x,m.userData.h*0.6,m.position.z);wantRad=12;auto=false;idle=0};
+  city.focusDistrict=k=>{const d=districts[k];want.set(d.x,1,d.z);wantRad=17;auto=false};
+  city.reset=()=>{want.set(0,1,0);wantRad=34;filter=null;renderLegend();renderChips();city.paint()};
+  $('#resetCam').onclick=()=>{selected=null;renderPanel(null);city.reset()};
+
+  const ptrs=new Map();let downX=0,downY=0,moved=false,pinch0=0;
+  const el=renderer.domElement;
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});downX=e.clientX;downY=e.clientY;moved=false;auto=false;idle=0;
+    if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
+  el.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);
+    if(ptrs.size===2){p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0){wantRad=Math.max(7,Math.min(50,wantRad*pinch0/d))}pinch0=d;moved=true;return}
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+    if(Math.abs(e.clientX-downX)+Math.abs(e.clientY-downY)>6)moved=true;
+    theta-=dx*0.006;phi=Math.max(0.25,Math.min(1.45,phi-dy*0.005));});
+  const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;if(!moved&&ptrs.size===0)pick(e)};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId)});
+  el.addEventListener('wheel',e=>{e.preventDefault();wantRad=Math.max(7,Math.min(50,wantRad*(1+Math.sign(e.deltaY)*0.1)))},{passive:false});
+  const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
+  function pick(e){const r=el.getBoundingClientRect();v2.x=((e.clientX-r.left)/r.width)*2-1;v2.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(v2,cam);
+    const hit=ray.intersectObjects(towers,false)[0];if(hit)select(hit.object.userData.sa.id)}
+  el.addEventListener('mousemove',e=>{if(ptrs.size)return;const r=el.getBoundingClientRect();v2.x=((e.clientX-r.left)/r.width)*2-1;v2.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(v2,cam);el.style.cursor=ray.intersectObjects(towers,false).length?'pointer':'grab'});
+
+  city.resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  new ResizeObserver(()=>city.resize()).observe(stage);city.resize();
+
+  let t0=performance.now();
+  function loop(now){
+    requestAnimationFrame(loop);
+    const dt=Math.min(0.05,(now-t0)/1000);t0=now;
+    if(!city.active)return;
+    idle+=dt;if(idle>8&&!selected&&!matchMedia('(prefers-reduced-motion: reduce)').matches)auto=true;
+    if(auto)theta+=dt*0.08;
+    tgt.lerp(want,0.07);rad+=(wantRad-rad)*0.07;
+    cam.position.set(tgt.x+rad*Math.sin(phi)*Math.cos(theta),tgt.y+rad*Math.cos(phi),tgt.z+rad*Math.sin(phi)*Math.sin(theta));
+    cam.lookAt(tgt);
+    towers.forEach(m=>{const s=selected&&m.userData.sa===selected;const ty=s?1.12+Math.sin(now/300)*0.04:1;m.scale.y+=(ty-m.scale.y)*0.15;m.position.y=m.userData.base+m.userData.h*m.scale.y/2});
+    pts.rotation.y+=dt*0.01;
+    renderer.render(scene,cam);
+  }
+  city.paint();requestAnimationFrame(loop);
+})();
+
+/* ---------- Opinion Machine ---------- */
+const op={nature:'none',mat:'no',perv:'no'};
+function segInit(id,key){document.querySelectorAll(id+' button').forEach(b=>b.onclick=()=>{op[key]=b.dataset.v;if(key==='nature'&&b.dataset.v==='none'){op.mat='no';op.perv='no'}if(key==='mat'&&b.dataset.v==='no')op.perv='no';if(key==='mat'&&b.dataset.v==='yes'&&op.nature==='none')op.nature='mis';opRender()})}
+segInit('#opNature','nature');segInit('#opMat','mat');segInit('#opPerv','perv');
+const OPS={
+ un:{n:'Unmodified',c:'var(--ok)',q:'…the financial statements give a true and fair view…',w:'SA 700. Clean opinion.'},
+ qm:{n:'Qualified',c:'var(--gold)',q:'Except for the effects of the matter described…',w:'SA 705. Misstatement is material but contained.'},
+ qs:{n:'Qualified',c:'var(--gold)',q:'Except for the possible effects of the matter described…',w:'SA 705. Missing evidence, possible effects material but contained. Note the word "possible".'},
+ ad:{n:'Adverse',c:'var(--tick)',q:'…the financial statements do not give a true and fair view…',w:'SA 705. Misstatement is material and pervasive.'},
+ di:{n:'Disclaimer',c:'var(--c-o)',q:'We do not express an opinion on the financial statements…',w:'SA 705. Can\'t get enough evidence and possible effects are material and pervasive.'}
+};
+let lastKey='';
+function opKey(){if(op.nature==='none'||op.mat==='no')return 'un';if(op.nature==='mis')return op.perv==='yes'?'ad':'qm';return op.perv==='yes'?'di':'qs'}
+function opRender(){
+  [['#opNature','nature'],['#opMat','mat'],['#opPerv','perv']].forEach(([id,k])=>document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',op[k]===b.dataset.v)));
+  document.querySelectorAll('#opPerv button').forEach(b=>b.disabled=op.mat==='no');
+  const k=opKey(),o=OPS[k];
+  if(k!==lastKey){
+    const f=$('#flip');const turned=f.classList.contains('turn');
+    const target=turned?$('#faceA'):$('#faceB');
+    target.style.background=`linear-gradient(135deg, color-mix(in srgb, ${o.c} 26%, var(--panel)), var(--panel))`;
+    target.innerHTML=`<span class="lbl2" style="margin:0">Your opinion</span><div class="big" style="color:${o.c}">${o.n}</div><q>${o.q}</q><small style="color:var(--muted);margin-top:8px">${o.w}</small>`;
+    if(lastKey)f.classList.toggle('turn');else{$('#faceA').innerHTML=target.innerHTML;$('#faceA').style.background=target.style.background}
+    lastKey=k;
+  }
+  const lit=(a,b)=>{const m={qm:'mis-no',ad:'mis-yes',qs:'saae-no',di:'saae-yes'};return m[k]===a+'-'+b?'lit':''};
+  $('#matrix').innerHTML=`<div class="h"></div><div class="h">Material, not pervasive</div><div class="h">Material and pervasive</div>
+  <div class="h">Misstated</div><div class="${lit('mis','no')}">Qualified</div><div class="${lit('mis','yes')}">Adverse</div>
+  <div class="h">No evidence</div><div class="${lit('saae','no')}">Qualified</div><div class="${lit('saae','yes')}">Disclaimer</div>`;
+}
+opRender();
+
+const CHOICES=['Unmodified','Unmodified + Emphasis of Matter','Unmodified + Material Uncertainty (GC) section','Qualified','Adverse','Disclaimer'];
+const CASES=[
+ {t:'Closing inventory is overstated by ₹80 lakh. Materiality is ₹25 lakh. Nothing else in the FS is affected and management refuses to fix it.',a:3,e:'Material misstatement confined to one item, so not pervasive. Qualified: "except for the effects of…".'},
+ {t:'The company didn\'t consolidate a subsidiary that holds 70% of the group\'s assets. Management won\'t change it.',a:4,e:'A misstatement that distorts the group FS as a whole is material and pervasive. Adverse.'},
+ {t:'A fire destroyed most accounting records. You can\'t verify revenue, expenses, receivables or payables.',a:5,e:'Inability to get evidence with possible effects across the whole FS: material and pervasive. Disclaimer.'},
+ {t:'You couldn\'t attend the inventory count at one overseas branch. That inventory is material but everything else checks out.',a:3,e:'Lack of evidence, possible effect material but contained. Qualified: "except for the possible effects of…".'},
+ {t:'The company has defaulted on a big loan and may not survive. Management discloses this uncertainty fully and properly.',a:2,e:'SA 570: material uncertainty with adequate disclosure. Unmodified opinion plus a separate "Material Uncertainty Related to Going Concern" section.'},
+ {t:'A major lawsuit\'s outcome is uncertain. It\'s properly disclosed, it isn\'t a going concern issue, and you think users must notice it.',a:1,e:'SA 706: the matter is disclosed in the FS and fundamental to understanding them. Unmodified with an Emphasis of Matter paragraph.'},
+ {t:'You found a ₹40,000 error in prepaid expenses. Materiality is ₹25 lakh. Management decides not to correct it.',a:0,e:'Immaterial individually and in aggregate. Unmodified. You still record it under SA 450 if it\'s above clearly trivial.'},
+ {t:'The company is shutting down next month, but the FS are still prepared on a going concern basis.',a:4,e:'SA 570: going concern basis is inappropriate. That\'s an Adverse opinion.'},
+ {t:'After you accepted the audit, management stops you from contacting any customers or banks. Possible effects are material and pervasive, and you can\'t withdraw.',a:5,e:'Management-imposed scope limitation with pervasive possible effects. Disclaimer (withdraw if law allows).'}
+];
+let caseOrder=[],ci=0,cScore=0,cDone=0,answered=false;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function caseStart(){caseOrder=shuffle(CASES);ci=0;cScore=0;cDone=0;caseShow()}
+function caseShow(){
+  answered=false;const c=caseOrder[ci];
+  $('#caseText').textContent=c.t;$('#caseFb').textContent='';
+  $('#caseScore').textContent=`Case ${ci+1} of ${caseOrder.length} · ${cScore}/${cDone} right`;
+  $('#caseOpts').innerHTML=CHOICES.map((x,i)=>`<button data-i="${i}">${x}</button>`).join('');
+  document.querySelectorAll('#caseOpts button').forEach(b=>b.onclick=()=>{
+    if(answered)return;answered=true;cDone++;const i=+b.dataset.i;
+    const ok=i===c.a;if(ok)cScore++;
+    b.classList.add(ok?'right':'wrong');document.querySelector(`#caseOpts button[data-i="${c.a}"]`).classList.add('right');
+    $('#caseFb').innerHTML=(ok?'<b style="color:var(--ok)">Correct. </b>':'<b style="color:var(--tick)">Not quite. </b>')+c.e;
+    $('#caseScore').textContent=`Case ${ci+1} of ${caseOrder.length} · ${cScore}/${cDone} right`;
+    $('#caseNext').textContent=ci===caseOrder.length-1?'Play again':'Next case';
+  });
+}
+$('#caseNext').onclick=()=>{if(ci>=caseOrder.length-1){caseStart();$('#caseNext').textContent='Next case';return}ci++;caseShow()};
+caseStart();
+
+/* ---------- Risk Lab ---------- */
+function holes(n,seed){let s='';let r=seed;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};for(let i=0;i<n;i++){const sz=14+rnd()*22;s+=`<span style="width:${sz}px;height:${sz}px;left:${rnd()*80+5}%;top:${rnd()*75+5}%"></span>`}return s}
+function risk(){
+  const ir=+$('#ir').value,cr=+$('#cr').value,ar=+$('#ar').value;
+  const rmm=ir*cr;const dr=Math.min(1,ar/rmm);
+  $('#irO').textContent=Math.round(ir*100)+'%';$('#crO').textContent=Math.round(cr*100)+'%';$('#arO').textContent=Math.round(ar*100)+'%';
+  $('#formula').innerHTML=`AR = IR × CR × DR<br>DR = ${ar.toFixed(2)} ÷ (${ir.toFixed(2)} × ${cr.toFixed(2)}) = <b style="color:var(--gold)">${(dr*100).toFixed(1)}%</b>`;
+  const layers=[{n:'Inherent',v:ir,c:'#ff8a5c'},{n:'Control',v:cr,c:'#7aa7ff'},{n:'Detection (you)',v:dr,c:'#f3c25b'}];
+  $('#stack').innerHTML=layers.map((l,i)=>`<div class="layer" style="background:${l.c};opacity:.9;transform:translateZ(${i*55}px)">${holes(Math.max(1,Math.round(l.v*10)),i*7+3)}<em>${l.n} ${Math.round(l.v*100)}%</em></div>`).join('');
+  let v,t;
+  if(dr<0.15){v='Go deep';t='Allowed detection risk is very low. Extensive substantive testing: bigger samples, tests of details at or near year-end, more experienced team, external confirmations.'}
+  else if(dr<0.4){v='Balanced';t='Moderate detection risk. A mix of tests of controls and substantive procedures; some interim work is fine.'}
+  else{v='Lighter touch';t='Inherent and control risk are low, so you can accept higher detection risk: smaller samples, more analytical procedures, more interim work. Substantive procedures for material items are still required (SA 330).'}
+  $('#riskVerdict').textContent=v;$('#riskText').textContent=t;
+}
+['#ir','#cr','#ar'].forEach(s=>$(s).oninput=risk);risk();
+
+/* ---------- Materiality ---------- */
+const BM={pbt:{min:3,max:10,def:5,hint:'Common practice 5–10% of profit before tax.'},rev:{min:0.5,max:2,def:1,hint:'Common practice 0.5–2% of revenue.'},ta:{min:0.5,max:2,def:1,hint:'Common practice 1–2% of total assets.'},eq:{min:1,max:5,def:2,hint:'Common practice 1–5% of equity.'}};
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+function setBm(){const b=BM[$('#bm').value];const p=$('#pct');p.min=b.min;p.max=b.max;p.value=b.def;$('#pctHint').textContent=b.hint;mat()}
+function mat(){
+  const amt=+($('#amt').value.replace(/[^0-9.]/g,''))||0;
+  const pct=+$('#pct').value,pm=+$('#pm').value,ct=+$('#ct').value;
+  $('#pctO').textContent=pct+'%';$('#pmO').textContent=pm+'%';$('#ctO').textContent=ct+'%';
+  const om=amt*pct/100,pmv=om*pm/100,ctv=om*ct/100;
+  const tiers=[
+   {n:'Overall materiality',v:om,w:100,c:'var(--tick)',s:'Above this, a misstatement could change a user\'s decision.'},
+   {n:'Performance materiality',v:pmv,w:pm,c:'var(--gold)',s:'Used to set the extent of testing, so small misstatements don\'t add up past overall materiality.'},
+   {n:'Clearly trivial',v:ctv,w:Math.max(ct,2),c:'var(--ok)',s:'Below this, ignore. Above it, accumulate for SA 450.'}
+  ];
+  $('#mtiers').innerHTML=tiers.map(t=>`<div class="tier"><b>${t.n}</b><span class="v">${inr(t.v)}</span><div class="tb"><i style="width:${t.w}%;background:${t.c}"></i></div><small>${t.s}</small></div>`).join('');
+}
+$('#bm').onchange=setBm;$('#amt').oninput=mat;$('#amt').onblur=()=>{const n=+($('#amt').value.replace(/[^0-9.]/g,''))||0;$('#amt').value=Math.round(n).toLocaleString('en-IN')};
+['#pct','#pm','#ct'].forEach(s=>$(s).oninput=mat);setBm();
+
+/* ---------- Audit Trail ---------- */
+const STEPS=['Accept the client & agree terms (SA 210)','Plan: strategy and audit plan (SA 300)','Understand the entity & assess risks (SA 315)','Respond to risks: controls & substantive tests (SA 330)','Gather evidence: confirm, count, sample (SA 500 series)','Evaluate misstatements found (SA 450)','Subsequent events & written representations (SA 560, 580)','Form the opinion & sign the report (SA 700)'];
+let tNext=0,tMiss=0;
+function trailStart(){tNext=0;tMiss=0;const order=shuffle(STEPS.map((s,i)=>({s,i})));
+  $('#trail').innerHTML=order.map(o=>`<button data-i="${o.i}"><span class="n">?</span><span>${o.s}</span></button>`).join('');
+  document.querySelectorAll('#trail button').forEach(b=>b.onclick=()=>{
+    if(b.classList.contains('ok'))return;const i=+b.dataset.i;
+    if(i===tNext){b.classList.add('ok');b.querySelector('.n').textContent=i+1;tNext++}
+    else{tMiss++;b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad')}
+    trailScore();
+  });trailScore()}
+function trailScore(){$('#trailScore').textContent=tNext===STEPS.length?`Done with ${tMiss} wrong tap${tMiss===1?'':'s'}${tMiss===0?'. Flawless.':''}`:`${tNext}/${STEPS.length} placed · ${tMiss} wrong taps`}
+$('#trailReset').onclick=trailStart;trailStart();
+
+/* ---------- Quiz ---------- */
+const Q=[
+ {q:'Under SA 240, which fraud risk can never be rebutted?',o:['Risk of management override of controls','Risk of fraud in revenue recognition','Risk of misappropriation of assets','Risk of error in estimates'],e:'Revenue recognition is a rebuttable presumption. Management override is present in every entity, so it\'s never rebutted.'},
+ {q:'The final audit file should ordinarily be assembled within:',o:['60 days after the date of the auditor\'s report','30 days after the balance sheet date','90 days after the AGM','7 years of the report date'],e:'SA 230 says 60 days. Seven years is the minimum retention period under SQC 1.'},
+ {q:'Written representations under SA 580 should be dated:',o:['As near as practicable to, but not after, the auditor\'s report date','On the balance sheet date','After the auditor\'s report date','On the date the FS are approved by shareholders'],e:'They must cover the whole period up to the report, so they\'re dated as close to it as possible, never after.'},
+ {q:'Auditor can\'t obtain sufficient appropriate evidence and the possible effects are material and pervasive. The opinion is:',o:['Disclaimer of opinion','Adverse opinion','Qualified opinion','Unmodified with Emphasis of Matter'],e:'SA 705: lack of evidence + pervasive = disclaimer. Adverse is for actual misstatements.'},
+ {q:'A material uncertainty about going concern is adequately disclosed. How does the report deal with it?',o:['Unmodified opinion with a separate "Material Uncertainty Related to Going Concern" section','Qualified opinion','Emphasis of Matter paragraph','Adverse opinion'],e:'SA 570 (Revised) moved this out of EOM into its own section.'},
+ {q:'Key Audit Matters are selected from:',o:['Matters communicated with those charged with governance','All misstatements identified','Matters raised by shareholders','Matters in the Directors\' Report'],e:'SA 701 funnel: communicated with TCWG → required significant auditor attention → of most significance.'},
+ {q:'The five components of internal control are described in:',o:['SA 315','SA 330','SA 265','SA 500'],e:'SA 315: control environment, risk assessment, information system, control activities, monitoring.'},
+ {q:'Audit risk is a function of:',o:['Risk of material misstatement and detection risk','Inherent risk and sampling risk','Control risk and business risk','Materiality and sampling risk'],e:'SA 200: AR = RMM × DR, where RMM = inherent risk × control risk.'},
+ {q:'If the auditor relies on controls tested in earlier audits, they must be retested at least once in every:',o:['Third audit','Second audit','Fifth audit','Audit, without exception'],e:'SA 330. But controls that address significant risks must be tested in the current period.'},
+ {q:'In a negative confirmation request, the confirming party responds:',o:['Only if it disagrees with the information','Always, whether it agrees or not','Only if the balance is above materiality','Never; it\'s only informational'],e:'SA 505. That\'s why silence on a negative confirmation is weak evidence.'},
+ {q:'An Emphasis of Matter paragraph refers to a matter that is:',o:['Already presented or disclosed in the financial statements','Not presented or disclosed in the FS','A reason to qualify the opinion','Always a Key Audit Matter'],e:'SA 706: EOM points to something inside the FS. Other Matter points outside.'},
+ {q:'A Type 2 report from a service auditor covers:',o:['Design, implementation and operating effectiveness over a period','Design and implementation at a specified date only','Only the service organisation\'s financial statements','Only fraud risks'],e:'SA 402: Type 1 is a snapshot, Type 2 also tests effectiveness over a period.'},
+ {q:'Which of these is NOT a precondition for an audit under SA 210?',o:['Auditor guarantees all fraud will be detected','An acceptable financial reporting framework','Management acknowledges responsibility for preparing the FS','Management agrees to give unrestricted access to information'],e:'An audit gives reasonable assurance, never a guarantee.'},
+ {q:'Joint auditors are responsible jointly and severally for:',o:['Work not divided among them and decisions taken jointly','Work allocated to each of the other auditors','Only the work of the senior-most auditor','Nothing; each is responsible only for themselves'],e:'SA 299: allocated work belongs to each auditor; undivided work is shared.'},
+ {q:'Between the FS date and the auditor\'s report date, under SA 560 the auditor must:',o:['Perform procedures to identify subsequent events','Wait for management to report any events','Do nothing until the FS are issued','Only review board minutes after the AGM'],e:'Before the report date the duty is active. After it, the auditor reacts only to facts that become known.'},
+ {q:'Which audit evidence is generally the most reliable?',o:['A confirmation sent directly to the auditor by a third party','A photocopy of a supplier invoice given by the client','An oral explanation from the accountant','An internally generated report with weak controls'],e:'SA 500: external, direct, documentary and original evidence ranks highest.'},
+ {q:'Under SA 610 in India, internal auditors providing direct assistance to the external auditor is:',o:['Not permitted','Permitted for all procedures','Permitted only for listed entities','Mandatory for significant risks'],e:'The ICAI version doesn\'t allow direct assistance. The external auditor may use internal audit\'s work, not its people.'},
+ {q:'Performance materiality is set lower than overall materiality mainly to:',o:['Reduce the risk that uncorrected and undetected misstatements together exceed materiality','Reduce the audit fee','Satisfy the client','Avoid testing controls'],e:'SA 320: it\'s a buffer against aggregation risk.'}
+];
+let qs=[],qi=0,qScore=0,streak=0,best=store.get('sa-best',0),qAns=false;
+function qStart(){qs=shuffle(Q);qi=0;qScore=0;streak=0;qShow()}
+function qShow(){
+  qAns=false;const c=qs[qi];const opts=shuffle(c.o.map((t,i)=>({t,i})));
+  $('#qCount').textContent=`Question ${qi+1} of ${qs.length} · Score ${qScore} · Best ${best}`;
+  $('#qStreak').textContent=streak>1?`🔥 ${streak} in a row`:'';
+  $('#qq').textContent=c.q;$('#qfb').textContent='';
+  $('#qopts').innerHTML=opts.map(o=>`<button data-i="${o.i}">${o.t}</button>`).join('');
+  $('#qnext').textContent=qi===qs.length-1?'See result':'Next question';
+  document.querySelectorAll('#qopts button').forEach(b=>b.onclick=()=>{
+    if(qAns)return;qAns=true;const ok=+b.dataset.i===0;
+    if(ok){qScore++;streak++}else streak=0;
+    b.classList.add(ok?'right':'wrong');document.querySelector('#qopts button[data-i="0"]').classList.add('right');
+    $('#qfb').innerHTML=(ok?'<b style="color:var(--ok)">Right. </b>':'<b style="color:var(--tick)">Not this one. </b>')+c.e;
+    $('#qStreak').textContent=streak>1?`🔥 ${streak} in a row`:'';
+    $('#qCount').textContent=`Question ${qi+1} of ${qs.length} · Score ${qScore} · Best ${best}`;
+  });
+}
+$('#qnext').onclick=()=>{
+  if(qi<qs.length-1){qi++;qShow();return}
+  if(qi===qs.length){qStart();return}
+  if(qScore>best){best=qScore;store.set('sa-best',best)}
+  const pct=Math.round(qScore/qs.length*100);
+  $('#qq').textContent=`You scored ${qScore} / ${qs.length} (${pct}%)`;
+  $('#qopts').innerHTML='';$('#qStreak').textContent='';
+  $('#qfb').textContent=pct>=80?'Exam-ready on these. Go mark some towers gold.':pct>=50?'Solid base. Revisit the towers you missed in the 3D city.':'Start with the 3D city: tap each tower and read its exam trap, then come back.';
+  $('#qCount').textContent=`Best ${best}`;$('#qnext').textContent='Play again';qi=qs.length;
+};
+qStart();
+
+/* ---------- init ---------- */
+renderLegend();renderChips();renderPanel(null);updateProg();
+show(location.hash.slice(1)||'city');
+})();
+</script>
+
+</body></html>

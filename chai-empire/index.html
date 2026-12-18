@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chai Empire</title>
+<meta name="claude:search" content="A 30-day business simulation game where you run a roadside chai stall in India. Each morning you read the weather and news, set your price and recipe, decide how many cups to prepare, hire a helper and buy upgrades, then see the day's sales, profit and reputation. Add a samosa counter, check tomorrow's forecast, unlock achievements and grow from one cart to three stalls. Like a lemonade-stand tycoon game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively street-market, warm and a little cheeky
+IDEA: a painted chai cart and the shopkeeper's daily hisaab notebook
+PICTURE: the stall scene: cart, kettle steam, weather and a queue that grows with sales
+COLOUR and TYPE: cardamom green, chai caramel, turmeric yellow on white; Baloo 2 for everything
+LAYOUT: status strip, scene, morning plan, evening report, shop, cash chart */
+:root{color-scheme:light dark;--bg:light-dark(#f2f5f1,#0d1a14);--card:light-dark(#fff,#15251d);--ink:light-dark(#16241d,#e9f0ea);--mut:light-dark(#5b6b62,#9db1a5);--line:light-dark(#dde5df,#24382d);--gr:#1f4d3a;--car:#b8742a;--yel:#f2b705;--red:#c2402e;--ok:#2f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(14px,3vw,32px) 14px 60px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+
+<style>
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(36px,6vw,50px);line-height:1;margin:0;font-weight:800;color:var(--gr)}
+:root[data-theme=dark] h1{color:#9fd3b5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) h1{color:#9fd3b5}}
+.status{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 12px;line-height:1.2}
+.chip small{display:block;color:var(--mut);font-size:12px}.chip b{font-size:20px}
+.scene{margin-top:14px;border-radius:20px;overflow:hidden;position:relative;aspect-ratio:16/7;background:#bfe3ef}
+@media(max-width:560px){.scene{aspect-ratio:4/3}}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.steam{animation:rise 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes rise{0%{opacity:0;transform:translateY(6px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-22px)}}
+.rain{animation:fall 0.7s linear infinite}@keyframes fall{to{transform:translateY(24px)}}
+.banner{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.92);color:#16241d;border-radius:12px;padding:6px 12px;font-weight:700;max-width:calc(100% - 24px)}
+</style>
+<div class="head"><h1>Chai Empire</h1>
+ <div class="status"><span class="chip"><small>Day</small><b class="num" id="day">1</b> / 30</span><span class="chip"><small>Cash</small><b class="num" id="cash">₹4,000</b></span><span class="chip"><small>Reputation</small><b class="num" id="rep">40</b>/100</span></div></div>
+<div class="scene" aria-hidden="true"><svg id="scene" viewBox="0 0 800 350" preserveAspectRatio="xMidYMid slice"></svg><div class="banner" id="banner"></div></div>
+
+<style>
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;margin-top:18px;align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.card h2{margin:0 0 8px;font-size:24px;line-height:1.15}
+.news{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--yel) 18%,transparent)}
+.ctl{margin:12px 0}
+.ctl label{display:flex;justify-content:space-between;font-weight:700}
+.ctl label span{color:var(--mut);font-weight:500;font-size:15px}
+.ctl input[type=range]{width:100%;accent-color:var(--car);height:32px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.seg button{padding:4px 2px;line-height:1.15;font-size:15px}.seg button small{display:block;color:var(--mut);font-size:12px}
+.seg button[aria-pressed=true]{background:var(--gr);color:#fff;border-color:var(--gr)}.seg button[aria-pressed=true] small{color:#cfe6d8}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;font-weight:700}
+.tog button[aria-pressed=true]{background:var(--gr);color:#fff;border-color:var(--gr)}
+.est{font-size:15px;color:var(--mut);margin:6px 0 12px}
+.go{width:100%;background:var(--car);color:#fff;border:0;font-weight:800;font-size:20px;min-height:52px}
+.go:disabled{opacity:.5}
+</style>
+<div class="cols">
+ <section class="card" id="plan">
+  <h2 id="planh">Morning plan</h2>
+  <p class="news" id="news"></p>
+  <div class="ctl"><label>Recipe <span id="rcost"></span></label><div class="seg" id="recipe"></div></div>
+  <div class="ctl"><label for="price">Price per cup <span><b class="num" id="pricev">₹15</b></span></label><input type="range" id="price" min="6" max="40" value="15"></div>
+  <div class="ctl"><label for="cups">Cups to prepare <span><b class="num" id="cupsv">150</b> · cost <b class="num" id="cupc">₹0</b></span></label><input type="range" id="cups" min="0" max="900" step="10" value="150"></div>
+  <div class="ctl" id="samctl" hidden><label for="samn">Samosas to fry <span><b class="num" id="samnv">0</b> · ₹7 each</span></label><input type="range" id="samn" min="0" max="400" step="10" value="0"><label for="samp" style="margin-top:6px">Samosa price <span><b class="num" id="sampv">₹15</b></span></label><input type="range" id="samp" min="8" max="30" value="15"></div>
+  <div class="tog"><span>Hire a helper at every stall<br><small style="color:var(--mut);font-weight:500">₹350 a stall per day, serves 130 more cups</small></span><button id="helper" aria-pressed="false">No helper</button></div>
+  <p class="est" id="est"></p>
+  <button class="go" id="go">Open the stall</button>
+ </section>
+
+<style>
+.rep h3{margin:0 0 6px;font-size:20px}
+.lines{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:16px;margin:8px 0}
+.lines span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lines .tot{font-weight:800;border-top:1px solid var(--line);padding-top:4px}
+.pos{color:var(--ok)}.neg{color:var(--red)}
+.say{font-style:italic;color:var(--mut);margin:6px 0 0}
+.shop{display:grid;gap:8px;margin-top:6px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.item b{display:block}.item small{color:var(--mut);display:block;line-height:1.3}
+.item button{font-weight:700;white-space:nowrap}
+.item.own{opacity:.6}
+.achs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.badge{border:1px dashed var(--line);border-radius:12px;padding:6px 10px;line-height:1.25;color:var(--mut)}.badge b{display:block;font-size:15px}.badge small{font-size:12px}
+.badge.got{border:1px solid var(--yel);background:color-mix(in srgb,var(--yel) 16%,transparent);color:var(--ink)}
+.unlock{margin:8px 0 0;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--yel) 25%,transparent)}
+</style>
+ <div>
+  <section class="card rep" id="report"><h3>Yesterday's hisaab</h3><p class="say">Nothing yet. Plan your first morning and open the stall.</p></section>
+  <section class="card" style="margin-top:14px"><h2>Upgrades</h2><div class="shop" id="shop"></div></section>
+  <section class="card" style="margin-top:14px"><h2>Achievements</h2><div class="achs" id="ach"></div></section>
+ </div>
+</div>
+
+<style>
+.chartc{margin-top:18px}
+.fig{position:relative;height:200px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.endbox{position:fixed;inset:0;background:rgba(10,20,15,.6);display:none;place-items:center;padding:16px;z-index:5}
+.endbox.on{display:grid}
+.endc{background:var(--card);border-radius:20px;padding:22px;max-width:440px;width:100%;text-align:center}
+.endc h2{font-size:34px;margin:0;line-height:1.1;color:var(--car)}
+.endc p{margin:8px 0}
+.endc .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.endc .pri{background:var(--car);color:#fff;border:0;font-weight:800}
+.how{margin-top:18px;color:var(--mut);font-size:15px}
+</style>
+<section class="card chartc"><h2>Cash over the month</h2><div class="fig"><svg id="chart" role="img" aria-label="Cash at the end of each day"></svg></div></section>
+<p class="how">How it works: rainy and cold days bring the most chai drinkers, hot days the fewest. Customers compare your price with the recipe's fair price, and reputation rises when they get good value and don't find you sold out. Unsold chai is thrown away at night. Every stall pays ₹200 a day in rent.</p>
+<div class="endbox" id="end" role="dialog" aria-modal="true" aria-labelledby="endt"><div class="endc"><h2 id="endt"></h2><p id="endp"></p><p id="endb" style="color:var(--mut)"></p><div class="row"><button class="pri" id="again">Play another month</button><button id="close">See my month</button></div></div></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fm=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const R=[{k:'plain',n:'Plain',c:4.5,ref:10,a:1.1},{k:'adrak',n:'Adrak',c:6,ref:13,a:1.05},{k:'masala',n:'Masala',c:7,ref:16,a:1},{k:'kesar',n:'Kesar',c:17,ref:24,a:.55}];
+const W={hot:{n:'Hot and sunny',m:.7},mild:{n:'Mild and pleasant',m:1},rainy:{n:'Rainy',m:1.4},cold:{n:'Cold morning',m:1.5}};
+const LOC=[{n:'Street corner',m:1},{n:'Railway station',m:1.35},{n:'College gate',m:1.15}];
+const UP=[
+ {k:'samosa',n:'Samosa counter',d:'Fry samosas next to the chai. Lots of chai drinkers add one.',c:1200},
+ {k:'qr',n:'UPI QR code',d:'No more lost sales for want of change. +6% customers.',c:500},
+ {k:'license',n:'Trade licence',d:'Inspections no longer cost you a fine.',c:1000},
+ {k:'sign',n:'Painted signboard',d:'People spot you from across the road. +10% customers.',c:1500},
+ {k:'stove',n:'Second stove',d:'Every stall serves 40 more cups a day.',c:2500},
+ {k:'stall2',n:'Stall at the railway station',d:'A new stall with 35% more passers-by. Rent ₹200 a day.',c:8000},
+ {k:'stall3',n:'Stall at the college gate',d:'A third stall, 15% busier than the street corner.',c:14000,req:'stall2'}];
+const EV=[
+ {k:'milk',t:'Milk prices jumped 25% this morning.',cost:1.25},
+ {k:'match',t:'India plays tonight. Crowds are gathering around every TV.',dem:1.4},
+ {k:'rival',t:'A rival chai stall opened next door.',dem:.8,days:3},
+ {k:'gas',t:'The gas cylinder delivery is late. You can only run half your stoves today.',cap:.5},
+ {k:'exam',t:'Exam week at the college. Students need chai.',dem:1.15},
+ {k:'inspect',t:'Word is a municipal inspector is doing rounds today.',fine:600}];
+const KEY='chaiEmpire.v1';
+const ACH=[
+ {k:'k1',n:'First big day',d:'Make ₹1,000 profit in a day'},
+ {k:'k300',n:'Rush hour',d:'Sell 300 cups in one day'},
+ {k:'perfect',n:'Perfect day',d:'Nothing thrown away, nobody turned away (100+ cups)'},
+ {k:'rep75',n:'Local legend',d:'Reach reputation 75'},
+ {k:'s2',n:'Expansion',d:'Open a second stall'},
+ {k:'s3',n:'Chain',d:'Run three stalls'},
+ {k:'sam100',n:'Samosa king',d:'Sell 100 samosas in a day'},
+ {k:'c25',n:'Lakh in sight',d:'Hold ₹25,000 in cash'}];
+let best={},achv={};try{best=JSON.parse(localStorage.getItem(KEY)||'{}')||{};achv=JSON.parse(localStorage.getItem(KEY+'.ach')||'{}')||{}}catch(e){}
+let G;
+function newGame(){G={day:1,cash:4000,rep:40,own:{},helper:false,recipe:'masala',price:16,cups:150,samN:0,samP:15,hist:[4000],buffs:[],last:null,done:false,st:{cups:0,sam:0,bestDay:null,bestDayN:0}};morning();render()}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function morning(){
+ const pickW=()=>{const wk=[.22,.38,.22,.18],r=Math.random();return r<wk[0]?'hot':r<wk[0]+wk[1]?'mild':r<wk[0]+wk[1]+wk[2]?'rainy':'cold'};
+ G.w=G.wNext||pickW();G.wNext=pickW();G.fc=Math.random()<.75?G.wNext:['hot','mild','rainy','cold'].filter(x=>x!==G.wNext)[Math.floor(Math.random()*3)];
+ G.milk=rnd(.92,1.1);G.ev=null;G.fest=G.day===10||G.day===24;
+ if(!G.fest&&Math.random()<.38){let pool=EV.slice();if(G.rep>65&&Math.random()<.35)G.ev={k:'viral',t:'A food vlogger posted a reel about your chai. It is going viral.',dem:1.35,days:3};else G.ev=pool[Math.floor(Math.random()*pool.length)]}
+ if(G.ev&&G.ev.days){G.buffs.push({m:G.ev.dem,left:G.ev.days,k:G.ev.k})}
+ G.weekend=G.day%7===6||G.day%7===0;
+}
+const stalls=()=>1+(G.own.stall2?1:0)+(G.own.stall3?1:0);
+const rec=()=>R.find(r=>r.k===G.recipe);
+function capacity(){const per=150+(G.own.stove?40:0)+(G.helper?130:0);return Math.round(per*stalls()*(G.ev&&G.ev.cap?G.ev.cap:1))}
+function unitCost(){return rec().c*G.milk*(G.ev&&G.ev.cost?G.ev.cost:1)}
+function demandAt(price){
+ const r=rec(),repM=.6+G.rep/100*.8,pm=Math.max(.05,Math.min(1.5,1-(price>r.ref?1.6:1.2)*(price-r.ref)/r.ref));
+ let m=r.a*W[G.w].m*(G.fest?1.6:1)*(G.weekend?1.15:1)*repM*pm*(G.own.sign?1.1:1)*(G.own.qr?1.06:1);
+ if(G.ev&&G.ev.dem&&!G.ev.days)m*=G.ev.dem;
+ G.buffs.forEach(b=>m*=b.m);
+ let base=0;LOC.slice(0,stalls()).forEach(l=>base+=210*l.m);
+ return base*m;
+}
+function render(){
+ $('day').textContent=Math.min(G.day,30);$('cash').textContent=fm(G.cash);$('rep').textContent=Math.round(G.rep);
+ const news=[`<b>${W[G.w].n}.</b>`];if(G.fest)news.push('A festival in the city: expect big crowds all day.');if(G.ev)news.push(G.ev.t);if(G.weekend)news.push('Weekend, so a little busier.');if(G.day<=3)news.push(['<br><i>Tip: rainy and cold days sell the most chai. Check tomorrow\'s forecast at the bottom of this plan.</i>','<br><i>Tip: if people walk away, make more cups or hire a helper. If you throw chai away, make fewer.</i>','<br><i>Tip: upgrades pay for themselves. A second stall at the station is the big one.</i>'][G.day-1]);
+ G.buffs.filter(b=>G.ev?b.k!==G.ev.k:true).forEach(b=>news.push(b.k==='rival'?`The rival stall is still pulling customers (${b.left} more day${b.left>1?'s':''}).`:`The viral reel is still bringing people (${b.left} more day${b.left>1?'s':''}).`));
+ $('news').innerHTML=news.join(' ');
+ $('planh').textContent=`Day ${G.day} morning`;
+ $('recipe').innerHTML=R.map(r=>`<button data-r="${r.k}" aria-pressed="${G.recipe===r.k}">${r.n}<small>fair ₹${r.ref}${r.k==='kesar'?', fewer buyers':''}</small></button>`).join('');
+ $('price').value=G.price;$('pricev').textContent=fm(G.price);
+ $('cups').max=Math.max(300,capacity()+100);$('cups').value=G.cups;$('cupsv').textContent=G.cups;
+ const uc=unitCost();$('rcost').textContent=`costs ${fm(uc*10/10).replace('₹','₹')} a cup today`;$('rcost').textContent=`₹${uc.toFixed(1)} a cup today`;$('cupc').textContent=fm(G.cups*uc);
+ $('helper').setAttribute('aria-pressed',G.helper);$('helper').textContent=G.helper?'Helper hired':'No helper';
+ const cap=capacity(),dem=demandAt(G.price),prep=G.cups*uc,fixed=200*stalls()+(G.helper?350*stalls():0);
+ $('samctl').hidden=!G.own.samosa;$('samn').value=G.samN;$('samnv').textContent=G.samN;$('samp').value=G.samP;$('sampv').textContent=fm(G.samP);
+ const samCost=G.own.samosa?G.samN*7:0;
+ $('est').innerHTML=`You can serve up to <b>${cap}</b> cups across ${stalls()} stall${stalls()>1?'s':''}. Today's fixed costs: ${fm(fixed)}.${G.cash<prep+samCost?' <b style="color:var(--red)">Not enough cash to prepare this much.</b>':G.cash<prep+samCost+fixed?' <b style="color:var(--red)">Careful: if sales are slow you could go broke today.</b>':''}<br>Tomorrow's forecast: <b>${W[G.fc].n.toLowerCase()}</b> (forecasts are right about 3 times in 4).`;
+ $('go').disabled=G.done||G.cash<prep+samCost;
+ $('ach').innerHTML=ACH.map(a=>`<span class="badge ${achv[a.k]?'got':''}" title="${a.d}"><b>${a.n}</b><small>${a.d}</small></span>`).join('');
+ $('shop').innerHTML=UP.map(u=>{const own=G.own[u.k],lock=u.req&&!G.own[u.req];return `<div class="item ${own?'own':''}"><div><b>${u.n} · ${fm(u.c)}</b><small>${u.d}</small></div>${own?'<span>Owned</span>':lock?'<span style="color:var(--mut);font-size:14px">Needs station stall</span>':`<button data-buy="${u.k}" ${G.cash<u.c||G.done?'disabled':''}>Buy</button>`}</div>`}).join('');
+ drawScene();drawChart();
+}
+function drawScene(){
+ const w=G.w,sold=G.last?G.last.sold:0,q=Math.min(14,Math.round(sold/40));
+ const sky={hot:['#ffd98a','#ffefc7'],mild:['#9fd6ea','#dff1f6'],rainy:['#6f8594','#a9b8c1'],cold:['#b9cddc','#e7eef3']}[w];
+ let s=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="800" height="350" fill="url(#sk)"/>`;
+ if(w==='hot')s+='<circle cx="680" cy="70" r="40" fill="#ffb703"/><circle cx="680" cy="70" r="58" fill="#ffb703" opacity=".25"/>';
+ if(w==='mild')s+='<circle cx="660" cy="70" r="30" fill="#ffd166"/><g fill="#fff" opacity=".9"><ellipse cx="200" cy="70" rx="60" ry="18"/><ellipse cx="240" cy="58" rx="40" ry="18"/></g>';
+ if(w==='rainy'||w==='cold')s+='<g fill="#fff" opacity=".85"><ellipse cx="180" cy="60" rx="90" ry="24"/><ellipse cx="240" cy="44" rx="60" ry="24"/><ellipse cx="560" cy="70" rx="100" ry="26"/><ellipse cx="620" cy="52" rx="60" ry="22"/></g>';
+ if(w==='rainy'){s+='<g class="rain" stroke="#dbe7ee" stroke-width="2" opacity=".8">';for(let i=0;i<46;i++){const x=(i*37)%800,y=(i*53)%260;s+=`<line x1="${x}" y1="${y}" x2="${x-6}" y2="${y+16}"/>`}s+='</g>'}
+ if(G.fest)s+='<path d="M0 20 Q200 60 400 20 T800 20" fill="none" stroke="#7a4b1d" stroke-width="2"/>'+[...Array(16)].map((_,i)=>{const x=25+i*50,y=20+Math.sin(i*.8)*8+18;return `<path d="M${x-10} ${y-14} L${x+10} ${y-14} L${x} ${y+6}Z" fill="${['#e63946','#f2b705','#2a9d8f','#e76f51'][i%4]}"/>`}).join('');
+ s+='<rect y="268" width="800" height="82" fill="#9a9288"/><rect y="262" width="800" height="10" fill="#7d766d"/>';
+ for(let i=0;i<stalls()-1;i++)s+=`<g transform="translate(${60+i*120} 200) scale(.45)"><rect x="0" y="60" width="200" height="90" fill="#7a4b1d"/><path d="M-10 60 L210 60 L190 10 L10 10Z" fill="#1f4d3a"/></g>`;
+ s+='<g transform="translate(330 120)"><rect x="0" y="80" width="230" height="70" rx="6" fill="#8a5523"/><rect x="0" y="80" width="230" height="10" fill="#6d3f16"/><circle cx="40" cy="160" r="18" fill="#333"/><circle cx="190" cy="160" r="18" fill="#333"/><circle cx="40" cy="160" r="7" fill="#999"/><circle cx="190" cy="160" r="7" fill="#999"/>';
+ s+='<rect x="8" y="10" width="6" height="72" fill="#6d3f16"/><rect x="216" y="10" width="6" height="72" fill="#6d3f16"/>';
+ for(let i=0;i<8;i++)s+=`<path d="M${-14+i*32} 0 L${18+i*32} 0 L${18+i*32} 22 Q${2+i*32} 34 ${-14+i*32} 22Z" fill="${i%2?'#f2b705':'#1f4d3a'}"/>`;
+ s+=`<rect x="60" y="40" width="110" height="26" rx="4" fill="#fff8e7"/><text x="115" y="58" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="15" fill="#1f4d3a">CHAI ₹${G.price}</text>`;
+ s+='<rect x="150" y="62" width="40" height="20" rx="4" fill="#5a5a5a"/><path d="M155 62 Q170 40 185 62Z" fill="#c0c0c0"/><path d="M185 56 L196 50" stroke="#c0c0c0" stroke-width="4"/>';
+ s+='<g fill="#fff" opacity=".8"><circle class="steam" cx="168" cy="34" r="6"/><circle class="steam" cx="176" cy="26" r="5" style="animation-delay:.8s"/><circle class="steam" cx="162" cy="20" r="4" style="animation-delay:1.6s"/></g>';
+ if(G.own.sign)s+='<rect x="236" y="-20" width="70" height="40" rx="4" fill="#f2b705"/><text x="271" y="6" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="13" fill="#1f4d3a">CHAI!</text>';
+ s+='</g>';
+ for(let i=0;i<q;i++){const x=i<7?300-i*22:330+(i-7)*30,y=i<7?248:322,c=['#e63946','#2a9d8f','#264653','#e76f51','#6d597a'][i%5];s+=`<g transform="translate(${x} ${y})"><circle r="8" cy="-10" fill="#a0673e"/><rect x="-8" y="0" width="16" height="22" rx="5" fill="${c}"/></g>`}
+ $('scene').innerHTML=s;
+ $('banner').textContent=G.last?(G.last.sold?`Yesterday: ${G.last.sold} cups sold, ${G.last.profit>=0?'profit':'loss'} ${fm(Math.abs(G.last.profit))}`:'Yesterday: no sales'):'Your cart is ready. Plan the morning below.';
+}
+function drawChart(){
+ const s=$('chart'),W2=s.clientWidth||600,H=s.clientHeight||200,h=G.hist,max=Math.max(...h,5000),min=Math.min(0,...h);
+ const x=i=>36+i/30*(W2-50),y=v=>H-24-(v-min)/(max-min)*(H-44);
+ let g=`<line x1="36" x2="${W2-14}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+ [0,10,20,30].forEach(d=>g+=`<text x="${x(d)}" y="${H-6}" font-size="12" text-anchor="${d===30?'end':d===0?'start':'middle'}" fill="var(--mut)">Day ${d}</text>`);
+ g+=`<text x="34" y="${y(max)+4}" font-size="12" text-anchor="end" fill="var(--mut)">${fm(max).replace(',000','k').replace(',00,000','L')}</text>`;
+ if(best.cash)g+=`<line x1="36" x2="${W2-14}" y1="${y(Math.min(best.cash,max))}" y2="${y(Math.min(best.cash,max))}" stroke="var(--car)" stroke-dasharray="4 4" opacity=".6"/><text x="${W2-14}" y="${y(Math.min(best.cash,max))-4}" font-size="12" text-anchor="end" fill="var(--car)">Best month ${fm(best.cash)}</text>`;
+ g+=`<polyline fill="none" stroke="var(--gr)" stroke-width="3" points="${h.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}"/>`;
+ g+=`<circle cx="${x(h.length-1)}" cy="${y(h[h.length-1])}" r="5" fill="var(--car)"/>`;
+ s.innerHTML=g;
+}
+function openDay(){
+ const uc=unitCost(),cap=capacity(),dem=Math.round(demandAt(G.price)*rnd(.9,1.1)),prepCost=G.cups*uc;
+ const sold=Math.max(0,Math.min(dem,cap,G.cups)),rev=sold*G.price,rent=200*stalls(),wage=G.helper?350*stalls():0;
+ const fine=G.ev&&G.ev.fine&&!G.own.license?G.ev.fine:0;
+ let samSold=0,samRev=0,samCost=0;
+ if(G.own.samosa&&G.samN>0){const att=.38*Math.max(.05,Math.min(1.4,1-(G.samP>15?1.5:1.1)*(G.samP-15)/15))*(.7+G.rep/100*.6)*((G.w==='rainy'||G.w==='cold')?1.2:1);samSold=Math.min(G.samN,Math.round(sold*att*rnd(.9,1.1)));samRev=samSold*G.samP;samCost=G.samN*7}
+ const profit=rev-prepCost-rent-wage-fine+samRev-samCost;
+ const value=rec().ref/G.price,served=dem?Math.min(dem,cap,G.cups)/dem:1;
+ let dr=.8+(value-1)*8+Math.min(0,served-.85)*12+(G.recipe==='kesar'?1:G.recipe==='plain'?-.6:0);dr=Math.max(-6,Math.min(6,dr));
+ G.rep=Math.max(0,Math.min(100,G.rep+dr));G.cash+=profit;
+ const turned=Math.max(0,dem-sold),waste=Math.max(0,G.cups-sold);
+ G.last={sold,rev,prepCost,rent,wage,fine,profit,turned,waste,dr,dem,samSold};
+ G.st.cups+=sold;G.st.sam+=samSold;if(G.st.bestDay===null||profit>G.st.bestDay){G.st.bestDay=profit;G.st.bestDayN=G.day}
+ const newA=[];const got=k=>{if(!achv[k]){achv[k]=1;newA.push(ACH.find(a=>a.k===k).n)}};
+ if(profit>=1000)got('k1');if(sold>=300)got('k300');if(sold>=100&&turned===0&&waste===0)got('perfect');if(G.rep>=75)got('rep75');if(G.own.stall2)got('s2');if(G.own.stall3)got('s3');if(samSold>=100)got('sam100');if(G.cash>=25000)got('c25');
+ if(newA.length){try{localStorage.setItem(KEY+'.ach',JSON.stringify(achv))}catch(e){}}
+ G.hist.push(G.cash);
+ let say=turned>40?`${turned} people walked away with no chai. Make more, or hire a helper.`:waste>60?`You threw away ${waste} cups. Prepare fewer, or price lower to sell more.`:value<.8?'Customers are grumbling about the price.':value>1.25?'Customers love the value. You could charge a little more.':'A solid day. The regulars are happy.';
+ if(fine)say=`The inspector fined you ${fm(fine)}. A trade licence would have saved that.`;
+ $('report').innerHTML=`<h3>Day ${G.day} hisaab</h3><div class="lines"><span>${sold} cups × ${fm(G.price)}</span><span class="pos">+${fm(rev)}</span><span>Chai prepared (${G.cups} cups)</span><span class="neg">−${fm(prepCost)}</span><span>Rent, ${stalls()} stall${stalls()>1?'s':''}</span><span class="neg">−${fm(rent)}</span>${wage?`<span>Helper wages</span><span class="neg">−${fm(wage)}</span>`:''}${fine?`<span>Inspection fine</span><span class="neg">−${fm(fine)}</span>`:''}${samCost?`<span>${samSold} samosas × ${fm(G.samP)} , after frying cost of ${G.samN}</span><span class="${samRev-samCost>=0?'pos':'neg'}">${samRev-samCost>=0?'+':'−'}${fm(Math.abs(samRev-samCost))}</span>`:''}<span class="tot">Profit</span><span class="tot ${profit>=0?'pos':'neg'}">${profit>=0?'+':'−'}${fm(Math.abs(profit))}</span></div><p class="say">${say} Reputation ${dr>=0?'up':'down'} ${Math.abs(dr).toFixed(1)}.</p>${newA.length?`<p class="unlock">Achievement unlocked: <b>${newA.join(', ')}</b></p>`:''}`;
+ G.buffs.forEach(b=>b.left--);G.buffs=G.buffs.filter(b=>b.left>0);
+ G.day++;
+ if(G.day>30||G.cash<0){finish();return}
+ morning();render();
+}
+function finish(){G.done=true;render();
+ const c=G.cash,title=c>=120000?'Chai Empire tycoon':c>=60000?'Chai Baron':c>=25000?'Famous chaiwala':c>=8000?'Neighbourhood favourite':'Back to the drawing board';
+ const isBest=!best.cash||c>best.cash;if(isBest){best.cash=c;try{localStorage.setItem(KEY,JSON.stringify(best))}catch(e){}}
+ $('endt').textContent=title;$('endp').innerHTML=`You finished the month with <b>${fm(c)}</b>, ${stalls()} stall${stalls()>1?'s':''} and a reputation of ${Math.round(G.rep)}.`;
+ $('endb').innerHTML=`${G.st.cups.toLocaleString('en-IN')} cups and ${G.st.sam.toLocaleString('en-IN')} samosas sold. Best day: day ${G.st.bestDayN}, ${fm(G.st.bestDay||0)} profit. Achievements: ${Object.keys(achv).length} of ${ACH.length}.<br>${isBest?'That is your best month yet.':`Your best month: ${fm(best.cash)}.`}`;
+ $('end').classList.add('on');$('again').focus()}
+$('recipe').onclick=e=>{const b=e.target.closest('button');if(!b)return;G.recipe=b.dataset.r;G.price=rec().ref;render()};
+$('price').oninput=e=>{G.price=+e.target.value;render()};
+$('cups').oninput=e=>{G.cups=+e.target.value;render()};
+$('helper').onclick=()=>{G.helper=!G.helper;render()};
+$('samn').oninput=e=>{G.samN=+e.target.value;render()};
+$('samp').oninput=e=>{G.samP=+e.target.value;render()};
+$('go').onclick=()=>{if(!G.done)openDay()};
+$('shop').onclick=e=>{const b=e.target.closest('[data-buy]');if(!b)return;const u=UP.find(x=>x.k===b.dataset.buy);if(G.cash>=u.c){G.cash-=u.c;G.own[u.k]=true;G.hist[G.hist.length-1]=G.cash;render()}};
+$('again').onclick=()=>{$('end').classList.remove('on');newGame()};
+$('close').onclick=()=>$('end').classList.remove('on');
+new ResizeObserver(()=>drawChart()).observe($('chart'));
+newGame();
+window.__ce={get G(){return G},openDay,newGame,demandAt,capacity,unitCost,UP,R};
+}
+</script>
+</body></html>

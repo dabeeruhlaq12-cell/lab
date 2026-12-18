@@ -1,0 +1,1259 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Heartbench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: lab bench. Reading panel on the left, live specimen on the right, ECG paper docked under the specimen. */
+:root{
+  --bg:#0c0d14; --panel:#13141f; --raise:#1b1d2b; --line:#2a2d40; --fg:#ecebf3; --muted:#9a9cb3;
+  --oxy:#ff5d58; --deoxy:#6293ff; --cond:#f5c451; --good:#57c98d; --bad:#ff7a6e;
+  --stage-a:#171a2b; --stage-b:#08090e;
+  --paper:#fbf2ec; --grid1:#f3d2c9; --grid2:#e6a092; --trace:#1d1a24;
+  --f-display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#eceef4; --panel:#ffffff; --raise:#f4f5f9; --line:#dcdfe9; --fg:#161824; --muted:#5c5f77;
+    --oxy:#d63a35; --deoxy:#2f63d6; --cond:#a8770a; --good:#1f8a57; --bad:#c2402f;
+    --stage-a:#ffffff; --stage-b:#d9dde8; color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#eceef4; --panel:#ffffff; --raise:#f4f5f9; --line:#dcdfe9; --fg:#161824; --muted:#5c5f77;
+  --oxy:#d63a35; --deoxy:#2f63d6; --cond:#a8770a; --good:#1f8a57; --bad:#c2402f;
+  --stage-a:#ffffff; --stage-b:#d9dde8; color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5;overflow:hidden}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cond);outline-offset:2px}
+
+.app{height:100%;display:grid;grid-template-columns:minmax(330px,410px) minmax(0,1fr);gap:14px;
+  padding-block:14px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+
+/* ---------- panel ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:auto;min-width:0;display:flex;flex-direction:column}
+.brand{flex:none;padding:18px 20px 12px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1;margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.brand h1 svg{flex:none}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.hr{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.hr b{color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
+input[type=range]{accent-color:var(--oxy);width:100%}
+.tabs{flex:none;position:sticky;top:0;z-index:3;background:var(--panel);display:flex;gap:4px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs button{flex:none;border:1px solid transparent;background:none;padding:6px 11px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:500;font-size:13px}
+.tabs button[aria-selected=true]{background:var(--raise);border-color:var(--line);color:var(--fg)}
+.mod{padding:18px 20px 28px;display:grid;gap:14px;align-content:start}
+.mod h2{font-family:var(--f-display);font-weight:700;font-size:22px;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.mod h3{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:8px 0 0;font-weight:600}
+.mod p{margin:0}
+.lede{color:var(--muted)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.facts div{background:var(--raise);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.facts span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.facts b{font-family:var(--f-mono);font-weight:500;font-size:14px}
+ul.list{margin:0;padding-left:18px;display:grid;gap:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:none;border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.cgroup{display:grid;gap:6px}
+.cgroup h4{margin:0;font-size:12px;font-weight:600;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{overflow-x:auto}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:s}
+ol.steps li{counter-increment:s}
+ol.steps button{width:100%;text-align:left;background:var(--raise);border:1px solid transparent;border-radius:10px;padding:10px 12px 10px 44px;position:relative;cursor:pointer;display:grid;gap:2px}
+ol.steps button::before{content:counter(s);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:12px;background:var(--panel);border:1px solid var(--line)}
+ol.steps button:hover{border-color:var(--line)}
+ol.steps b{font-weight:600}
+ol.steps span{color:var(--muted);font-size:13px}
+.co{background:var(--raise);border-radius:10px;padding:12px;font-family:var(--f-mono);font-size:13px;display:grid;gap:4px}
+.co strong{font-size:22px;font-weight:500;color:var(--oxy)}
+.wig{background:var(--raise);border-radius:12px;padding:8px}
+.wig canvas{width:100%;height:330px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:none;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+.note{background:var(--raise);border-radius:10px;padding:12px;display:grid;gap:6px;font-size:13.5px}
+.note b{font-weight:600}
+.btn{border:1px solid var(--line);background:var(--raise);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500}
+.btn.primary{background:var(--oxy);border-color:var(--oxy);color:#fff}
+.condgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.condgrid button{text-align:left;border:1px solid var(--line);background:none;border-radius:10px;padding:8px 10px;cursor:pointer;font-size:13px;line-height:1.3}
+.condgrid button small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:11px;margin-top:2px}
+.condgrid button[aria-pressed=true]{border-color:var(--oxy);background:var(--raise)}
+.conddetail{display:grid;gap:10px}
+.conddetail h3{margin:0}
+.conddetail ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.disclaim{font-size:12px;color:var(--muted)}
+.quiz{display:grid;gap:10px}
+.quiz .q{font-weight:600;font-size:15px;text-wrap:pretty}
+.quiz .opts{display:grid;gap:6px}
+.quiz .opts button{text-align:left;border:1px solid var(--line);background:none;border-radius:10px;padding:9px 12px;cursor:pointer}
+.quiz .opts button.right{border-color:var(--good);background:color-mix(in srgb, var(--good) 14%, transparent)}
+.quiz .opts button.wrong{border-color:var(--bad);background:color-mix(in srgb, var(--bad) 12%, transparent)}
+.quiz .meta{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.quiz .row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- stage ---------- */
+.stage{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-width:0;
+  background:radial-gradient(ellipse 70% 60% at 55% 40%, var(--stage-a), var(--stage-b))}
+#gl{position:absolute;inset:0}
+#gl canvas{display:block;width:100%;height:100%;touch-action:none}
+.topbar{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;pointer-events:none;z-index:2}
+.topbar > *{pointer-events:auto}
+.group{display:flex;flex-wrap:wrap;gap:4px;background:color-mix(in srgb, var(--panel) 82%, transparent);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:4px}
+.group button{border:none;background:none;border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer;color:var(--muted);font-weight:500}
+.group button[aria-pressed=true]{background:var(--raise);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+.group button:hover{color:var(--fg)}
+.cutrow{display:flex;align-items:center;gap:8px;padding:2px 8px;font-size:12px;color:var(--muted)}
+.cutrow input{width:110px}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--fg);
+  display:flex;align-items:center;gap:6px;margin:-6px 0 0 -4px;text-shadow:0 1px 3px var(--bg)}
+.lbl::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--fg);box-shadow:0 0 0 2px var(--bg)}
+.phase{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:2;background:color-mix(in srgb, var(--panel) 85%, transparent);border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-family:var(--f-mono);font-size:12px;white-space:nowrap}
+.phase b{color:var(--cond);font-weight:500}
+.card{position:absolute;left:10px;bottom:144px;z-index:3;width:min(360px, calc(100% - 20px));max-height:calc(100% - 210px);overflow:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.card header{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.card h3{margin:0;font-family:var(--f-display);font-size:19px;font-weight:700;line-height:1.15}
+.card .sub{font-size:12px;color:var(--muted);font-style:italic}
+.card ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
+.card .x{border:none;background:var(--raise);width:28px;height:28px;border-radius:50%;cursor:pointer;flex:none}
+.card .tag{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--cond);font-weight:600}
+.ecg{position:absolute;left:10px;right:10px;bottom:10px;height:122px;border-radius:10px;overflow:hidden;background:var(--paper);z-index:2;border:1px solid var(--grid2)}
+.ecg canvas{width:100%;height:100%;display:block}
+.ecg .meta{position:absolute;left:10px;top:6px;font-family:var(--f-mono);font-size:11.5px;color:var(--trace);display:flex;gap:14px;flex-wrap:wrap;pointer-events:none}
+.ecg .meta b{font-weight:500}
+.ecg .lead{position:absolute;right:10px;top:6px;font-family:var(--f-mono);font-size:11px;color:#8a4a40}
+.fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+
+@media (max-width: 860px){
+  html,body{height:auto}
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;height:auto}
+  .stage{order:-1;height:66vh;min-height:460px}
+  .panel{overflow:visible}
+  .tabs{top:0}
+  .ecg{height:104px}
+  .card{bottom:124px;max-height:calc(100% - 190px)}
+  .phase{bottom:126px}
+  .cutrow input{width:80px}
+}
+@media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto!important} }
+</style>
+
+<div class="app">
+  <aside class="panel" aria-label="Lessons">
+    <div class="brand">
+      <h1><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M1 14h5l2-5 3 11 3-15 3 9h8" fill="none" stroke="var(--oxy)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Heartbench</h1>
+      <p>An interactive 3D cardiology atlas. Rotate it, slice it, make it sick, listen to it.</p>
+      <label class="hr" for="hrRange"><span>Sinus rate</span><input id="hrRange" type="range" min="40" max="160" value="72"><b id="hrVal">72 bpm</b></label>
+    </div>
+    <nav class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-tab="anatomy" aria-selected="true">Anatomy</button>
+      <button role="tab" data-tab="flow" aria-selected="false">Blood flow</button>
+      <button role="tab" data-tab="cycle" aria-selected="false">Cardiac cycle</button>
+      <button role="tab" data-tab="conduction" aria-selected="false">Conduction &amp; ECG</button>
+      <button role="tab" data-tab="coronary" aria-selected="false">Coronaries</button>
+      <button role="tab" data-tab="patho" aria-selected="false">Pathology lab</button>
+      <button role="tab" data-tab="quiz" aria-selected="false">Quiz</button>
+    </nav>
+
+    <section class="mod" data-mod="anatomy">
+      <h2>Anatomy</h2>
+      <p class="lede">Drag to rotate, scroll or pinch to zoom, tap any structure to read about it. Slide <b>Section</b> (top right) to cut the heart into a four-chamber view.</p>
+      <div class="facts">
+        <div><span>Mass</span><b>250–350 g</b></div>
+        <div><span>LV wall</span><b>8–12 mm</b></div>
+        <div><span>RV wall</span><b>3–5 mm</b></div>
+        <div><span>Apex beat</span><b>L 5th ICS, MCL</b></div>
+      </div>
+      <h3>Borders on a PA chest X-ray</h3>
+      <ul class="list">
+        <li><b>Right border:</b> right atrium (SVC above it).</li>
+        <li><b>Left border:</b> left ventricle and left auricle; aortic knuckle and pulmonary trunk above.</li>
+        <li><b>Inferior border:</b> mostly right ventricle, LV at the apex.</li>
+        <li><b>Base (posterior surface):</b> mostly left atrium, sitting right in front of the oesophagus.</li>
+      </ul>
+      <h3>Explore structures</h3>
+      <div id="structChips" class="cgroup" style="gap:12px"></div>
+    </section>
+
+    <section class="mod" data-mod="flow" hidden>
+      <h2>Blood flow</h2>
+      <p class="lede">Blue particles carry deoxygenated blood, red carry oxygenated. Watch them surge each time the ventricles eject. Tap a step to jump to it.</p>
+      <ol class="steps" id="flowSteps"></ol>
+      <h3>Output right now</h3>
+      <div class="co" id="coBox"></div>
+      <h3>Normal pressures (mmHg)</h3>
+      <div class="tbl"><table>
+        <tr><th>Site</th><th>Systolic / diastolic</th><th>Sat O₂</th></tr>
+        <tr><td>Right atrium</td><td class="num">mean 2–6</td><td class="num">~75%</td></tr>
+        <tr><td>Right ventricle</td><td class="num">15–30 / 2–8</td><td class="num">~75%</td></tr>
+        <tr><td>Pulmonary artery</td><td class="num">15–30 / 4–12</td><td class="num">~75%</td></tr>
+        <tr><td>PCWP ≈ left atrium</td><td class="num">mean 6–12</td><td class="num">~98%</td></tr>
+        <tr><td>Left ventricle</td><td class="num">100–140 / 3–12</td><td class="num">~98%</td></tr>
+        <tr><td>Aorta</td><td class="num">100–140 / 60–90</td><td class="num">~98%</td></tr>
+      </table></div>
+      <p class="lede" style="font-size:13px">Both ventricles pump the same stroke volume. The left does it against about five times the pressure, which is why its wall is about three times thicker.</p>
+    </section>
+
+    <section class="mod" data-mod="cycle" hidden>
+      <h2>Cardiac cycle</h2>
+      <p class="lede">The section view shows the four valves opening and closing. The Wiggers diagram follows the same beat; the cursor is where the heart is now. Turn on <b>Slow‑mo</b> to follow it.</p>
+      <div class="wig"><canvas id="wig" aria-label="Wiggers diagram"></canvas></div>
+      <div class="legend">
+        <span><i style="background:var(--oxy)"></i>Aortic pressure</span>
+        <span><i style="background:var(--fg)"></i>LV pressure</span>
+        <span><i style="background:var(--cond)"></i>LA pressure</span>
+        <span><i style="background:var(--deoxy)"></i>LV volume</span>
+      </div>
+      <p class="lede" style="font-size:12.5px">MC mitral closes · AO aortic opens · AC aortic closes · MO mitral opens. Drawn for one beat at 75 bpm.</p>
+      <h3>Phases</h3>
+      <div class="tbl"><table>
+        <tr><th>Phase</th><th>Valves</th><th>What happens</th></tr>
+        <tr><td>Atrial systole</td><td>AV open</td><td>Atrial kick tops up the ventricles. P wave precedes it; JVP <b>a</b> wave.</td></tr>
+        <tr><td>Isovolumetric contraction</td><td>All closed</td><td>Starts with S1. Pressure rises fast, volume is fixed. JVP <b>c</b> wave.</td></tr>
+        <tr><td>Rapid ejection</td><td>Semilunar open</td><td>Most of the stroke volume leaves. Aortic pressure peaks.</td></tr>
+        <tr><td>Reduced ejection</td><td>Semilunar open</td><td>Ventricles repolarise (T wave), outflow slows.</td></tr>
+        <tr><td>Isovolumetric relaxation</td><td>All closed</td><td>Starts with S2 and the dicrotic notch. JVP <b>v</b> wave builds.</td></tr>
+        <tr><td>Rapid filling</td><td>AV open</td><td>Passive filling; S3 here if the ventricle is stiff or overloaded. JVP <b>y</b> descent.</td></tr>
+        <tr><td>Diastasis</td><td>AV open</td><td>Slow filling. This is the phase that disappears first in tachycardia.</td></tr>
+      </table></div>
+      <h3>Auscultation lab</h3>
+      <p class="lede">Pick a lesion and turn on <b>Sound</b> in the top bar. Headphones help. The phono row in the diagram shows where the murmur sits.</p>
+      <div class="seg" id="lesions"></div>
+      <div class="note" id="lesionNote"></div>
+    </section>
+
+    <section class="mod" data-mod="conduction" hidden>
+      <h2>Conduction &amp; ECG</h2>
+      <p class="lede">X‑ray view shows the conduction system lighting up in sync with the lead II strip under the heart. Muscle glows orange while it is depolarised.</p>
+      <ol class="steps" id="condSteps"></ol>
+      <h3>Normal intervals</h3>
+      <div class="tbl"><table>
+        <tr><th>Measure</th><th>Normal</th><th>Meaning</th></tr>
+        <tr><td>P wave</td><td class="num">&lt; 120 ms, &lt; 2.5 mm</td><td>Atrial depolarisation</td></tr>
+        <tr><td>PR interval</td><td class="num">120–200 ms</td><td>Mostly AV‑node delay</td></tr>
+        <tr><td>QRS</td><td class="num">&lt; 120 ms</td><td>Ventricular depolarisation</td></tr>
+        <tr><td>QTc</td><td class="num">&lt; 440 ♂ / 460 ♀</td><td>Depolarisation + repolarisation</td></tr>
+      </table></div>
+      <h3>Pacemaker hierarchy</h3>
+      <div class="facts">
+        <div><span>SA node</span><b>60–100 /min</b></div>
+        <div><span>AV junction</span><b>40–60 /min</b></div>
+        <div><span>Ventricles</span><b>20–40 /min</b></div>
+        <div><span>Purkinje speed</span><b>2–4 m/s</b></div>
+      </div>
+      <h3>Reading the paper</h3>
+      <p>At 25 mm/s one small box is 40 ms and one big box is 200 ms. Rate ≈ 300 ÷ big boxes between two R waves, or 1500 ÷ small boxes. The strip under the heart uses the same grid.</p>
+    </section>
+
+    <section class="mod" data-mod="coronary" hidden>
+      <h2>Coronary circulation</h2>
+      <p class="lede">Turn on territories to see which artery feeds which wall. Tap any vessel for details.</p>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="terrBtn" aria-pressed="false">Show territories</button></div>
+      <div class="chips" id="terrLegend"></div>
+      <div class="tbl"><table>
+        <tr><th>Artery</th><th>Supplies</th><th>STEMI leads</th></tr>
+        <tr><td><b>LAD</b></td><td>Anterior wall, apex, anterior ⅔ of septum</td><td class="num">V1–V4</td></tr>
+        <tr><td><b>LCx</b></td><td>Lateral and posterolateral wall</td><td class="num">I, aVL, V5–V6</td></tr>
+        <tr><td><b>RCA</b></td><td>RA, RV, inferior wall via PDA, SA node (~60%), AV node (~80–90%)</td><td class="num">II, III, aVF (V4R)</td></tr>
+      </table></div>
+      <div class="note"><p><b>Dominance</b> is decided by which artery gives the posterior descending artery. Right dominant in roughly 70–80% of people, left in about 10%, co‑dominant in the rest.</p></div>
+      <div class="note"><p><b>LV perfusion happens mainly in diastole.</b> Systole squeezes the intramural vessels shut. Tachycardia cuts diastole short, so it cuts perfusion time too.</p></div>
+      <div class="note"><p><b>Venous return:</b> great, middle and small cardiac veins drain into the coronary sinus, which opens into the right atrium.</p></div>
+      <div class="chips" id="corChips"></div>
+    </section>
+
+    <section class="mod" data-mod="patho" hidden>
+      <h2>Pathology lab</h2>
+      <p class="lede">Switch the heart into a rhythm or an infarct. The muscle, the valves, the conduction system, blood flow and the ECG all change together.</p>
+      <div class="condgrid" id="condGrid"></div>
+      <article class="conddetail" id="condDetail"></article>
+      <p class="disclaim">For learning. Management lines are short summaries; follow current guidelines and your institution’s protocols.</p>
+    </section>
+
+    <section class="mod" data-mod="quiz" hidden>
+      <h2>Test yourself</h2>
+      <div class="seg" id="quizModes">
+        <button aria-pressed="true" data-qm="concept">Concept MCQs</button>
+        <button aria-pressed="false" data-qm="rhythm">Rhythm spotter</button>
+      </div>
+      <div class="quiz" id="quizBox"></div>
+    </section>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div id="gl"></div>
+    <div id="labels"></div>
+    <div class="topbar">
+      <div class="group" id="views" aria-label="Camera views">
+        <button data-view="reset" title="Bring the heart back to the centre">⟲ Reset</button><button data-view="ant">Front</button><button data-view="post">Back</button><button data-view="left">Left</button><button data-view="apex">Apex</button><button data-view="base">Base</button>
+      </div>
+      <div class="group" id="toggles" aria-label="Display options">
+        <button data-t="labels" aria-pressed="true">Labels</button>
+        <button data-t="xray" aria-pressed="false">X‑ray</button>
+        <button data-t="flow" aria-pressed="false">Flow</button>
+        <button data-t="condSys" aria-pressed="false">Conduction</button>
+        <button data-t="cor" aria-pressed="true">Coronaries</button>
+        <button data-t="book" aria-pressed="false" title="Switch between real tissue colours and textbook red/blue">Textbook colours</button>
+        <button data-t="slow" aria-pressed="false">Slow‑mo</button>
+        <button data-t="sound" aria-pressed="false">Sound</button>
+        <button data-t="play" aria-pressed="true">Beating</button>
+        <label class="cutrow" for="cut">Section <input id="cut" type="range" min="0" max="115" value="0"></label>
+      </div>
+    </div>
+    <div class="phase" id="phase" hidden></div>
+    <div class="card" id="card" hidden>
+      <header><div><div class="tag" id="cTag"></div><h3 id="cTitle"></h3><div class="sub" id="cSub"></div></div><button class="x" id="cClose" aria-label="Close">✕</button></header>
+      <p id="cBody"></p>
+      <ul id="cPearls"></ul>
+    </div>
+    <div class="ecg"><canvas id="ecg"></canvas><div class="meta" id="ecgMeta"></div><div class="lead">Lead II · 25 mm/s</div></div>
+    <div class="fail" id="glfail" hidden>Your browser could not start 3D graphics (WebGL). Try another browser or device.</div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+const gauss=(x,w)=>Math.exp(-(x*x)/(2*w*w));
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =================== CONTENT =================== */
+const INFO={
+ ra:{t:"Right atrium",sub:"Atrium dextrum",tag:"Chamber",b:"Receives deoxygenated blood from the SVC, IVC and coronary sinus. The smooth posterior part (sinus venarum) comes from the sinus venosus; the rough anterior part and auricle carry pectinate muscles. The crista terminalis divides the two.",p:["The SA node sits at the SVC–RA junction, at the top of the crista terminalis.","The fossa ovalis on the septum is the remnant of the foramen ovale; a probe‑patent PFO persists in ~25% of adults.","Forms the right heart border on a PA chest X‑ray."]},
+ rv:{t:"Right ventricle",sub:"Ventriculus dexter",tag:"Chamber",b:"Pumps into the low‑pressure pulmonary circuit, so its free wall is only 3–5 mm thick. Its inflow is trabeculated, with three papillary muscles and the moderator band; its outflow (infundibulum / conus arteriosus) is smooth.",p:["Most anterior chamber, so it is the one most often hit in penetrating chest trauma.","The moderator band (septomarginal trabecula) carries the right bundle branch to the anterior papillary muscle.","Forms most of the inferior border on chest X‑ray."]},
+ la:{t:"Left atrium",sub:"Atrium sinistrum",tag:"Chamber",b:"Receives oxygenated blood from the four pulmonary veins. It is the most posterior chamber and forms most of the base of the heart.",p:["Sits directly in front of the oesophagus: an enlarged LA (e.g. mitral stenosis) can cause dysphagia, and TEE images it best.","The left atrial appendage is where most thrombi form in atrial fibrillation.","Pressure ≈ PCWP, normally 6–12 mmHg."]},
+ lv:{t:"Left ventricle",sub:"Ventriculus sinister",tag:"Chamber",b:"Thickest wall (8–12 mm) because it generates systemic pressure of ~120 mmHg. Forms the apex and most of the left border. Two papillary muscles (anterolateral and posteromedial) tether the mitral leaflets through chordae tendineae.",p:["Apex beat: left 5th intercostal space, midclavicular line. Displaced laterally in LV dilatation.","The posteromedial papillary muscle has a single blood supply (usually the PDA), so it ruptures more often after inferior MI → acute MR.","Normal ejection fraction is about 55–70%."]},
+ aorta:{t:"Aorta",sub:"Ascending aorta, arch, descending aorta",tag:"Great vessel",b:"Starts at the aortic valve. The coronary arteries arise from the aortic sinuses (of Valsalva) just above the cusps. The arch gives three branches: brachiocephalic trunk, left common carotid and left subclavian.",p:["The ligamentum arteriosum joins the arch to the left pulmonary artery; the left recurrent laryngeal nerve hooks under it.","Coarctation usually sits just distal to the left subclavian origin: radio‑femoral delay, rib notching.","Aortic knuckle forms the upper left heart border on X‑ray."]},
+ pt:{t:"Pulmonary trunk",sub:"Truncus pulmonalis",tag:"Great vessel",b:"Carries deoxygenated blood from the RV to the lungs. It divides under the aortic arch into right and left pulmonary arteries; the right one passes behind the ascending aorta and SVC.",p:["Normal mean pulmonary artery pressure is about 10–20 mmHg; pulmonary hypertension is defined as mean PAP > 20 mmHg (2022 ESC/ERS).","In the fetus, the ductus arteriosus shunts blood from here into the aorta."]},
+ svc:{t:"Superior vena cava",sub:"Vena cava superior",tag:"Great vessel",b:"Drains the head, neck, upper limbs and (through the azygos vein) the chest wall into the right atrium.",p:["SVC obstruction: facial plethora, swollen arms, fixed distended neck veins; lung cancer and lymphoma are common causes.","The right internal jugular vein runs straight into it, which is why the JVP reflects right atrial pressure."]},
+ ivc:{t:"Inferior vena cava",sub:"Vena cava inferior",tag:"Great vessel",b:"Drains everything below the diaphragm into the right atrium. In the fetus its Eustachian valve steered oxygen‑rich placental blood across the foramen ovale.",p:["Passes through the diaphragm at T8 with the right phrenic nerve.","Its size and collapse with breathing on bedside ultrasound estimate right atrial pressure."]},
+ pv:{t:"Pulmonary veins",sub:"Venae pulmonales",tag:"Great vessel",b:"Usually four (two right, two left). They are the only veins in the adult that carry oxygenated blood (~98% saturation), returning it to the left atrium.",p:["Ectopic foci in the muscle sleeves around their openings trigger most paroxysmal AF, which is why pulmonary vein isolation is the core AF ablation."]},
+ tricuspid:{t:"Tricuspid valve",sub:"Right atrioventricular valve",tag:"Valve",b:"Anterior, posterior and septal leaflets, tethered by chordae tendineae to three papillary muscles. Closes at the start of systole (part of S1).",p:["Listen at the left lower sternal border.","Right‑sided murmurs get louder on inspiration (Carvallo’s sign for TR).","Endocarditis in people who inject drugs classically affects this valve."]},
+ mitral:{t:"Mitral valve",sub:"Left atrioventricular (bicuspid) valve",tag:"Valve",b:"Anterior and posterior leaflets. Its closure is the main component of S1. The anterior leaflet is in fibrous continuity with the aortic valve.",p:["Listen at the apex; MR radiates to the axilla.","Mitral stenosis gives a loud S1, opening snap and mid‑diastolic rumble. Rheumatic heart disease is still the main cause in India."]},
+ aortic:{t:"Aortic valve",sub:"Valva aortae",tag:"Valve",b:"Three semilunar cusps: right coronary, left coronary and non‑coronary. Closure gives the A2 part of S2.",p:["Listen at the right 2nd intercostal space; the AS murmur radiates to the carotids.","Bicuspid aortic valve (1–2% of people) is the commonest cause of AS in younger patients."]},
+ pulmonary:{t:"Pulmonary valve",sub:"Valva trunci pulmonalis",tag:"Valve",b:"Three semilunar cusps; closure gives P2. P2 normally comes slightly after A2, and the gap widens on inspiration (physiological splitting).",p:["Listen at the left 2nd intercostal space.","Fixed splitting of S2 suggests an atrial septal defect."]},
+ sa:{t:"Sinoatrial node",sub:"Pacemaker of the heart",tag:"Conduction",b:"Fires at 60–100 /min. Its cells have no stable resting potential: the funny current (I_f, HCN channels) drifts them up to threshold in phase 4, and calcium channels fire the upstroke.",p:["Blood supply: SA nodal artery, from the RCA in ~60% and the LCx in ~40%.","Sympathetic tone steepens phase 4 (faster rate); vagal tone flattens it. Ivabradine blocks I_f."]},
+ av:{t:"Atrioventricular node",sub:"In the triangle of Koch",tag:"Conduction",b:"Sits near the opening of the coronary sinus. It slows conduction by ~0.1 s so the ventricles fill before they contract; this delay is most of the PR interval.",p:["Supplied by the AV nodal artery, from the RCA in ~80–90% of people.","Adenosine, β‑blockers, verapamil/diltiazem and digoxin all slow AV‑node conduction."]},
+ his:{t:"Bundle of His",sub:"Atrioventricular bundle",tag:"Conduction",b:"The only normal electrical path through the insulating fibrous skeleton between atria and ventricles. Runs along the membranous septum.",p:["Accessory pathways (WPW, bundle of Kent) bypass the AV node and His: short PR and a delta wave."]},
+ lbb:{t:"Left bundle branch",sub:"Anterior and posterior fascicles",tag:"Conduction",b:"Activates the left ventricle and most of the septum. The septum normally depolarises left to right, which makes the small q waves in V5–V6.",p:["LBBB: QRS ≥ 120 ms, broad notched R in I, aVL, V5–V6, deep S in V1.","New LBBB with chest pain: use Sgarbossa criteria to look for MI."]},
+ rbb:{t:"Right bundle branch",sub:"Crus dextrum",tag:"Conduction",b:"Runs down the right side of the septum and through the moderator band to the anterior papillary muscle.",p:["RBBB: rSR′ (‘M’) in V1, wide slurred S in I and V6. Can be a normal variant."]},
+ purkinje:{t:"Purkinje fibres",sub:"Subendocardial network",tag:"Conduction",b:"The fastest tissue in the heart (2–4 m/s). It spreads the impulse under the endocardium from apex to base, so the ventricles squeeze from the bottom up and push blood toward the outflow tracts.",p:["Intrinsic rate 20–40 /min: this is the ventricular escape rhythm in complete heart block."]},
+ lm:{t:"Left main coronary artery",sub:"From the left aortic sinus",tag:"Coronary",b:"A short trunk (about 1–2 cm) that splits into the LAD and LCx, sometimes with a third ramus intermedius.",p:["Significant left main disease threatens most of the LV and is usually treated with CABG or complex PCI."]},
+ lad:{t:"Left anterior descending",sub:"Anterior interventricular artery",tag:"Coronary",b:"Runs in the anterior interventricular groove toward the apex. Supplies the anterior LV wall, the apex and the anterior two‑thirds of the septum through septal perforators. Diagonals feed the anterolateral wall.",p:["Proximal occlusion is nicknamed the ‘widow maker’.","Anterior STEMI: ST elevation in V1–V4."]},
+ diag:{t:"Diagonal branch",sub:"Branch of the LAD",tag:"Coronary",b:"Runs over the anterolateral wall of the LV.",p:["High lateral MI from a first diagonal shows in I and aVL."]},
+ lcx:{t:"Left circumflex",sub:"Ramus circumflexus",tag:"Coronary",b:"Runs in the left atrioventricular groove around to the back of the heart. Obtuse marginal branches supply the lateral wall.",p:["Lateral MI: I, aVL, V5–V6.","LCx territory is electrically ‘quiet’: a posterior MI may show only ST depression in V1–V3, so record V7–V9."]},
+ om:{t:"Obtuse marginal",sub:"Branch of the LCx",tag:"Coronary",b:"Descends over the lateral (obtuse) margin of the LV.",p:["Often the culprit in lateral wall infarcts."]},
+ rca:{t:"Right coronary artery",sub:"From the right aortic sinus",tag:"Coronary",b:"Runs in the right atrioventricular groove. Supplies the RA, RV, SA node (~60%), AV node (~80–90%) and, in right‑dominant hearts, the inferior wall through the PDA.",p:["Inferior MI: II, III, aVF. Record V4R for RV infarction: hypotension with clear lungs means give fluids and avoid nitrates.","Bradycardia and AV block are common in inferior MI because of the nodal supply."]},
+ am:{t:"Acute marginal branch",sub:"Branch of the RCA",tag:"Coronary",b:"Runs along the acute (inferior right) margin of the heart over the RV.",p:["Supplies the RV free wall."]},
+ cs:{t:"Coronary sinus & cardiac veins",sub:"Sinus coronarius",tag:"Coronary vein",b:"The great cardiac vein climbs beside the LAD, turns into the left AV groove and becomes the coronary sinus on the back of the heart. The middle cardiac vein runs with the PDA, the small cardiac vein with the RCA. The sinus empties into the right atrium next to the tricuspid valve.",p:["The coronary sinus opening is a landmark of the triangle of Koch, which contains the AV node.","CRT pacemakers thread the LV lead through the coronary sinus into a lateral cardiac vein.","A dilated coronary sinus on echo suggests a persistent left SVC."]},
+ pda:{t:"Posterior descending artery",sub:"Posterior interventricular artery",tag:"Coronary",b:"Runs in the posterior interventricular groove. Supplies the inferior wall and posterior third of the septum. The artery it comes from defines dominance.",p:["Usually from the RCA (right dominant); from the LCx in left‑dominant hearts."]}
+};
+const GROUPS=[["Chambers",["ra","rv","la","lv"]],["Great vessels",["aorta","pt","svc","ivc","pv"]],["Valves",["tricuspid","pulmonary","mitral","aortic"]],["Conduction",["sa","av","his","lbb","rbb","purkinje"]],["Coronaries",["lm","lad","diag","lcx","om","rca","am","pda","cs"]]];
+
+const CONDS={
+ normal:{name:"Normal sinus rhythm",tagline:"60–100 /min",gen:"sinus",pr:.16,atria:"normal",vent:"normal",
+   ecg:"Rate 60–100. Every P is followed by a QRS. PR 120–200 ms, QRS < 120 ms. P upright in II.",
+   model:"The SA node fires, the impulse crosses the atria, waits in the AV node, then the His–Purkinje system activates the ventricles from apex to base.",
+   pearls:["Use the rate slider: notice that diastole shrinks far more than systole as the rate rises."]},
+ brady:{name:"Sinus bradycardia",tagline:"< 60 /min",gen:"sinus",hr:45,pr:.17,atria:"normal",vent:"normal",
+   ecg:"Normal P–QRS–T sequence at a rate below 60.",
+   model:"Long diastole: more filling time, bigger stroke volume.",
+   pearls:["Normal in athletes and during sleep.","Causes: β‑blockers, hypothyroidism, hypothermia, inferior MI, raised ICP (Cushing reflex).","Treat only if symptomatic; atropine is first‑line."]},
+ tachy:{name:"Sinus tachycardia",tagline:"> 100 /min",gen:"sinus",hr:125,pr:.14,atria:"normal",vent:"normal",
+   ecg:"Normal P before every QRS, rate above 100. P waves may merge into the preceding T.",
+   model:"Diastole is cut short, so filling time and coronary perfusion time fall.",
+   pearls:["Usually a response, not a disease: fever, pain, anaemia, hypovolaemia, PE, sepsis, thyrotoxicosis.","Treat the cause rather than the rate."]},
+ avb1:{name:"First‑degree AV block",tagline:"PR > 200 ms",gen:"sinus",hr:68,pr:.30,atria:"normal",vent:"normal",
+   ecg:"PR interval fixed and longer than 200 ms (here 300 ms). Every P conducts.",
+   model:"Watch the AV node stay lit longer before the ventricles fire.",
+   pearls:["Usually benign. Causes: AV‑nodal drugs, high vagal tone, inferior MI, rheumatic fever, Lyme carditis."]},
+ wenck:{name:"Mobitz I (Wenckebach)",tagline:"PR lengthens, then drops",gen:"wenck",pr:.16,atria:"normal",vent:"normal",
+   ecg:"PR gets longer beat by beat until one P wave is not followed by a QRS. Grouped beating.",
+   model:"The AV node delay grows each beat until one impulse dies there: the atria contract but the ventricles skip.",
+   pearls:["Block is usually in the AV node; often benign (athletes, sleep, inferior MI).","Contrast Mobitz II: fixed PR with sudden dropped beats, infranodal, needs a pacemaker."]},
+ chb:{name:"Complete heart block",tagline:"Third degree",gen:"chb",atria:"normal",vent:"normal",
+   ecg:"P waves and QRS complexes march independently. Atrial rate > ventricular rate. Broad escape QRS at ~35 /min.",
+   model:"Atria and ventricles beat on their own clocks. Sometimes the atria squeeze against a closed tricuspid valve.",
+   pearls:["That produces cannon a waves in the JVP.","Causes: degenerative fibrosis, inferior or anterior MI, drugs, Lyme, post‑valve surgery.","Needs pacing: temporary or transcutaneous first, then a permanent pacemaker."]},
+ af:{name:"Atrial fibrillation",tagline:"Irregularly irregular",gen:"af",atria:"fib",vent:"normal",
+   ecg:"No P waves, fibrillatory baseline, irregularly irregular R–R intervals.",
+   model:"The atria quiver instead of contracting: no atrial kick and slow, swirling blood in the left atrial appendage.",
+   pearls:["Loss of the atrial kick removes the JVP a wave and can drop cardiac output, especially in stiff ventricles.","Management: rate or rhythm control, and anticoagulation guided by CHA₂DS₂‑VASc.","Mitral stenosis + AF carries a very high stroke risk."]},
+ flutter:{name:"Atrial flutter",tagline:"Sawtooth, 4:1",gen:"flutter",atria:"flutter",vent:"normal",
+   ecg:"Sawtooth flutter waves at ~300 /min, best seen in II, III, aVF. Here every fourth wave conducts (4:1, ~75 /min); 2:1 at ~150 /min is the most common.",
+   model:"A macro re‑entry loop spins around the tricuspid annulus; the internodal path lights up continuously.",
+   pearls:["Any regular narrow tachycardia at exactly 150 /min: think flutter with 2:1 block.","Typical flutter is cured by ablating the cavotricuspid isthmus."]},
+ vt:{name:"Ventricular tachycardia",tagline:"Broad complex, ~180 /min",gen:"vt",atria:"normal",vent:"normal",
+   ecg:"Regular broad QRS (> 120 ms) at ~180 /min. P waves march through independently (AV dissociation); capture and fusion beats clinch it.",
+   model:"An ectopic focus in the LV fires. Activation spreads cell to cell instead of through Purkinje fibres, so it is slow and the QRS is wide. Filling time collapses.",
+   pearls:["Treat any broad complex tachycardia as VT until proven otherwise.","Pulseless: CPR and defibrillation. With pulse but unstable: synchronised cardioversion. Stable: antiarrhythmic such as amiodarone, per local protocol.","Common substrate: scar from old MI."]},
+ vf:{name:"Ventricular fibrillation",tagline:"Cardiac arrest",gen:"vf",atria:"normal",vent:"fib",
+   ecg:"Chaotic, irregular waveform. No identifiable QRS complexes.",
+   model:"The ventricles quiver. The valves barely move and blood flow stops: there is no cardiac output.",
+   pearls:["This is cardiac arrest. Start CPR and defibrillate (unsynchronised) as fast as possible.","Adrenaline and amiodarone follow after the third shock in ALS algorithms.","Commonest cause: acute ischaemia."]},
+ lbbb:{name:"Left bundle branch block",tagline:"QRS ≥ 120 ms",gen:"sinus",hr:72,pr:.16,morph:"lbbb",atria:"normal",vent:"normal",
+   ecg:"Broad QRS ≥ 120 ms, broad notched R in I, aVL, V5–V6, T waves opposite to the QRS.",
+   model:"The left bundle stays dark. The LV is activated late, through the RV and septum, so it contracts out of step.",
+   pearls:["Causes: ischaemic heart disease, hypertension, cardiomyopathy, aortic stenosis.","In heart failure with LBBB, cardiac resynchronisation therapy (CRT) can restore synchrony.","Makes ST segments hard to read: use Sgarbossa criteria."]},
+ stemiA:{name:"Anterior STEMI",tagline:"LAD occlusion",gen:"sinus",hr:96,pr:.16,morph:"stemi",territory:"lad",atria:"normal",vent:"normal",
+   ecg:"ST elevation in V1–V4 (this strip shows the pattern). Reciprocal ST depression may appear inferiorly.",
+   model:"The LAD is blocked at the marker. Its territory (anterior wall, apex, anterior septum) turns pale: ischaemic muscle.",
+   pearls:["Time is muscle. Aspirin and a P2Y12 inhibitor, anticoagulation, and urgent primary PCI; fibrinolysis if PCI cannot happen in time.","Complications: VF in the first hours, LV failure, LV aneurysm and apical thrombus, septal rupture."]},
+ stemiI:{name:"Inferior STEMI",tagline:"Usually RCA",gen:"sinus",hr:56,pr:.22,morph:"stemi",territory:"rca",atria:"normal",vent:"normal",
+   ecg:"ST elevation in II, III, aVF (lead II shown) with reciprocal depression in aVL. Often bradycardia and a longer PR.",
+   model:"The RCA is blocked at the marker. The inferior LV wall and the RV turn pale. The AV node shares this supply, hence the slow rate and long PR.",
+   pearls:["Record right‑sided leads (V4R). RV infarct: hypotension, raised JVP, clear lungs; give fluids and avoid nitrates.","Watch for AV block and papillary muscle rupture (acute MR)."]}
+};
+const COND_ORDER=["normal","brady","tachy","avb1","wenck","chb","af","flutter","vt","vf","lbbb","stemiA","stemiI"];
+
+const LESIONS={
+ normal:{name:"Normal",note:"<b>S1</b> = mitral and tricuspid closure, the start of systole. <b>S2</b> = aortic and pulmonary closure, the end of systole. At rest systole is shorter than diastole, so you hear lub‑dub … lub‑dub."},
+ as:{name:"Aortic stenosis",note:"<b>Ejection systolic, crescendo–decrescendo</b> murmur at the right 2nd ICS radiating to the carotids. Slow‑rising pulse, soft A2. Classic triad: angina, syncope, breathlessness on exertion."},
+ mr:{name:"Mitral regurgitation",note:"<b>Pansystolic</b> murmur at the apex radiating to the axilla, from S1 right up to S2. Soft S1, often an S3."},
+ ar:{name:"Aortic regurgitation",note:"<b>Early diastolic decrescendo</b> murmur at the left sternal edge, loudest sitting forward in expiration. Collapsing (water‑hammer) pulse and a wide pulse pressure."},
+ ms:{name:"Mitral stenosis",note:"<b>Loud S1, opening snap, then a low mid‑diastolic rumble</b> at the apex (left lateral position, bell). Presystolic accentuation from the atrial kick disappears in AF. Mostly rheumatic."}
+};
+
+const QUIZ=[
+ {q:"Which event produces the first heart sound (S1)?",o:["Closure of the aortic and pulmonary valves","Closure of the mitral and tricuspid valves","Opening of the mitral valve","Rapid ventricular filling"],a:1,x:"S1 marks the start of systole: ventricular pressure rises above atrial pressure and the AV valves shut. S2 is closure of the semilunar valves.",go:{tab:"cycle"}},
+ {q:"During isovolumetric contraction…",o:["All four valves are closed and LV pressure rises","The aortic valve is open","LV volume falls fastest","The mitral valve is still open"],a:0,x:"Pressure climbs from ~10 to ~80 mmHg with no change in volume until it exceeds aortic pressure and the aortic valve opens.",go:{tab:"cycle"}},
+ {q:"In most people the AV node is supplied by the…",o:["Left anterior descending","Left circumflex","Right coronary artery","Left main"],a:2,x:"About 80–90% via the AV nodal artery from the RCA, which is why inferior MI often brings bradycardia and AV block.",go:{tab:"coronary"}},
+ {q:"ST elevation in II, III and aVF usually means occlusion of the…",o:["LAD","Diagonal branch","RCA","Left main"],a:2,x:"Inferior wall = RCA in most (right‑dominant) hearts, LCx in left‑dominant ones. Always check V4R for RV involvement.",go:{cond:"stemiI"}},
+ {q:"Which JVP wave disappears in atrial fibrillation?",o:["a wave","c wave","v wave","y descent"],a:0,x:"The a wave is atrial contraction. Fibrillating atria do not contract, so it vanishes.",go:{cond:"af"}},
+ {q:"Cannon a waves are classically seen in…",o:["Mitral stenosis","Complete heart block","Aortic regurgitation","Sinus tachycardia"],a:1,x:"With AV dissociation the atria sometimes contract against a closed tricuspid valve, sending a large pulse up the jugular veins.",go:{cond:"chb"}},
+ {q:"An opening snap followed by a mid‑diastolic rumble at the apex suggests…",o:["Aortic stenosis","Mitral regurgitation","Mitral stenosis","Ventricular septal defect"],a:2,x:"The stiff mitral leaflets snap open, then blood rumbles through the narrow orifice during diastole.",go:{lesion:"ms"}},
+ {q:"The normal PR interval is…",o:["40–80 ms","120–200 ms","200–300 ms","Exactly 160 ms"],a:1,x:"Three to five small boxes. Longer than 200 ms is first‑degree AV block.",go:{cond:"avb1"}},
+ {q:"Why is the LV wall about three times thicker than the RV wall?",o:["It ejects a larger stroke volume","It works against roughly five times the pressure","It contracts first","It has more Purkinje fibres"],a:1,x:"Both ventricles eject the same volume. By Laplace, wall stress ∝ pressure × radius ÷ thickness, so the high‑pressure LV needs a thick wall.",go:{tab:"anatomy",cut:1}},
+ {q:"Most LV coronary blood flow happens during…",o:["Isovolumetric contraction","Ejection","Diastole","Atrial systole"],a:2,x:"Contracting muscle compresses the intramural vessels in systole, so LV perfusion happens mainly in diastole.",go:{tab:"coronary"}},
+ {q:"With a ventricular escape rhythm in complete heart block, the expected rate is about…",o:["60–100 /min","40–60 /min","20–40 /min","Over 100 /min"],a:2,x:"SA node 60–100, AV junction 40–60, ventricular (Purkinje) tissue 20–40. A narrow junctional escape would run 40–60.",go:{cond:"chb"}},
+ {q:"The dicrotic notch on the aortic pressure trace marks…",o:["Mitral valve opening","Aortic valve closure","Atrial contraction","Peak ejection"],a:1,x:"Brief backflow snaps the aortic valve shut at the end of ejection, at the same moment as S2.",go:{tab:"cycle"}},
+ {q:"The right bundle branch reaches the anterior papillary muscle through the…",o:["Crista terminalis","Moderator band","Bachmann’s bundle","Tendon of Todaro"],a:1,x:"The moderator band (septomarginal trabecula) lets the impulse reach the anterior papillary muscle early so the tricuspid valve is braced before ejection.",go:{sel:"rbb"}},
+ {q:"First‑line treatment of pulseless ventricular fibrillation is…",o:["IV adenosine","Synchronised cardioversion","CPR with unsynchronised defibrillation","IV atropine"],a:2,x:"VF is cardiac arrest. Synchronised shocks need a QRS to time to, and VF has none.",go:{cond:"vf"}}
+];
+
+/* =================== STATE =================== */
+const state={tab:"anatomy",book:false,labels:true,xray:false,flow:false,condSys:false,cor:true,slow:false,sound:false,play:true,
+  cut:0,depol:false,territories:false,condKey:"normal",hidden:false,lesion:"normal",hr:72};
+let simT=0;
+
+/* =================== THREE SETUP =================== */
+const stageEl=$("#stage"), glEl=$("#gl");
+let renderer;
+try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }
+catch(e){ $("#glfail").hidden=false; }
+if(!renderer) return;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.localClippingEnabled=true;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.physicallyCorrectLights=false;
+glEl.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(36,1,0.1,100);
+const TARGET=new THREE.Vector3(0.12,0.05,-0.15);
+camera.position.set(0.9,0.6,7.6);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.copy(TARGET);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=2.6;controls.maxDistance=14;controls.enablePan=false;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xfff4ef,0x1c0c12,0.35));
+const key=new THREE.DirectionalLight(0xfff2e6,1.55);key.position.set(3.5,5,6);scene.add(key);
+const rim=new THREE.DirectionalLight(0xb9ccff,1.1);rim.position.set(-5,2.5,-5);scene.add(rim);
+const fillL=new THREE.DirectionalLight(0xffd9cf,0.45);fillL.position.set(-4,-1,5);scene.add(fillL);
+const under=new THREE.DirectionalLight(0xff8a7a,0.3);under.position.set(0,-6,2);scene.add(under);
+// soft-box studio environment for wet specular highlights
+(function(){const pm=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();
+  es.add(new THREE.Mesh(new THREE.BoxGeometry(20,20,20),new THREE.MeshBasicMaterial({color:0x0d0b10,side:THREE.BackSide})));
+  const box=(w,h,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m);};
+  box(8,5,4,7,6,0xffffff);box(3,9,-8,1,-4,0x9db4ff);box(10,2,0,-8,3,0x553033);box(4,4,-5,4,7,0xfff0e0);
+  scene.environment=pm.fromScene(es,0.035).texture;pm.dispose();})();
+
+const heart=new THREE.Group();scene.add(heart);
+
+// four-chamber section plane: keeps points with z <= c + k*y + m*x
+const CUTN=new THREE.Vector3(-0.384,-0.444,-1);const CUTL=CUTN.length();CUTN.normalize();const CUTC=-0.172/CUTL;
+const cutPlane=new THREE.Plane(CUTN.clone(),10);
+function setCut(f){state.cut=f;cutPlane.constant=f<=0.001?10:CUTC+(1-f)*2.4;}
+
+const MUSCLE=new THREE.Color("#a63a35");
+const V3=a=>new THREE.Vector3(a[0],a[1],a[2]);
+function mat(o){return new THREE.MeshStandardMaterial(Object.assign({roughness:.55,metalness:0,clippingPlanes:[cutPlane]},o));}
+const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+// procedural tissue maps: fine circumferential fibre streaks + blotchy surface, periodic in u
+const TISSUE=(function(){
+  const W=768,H=384,P=256;let seed=7;const rnd=new Float32Array(P*P);for(let i=0;i<rnd.length;i++){seed=(seed*16807)%2147483647;rnd[i]=seed/2147483647;}
+  const vn=(x,y,px)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+    const g=(a,b)=>rnd[(((b%P)+P)%P)*P+(((a%px)+px)%px)];const a=g(xi,yi)+(g(xi+1,yi)-g(xi,yi))*u,b=g(xi,yi+1)+(g(xi+1,yi+1)-g(xi,yi+1))*u;return a+(b-a)*v;};
+  const h=new Float32Array(W*H),blot=new Float32Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const nx=x/W,ny=y/H;
+    const b=vn(nx*8,ny*6,8)*.5+vn(nx*32,ny*22,32)*.3+vn(nx*96,ny*60,96)*.2;
+    const fib=vn(nx*20,ny*260,20)*.55+vn(nx*48,ny*420,48)*.3;
+    h[y*W+x]=b*0.55+fib*0.6+vn(nx*192,ny*140,192)*.12;blot[y*W+x]=b;}
+  const mk=(fill)=>{const c=document.createElement("canvas");c.width=W;c.height=H;const ctx=c.getContext("2d");const id=ctx.createImageData(W,H);fill(id.data);ctx.putImageData(id,0,0);return c;};
+  const nc=mk(d=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;const l=h[y*W+(x-1+W)%W],r=h[y*W+(x+1)%W],u=h[Math.max(0,y-1)*W+x],dn=h[Math.min(H-1,y+1)*W+x];
+    let X=(l-r)*3.2,Y=(u-dn)*3.2,Z=1;const L=Math.hypot(X,Y,Z);d[i*4]=(X/L*.5+.5)*255;d[i*4+1]=(Y/L*.5+.5)*255;d[i*4+2]=(Z/L*.5+.5)*255;d[i*4+3]=255;}});
+  const rc=mk(d=>{for(let i=0;i<W*H;i++){const v=(0.32+0.42*blot[i])*255;d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255;}});
+  const nt=new THREE.CanvasTexture(nc),rt=new THREE.CanvasTexture(rc);[nt,rt].forEach(t=>{t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;});
+  return {nt,rt};
+})();
+function tissueMat(o,rep){
+  const nt=rep?TISSUE.nt.clone():TISSUE.nt,rt=rep?TISSUE.rt.clone():TISSUE.rt;
+  if(rep){[nt,rt].forEach(t=>{t.repeat.set(rep[0],rep[1]);t.needsUpdate=true;});}
+  return new THREE.MeshPhysicalMaterial(Object.assign({color:0xffffff,roughness:1,roughnessMap:rt,normalMap:nt,normalScale:new THREE.Vector2(.55,.55),
+    metalness:0,clearcoat:.65,clearcoatRoughness:.26,envMapIntensity:1,clippingPlanes:[cutPlane]},o));
+}
+
+function blobGeo(taper,wob,seg){
+  seg=seg||64;
+  const g=new THREE.SphereGeometry(1,seg,Math.round(seg*.75));
+  const p=g.attributes.position,n=p.count,col=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const w=1+wob*(Math.sin(x*5.3+y*2.7)*Math.sin(z*4.1-y*3.3)+0.45*Math.sin(x*9.1+z*7.3+y*2));
+    let f=1; if(taper&&y<0) f=1+taper*y;
+    p.setXYZ(i,x*f*w,y*w,z*f*w);
+    col[i*3]=MUSCLE.r;col[i*3+1]=MUSCLE.g;col[i*3+2]=MUSCLE.b;
+  }
+  g.setAttribute("color",new THREE.BufferAttribute(col,3));
+  g.computeVertexNormals();
+  return g;
+}
+
+const chambers={},shells=[],pickables=[],matList=[],vesselMats=[],corMats=[];
+function regMat(m,keyName,type,gk){ if(!matList.find(e=>e.m===m)) matList.push({m,key:keyName,type,gk:gk||keyName}); }
+
+function addChamber(k,pos,r,rot,wall,taper,ventricle){
+  const grp=new THREE.Group();grp.position.set(...pos);grp.rotation.set(...rot);heart.add(grp);
+  const pivot=new THREE.Group();const off=ventricle?0.78*r[1]:0;pivot.position.y=off;grp.add(pivot);
+  const geo=blobGeo(taper,0.022,ventricle?110:84);
+  const outer=new THREE.Mesh(geo,tissueMat({vertexColors:true},[2,1]));
+  const cut=new THREE.Mesh(geo,mat({color:0xa8483f,side:THREE.BackSide,roughness:.8}));
+  const inner=new THREE.Mesh(geo,tissueMat({color:0x4a0f14,side:THREE.BackSide,clearcoat:.9},[3,2]));
+  outer.scale.set(...r);cut.scale.set(...r);outer.position.y=cut.position.y=-off;
+  if(ventricle){inner.scale.set(r[0]*wall,r[1]*.9,r[2]*wall);inner.position.y=-off+r[1]*.09;}
+  else{inner.scale.set(r[0]*wall,r[1]*wall,r[2]*wall);}
+  pivot.add(outer,cut,inner);
+  outer.userData={key:k,shell:true};cut.userData={key:k};inner.userData={key:k};
+  shells.push(outer);pickables.push(outer,cut,inner);regMat(outer.material,k,"ch");
+  chambers[k]={grp,pivot,outer,cut,inner,geo};
+}
+addChamber("lv",[0.45,-0.55,-0.15],[0.85,1.25,0.85],[-0.35,0,0.45],0.66,0.45,true);
+addChamber("rv",[-0.15,-0.45,0.4],[0.72,1.05,0.55],[-0.3,0,0.35],0.86,0.4,true);
+addChamber("ra",[-0.85,0.35,0.1],[0.62,0.68,0.6],[0,0,0.1],0.9,0,false);
+addChamber("la",[0.35,0.55,-0.65],[0.72,0.48,0.5],[0,0.15,0],0.9,0,false);
+
+const auricles=[];
+function auricle(k,pos,s,rot){
+  const m=new THREE.Mesh(blobGeo(0.2,0.06,40),chambers[k].outer.material);auricles.push(m);
+  m.position.set(...pos);m.scale.set(...s);m.rotation.set(...rot);m.userData={key:k,shell:true};
+  chambers[k].grp.parent.add(m);shells.push(m);pickables.push(m);
+}
+auricle("ra",[-0.45,0.78,0.48],[0.34,0.2,0.24],[0.4,0,-0.8]);
+auricle("la",[0.98,0.48,-0.05],[0.3,0.17,0.22],[0.3,0.4,0.9]);
+
+function tube(k,pts,rad,color,capEnd){
+  const curve=new THREE.CatmullRomCurve3(pts.map(V3));
+  const m=new THREE.Mesh(new THREE.TubeGeometry(curve,90,rad,24,false),tissueMat({color,normalScale:new THREE.Vector2(.25,.25),clearcoat:.5},[1,6]));vesselMats.push({m,k});
+  m.userData={key:k,shell:true,vessel:true};heart.add(m);shells.push(m);pickables.push(m);regMat(m.material,k,"v");
+  if(capEnd!=null){const s=new THREE.Mesh(new THREE.SphereGeometry(rad,20,14),m.material);s.position.copy(curve.getPoint(capEnd));s.userData=m.userData;heart.add(s);shells.push(s);pickables.push(s);}
+  return curve;
+}
+const ART="#c9443d",PUL="#4e72c8",VEN="#3f5fb6",PVC="#d4544c";
+tube("aorta",[[0.05,0.3,0.05],[0.0,0.9,0.2],[0.05,1.6,0.2],[0.35,2.05,0.0],[0.7,1.95,-0.5],[0.75,1.3,-1.0],[0.6,0.2,-1.35],[0.55,-1.9,-1.3]],0.2,ART,1);
+tube("aorta",[[0.1,1.8,0.18],[0.0,2.2,0.22],[-0.2,2.65,0.25]],0.095,ART,1);
+tube("aorta",[[0.35,1.95,0.0],[0.37,2.3,0.02],[0.38,2.75,0.05]],0.07,ART,1);
+tube("aorta",[[0.55,1.95,-0.25],[0.68,2.3,-0.28],[0.88,2.65,-0.32]],0.075,ART,1);
+tube("pt",[[0.02,0.35,0.55],[0.15,0.8,0.55],[0.32,1.2,0.35],[0.4,1.35,0.0]],0.17,PUL,null);
+tube("pt",[[0.38,1.35,0.02],[0.8,1.35,-0.3],[1.3,1.25,-0.45]],0.12,PUL,1);
+tube("pt",[[0.36,1.3,0.02],[0.0,1.25,-0.45],[-0.6,1.2,-0.6],[-1.1,1.15,-0.65]],0.12,PUL,1);
+tube("svc",[[-0.92,2.15,0.0],[-0.92,1.4,0.02],[-0.88,0.8,0.08]],0.15,VEN,0);
+tube("ivc",[[-0.75,-1.85,-0.35],[-0.8,-0.8,-0.2],[-0.85,-0.1,-0.05]],0.17,VEN,0);
+tube("pv",[[-0.9,0.95,-0.92],[-0.4,0.82,-0.86],[-0.02,0.66,-0.76]],0.075,PVC,0);
+tube("pv",[[-0.9,0.42,-0.86],[-0.4,0.44,-0.86],[-0.02,0.5,-0.76]],0.075,PVC,0);
+tube("pv",[[1.55,0.95,-0.85],[1.12,0.8,-0.8],[0.75,0.66,-0.75]],0.075,PVC,0);
+tube("pv",[[1.55,0.38,-0.85],[1.12,0.44,-0.85],[0.75,0.5,-0.75]],0.075,PVC,0);
+
+/* ---------- valves ---------- */
+const valves={};
+function valve(k,pos,normal,R,n,phase){
+  const g=new THREE.Group();g.position.set(...pos);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),V3(normal).normalize());
+  const ringM=new THREE.MeshStandardMaterial({color:0xefe2cf,roughness:.6});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(R,R*.09,10,44),ringM);ring.rotation.x=Math.PI/2;ring.userData={key:k};g.add(ring);
+  const leafM=new THREE.MeshStandardMaterial({color:0xf3e6d6,roughness:.5,side:THREE.DoubleSide,transparent:true,opacity:.95});
+  regMat(leafM,k,"valve");regMat(ringM,k,"valve");
+  const hinges=[];
+  for(let i=0;i<n;i++){
+    const a=i*2*Math.PI/n+(phase||0);
+    const piv=new THREE.Group();piv.position.set(R*Math.cos(a),0,R*Math.sin(a));piv.rotation.y=-a-Math.PI/2;
+    const h=new THREE.Group();piv.add(h);
+    const b=R*Math.sin(Math.PI/n)*0.98;
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute([-b,0,0, b,0,0, -b*.45,0,R*.6, b*.45,0,R*.6, 0,0,R*.97],3));
+    geo.setIndex([0,1,2, 1,3,2, 2,3,4]);geo.computeVertexNormals();
+    const leaf=new THREE.Mesh(geo,leafM);leaf.userData={key:k};h.add(leaf);pickables.push(leaf);
+    hinges.push(h);g.add(piv);
+  }
+  pickables.push(ring);heart.add(g);
+  valves[k]={g,hinges,open:0};
+}
+valve("tricuspid",[-0.45,0.0,0.3],[0.5,-0.7,0.3],0.28,3,0.3);
+valve("mitral",[0.35,0.14,-0.45],[0.15,-0.85,0.3],0.26,2,0.4);
+valve("pulmonary",[0.03,0.42,0.58],[0.25,1,-0.05],0.16,3,0);
+valve("aortic",[0.05,0.33,0.05],[0,1,0.12],0.17,3,0.5);
+
+/* ---------- conduction ---------- */
+const condGroup=new THREE.Group();heart.add(condGroup);
+function cMat(k,gk){const m=new THREE.MeshStandardMaterial({color:0xf2c14e,emissive:0x000000,roughness:.35});regMat(m,k,"cond",gk);return m;}
+function cTube(k,gk,pts,rad,m){const c=new THREE.CatmullRomCurve3(pts.map(V3));const mesh=new THREE.Mesh(new THREE.TubeGeometry(c,40,rad,8,false),m||cMat(k,gk));mesh.userData={key:k};condGroup.add(mesh);pickables.push(mesh);return mesh;}
+const saNode=new THREE.Mesh(new THREE.SphereGeometry(0.075,20,14),cMat("sa","sa"));saNode.position.set(-0.78,0.95,0.3);saNode.userData={key:"sa"};condGroup.add(saNode);pickables.push(saNode);
+const avNode=new THREE.Mesh(new THREE.SphereGeometry(0.065,20,14),cMat("av","av"));avNode.position.set(-0.28,0.08,0.02);avNode.userData={key:"av"};condGroup.add(avNode);pickables.push(avNode);
+const interM=cMat("sa","inter");
+cTube("sa","inter",[[-0.78,0.95,0.3],[-0.62,0.6,0.25],[-0.42,0.28,0.1],[-0.28,0.08,0.02]],0.018,interM);
+cTube("sa","inter",[[-0.78,0.95,0.3],[-0.3,0.9,-0.2],[0.25,0.8,-0.45],[0.7,0.7,-0.55]],0.016,interM);
+cTube("his","his",[[-0.28,0.08,0.02],[-0.18,-0.05,0.07],[-0.1,-0.18,0.1]],0.026);
+cTube("lbb","lbb",[[-0.1,-0.18,0.1],[0.05,-0.6,0.12],[0.3,-1.15,0.2],[0.62,-1.48,0.25]],0.022);
+cTube("rbb","rbb",[[-0.1,-0.18,0.1],[-0.12,-0.6,0.24],[0.1,-1.15,0.35],[0.42,-1.45,0.36]],0.02);
+const purkM=cMat("purkinje","purk");
+[[[0.62,-1.48,0.25],[1.0,-1.25,0.15],[1.18,-0.65,-0.02]],[[0.62,-1.48,0.25],[0.75,-1.2,-0.32],[0.82,-0.6,-0.55]],[[0.62,-1.48,0.25],[0.85,-1.1,0.42],[0.85,-0.5,0.5]],
+ [[0.42,-1.45,0.36],[-0.1,-1.1,0.62],[-0.45,-0.5,0.62]],[[0.42,-1.45,0.36],[0.1,-1.25,0.75],[-0.05,-0.75,0.82]],[[0.62,-1.48,0.25],[0.45,-1.0,-0.6],[0.55,-0.4,-0.75]]
+].forEach(p=>cTube("purkinje","purk",p,0.012,purkM));
+const vtFocus=new THREE.Mesh(new THREE.SphereGeometry(0.07,18,12),new THREE.MeshStandardMaterial({color:0xff5040,emissive:0xff2010,emissiveIntensity:1}));
+vtFocus.position.set(1.05,-0.75,0.05);condGroup.add(vtFocus);vtFocus.visible=false;
+
+/* ---------- coronaries (projected onto the surface) ---------- */
+heart.updateMatrixWorld(true);
+const CENTER=new THREE.Vector3(0.15,-0.25,-0.05);
+const hugTargets=Object.values(chambers).map(c=>c.cut);
+const ray=new THREE.Raycaster();
+function hug(points,lift){
+  const curve=new THREE.CatmullRomCurve3(points.map(V3));
+  const pts=curve.getPoints(50).map(p=>{
+    const dir=p.clone().sub(CENTER).normalize();ray.set(CENTER,dir);
+    const hits=ray.intersectObjects(hugTargets,false);
+    if(!hits.length) return p;
+    return hits[hits.length-1].point.clone().add(dir.multiplyScalar(lift||0.03));
+  });
+  return new THREE.CatmullRomCurve3(pts);
+}
+const corGroup=new THREE.Group();corGroup.position.copy(CENTER);heart.add(corGroup);
+const corCurves={};
+function cor(k,points,rad,vein){
+  const c=hug(points,vein?0.022:0.026);corCurves[k+(vein?"_"+points.length+"_"+rad:"")]=c;
+  const m=tissueMat({normalScale:new THREE.Vector2(.2,.2),clearcoat:.8},[1,8]);regMat(m,k,"cor");corMats.push({m,vein:!!vein});
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(c,80,rad,10,false),m);mesh.position.copy(CENTER).negate();mesh.userData={key:k};
+  corGroup.add(mesh);pickables.push(mesh);
+}
+cor("lm",[[0.12,0.42,0.05],[0.3,0.38,0.2],[0.42,0.3,0.32]],0.045);
+cor("lad",[[0.42,0.3,0.32],[0.32,0.05,0.62],[0.38,-0.4,0.8],[0.6,-0.95,0.72],[0.98,-1.55,0.38],[0.95,-1.75,0.05]],0.036);
+cor("diag",[[0.36,-0.12,0.7],[0.75,-0.45,0.62],[1.12,-0.85,0.35]],0.024);
+cor("lcx",[[0.42,0.3,0.32],[0.85,0.12,0.15],[1.1,-0.02,-0.3],[0.75,0.02,-0.85],[0.35,0.0,-1.0]],0.034);
+cor("om",[[1.08,0.0,-0.2],[1.28,-0.55,-0.15],[1.22,-1.1,-0.1]],0.024);
+cor("rca",[[0.02,0.4,0.3],[-0.45,0.08,0.62],[-0.95,-0.32,0.48],[-1.05,-0.6,0.0],[-0.65,-0.85,-0.5]],0.038);
+cor("am",[[-0.95,-0.32,0.48],[-0.6,-1.0,0.6],[-0.1,-1.4,0.52]],0.024);
+cor("pda",[[-0.65,-0.85,-0.5],[0.0,-1.15,-0.6],[0.55,-1.55,-0.25]],0.028);
+cor("cs",[[0.9,-1.5,0.48],[0.58,-0.92,0.8],[0.45,-0.35,0.86],[0.4,0.1,0.66],[0.58,0.22,0.34],[0.92,0.06,0.08],[1.13,-0.06,-0.36],[0.76,-0.06,-0.9]],0.03,true);
+cor("cs",[[0.76,-0.06,-0.9],[0.25,-0.12,-1.0],[-0.3,-0.2,-0.78],[-0.62,-0.16,-0.45]],0.058,true);
+cor("cs",[[0.55,-1.55,-0.3],[0.08,-1.2,-0.66],[-0.38,-0.62,-0.62]],0.026,true);
+cor("cs",[[-0.2,-1.45,0.5],[-0.7,-1.0,0.55],[-1.0,-0.45,0.4]],0.02,true);
+const occl=new THREE.Mesh(new THREE.SphereGeometry(0.075,16,12),new THREE.MeshStandardMaterial({color:0x1a0d10,emissive:0xff2030,emissiveIntensity:.6}));
+occl.visible=false;corGroup.add(occl);
+
+/* ---------- epicardial fat, grooves, rest positions ---------- */
+const nz=(x,y,z)=>Math.sin(x*7.1+Math.sin(y*5.3))*Math.sin(y*6.7+z*3.1)*Math.sin(z*8.3+x*2.9);
+const FATW={};
+(function(){
+  const corPts=[];Object.values(corCurves).forEach(c=>c.getPoints(70).forEach(p=>corPts.push(p)));
+  const inv={};Object.entries(chambers).forEach(([k,c])=>{c.outer.updateMatrixWorld(true);inv[k]=new THREE.Matrix4().copy(c.outer.matrixWorld).invert();});
+  const v=new THREE.Vector3(),q=new THREE.Vector3();
+  Object.entries(chambers).forEach(([k,c])=>{
+    const pos=c.geo.attributes.position,n=pos.count,w=new Float32Array(n);
+    for(let i=0;i<n;i++){
+      v.fromBufferAttribute(pos,i).applyMatrix4(c.outer.matrixWorld);
+      let g=0;for(const o in chambers){if(o===k)continue;q.copy(v).applyMatrix4(inv[o]);g=Math.max(g,1-smooth((q.length()-0.97)/0.32));}
+      let dm=1e9;for(const p of corPts){const d=v.distanceToSquared(p);if(d<dm)dm=d;}
+      const near=Math.exp(-dm/(2*0.085*0.085));
+      let f=Math.max(g*0.95,near)*(0.62+0.38*nz(v.x*1.4,v.y*1.4,v.z*1.4));
+      if(k==="ra"||k==="la")f*=0.55;
+      if(v.y<-1.35)f*=0.4;
+      w[i]=clamp(f,0,1);
+      const sc=1+0.05*w[i]*(0.65+0.35*nz(v.x*4.3,v.y*4.3,v.z*4.3));
+      pos.setXYZ(i,pos.getX(i)*sc,pos.getY(i)*sc,pos.getZ(i)*sc);
+    }
+    pos.needsUpdate=true;c.geo.computeVertexNormals();FATW[k]=w;
+  });
+})();
+const restWorld={};
+["lv","rv","la","ra"].forEach(k=>{const c=chambers[k];const pos=c.geo.attributes.position;const arr=new Float32Array(pos.count*3);const v=new THREE.Vector3();
+  c.outer.updateMatrixWorld(true);for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(c.outer.matrixWorld);arr[i*3]=v.x;arr[i*3+1]=v.y;arr[i*3+2]=v.z;}restWorld[k]=arr;});
+const TERR={lad:new THREE.Color("#22b3a3"),lcx:new THREE.Color("#9a7cff"),rca:new THREE.Color("#f0a33a")};
+const TERRL={lad:lin("#1fa595"),lcx:lin("#8a6cf0"),rca:lin("#e8962c")};
+const BASE={};
+function buildBase(){
+  const book=state.book;
+  const m1=lin(book?"#a63a35":"#5e1a1b"),m2=lin(book?"#a63a35":"#86302a"),m3=lin(book?"#a63a35":"#9a4136"),f1=lin(book?"#a63a35":"#cfa96a"),f2=lin(book?"#a63a35":"#a87c45"),dk=lin(book?"#a63a35":"#3a1013");
+  const c=new THREE.Color(),tmp=new THREE.Color();
+  Object.keys(chambers).forEach(k=>{const w=restWorld[k],F=FATW[k],n=F.length,arr=new Float32Array(n*3);
+    for(let i=0;i<n;i++){const x=w[i*3],y=w[i*3+1],z=w[i*3+2];
+      const t=0.5+0.5*nz(x*2.1,y*2.1,z*2.1),t2=0.5+0.5*nz(x*6,y*6,z*6);
+      c.copy(m1).lerp(m2,t);c.lerp(m3,t2*0.35);
+      const fw=book?0:smooth((F[i]-0.36)/0.34)*0.92;
+      tmp.copy(f1).lerp(f2,0.5+0.5*nz(x*9,y*9,z*9));c.lerp(tmp,fw);
+      if(!book){const g=smooth((F[i]-0.1)/0.25)*(1-fw);c.lerp(dk,g*0.35);}
+      arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b;}
+    BASE[k]=arr;});
+  auricles.forEach(m=>{const col=m.geometry.attributes.color,pos=m.geometry.attributes.position;
+    for(let i=0;i<col.count;i++){const t=0.5+0.5*nz(pos.getX(i)*3,pos.getY(i)*3,pos.getZ(i)*3);c.copy(m1).lerp(m2,t);col.setXYZ(i,c.r,c.g,c.b);}col.needsUpdate=true;});
+}
+const ISCH=lin("#c4aaa2");
+function territoryOf(k,x,y,z){ if(k==="rv") return "rca"; if(y<-0.72&&z<-0.05) return "rca"; if(z>0.1||y<-1.3) return "lad"; return "lcx"; }
+function paint(){
+  const c=CONDS[state.condKey];const isch=c.territory||null;
+  Object.keys(chambers).forEach(k=>{const col=chambers[k].geo.attributes.color,w=restWorld[k],B=BASE[k],vent=k==="lv"||k==="rv";
+    for(let i=0;i<col.count;i++){let r=B[i*3],g=B[i*3+1],b=B[i*3+2];
+      if(vent){const t=territoryOf(k,w[i*3],w[i*3+1],w[i*3+2]);let cc=null,a=0;
+        if(isch){if(t===isch){cc=ISCH;a=0.85;}}else if(state.territories){cc=TERRL[t];a=0.78;}
+        if(cc){const keep=state.book?0:FATW[k][i]*0.6;a*=1-keep;r+=(cc.r-r)*a;g+=(cc.g-g)*a;b+=(cc.b-b)*a;}}
+      col.setXYZ(i,r,g,b);} col.needsUpdate=true;});
+  if(isch){ occl.visible=true; const cv=corCurves[isch==="lad"?"lad":"rca"]; occl.position.copy(cv.getPoint(isch==="lad"?0.12:0.18)).sub(CENTER); }
+  else occl.visible=false;
+}
+
+/* ---------- blood flow particles ---------- */
+const flowGroup=new THREE.Group();heart.add(flowGroup);
+const FLOW=[
+ {c:"deoxy",p:[[-0.92,1.9,0],[-0.9,1.0,0.07],[-0.85,0.4,0.12],[-0.6,0.1,0.25],[-0.4,-0.15,0.35],[-0.25,-0.7,0.45],[-0.05,-0.3,0.55],[0.02,0.3,0.57],[0.15,0.8,0.55],[0.32,1.2,0.35],[0.4,1.35,0.0],[0.8,1.35,-0.3],[1.3,1.25,-0.45]]},
+ {c:"deoxy",p:[[-0.75,-1.75,-0.35],[-0.8,-0.8,-0.2],[-0.85,-0.05,-0.02],[-0.75,0.25,0.12],[-0.45,0.0,0.32],[-0.3,-0.6,0.42],[0.0,-0.9,0.5],[-0.02,-0.2,0.56],[0.02,0.3,0.57],[0.15,0.8,0.55],[0.3,1.2,0.3],[0.3,1.3,0.0],[0.0,1.25,-0.45],[-0.6,1.2,-0.6],[-1.1,1.15,-0.65]]},
+ {c:"oxy",p:[[-0.9,0.95,-0.92],[-0.4,0.82,-0.86],[0.1,0.62,-0.7],[0.35,0.4,-0.55],[0.36,0.12,-0.45],[0.5,-0.5,-0.2],[0.75,-1.1,0.0],[0.45,-0.6,-0.05],[0.15,-0.1,0.0],[0.05,0.33,0.05],[0.0,0.9,0.2],[0.05,1.6,0.2],[0.35,2.05,0.0],[0.7,1.95,-0.5],[0.75,1.3,-1.0],[0.6,0.2,-1.35],[0.55,-1.85,-1.3]]},
+ {c:"oxy",p:[[1.55,0.38,-0.85],[1.12,0.44,-0.85],[0.7,0.5,-0.72],[0.4,0.3,-0.55],[0.36,0.1,-0.45],[0.55,-0.7,-0.15],[0.85,-1.3,0.1],[0.4,-0.5,0.0],[0.12,0.0,0.02],[0.05,0.35,0.05],[0.02,1.0,0.2],[0.08,1.7,0.2],[0.1,1.85,0.18],[-0.2,2.6,0.25]]}
+];
+const pGeo=new THREE.SphereGeometry(0.032,8,6);
+const flows=FLOW.map(f=>{const curve=new THREE.CatmullRomCurve3(f.p.map(V3));const N=44;
+  const im=new THREE.InstancedMesh(pGeo,new THREE.MeshBasicMaterial({color:f.c==="oxy"?0xff5a52:0x5b8cff}),N);
+  flowGroup.add(im);const us=Array.from({length:N},(_,i)=>(i+Math.random()*0.6)/N);return{curve,im,us,len:curve.getLength()};});
+const tmpM=new THREE.Matrix4();
+
+/* =================== RHYTHM ENGINE =================== */
+const S={A:[],V:[],nextA:0,nextV:0,k:0,soundedV:null,soundedA:null};
+function resetEvents(){S.A=[];S.V=[];S.nextA=simT+0.05;S.nextV=simT+0.35;S.k=0;}
+function gen(){
+  const c=CONDS[state.condKey],H=simT+1.5;
+  switch(c.gen){
+   case "sinus":{const hr=c.hr||state.hr;while(S.nextA<H){S.A.push(S.nextA);S.V.push({t:S.nextA+c.pr,m:c.morph||"n"});S.nextA+=60/hr*(1+(Math.random()-.5)*0.03);}break;}
+   case "wenck":{const prs=[.16,.25,.32,null];while(S.nextA<H){S.A.push(S.nextA);const pr=prs[S.k%4];if(pr)S.V.push({t:S.nextA+pr,m:"n"});S.k++;S.nextA+=0.8;}break;}
+   case "chb":{while(S.nextA<H){S.A.push(S.nextA);S.nextA+=0.78;}while(S.nextV<H){S.V.push({t:S.nextV,m:"esc"});S.nextV+=1.65;}break;}
+   case "af":{while(S.nextV<H){S.V.push({t:S.nextV,m:"n"});S.nextV+=0.42+Math.random()*0.62;}break;}
+   case "flutter":{while(S.nextA<H){S.A.push(S.nextA);if(S.k%4===0)S.V.push({t:S.nextA+0.22,m:"n"});S.k++;S.nextA+=0.2;}break;}
+   case "vt":{while(S.nextV<H){S.V.push({t:S.nextV,m:"vt"});S.nextV+=0.335;}while(S.nextA<H){S.A.push(S.nextA);S.nextA+=0.86;}break;}
+   case "vf":break;
+  }
+  const cut=simT-9;
+  while(S.A.length&&S.A[0]<cut)S.A.shift();
+  S.V=S.V.filter(e=>e.t>=cut);
+}
+function lastA(T){let r=null;for(const a of S.A)if(a<=T&&(r===null||a>r))r=a;return r;}
+function lastV(T){let r=null;for(const e of S.V)if(e.t<=T&&(!r||e.t>r.t))r=e;return r;}
+function nextVafter(t){let r=null;for(const e of S.V)if(e.t>t&&(!r||e.t<r.t))r=e;return r;}
+
+function pW(d){return 0.14*gauss(d-0.045,0.02);}
+function qrst(d,m){
+  if(m==="vt") return 1.25*gauss(d-0.07,0.038)-0.6*gauss(d-0.17,0.04)-0.25*gauss(d-0.27,0.045);
+  if(m==="lbbb") return 0.72*gauss(d-0.045,0.022)+0.8*gauss(d-0.1,0.022)-0.32*gauss(d-0.34,0.06);
+  if(m==="esc") return 0.85*gauss(d-0.045,0.022)-0.38*gauss(d-0.1,0.022)+0.28*gauss(d-0.38,0.065);
+  let v=-0.1*gauss(d,0.008)+1.1*gauss(d-0.022,0.009)-0.26*gauss(d-0.045,0.009)+0.3*gauss(d-0.27,0.05);
+  if(m==="stemi") v+=0.34*smooth((d-0.048)/0.03)*(1-smooth((d-0.22)/0.14))+0.2*gauss(d-0.25,0.05)-0.05*gauss(d-0.045,0.009)*0;
+  return v;
+}
+function ecgAt(T){
+  const c=CONDS[state.condKey];let v=0;
+  if(c.atria==="normal") for(const a of S.A){const d=T-a;if(d>-0.02&&d<0.2&&a<=T+0.02)v+=pW(d);}
+  for(const e of S.V){const d=T-e.t;if(d>-0.02&&d<0.65)v+=qrst(d,e.m);}
+  if(c.atria==="fib") v+=0.045*Math.sin(T*39.6)+0.035*Math.sin(T*55.9+1.3)+0.025*Math.sin(T*73.5+2.1);
+  if(c.atria==="flutter"){const ph=((T*5)%1+1)%1;v+=0.08-0.22*(ph<0.75?ph/0.75:(1-ph)/0.25);}
+  if(c.vent==="fib") v+=0.45*Math.sin(T*26+2*Math.sin(T*1.7))*(0.55+0.45*Math.sin(T*0.9))+0.2*Math.sin(T*41+1)+0.1*Math.sin(T*63);
+  return v;
+}
+
+/* =================== AUDIO =================== */
+let actx=null,noiseBuf=null;
+function ensureAudio(){
+  if(actx) return true;
+  try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return false;}
+  noiseBuf=actx.createBuffer(1,actx.sampleRate*2,actx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  return true;
+}
+function thump(at,freq,dur,gain){
+  const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.setValueAtTime(freq*1.4,at);o.frequency.exponentialRampToValueAtTime(freq,at+dur*0.5);
+  g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+0.008);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+  o.connect(g).connect(actx.destination);o.start(at);o.stop(at+dur+0.02);
+}
+function murmur(at,dur,shape,ftype,freq,gain){
+  if(dur<=0.01) return;
+  const s=actx.createBufferSource();s.buffer=noiseBuf;s.loop=true;
+  const f=actx.createBiquadFilter();f.type=ftype;f.frequency.value=freq;f.Q.value=ftype==="bandpass"?1.2:0.7;
+  const g=actx.createGain();const G=g.gain;G.setValueAtTime(0,at);
+  if(shape==="diamond"){G.linearRampToValueAtTime(gain,at+dur*0.45);G.linearRampToValueAtTime(0,at+dur);}
+  else if(shape==="flat"){G.linearRampToValueAtTime(gain,at+0.02);G.setValueAtTime(gain,at+dur-0.02);G.linearRampToValueAtTime(0,at+dur);}
+  else if(shape==="decres"){G.linearRampToValueAtTime(gain,at+0.015);G.linearRampToValueAtTime(0,at+dur);}
+  else {G.linearRampToValueAtTime(gain,at+dur);G.linearRampToValueAtTime(0,at+dur+0.02);}
+  s.connect(f).connect(g).connect(actx.destination);s.start(at);s.stop(at+dur+0.05);
+}
+function beatSounds(vt){
+  if(!actx) return;const rate=state.slow?0.25:1;const now=actx.currentTime;
+  const at=off=>now+Math.max(0,(vt+off-simT)/rate);
+  const c=CONDS[state.condKey];if(c.vent==="fib") return;
+  const L=state.lesion;
+  thump(at(0.02),L==="ms"?58:52,0.13,L==="mr"?0.35:(L==="ms"?0.95:0.7));
+  const nv=nextVafter(vt);const room=nv?nv.t-vt:1;
+  if(room>0.34) thump(at(0.32),74,0.09,L==="as"?0.3:0.55);
+  if(L==="as") murmur(at(0.07),0.24/rate,"diamond","bandpass",420,0.22);
+  if(L==="mr") murmur(at(0.025),0.29/rate,"flat","bandpass",520,0.13);
+  if(L==="ar"&&room>0.4) murmur(at(0.325),Math.min(0.32,room-0.35)/rate,"decres","highpass",700,0.16);
+  if(L==="ms"&&room>0.5){thump(at(0.39),130,0.05,0.35);murmur(at(0.42),Math.min(0.2,room-0.45)/rate,"decres","lowpass",130,0.5);}
+}
+function atrialSound(a){ // presystolic accentuation for MS
+  if(!actx||state.lesion!=="ms"||CONDS[state.condKey].atria!=="normal") return;
+  const rate=state.slow?0.25:1;const nv=nextVafter(a);if(!nv||nv.t-a>0.45) return;
+  murmur(actx.currentTime+Math.max(0,(a+0.02-simT)/rate),(nv.t-a-0.02)/rate,"cresc","lowpass",130,0.45);
+}
+
+/* =================== WIGGERS =================== */
+const KF={
+ lvp:[[0,6],[0.06,8],[0.11,11],[0.16,10],[0.18,12],[0.23,80],[0.28,110],[0.34,121],[0.42,112],[0.48,96],[0.52,40],[0.56,6],[0.6,3],[0.68,5],[0.8,6]],
+ aop:[[0,84],[0.23,80],[0.28,104],[0.34,119],[0.42,112],[0.48,98],[0.495,92],[0.515,99],[0.6,95],[0.8,84]],
+ lap:[[0,6],[0.08,10],[0.14,6],[0.2,8],[0.25,6],[0.32,4],[0.48,9],[0.56,12],[0.62,6],[0.68,5],[0.8,6]],
+ lvv:[[0,105],[0.12,120],[0.23,120],[0.3,98],[0.4,66],[0.48,50],[0.56,50],[0.62,86],[0.68,98],[0.8,105]]
+};
+function kf(arr,t){for(let i=0;i<arr.length-1;i++){const[a,va]=arr[i],[b,vb]=arr[i+1];if(t>=a&&t<=b){const s=(t-a)/(b-a);return va+(vb-va)*(1-Math.cos(Math.PI*s))/2;}}return arr[arr.length-1][1];}
+const PHASES=[[0,0.18,"Atrial systole","Atrial sys."],[0.18,0.23,"Isovolumetric contraction","IVC"],[0.23,0.34,"Rapid ejection","Rapid ej."],[0.34,0.48,"Reduced ejection","Red. ej."],[0.48,0.56,"Isovolumetric relaxation","IVR"],[0.56,0.68,"Rapid filling","Rapid fill"],[0.68,0.8,"Diastasis","Diastasis"]];
+function phaseAt(t){for(const p of PHASES)if(t>=p[0]&&t<p[1])return p;return PHASES[6];}
+function murmurEnv(t,L){
+  if(L==="as") return t>0.23&&t<0.47?1-Math.abs((t-0.33)/0.12):0;
+  if(L==="mr") return t>0.185&&t<0.48?0.75:0;
+  if(L==="ar") return t>0.485&&t<0.78?1-(t-0.485)/0.3:0;
+  if(L==="ms") return (t>0.6&&t<0.74?0.9-(t-0.6)/0.18:0)+(t>0.02&&t<0.175?(t-0.02)/0.16:0);
+  return 0;
+}
+let tokens={};
+function readTokens(){const cs=getComputedStyle(document.documentElement);["fg","muted","line","oxy","deoxy","cond","raise","panel"].forEach(k=>tokens[k]=cs.getPropertyValue("--"+k).trim());}
+readTokens();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",readTokens);
+new MutationObserver(readTokens).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+const wig=$("#wig"),wctx=wig.getContext("2d");
+function sizeCanvas(cv){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio,2);const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}return d;}
+function drawWiggers(cur){
+  const d=sizeCanvas(wig),W=wig.width,H=wig.height,ctx=wctx;ctx.clearRect(0,0,W,H);
+  const L=34*d,R=W-8*d,top=20*d;const X=t=>L+(R-L)*t/0.8;
+  const pTop=top,pBot=top+(H-top)*0.5,vTop=pBot+10*d,vBot=vTop+(H-top)*0.17,phTop=vBot+8*d,phBot=phTop+(H-top)*0.09,eTop=phBot+6*d,eBot=H-4*d;
+  ctx.font=`${10*d}px "IBM Plex Mono", monospace`;ctx.textBaseline="middle";
+  PHASES.forEach((p,i)=>{ctx.fillStyle=i%2?"rgba(127,127,160,0.07)":"rgba(127,127,160,0.0)";ctx.fillRect(X(p[0]),top-14*d,X(p[1])-X(p[0]),H-top+10*d);
+    ctx.fillStyle=tokens.muted;ctx.textAlign="center";const w=X(p[1])-X(p[0]);if(w>34*d)ctx.fillText(p[3],X((p[0]+p[1])/2),top-7*d);});
+  const yP=v=>pBot-(pBot-pTop)*v/140,yV=v=>vBot-(vBot-vTop)*(v-40)/90;
+  ctx.strokeStyle=tokens.line;ctx.lineWidth=1*d;ctx.textAlign="right";ctx.fillStyle=tokens.muted;
+  [0,40,80,120].forEach(v=>{ctx.beginPath();ctx.moveTo(L,yP(v));ctx.lineTo(R,yP(v));ctx.stroke();ctx.fillText(v,L-5*d,yP(v));});
+  [50,120].forEach(v=>{ctx.beginPath();ctx.moveTo(L,yV(v));ctx.lineTo(R,yV(v));ctx.stroke();ctx.fillText(v,L-5*d,yV(v));});
+  ctx.save();ctx.translate(9*d,(pTop+pBot)/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.fillText("mmHg",0,0);ctx.restore();
+  ctx.save();ctx.translate(9*d,(vTop+vBot)/2);ctx.rotate(-Math.PI/2);ctx.textAlign="center";ctx.fillText("mL",0,0);ctx.restore();
+  const line=(fn,col,w,yf)=>{ctx.strokeStyle=col;ctx.lineWidth=w*d;ctx.beginPath();for(let x=L;x<=R;x+=d){const t=(x-L)/(R-L)*0.8;const y=yf(fn(t));x===L?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();};
+  line(t=>kf(KF.lap,t),tokens.cond,1.6,yP);
+  line(t=>kf(KF.lvp,t),tokens.fg,2,yP);
+  line(t=>kf(KF.aop,t),tokens.oxy,2,yP);
+  line(t=>kf(KF.lvv,t),tokens.deoxy,2,yV);
+  ctx.fillStyle=tokens.muted;ctx.textAlign="center";
+  [[0.18,"MC",yP(16)],[0.23,"AO",yP(66)],[0.48,"AC",yP(84)],[0.56,"MO",yP(18)]].forEach(([t,s,y])=>{ctx.beginPath();ctx.arc(X(t),y+9*d,2*d,0,7);ctx.fill();ctx.fillText(s,X(t),y);});
+  ctx.fillText("EDV 120",X(0.2),yV(120)-7*d);ctx.fillText("ESV 50",X(0.52),yV(50)+9*d);
+  // phono
+  const mid=(phTop+phBot)/2;ctx.strokeStyle=tokens.line;ctx.beginPath();ctx.moveTo(L,mid);ctx.lineTo(R,mid);ctx.stroke();
+  ctx.fillStyle=tokens.muted;ctx.textAlign="right";ctx.fillText("phono",L-5*d,mid);
+  const env=t=>murmurEnv(t,state.lesion);ctx.fillStyle=tokens.cond;ctx.globalAlpha=.55;
+  for(let x=L;x<=R;x+=2*d){const t=(x-L)/(R-L)*0.8;const e=env(t);if(e>0){const h=(phBot-phTop)*0.48*e*(0.6+0.4*Math.random());ctx.fillRect(x,mid-h,1.4*d,h*2);}}
+  ctx.globalAlpha=1;ctx.fillStyle=tokens.fg;
+  [[0.18,"S1",0.48],[0.48,"S2",0.4]].forEach(([t,s,a])=>{const h=(phBot-phTop)*a;ctx.fillRect(X(t)-1.5*d,mid-h,3*d,h*2);ctx.textAlign="center";ctx.fillText(s,X(t)+(t<0.3?-12:12)*d,phTop+2*d);});
+  if(state.lesion==="ms"){ctx.fillRect(X(0.575)-1*d,mid-(phBot-phTop)*0.25,2*d,(phBot-phTop)*0.5);ctx.fillText("OS",X(0.575)+11*d,phTop+2*d);}
+  // ecg
+  const eb=eTop+(eBot-eTop)*0.68,eg=(eBot-eTop)*0.55;
+  line(t=>pW(t)+qrst(t-0.16,"n"),tokens.muted,1.4,v=>eb-v*eg);
+  ctx.fillStyle=tokens.muted;ctx.textAlign="right";ctx.fillText("ECG",L-5*d,eb);
+  // axis
+  ctx.textAlign="center";ctx.fillStyle=tokens.muted;
+  // cursor
+  if(cur!=null){ctx.strokeStyle=tokens.cond;ctx.lineWidth=2*d;ctx.beginPath();ctx.moveTo(X(cur),top-14*d);ctx.lineTo(X(cur),H);ctx.stroke();
+    ctx.fillStyle=tokens.cond;[yP(kf(KF.lvp,cur)),yP(kf(KF.aop,cur)),yV(kf(KF.lvv,cur))].forEach(y=>{ctx.beginPath();ctx.arc(X(cur),y,3.5*d,0,7);ctx.fill();});}
+}
+
+/* =================== ECG STRIP =================== */
+const ecgCv=$("#ecg"),ectx=ecgCv.getContext("2d");
+function drawECG(){
+  const d=sizeCanvas(ecgCv),W=ecgCv.width,H=ecgCv.height,ctx=ectx;
+  ctx.fillStyle="#fbf2ec";ctx.fillRect(0,0,W,H);
+  const win=clamp(W/d/120,3,8),pps=W/win,t0=simT-win;
+  const mv=Math.min(pps*0.4,H*0.42),y0=H*0.64;
+  const small=0.04,firstI=Math.ceil(t0/small);
+  for(let i=firstI;;i++){const t=i*small;const x=(t-t0)*pps;if(x>W)break;const big=i%5===0;ctx.fillStyle=big?"#e6a092":"#f3d2c9";ctx.fillRect(Math.round(x),0,big?1.2*d:0.8*d,H);}
+  const step=mv*0.1;for(let j=-12;j<=12;j++){const y=y0+j*step;if(y<0||y>H)continue;const big=j%5===0;ctx.fillStyle=big?"#e6a092":"#f3d2c9";ctx.fillRect(0,Math.round(y),W,big?1.2*d:0.8*d);}
+  ctx.strokeStyle="#1d1a24";ctx.lineWidth=1.7*d;ctx.lineJoin="round";ctx.beginPath();
+  for(let x=0;x<=W;x+=d){const t=t0+x/pps;const y=y0-ecgAt(t)*mv;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+  ctx.stroke();
+  const yE=y0-ecgAt(simT)*mv;ctx.fillStyle="#d63a35";ctx.beginPath();ctx.arc(W-3*d,yE,3.5*d,0,7);ctx.fill();
+}
+function ecgMeta(){
+  const c=CONDS[state.condKey];
+  let rate;
+  if(c.gen==="sinus") rate=(c.hr||state.hr)+" /min";
+  else rate={wenck:"~56 /min",chb:"A 77 · V 36 /min",af:"~80 /min, irregular",flutter:"A 300 · V 75 /min",vt:"~180 /min",vf:"—"}[c.gen];
+  const name=state.hidden?"Rhythm: ?":c.name;
+  const pr=c.pr&&c.gen==="sinus"?` · PR ${Math.round(c.pr*1000)} ms`:"";
+  $("#ecgMeta").innerHTML=`<b>${name}</b><span>${state.hidden?"":rate+pr}</span>`;
+}
+
+/* =================== RENDER LOOP =================== */
+const glow={sa:0,inter:0,av:0,his:0,lbb:0,rbb:0,purk:0};
+const depol={ra:0,la:0,rv:0,lv:0};
+const flash={};
+let clock=0,last=performance.now();
+function ventScale(d,dtA){
+  if(d<0) d=99;
+  const kicked=dtA>=d&&dtA-d<0.45;const s0=0.97+(kicked?0.03:0);let s;
+  if(d<0.07)s=s0;else if(d<0.32)s=s0-(s0-0.86)*smooth((d-0.07)/0.25);else if(d<0.40)s=0.86;else if(d<0.58)s=0.86+0.11*smooth((d-0.40)/0.18);else s=0.97;
+  if(d>=0.40&&dtA<d)s+=0.03*smooth(dtA/0.12);
+  return s;
+}
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;clock+=dt;
+  const rate=state.slow?0.25:1;
+  if(state.play) simT+=dt*rate;
+  gen();
+  const c=CONDS[state.condKey];
+  const la=lastA(simT),lv=lastV(simT);
+  const dtA=la==null?99:simT-la,dtV=lv?simT-lv.t:99;
+  const lvDelay=c.morph==="lbbb"?0.055:0;
+
+  // sounds
+  if(lv&&lv!==S.soundedV){S.soundedV=lv;if(state.sound&&state.play&&dtV<0.15)beatSounds(lv.t);}
+  if(la!=null&&la!==S.soundedA){S.soundedA=la;if(state.sound&&state.play&&dtA<0.15)atrialSound(la);}
+
+  // atria
+  let aS;
+  if(c.atria==="fib") aS=1+0.012*Math.sin(simT*47)+0.008*Math.sin(simT*61+1);
+  else if(c.atria==="flutter") aS=1-0.035*Math.max(0,Math.sin(simT*Math.PI*10));
+  else aS=dtA<0.17?1-0.09*Math.sin(Math.PI*dtA/0.17):1;
+  chambers.ra.pivot.scale.setScalar(aS);chambers.la.pivot.scale.setScalar(aS);
+  // ventricles
+  let rvS,lvS,ejecting=false;
+  if(c.vent==="fib"){rvS=0.985+0.01*Math.sin(simT*53)+0.007*Math.sin(simT*37+2);lvS=0.985+0.01*Math.sin(simT*49+1)+0.007*Math.sin(simT*31);}
+  else{rvS=ventScale(dtV,dtA);lvS=ventScale(dtV-lvDelay,dtA-lvDelay);ejecting=dtV>0.07&&dtV<0.32;}
+  chambers.rv.pivot.scale.setScalar(rvS);chambers.lv.pivot.scale.setScalar(lvS);
+  corGroup.scale.setScalar(0.5+0.5*lvS);
+
+  // valves
+  let semi,avo;
+  if(c.vent==="fib"){semi=0.08;avo=0.45+0.12*Math.sin(simT*30);}
+  else{const dl=dtV-lvDelay;semi=(dtV>0.07&&dtV<0.32)?1:0;avo=(dtV>0.02&&dtV<0.40)?0:1;
+    var semiL=(dl>0.07&&dl<0.32)?1:0,avoL=(dl>0.02&&dl<0.40)?0:1;}
+  const kk=1-Math.exp(-dt*rate*28);
+  const tgt={tricuspid:avo,pulmonary:semi,mitral:c.vent==="fib"?avo:avoL,aortic:c.vent==="fib"?semi:semiL};
+  for(const k in valves){const v=valves[k];v.open+=(tgt[k]-v.open)*kk;const ang=(k==="mitral"||k==="tricuspid")?1.15:1.3;v.hinges.forEach(h=>h.rotation.x=-v.open*ang);}
+
+  // flow
+  if(flowGroup.visible){
+    const spd=(c.vent==="fib"?0.03:(ejecting?1.25:0.28))*rate*(state.play?1:0);
+    flows.forEach(f=>{for(let i=0;i<f.us.length;i++){f.us[i]=(f.us[i]+dt*spd/f.len*3.2)%1;tmpM.makeTranslation(...f.curve.getPointAt(f.us[i]).toArray());f.im.setMatrixAt(i,tmpM);}f.im.instanceMatrix.needsUpdate=true;});
+  }
+
+  // conduction glow
+  const atrOK=c.atria==="normal";const vNormal=c.vent==="normal"&&c.gen!=="vt";
+  glow.sa=atrOK?Math.exp(-dtA/0.07):0;
+  glow.inter=atrOK?(dtA<0.1?1-dtA/0.1:0):(c.atria==="flutter"?0.45+0.45*Math.sin(simT*Math.PI*10):(c.atria==="fib"?Math.random()*0.35:0));
+  if(atrOK&&la!=null){const nv=nextVafter(la);const pr=nv&&nv.t-la<0.45&&c.gen!=="chb"&&c.gen!=="vt"?nv.t-la:0.22;
+    glow.av=dtA>0.04&&dtA<pr?1:(c.gen==="chb"||c.gen==="vt"?(dtA>0.04&&dtA<0.2?0.45:0):0);}
+  else glow.av=c.atria==="fib"?(dtV<0.05?1:0.12):(c.atria==="flutter"?(dtV<0.05?1:0.25):0);
+  glow.his=vNormal&&dtV<0.035?1:0;
+  glow.rbb=vNormal&&dtV>0.005&&dtV<0.05?1:0;
+  glow.lbb=vNormal&&c.morph!=="lbbb"&&dtV>0.005&&dtV<0.05?1:0;
+  glow.purk=vNormal&&dtV>0.02&&dtV<0.09?1:(c.gen==="vt"?(dtV<0.12?0.35:0):(c.vent==="fib"?Math.random()*0.7:0));
+  vtFocus.visible=c.gen==="vt"&&condGroup.visible;vtFocus.material.emissiveIntensity=dtV<0.08?2:0.3;vtFocus.scale.setScalar(dtV<0.08?1.4:1);
+  saNode.scale.setScalar(1+glow.sa*0.4);avNode.scale.setScalar(1+glow.av*0.3);
+
+  // depolarisation
+  const on=state.depol;
+  depol.ra=depol.la=on?(atrOK?(dtA<0.11?1:Math.max(0,1-(dtA-0.11)/0.08)):(c.atria==="fib"?0.15+Math.random()*0.25:(c.atria==="flutter"?0.3+0.3*Math.sin(simT*Math.PI*10):0))):0;
+  const vd=x=>x<0.3?1:Math.max(0,1-(x-0.3)/0.08);
+  if(c.vent==="fib"){depol.rv=depol.lv=on?0.2+Math.random()*0.4:0;}
+  else{depol.rv=on?vd(dtV):0;depol.lv=on?vd(dtV-lvDelay):0;}
+
+  // occlusion marker pulse
+  if(occl.visible){occl.scale.setScalar(1+0.25*Math.sin(clock*6));}
+
+  // emissive pass
+  for(const k in flash){flash[k]=Math.max(0,flash[k]-dt*0.7);}
+  for(const it of matList){
+    const f=flash[it.key]||0,pulse=f*(0.55+0.45*Math.sin(clock*10));let r=0,g=0,b=0;
+    if(it.type==="ch"){const dd=depol[it.key]||0;r+=dd*0.55;g+=dd*0.2;b+=dd*0.03;}
+    if(it.type==="cond"){const gl=glow[it.gk]||0;r+=0.12+gl*1.1;g+=0.07+gl*0.7;b+=gl*0.1;}
+    if(it.type==="cor"&&state.book){r+=0.12;g+=0.02;b+=0.01;}
+    r+=pulse*0.6;g+=pulse*0.5;b+=pulse*0.4;
+    it.m.emissive.setRGB(r,g,b);
+  }
+
+  // camera tween
+  if(tween){tween.t=Math.min(1,tween.t+dt/0.9);const e=tween.t<.5?4*tween.t**3:1-(-2*tween.t+2)**3/2;
+    controls.target.lerpVectors(tween.q0,tween.q1,e);
+    const sp=new THREE.Spherical(tween.s0.radius+(tween.s1.radius-tween.s0.radius)*e,tween.s0.phi+(tween.s1.phi-tween.s0.phi)*e,tween.s0.theta+tween.dth*e);
+    camera.position.setFromSpherical(sp).add(controls.target);if(tween.t>=1)tween=null;}
+  controls.update();
+  renderer.render(scene,camera);
+  updateLabels();
+  drawECG();
+
+  // phase chip + wiggers
+  const sinusLike=["sinus","wenck"].includes(c.gen)&&c.vent==="normal";
+  let cur=null;
+  if(sinusLike&&la!=null&&dtA<0.8){cur=dtA;}
+  const ph=$("#phase");
+  if(state.tab==="cycle"&&cur!=null){const p=phaseAt(cur);ph.hidden=false;const txt=`Phase <b>${p[2]}</b>`;if(ph._t!==txt){ph.innerHTML=txt;ph._t=txt;}}else ph.hidden=true;
+  if(state.tab==="cycle") drawWiggers(cur);
+  requestAnimationFrame(frame);
+}
+
+/* =================== LABELS =================== */
+const LABELS=[["svc","SVC",[-0.92,2.2,0]],["ivc","IVC",[-0.75,-1.9,-0.35]],["ra","Right atrium",[-1.42,0.45,0.25]],["rv","Right ventricle",[-0.35,-0.75,0.95]],["lv","Left ventricle",[1.3,-0.8,0.05]],["la","Left atrium",[0.8,0.68,-1.05]],["aorta","Aorta",[0.3,2.18,0.05]],["pt","Pulmonary trunk",[0.28,1.0,0.66]],["pv","Pulmonary veins",[1.6,0.95,-0.85]],["lad","LAD",[0.5,-0.55,0.95]]];
+const labelsEl=$("#labels");
+const labelEls=LABELS.map(([k,t,p])=>{const el=document.createElement("div");el.className="lbl";el.textContent=t;labelsEl.appendChild(el);return{el,v:V3(p),k};});
+const pv=new THREE.Vector3();
+function updateLabels(){
+  const w=glEl.clientWidth,h=glEl.clientHeight;
+  for(const L of labelEls){
+    const show=state.labels&&!(L.k==="lad"&&!state.cor);
+    if(!show){if(!L.el.hidden)L.el.hidden=true;continue;}
+    pv.copy(L.v).project(camera);
+    if(pv.z>1){L.el.hidden=true;continue;}
+    L.el.hidden=false;L.el.style.transform=`translate(${((pv.x*.5+.5)*w).toFixed(1)}px,${((-pv.y*.5+.5)*h).toFixed(1)}px)`;
+  }
+}
+
+/* =================== CAMERA =================== */
+let tween=null;
+const VIEWS={ant:[[0.9,0.6,7.6],[0.12,0.05,-0.15]],post:[[-0.6,0.6,-7.4],[0.12,0.05,-0.3]],left:[[7.4,0.3,-0.4],[0.12,0.05,-0.15]],apex:[[3.8,-4.6,4.2],[0.3,-0.4,0]],base:[[0.3,7.4,0.8],[0.12,0.2,-0.2]]};
+function fly(v){const V=VIEWS[v];if(!V)return;const p1=V3(V[0]),q1=V3(V[1]);if(reduceMotion){camera.position.copy(p1);controls.target.copy(q1);return;}
+  const s0=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)),s1=new THREE.Spherical().setFromVector3(p1.clone().sub(q1));
+  let dth=s1.theta-s0.theta;if(dth>Math.PI)dth-=2*Math.PI;if(dth<-Math.PI)dth+=2*Math.PI;
+  tween={t:0,s0,s1,dth,q0:controls.target.clone(),q1};}
+$$("#views button").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="reset"){setCutUI(0);if(state.xray)setToggle("xray",false);$("#card").hidden=true;fly("ant");}else fly(b.dataset.view);}));
+
+/* =================== PICKING =================== */
+const rc=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function visibleChain(o){while(o){if(!o.visible)return false;o=o.parent;}return true;}
+function pick(cx,cy){
+  const r=renderer.domElement.getBoundingClientRect();ndc.set(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1);
+  rc.setFromCamera(ndc,camera);
+  const hits=rc.intersectObjects(pickables.filter(visibleChain),false).filter(h=>{
+    const m=h.object.material;if(m&&m.clippingPlanes&&m.clippingPlanes.length&&cutPlane.distanceToPoint(h.point)<0)return false;return true;});
+  if(!hits.length)return null;
+  if(state.xray){const inner=hits.find(h=>!h.object.userData.shell);if(inner)return inner.object.userData.key;}
+  return hits[0].object.userData.key;
+}
+let down=null;
+renderer.domElement.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY};});
+renderer.domElement.addEventListener("pointerup",e=>{if(!down)return;const m=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(m<6){const k=pick(e.clientX,e.clientY);if(k)select(k,false);else $("#card").hidden=true;}});
+let hoverPending=null;
+renderer.domElement.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;hoverPending=[e.clientX,e.clientY];});
+setInterval(()=>{if(!hoverPending)return;const k=pick(...hoverPending);renderer.domElement.style.cursor=k?"pointer":"grab";hoverPending=null;},120);
+
+/* =================== UI STATE =================== */
+function setToggle(name,val){
+  state[name]=val;const b=$(`#toggles [data-t="${name}"]`);if(b)b.setAttribute("aria-pressed",String(val));
+  if(name==="xray")applyXray();
+  if(name==="flow")flowGroup.visible=val;
+  if(name==="condSys")condGroup.visible=val;
+  if(name==="cor")corGroup.visible=val;
+  if(name==="book"){applyPalette();return;}
+  if(name==="sound"&&val){if(!ensureAudio()){setToggle("sound",false);return;}actx.resume&&actx.resume();}
+}
+function applyXray(){
+  const on=state.xray;
+  shells.forEach(m=>{const mt=m.material;mt.transparent=on;mt.opacity=on?(m.userData.vessel?0.2:0.18):1;mt.depthWrite=!on;mt.needsUpdate=true;});
+  Object.values(chambers).forEach(c=>{c.cut.visible=!on;c.inner.visible=!on;});
+}
+$$("#toggles button").forEach(b=>b.addEventListener("click",()=>setToggle(b.dataset.t,!state[b.dataset.t])));
+const cutIn=$("#cut");
+function setCutUI(f){setCut(f);cutIn.value=Math.round(f*100);}
+cutIn.addEventListener("input",()=>setCut(cutIn.value/100));
+
+const MODES={
+ anatomy:{xray:false,flow:false,condSys:false,cor:true,labels:true,depol:false},
+ flow:{xray:true,flow:true,condSys:false,cor:false,labels:true,depol:false},
+ cycle:{xray:false,flow:true,condSys:false,cor:false,labels:false,depol:false,cut:1},
+ conduction:{xray:true,flow:false,condSys:true,cor:false,labels:false,depol:true},
+ coronary:{xray:false,flow:false,condSys:false,cor:true,labels:false,depol:false,cut:0},
+ patho:{xray:true,flow:true,condSys:true,cor:true,labels:false,depol:true},
+ quiz:{}
+};
+function setTab(t){
+  state.tab=t;
+  $$("#tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));
+  $$(".mod").forEach(m=>m.hidden=m.dataset.mod!==t);
+  const M=MODES[t];
+  ["xray","flow","condSys","cor","labels"].forEach(k=>{if(k in M&&state[k]!==M[k])setToggle(k,M[k]);});
+  if("depol" in M)state.depol=M.depol;
+  if("cut" in M)setCutUI(M.cut);
+  if(t!=="quiz"&&state.hidden){state.hidden=false;ecgMeta();}
+  if(t==="coronary"&&state.condKey!=="stemiA"&&state.condKey!=="stemiI")fly("ant");
+  if(t==="cycle")fly("ant");
+}
+$$("#tabs button").forEach(b=>b.addEventListener("click",()=>{setTab(b.dataset.tab);if(matchMedia("(max-width:860px)").matches)b.scrollIntoView({block:"nearest",inline:"center"});}));
+
+/* ---------- info card ---------- */
+const CONDKEYS=["sa","av","his","lbb","rbb","purkinje"],VALVEKEYS=["tricuspid","mitral","aortic","pulmonary"],CORKEYS=["lm","lad","diag","lcx","om","rca","am","pda","cs"];
+function select(k,fromPanel){
+  const d=INFO[k];if(!d)return;flash[k]=1.6;
+  $("#cTag").textContent=d.tag;$("#cTitle").textContent=d.t;$("#cSub").textContent=d.sub;$("#cBody").textContent=d.b;
+  const ul=$("#cPearls");ul.innerHTML="";d.p.forEach(s=>{const li=document.createElement("li");li.textContent=s;ul.appendChild(li);});
+  $("#card").hidden=false;
+  if(fromPanel){
+    if(CONDKEYS.includes(k)){setToggle("condSys",true);if(!state.xray)setToggle("xray",true);}
+    if(VALVEKEYS.includes(k)){if(state.xray)setToggle("xray",false);if(state.cut<1)setCutUI(1);fly("ant");}
+    if(CORKEYS.includes(k)){setToggle("cor",true);if(state.xray)setToggle("xray",false);fly(["pda","lcx","om"].includes(k)?"post":"ant");}
+    if(k==="la"||k==="pv")fly("post");
+  }
+}
+$("#cClose").addEventListener("click",()=>$("#card").hidden=true);
+
+/* ---------- anatomy chips ---------- */
+const COLOR_OF={ra:"var(--deoxy)",rv:"var(--deoxy)",svc:"var(--deoxy)",ivc:"var(--deoxy)",pt:"var(--deoxy)",la:"var(--oxy)",lv:"var(--oxy)",aorta:"var(--oxy)",pv:"var(--oxy)"};
+function chip(k,label){const b=document.createElement("button");b.className="chip";b.innerHTML=(COLOR_OF[k]?`<i style="background:${COLOR_OF[k]}"></i>`:"")+(label||INFO[k].t);b.addEventListener("click",()=>select(k,true));return b;}
+GROUPS.forEach(([g,keys])=>{const w=document.createElement("div");w.className="cgroup";w.innerHTML=`<h4>${g}</h4>`;const c=document.createElement("div");c.className="chips";keys.forEach(k=>c.appendChild(chip(k)));w.appendChild(c);$("#structChips").appendChild(w);});
+["lm","lad","diag","lcx","om","rca","am","pda","cs"].forEach(k=>$("#corChips").appendChild(chip(k)));
+
+/* ---------- flow steps ---------- */
+const STEPS=[["svc","Venae cavae → right atrium","SVC drains the upper body, IVC the lower; the coronary sinus adds the heart’s own venous blood.","ant"],
+ ["tricuspid","Tricuspid valve → right ventricle","Opens in diastole. Most filling is passive; the atrial kick adds the last 20% or so.","ant"],
+ ["pulmonary","Pulmonary valve → pulmonary trunk","The RV ejects at ~25 mmHg into the low‑resistance lung circuit.","ant"],
+ ["pt","Lungs: gas exchange","Alveolar capillaries load O₂ and unload CO₂. Saturation climbs from ~75% to ~98%.","base"],
+ ["pv","Pulmonary veins → left atrium","Four veins return oxygenated blood. LA pressure ≈ PCWP, 6–12 mmHg.","post"],
+ ["mitral","Mitral valve → left ventricle","The LV fills in diastole to an end‑diastolic volume of ~120 mL.","ant"],
+ ["aortic","Aortic valve → aorta","The LV ejects ~70 mL at ~120 mmHg. Coronary arteries fill from the aortic sinuses, mostly in diastole.","ant"]];
+STEPS.forEach(([k,t,s,v])=>{const li=document.createElement("li");const b=document.createElement("button");b.innerHTML=`<b>${t}</b><span>${s}</span>`;
+  b.addEventListener("click",()=>{select(k,false);fly(v);if(VALVEKEYS.includes(k)&&state.cut<1){setCutUI(1);setToggle("xray",false);}});li.appendChild(b);$("#flowSteps").appendChild(li);});
+function updateCO(){const c=CONDS[state.condKey];const hr=c.gen==="sinus"?(c.hr||state.hr):null;
+  if(hr){const sv=Math.round(70*clamp(1.08-(hr-72)*0.0035,0.72,1.18));const co=(hr*sv/1000).toFixed(1);
+    $("#coBox").innerHTML=`<span>HR ${hr} /min × stroke volume ≈ ${sv} mL</span><strong>CO ≈ ${co} L/min</strong><span>Stroke volume falls at high rates because filling time shrinks.</span>`;}
+  else $("#coBox").innerHTML=`<span>${c.name}</span><strong>${c.vent==="fib"?"CO ≈ 0":"Output reduced / variable"}</strong><span>${c.vent==="fib"?"No coordinated contraction means no forward flow.":"Switch back to sinus rhythm in the Pathology lab to calculate it."}</span>`;}
+
+/* ---------- conduction steps ---------- */
+[["sa","SA node fires","Phase‑4 drift reaches threshold. Nothing on the surface ECG yet.","0 ms"],
+ ["sa","Atria depolarise","Spreads across both atria via internodal tracts and Bachmann’s bundle. P wave.","0–100 ms"],
+ ["av","AV node delay","Conduction slows to ~0.05 m/s so the ventricles can fill. Flat PR segment.","~100–160 ms"],
+ ["his","Bundle of His","Crosses the fibrous skeleton into the septum.","~160 ms"],
+ ["lbb","Bundle branches","Septum depolarises left → right first (septal q waves).","QRS onset"],
+ ["purkinje","Purkinje network","Apex to base, endocardium to epicardium, in ~80 ms. QRS complex.","80–100 ms"],
+ ["lv","Repolarisation","Epicardium repolarises before endocardium, so the T wave is upright.","ST–T"]
+].forEach(([k,t,s,ms])=>{const li=document.createElement("li");const b=document.createElement("button");b.innerHTML=`<b>${t} <span style="font-family:var(--f-mono);font-size:11.5px">· ${ms}</span></b><span>${s}</span>`;b.addEventListener("click",()=>select(k,true));li.appendChild(b);$("#condSteps").appendChild(li);});
+
+/* ---------- coronary territories ---------- */
+const terrBtn=$("#terrBtn");
+terrBtn.addEventListener("click",()=>{state.territories=!state.territories;terrBtn.setAttribute("aria-pressed",String(state.territories));terrBtn.textContent=state.territories?"Hide territories":"Show territories";paint();});
+[["lad","LAD"],["lcx","LCx"],["rca","RCA"]].forEach(([k,n])=>{const s=document.createElement("span");s.className="chip";s.style.cursor="default";s.innerHTML=`<i style="background:#${TERR[k].getHexString()}"></i>${n}`;$("#terrLegend").appendChild(s);});
+
+/* ---------- lesions ---------- */
+function setLesion(k){state.lesion=k;$$("#lesions button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===k)));$("#lesionNote").innerHTML=`<p>${LESIONS[k].note}</p>`;}
+Object.entries(LESIONS).forEach(([k,v])=>{const b=document.createElement("button");b.dataset.l=k;b.textContent=v.name;b.addEventListener("click",()=>{setLesion(k);if(!state.sound)setToggle("sound",true);});$("#lesions").appendChild(b);});
+setLesion("normal");
+
+/* ---------- pathology ---------- */
+function setCondition(k,opts){
+  opts=opts||{};state.condKey=k;state.hidden=!!opts.hidden;resetEvents();paint();ecgMeta();updateCO();
+  $$("#condGrid button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.c===k)));
+  const c=CONDS[k];
+  $("#hrRange").disabled=c.gen!=="sinus"||!!c.hr;
+  $("#condDetail").innerHTML=`<h3>On the ECG</h3><p>${c.ecg}</p><h3>On the model</h3><p>${c.model}</p><h3>Clinical pearls</h3><ul>${c.pearls.map(p=>`<li>${p}</li>`).join("")}</ul>`+
+    (k!=="normal"?`<div><button class="btn" id="backNSR">Back to normal sinus rhythm</button></div>`:"");
+  const bb=$("#backNSR");if(bb)bb.addEventListener("click",()=>setCondition("normal"));
+  if(c.territory){setToggle("cor",true);fly(c.territory==="lad"?"ant":"apex");}
+}
+COND_ORDER.forEach(k=>{const c=CONDS[k];const b=document.createElement("button");b.dataset.c=k;b.innerHTML=`${c.name}<small>${c.tagline}</small>`;b.addEventListener("click",()=>setCondition(k));$("#condGrid").appendChild(b);});
+
+/* ---------- quiz ---------- */
+let qMode="concept",qi=0,score=0,answered=false,order=[];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function renderConcept(){
+  const box=$("#quizBox");if(qi>=QUIZ.length){box.innerHTML=`<div class="note"><p><b>Score: ${score} / ${QUIZ.length}</b></p><p>${score>=11?"Excellent. Try the rhythm spotter next.":score>=7?"Solid. Revisit the tabs behind the ones you missed.":"Good start. Each question links to the part of the model that explains it."}</p></div><div class="row"><button class="btn primary" id="qRestart">Start again</button></div>`;$("#qRestart").onclick=()=>{qi=0;score=0;renderConcept();};return;}
+  const Q=QUIZ[order[qi]];answered=false;
+  box.innerHTML=`<div class="meta"><span>Question ${qi+1} of ${QUIZ.length}</span><span>Score ${score}</span></div><div class="q">${Q.q}</div><div class="opts">${Q.o.map((o,i)=>`<button data-i="${i}">${o}</button>`).join("")}</div><div id="qFb"></div>`;
+  $$("#quizBox .opts button").forEach(b=>b.addEventListener("click",()=>{if(answered)return;answered=true;const i=+b.dataset.i;
+    $$("#quizBox .opts button").forEach(x=>{if(+x.dataset.i===Q.a)x.classList.add("right");});if(i!==Q.a)b.classList.add("wrong");else score++;
+    $("#qFb").innerHTML=`<div class="note"><p>${i===Q.a?"<b>Correct.</b> ":"<b>Not quite.</b> "}${Q.x}</p></div><div class="row" style="margin-top:8px"><button class="btn" id="qShow">Show me on the heart</button><button class="btn primary" id="qNext">Next</button></div>`;
+    $("#qNext").onclick=()=>{qi++;renderConcept();};
+    $("#qShow").onclick=()=>{const g=Q.go||{};if(g.cond){setCondition(g.cond);}if(g.lesion){setTab("cycle");setLesion(g.lesion);if(!state.sound)setToggle("sound",true);return;}if(g.sel){select(g.sel,true);return;}if(g.tab){setTab(g.tab);if(g.cut)setCutUI(g.cut);}};
+  }));
+}
+let rhythmAnswer=null,rStreak=0,rTotal=0,rRight=0;
+function renderRhythm(){
+  const box=$("#quizBox");const pool=COND_ORDER.slice();
+  let k;do{k=pool[Math.floor(Math.random()*pool.length)];}while(k===rhythmAnswer&&pool.length>1);
+  rhythmAnswer=k;setCondition(k,{hidden:true});
+  const opts=shuffle([k,...shuffle(pool.filter(x=>x!==k)).slice(0,3)]);answered=false;
+  box.innerHTML=`<div class="meta"><span>Streak ${rStreak}</span><span>${rRight} / ${rTotal} correct</span></div><div class="q">Read the strip under the heart and watch the model. What is this?</div><div class="opts">${opts.map(o=>`<button data-k="${o}">${CONDS[o].name}</button>`).join("")}</div><div id="qFb"></div>`;
+  $$("#quizBox .opts button").forEach(b=>b.addEventListener("click",()=>{if(answered)return;answered=true;rTotal++;const ok=b.dataset.k===k;if(ok){rRight++;rStreak++;}else rStreak=0;
+    $$("#quizBox .opts button").forEach(x=>{if(x.dataset.k===k)x.classList.add("right");});if(!ok)b.classList.add("wrong");
+    state.hidden=false;ecgMeta();
+    $("#qFb").innerHTML=`<div class="note"><p><b>${CONDS[k].name}.</b> ${CONDS[k].ecg}</p></div><div class="row" style="margin-top:8px"><button class="btn primary" id="rNext">Next strip</button></div>`;
+    $("#rNext").onclick=renderRhythm;}));
+}
+function setQuizMode(m){qMode=m;$$("#quizModes button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qm===m)));
+  if(m==="concept"){if(state.hidden){state.hidden=false;setCondition("normal");}order=QUIZ.map((_,i)=>i);qi=0;score=0;renderConcept();}
+  else{if(!state.xray)setToggle("xray",true);if(!state.condSys)setToggle("condSys",true);state.depol=true;renderRhythm();}}
+$$("#quizModes button").forEach(b=>b.addEventListener("click",()=>setQuizMode(b.dataset.qm)));
+
+/* ---------- HR ---------- */
+const hrIn=$("#hrRange");
+hrIn.addEventListener("input",()=>{state.hr=+hrIn.value;$("#hrVal").textContent=state.hr+" bpm";if(state.condKey==="normal"){S.nextA=Math.min(S.nextA,simT+60/state.hr);S.A=S.A.filter(a=>a<=simT);S.V=S.V.filter(e=>e.t<=simT+0.16);if(S.A.length){S.nextA=S.A[S.A.length-1]+60/state.hr;}ecgMeta();updateCO();}});
+
+/* ---------- resize ---------- */
+function resize(){const w=glEl.clientWidth,h=glEl.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;
+  camera.fov=w/h<0.8?48:36;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(glEl);resize();
+
+/* ---------- palette ---------- */
+const VCOL={real:{aorta:"#e0bcae",pt:"#d6b0a6",svc:"#5a4470",ivc:"#5a4470",pv:"#7c4253"},book:{aorta:"#c9443d",pt:"#4e72c8",svc:"#3f5fb6",ivc:"#3f5fb6",pv:"#d4544c"}};
+function applyPalette(){
+  const P=state.book?"book":"real";
+  vesselMats.forEach(({m,k})=>{m.material.color.copy(lin(VCOL[P][k]));m.material.clearcoat=state.book?.3:.6;});
+  corMats.forEach(({m,vein})=>m.color.copy(lin(state.book?(vein?"#4b5fc4":"#ff5f52"):(vein?"#4a3150":"#a2443c"))));
+  buildBase();paint();
+}
+// convert the remaining authored colours (sRGB) to linear once
+(function(){const seen=new Set();scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];
+  ms.forEach(m=>{if(seen.has(m))return;seen.add(m);if(m.color&&!m.vertexColors)m.color.convertSRGBToLinear();});});})();
+
+/* ---------- init ---------- */
+flowGroup.visible=false;condGroup.visible=false;corGroup.visible=true;state.book=false;applyPalette();
+setCondition("normal");setTab("anatomy");setQuizMode("concept");
+requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame);});
+})();
+</script>
+
+</body></html>

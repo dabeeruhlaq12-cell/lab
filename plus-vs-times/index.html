@@ -1,0 +1,401 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Plus vs Times</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: 3D tower field on top (two rows: + and ×), controls + live numbers under it, lesson cards below. */
+:root{
+  --bg:#f1f1fb; --panel:#ffffff; --fg:#17163a; --muted:#5d5c7e; --line:#d9d8f0;
+  --plus:#0f8b8d; --times:#6366f1; --gold:#b7791f; --scene:#e6e6f8; --good:#2f855a; --bad:#c53030;
+  --display:'Bricolage Grotesque',Georgia,sans-serif; --body:'Atkinson Hyperlegible',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f0f1e; --panel:#18182e; --fg:#ecebff; --muted:#a3a2c8; --line:#2c2b4d;
+  --plus:#3cc7c2; --times:#818cf8; --gold:#f2c14e; --scene:#0a0a17; --good:#68d391; --bad:#fc8181; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f0f1e; --panel:#18182e; --fg:#ecebff; --muted:#a3a2c8; --line:#2c2b4d;
+  --plus:#3cc7c2; --times:#818cf8; --gold:#f2c14e; --scene:#0a0a17; --good:#68d391; --bad:#fc8181; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,7vw,48px);line-height:1;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1 .p{color:var(--plus)} h1 .t{color:var(--times)}
+h2{font-family:var(--display);font-weight:600;font-size:21px;margin:0 0 6px;text-wrap:balance}
+.tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.hook{margin:8px 0 0;max-width:62ch;font-size:17px}
+.stage{position:relative;background:var(--scene);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(60vh,520px);min-height:340px}
+#c{width:100%;height:100%;display:block;touch-action:none}
+.hint{position:absolute;top:10px;left:10px;right:10px;font-size:12px;color:var(--muted);pointer-events:none}
+.hud{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+.chip b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.chip.p b{color:var(--plus)} .chip.t b{color:var(--times)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.ctl{display:grid;gap:14px}
+.row label{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:2px}
+.row label span{font-family:var(--mono);color:var(--times)}
+input[type=range]{width:100%;height:36px;accent-color:var(--times)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;min-height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button.primary{background:var(--times);border-color:var(--times);color:#fff}
+button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat small{display:block;color:var(--muted);font-size:12px}
+.stat b{font-family:var(--mono);font-size:18px;font-variant-numeric:tabular-nums}
+.stat.p b{color:var(--plus)} .stat.t b{color:var(--times)}
+.verdict{font-size:15px;border-left:4px solid var(--gold);padding:4px 0 4px 12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.panel p{margin:0 0 10px;max-width:65ch} .panel p:last-child{margin-bottom:0}
+ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.formula{font-family:var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0 10px;font-size:14px;overflow-x:auto;white-space:nowrap}
+.q .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.q .opts button{width:100%}
+.q .opts button.right{background:var(--good);border-color:var(--good);color:#fff}
+.q .opts button.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+.fb{margin-top:10px;font-size:15px;min-height:1.5em}
+.simple{font-size:13px;color:var(--muted)}
+.ladder{display:grid;gap:6px;margin:6px 0 10px}
+.rung{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--muted);transition:background .25s,color .25s}
+.rung b{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+.rung.hit{background:var(--times);border-color:var(--times);color:#fff}
+.rung.moon.hit{background:var(--gold);border-color:var(--gold);color:#17163a}
+.thick{font-size:16px;margin-bottom:10px}.thick b{font-family:var(--mono);color:var(--times);font-size:20px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="tag">Universal tool · Math · L1 Foothold</div>
+    <h1><span class="p">Plus</span> vs <span class="t">Times</span></h1>
+    <p class="hook">Do dost, dono ₹1 lakh lagaate hain, dono ko 12% milta hai. 30 saal baad ek ke paas ₹4.6 lakh hai, doosre ke paas ₹30 lakh. Same paisa, same rate. Farak sirf ek cheez ka hai: <b>har saal jodna</b> ya <b>har saal guna karna</b>.</p>
+  </header>
+
+  <div class="stage">
+    <canvas id="c" aria-label="3D towers: blue row grows by adding, orange row grows by multiplying. Drag to rotate, pinch to zoom."></canvas>
+    <div class="hint">Drag = rotate · pinch = zoom · gold rings = paisa double hua. ▶ Grow dabao, sound on rakho: har double = ek octave upar.</div>
+    <div class="hud">
+      <div class="chip p">+ Plus: <b id="hP">-</b></div>
+      <div class="chip t">× Times: <b id="hT">-</b></div>
+      <div class="chip">Gap: <b id="hG">-</b></div>
+    </div>
+  </div>
+
+  <div class="panel ctl">
+    <div class="row"><label for="r">Growth rate per year <span id="rv"></span></label>
+      <input id="r" type="range" min="1" max="30" step="1" value="12"></div>
+    <div class="row"><label for="y">Years <span id="yv"></span></label>
+      <input id="y" type="range" min="5" max="40" step="1" value="30"></div>
+    <div class="btns">
+      <button class="primary" id="play">▶ Grow year by year</button>
+      <button id="logb" aria-pressed="false">Log view</button>
+      <button id="reset">Reset camera</button>
+      <button id="snd" aria-pressed="true">♪ Sound on</button>
+    </div>
+    <div class="stats">
+      <div class="stat p"><small>+ Plus (simple: same ₹ added yearly)</small><b id="sP">-</b></div>
+      <div class="stat t"><small>× Times (compound: same % multiplied)</small><b id="sT">-</b></div>
+      <div class="stat"><small>Doubling time (exact)</small><b id="sD">-</b></div>
+      <div class="stat"><small>Rule of 72 guess</small><b id="s72">-</b></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>First principle</h2>
+      <p><b>Plus</b> har step pe ek fixed amount jodta hai. ₹1 lakh pe 12% simple = har saal +₹12,000. Seedhi seedhi, line jaisi growth.</p>
+      <p><b>Times</b> har step pe ek fixed <i>ratio</i> se guna karta hai. ×1.12 har saal. Pehle saal +₹12,000, lekin 20th saal +₹1.08 lakh, kyunki ab 12% ek badi rakam ka hai. <b>Growth khud growth paida karti hai.</b></p>
+      <div class="formula">Plus: V = P × (1 + r·t) &nbsp;&nbsp;|&nbsp;&nbsp; Times: V = P × (1 + r)<sup>t</sup></div>
+      <p>Analogy: Plus ek aadmi hai jo roz ek eent rakhta hai. Times ek eent hai jo roz apne jaisi ek aur eent bana deti hai, aur nayi eent bhi yahi karti hai.</p>
+      <p><b>Log view</b> dabao: exponential tower ek seedhi line ban jaati hai. Isliye scientists log scale use karte hain. Equal steps on log scale = equal <i>multiplications</i>.</p>
+      <p class="simple">Simplified view: asli investments ka rate har saal badalta hai aur tax/inflation katte hain. Fuller picture: continuous compounding (e<sup>rt</sup>), jahan e ≈ 2.718 aata hai, aur woh hi agla door hai.</p>
+    </section>
+
+    <section class="panel q">
+      <h2>Try it: predict karo</h2>
+      <p id="qtext">Rate slider 12% pe, years 30. ₹1 lakh compound hoke kitna banega? Pehle guess, phir slider se check.</p>
+      <div class="opts">
+        <button data-a="0">~₹4.6 lakh</button>
+        <button data-a="1">~₹10 lakh</button>
+        <button data-a="2">~₹30 lakh</button>
+        <button data-a="3">~₹1 crore</button>
+      </div>
+      <div class="fb" id="qfb" aria-live="polite"></div>
+      <p style="margin-top:10px"><b>Bonus:</b> Rule of 72 se dimaag mein karo: 8% pe paisa kitne saal mein double? Slider 8 pe le jao aur gold rings gino.</p>
+    </section>
+
+    <section class="panel fold">
+      <h2>Surprise: kaagaz ko chand tak fold karo</h2>
+      <p>Ek A4 kaagaz 0.1 mm mota hai. Har fold = motai ×2. Slider khiskao aur dekho kab Qutub Minar, Everest, ISS aur phir chand cross hota hai.</p>
+      <div class="row"><label for="fd">Folds <span id="fdv">0</span></label>
+        <input id="fd" type="range" min="0" max="42" step="1" value="0"></div>
+      <div class="ladder" id="ladder" aria-live="polite"></div>
+      <div class="thick">Motai: <b id="fth">0.1 mm</b></div>
+      <p class="simple">Simplified view: asli kaagaz 7 se 8 fold ke baad mudta hi nahi (record 12 fold, 2002 mein Britney Gallivan ne ek 1.2 km lambe kaagaz se kiya). Math phir bhi sach hai.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Who uses this</h2>
+      <ul>
+        <li><b>Financial planners / CAs:</b> SIP aur retirement plans. ₹10,000 ki SIP 25 saal mein crore kaise banti hai, poora game "times" ka hai.</li>
+        <li><b>Epidemiologists:</b> COVID mein "R value" aur doubling time. 3 din mein double = 30 din mein 1000×.</li>
+        <li><b>Software engineers:</b> algorithm O(n) hai ya O(2<sup>n</sup>)? Pehla scale karta hai, doosra 50 items pe hi server bitha deta hai.</li>
+        <li><b>Startup / VC analysts:</b> "20% month-on-month" ka matlab ~9× saal mein. Isliye VCs growth rate pe paisa lagaate hain, revenue pe nahi.</li>
+        <li><b>Microbiologists:</b> E. coli ~20 minute mein double. Ek cell, 10 ghante, ~1 billion.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Bridge</h2>
+      <p><b>Money &amp; Value:</b> Einstein ke naam se jo quote ghoomta hai ("compound interest is the 8th wonder") woh shayad unka hai hi nahi, lekin bank ki poori duniya isi ek formula pe chalti hai. Loan pe ulta: credit card ka 3.5% monthly = ~51% saal ka.</p>
+      <p><b>Information:</b> binary search (halving machine) iska ulta hai. Har step pe ÷2, isliye 1 crore naam mein se ek dhoondna sirf ~24 steps. Exponential ka ulta = log.</p>
+      <p><b>Mind:</b> humara dimaag "plus" mein sochta hai. Isliye exponential cheezein (virus, AI, savings) shuru mein boring lagti hain aur phir achanak "kahan se aaya" lagti hain.</p>
+      <p><b>Meaning &amp; Expression:</b> music bhi "times" pe chalta hai. Sa se upar wala Sa = frequency ×2 (220 Hz se 440 Hz). Isliye piano ki keys plus mein badhti hain, lekin pitch times mein. Sound on karke Grow dabao, har gold ring pe ek octave upar jaata hai.</p>
+      <p><b>Open question:</b> agar har saal ×2 ki jagah ×1.0595 ho (12 saal mein double), to woh musical scale ke kis cheez jaisa hai? Hint: piano ki ek octave mein 12 semitones hain.</p>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  var P=100000, MAXY=40, H=10, GAP=0.62, BW=0.46;
+  var $=function(id){return document.getElementById(id)};
+  var rS=$('r'), yS=$('y');
+  var logMode=false, shown=+yS.value, anim=null;
+
+  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+  function fmt(v){
+    if(v>=1e7) return '₹'+(v/1e7).toFixed(v>=1e9?0:2)+' Cr';
+    if(v>=1e5) return '₹'+(v/1e5).toFixed(1)+' L';
+    return '₹'+Math.round(v).toLocaleString('en-IN');
+  }
+
+  // --- scene
+  var canvas=$('c');
+  var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  var scene=new THREE.Scene();
+  var camera=new THREE.PerspectiveCamera(45,1,0.1,500);
+  var controls=new THREE.OrbitControls(camera,canvas);
+  controls.enableDamping=true; controls.dampingFactor=0.08; controls.maxPolarAngle=Math.PI*0.49;
+  controls.minDistance=6; controls.maxDistance=60;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x667777,0.85));
+  var dl=new THREE.DirectionalLight(0xffffff,0.7); dl.position.set(-8,20,14); scene.add(dl);
+
+  var floorMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0.5});
+  var floor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),floorMat);
+  floor.rotation.x=-Math.PI/2; floor.position.y=-0.01; scene.add(floor);
+
+  var geo=new THREE.BoxGeometry(1,1,1); geo.translate(0,0.5,0);
+  var plusMat=new THREE.MeshStandardMaterial({roughness:0.55,metalness:0.05});
+  var timesMat=new THREE.MeshStandardMaterial({roughness:0.45,metalness:0.1});
+  var ringMat=new THREE.MeshStandardMaterial({roughness:0.3,metalness:0.6,emissive:0x000000});
+  var ringGeo=new THREE.TorusGeometry(0.42,0.07,10,32); ringGeo.rotateX(Math.PI/2);
+  var plus=[],times=[],rings=[];
+  for(var i=0;i<=MAXY;i++){
+    var a=new THREE.Mesh(geo,plusMat), b=new THREE.Mesh(geo,timesMat);
+    a.scale.set(BW,0.01,BW); b.scale.set(BW,0.01,BW);
+    scene.add(a); scene.add(b); plus.push(a); times.push(b);
+    var rg=new THREE.Mesh(ringGeo,ringMat); rg.visible=false; scene.add(rg); rings.push(rg);
+  }
+
+  // coin bursts (one per doubling)
+  var coinGeo=new THREE.CylinderGeometry(0.16,0.16,0.04,18);
+  var coins=[];
+  for(var c=0;c<60;c++){var m=new THREE.Mesh(coinGeo,ringMat);m.visible=false;scene.add(m);coins.push({m:m,v:new THREE.Vector3(),life:0})}
+  var coinIdx=0;
+  function burst(pos,n){
+    for(var j=0;j<n;j++){var o=coins[coinIdx++%coins.length];
+      o.m.position.copy(pos); o.m.visible=true; o.life=1;
+      o.v.set((Math.random()-.5)*0.16,0.12+Math.random()*0.12,(Math.random()-.5)*0.16);
+      o.m.rotation.set(Math.random()*3,Math.random()*3,0);}
+  }
+  function stepCoins(){var any=false;
+    coins.forEach(function(o){if(o.life<=0)return;any=true;
+      o.life-=0.02; o.v.y-=0.008; o.m.position.add(o.v); o.m.rotation.x+=0.2; o.m.rotation.z+=0.13;
+      var s=Math.max(0.01,o.life*1.4); o.m.scale.set(s,s,s); if(o.life<=0)o.m.visible=false;});
+    return any;}
+
+  // sound: every doubling = one octave up (frequency x2)
+  var actx=null, soundOn=true;
+  function tone(freq,dur,vol,type){
+    if(!soundOn)return;
+    try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+      var t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+      o.type=type||'sine'; o.frequency.value=freq; g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur+0.05);
+    }catch(e){}
+  }
+  function chime(k){var f=130.81*Math.pow(2,Math.min(k,6)); tone(f,0.9,0.22,'triangle'); tone(f*1.5,0.7,0.07,'sine');}
+
+  // text sprites
+  function sprite(text,color,size){
+    var c=document.createElement('canvas'), g=c.getContext('2d'), fs=64;
+    g.font='700 '+fs+'px "Atkinson Hyperlegible", system-ui, sans-serif';
+    var w=Math.ceil(g.measureText(text).width)+24; c.width=w; c.height=fs+24;
+    g.font='700 '+fs+'px "Atkinson Hyperlegible", system-ui, sans-serif';
+    g.fillStyle=color; g.textBaseline='middle'; g.fillText(text,12,c.height/2);
+    var t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearFilter;
+    var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+    var k=size||0.5; s.scale.set(k*w/c.height,k,1); s.renderOrder=10; return s;
+  }
+  var labels=[];
+  function clearLabels(){labels.forEach(function(s){scene.remove(s);s.material.map.dispose();s.material.dispose()});labels=[]}
+  function addLabel(text,color,x,y,z,size){var s=sprite(text,color,(size||0.5)*LS);s.position.set(x,y,z);scene.add(s);labels.push(s);return s}
+
+  function vals(r,t){return {p:P*(1+r*t), x:P*Math.pow(1+r,t)}}
+  function hOf(v,maxV){
+    if(logMode) return Math.max(0.06, H*Math.log(v/P)/Math.log(maxV/P||2) )+0.06;
+    return Math.max(0.06, H*v/maxV);
+  }
+
+  var cols={};
+  function theme(){
+    cols={plus:css('--plus'),times:css('--times'),gold:css('--gold'),fg:css('--fg'),muted:css('--muted'),line:css('--line')};
+    plusMat.color.set(cols.plus); timesMat.color.set(cols.times);
+    ringMat.color.set(cols.gold); ringMat.emissive.set(cols.gold); ringMat.emissiveIntensity=0.25;
+    floorMat.color.set(cols.line);
+    build();
+  }
+
+  var Y, r;
+  function build(){
+    r=+rS.value/100; Y=+yS.value;
+    $('rv').textContent=rS.value+'%'; $('yv').textContent=Y+' saal';
+    var maxV=vals(r,Y).x;
+    var span=(Y+1)*GAP; var x0=-span/2;
+    floor.scale.set(span+2.4,4.2+LS,1); floor.position.x=0;
+    clearLabels();
+    var lastDouble=1;
+    for(var i=0;i<=MAXY;i++){
+      var on=i<=Y, vis=i<=shown && on, v=vals(r,i), x=x0+i*GAP;
+      plus[i].visible=times[i].visible=on;
+      plus[i].position.set(x,0,1); times[i].position.set(x,0,-0.4);
+      plus[i].scale.y=vis?hOf(v.p,maxV):0.02; times[i].scale.y=vis?hOf(v.x,maxV):0.02;
+      rings[i].visible=false;
+      if(on && vis && i>0){
+        var k=Math.floor(Math.log(v.x/P)/Math.LN2);
+        if(Math.pow(2,k)>lastDouble){
+          lastDouble=Math.pow(2,k);
+          rings[i].visible=true; rings[i].position.set(x,times[i].scale.y,-0.4);
+          if(k<=6||k%2===0) addLabel(lastDouble+'×',cols.gold,x,times[i].scale.y+0.55,-0.4,0.42);
+        }
+      }
+    }
+    // year ticks
+    var step=Y>20?10:5;
+    for(var t=0;t<=Y;t+=step) addLabel(t===0?'saal 0':String(t),cols.muted,x0+t*GAP,0.02,1.9+0.3*LS,0.45);
+    addLabel('+ Plus: +'+fmt(P*r)+' har saal',cols.plus,x0+0.3,0.02,2.6+1.3*LS,0.5).center.set(0,0.5);
+    addLabel('× Times: ×'+(1+r).toFixed(2)+' har saal',cols.times,x0+0.3,H*0.32,-0.4,0.5).center.set(0,0.5);
+    var sv=vals(r,Math.min(shown,Y)), xe=x0+Math.min(shown,Y)*GAP;
+    if(shown>0){
+      addLabel(fmt(sv.x),cols.times,xe,times[Math.min(shown,Y)].scale.y+0.7+0.5*LS,-0.4,0.6).center.set(0.8,0.5);
+      addLabel(fmt(sv.p),cols.plus,xe+0.3,plus[Math.min(shown,Y)].scale.y+0.2+0.3*LS,1,0.45).center.set(0,0.5);
+    }
+    if(logMode) addLabel('LOG VIEW: har double = same height',cols.muted,0,H+1.6,-0.4,0.45);
+    readouts(Math.min(shown,Y));
+    dirty=true;
+  }
+
+  function readouts(t){
+    var v=vals(r,t), gap=v.x/v.p;
+    $('hP').textContent=fmt(v.p); $('hT').textContent=fmt(v.x); $('hG').textContent=gap.toFixed(gap<10?2:1)+'×';
+    var fv=vals(r,Y);
+    $('sP').textContent=fmt(fv.p); $('sT').textContent=fmt(fv.x);
+    var dExact=Math.log(2)/Math.log(1+r);
+    $('sD').textContent=dExact.toFixed(1)+' saal'; $('s72').textContent=(72/(r*100)).toFixed(1)+' saal';
+    var addYr=fv.x-vals(r,Y-1).x;
+    $('verdict').innerHTML='Saal '+Y+' mein <b>Times</b> wala ek hi saal mein <b>'+fmt(addYr)+'</b> kama raha hai, jabki <b>Plus</b> wala abhi bhi sirf <b>'+fmt(P*r)+'</b>. Yeh '+(addYr/(P*r)).toFixed(1)+'× zyada hai, same rate pe.';
+  }
+
+  var LS=1;
+  function fit(){
+    var Yy=+yS.value, span=(Yy+1)*GAP, asp=camera.aspect||1;
+    var tv=Math.tan(camera.fov*Math.PI/360), th=tv*asp;
+    var d=Math.max((span/2+2)*1.0/th, (H*0.75)/tv, 12);
+    LS=Math.max(1,d/16);
+    return d;
+  }
+  function frame(){
+    var d=fit();
+    controls.target.set((+yS.value+1)*GAP*0.06,H*0.4,0);
+    var dir=new THREE.Vector3(0.3,0.4,1).normalize();
+    camera.position.copy(controls.target).addScaledVector(dir,d);
+    controls.update(); build();
+  }
+
+  // --- interaction
+  rS.addEventListener('input',function(){stopAnim();shown=+yS.value;build()});
+  yS.addEventListener('input',function(){stopAnim();shown=+yS.value;build();frame()});
+  $('logb').addEventListener('click',function(){logMode=!logMode;this.setAttribute('aria-pressed',logMode);build()});
+  $('reset').addEventListener('click',frame);
+  $('snd').addEventListener('click',function(){soundOn=!soundOn;this.setAttribute('aria-pressed',soundOn);this.textContent=soundOn?'♪ Sound on':'♪ Sound off';if(soundOn)tone(261.63,0.3,0.1,'triangle')});
+
+  // paper fold ladder
+  var marks=[['A4 kaagaz',0.0001],['Smartphone ki motai',0.008],['Ek aadmi',1.7],['Qutub Minar',73],['Burj Khalifa',828],['Mount Everest',8849],['Hawai jahaz ki height',11000],['ISS (space station)',408000],['Chand',384400000]];
+  var lad=$('ladder');
+  marks.forEach(function(m,i){var d=document.createElement('div');d.className='rung'+(i===marks.length-1?' moon':'');
+    var n=Math.ceil(Math.log(m[1]/0.0001)/Math.LN2);d.innerHTML='<span>'+m[0]+'</span><b>'+n+' folds</b>';lad.appendChild(d)});
+  function dist(m){if(m>=1000)return (m/1000).toLocaleString('en-IN',{maximumFractionDigits:m<1e5?1:0})+' km';if(m>=1)return m.toFixed(1)+' m';if(m>=0.01)return (m*100).toFixed(1)+' cm';return (m*1000).toFixed(1)+' mm'}
+  var lastHits=0;
+  function fold(){var n=+$('fd').value,t=0.0001*Math.pow(2,n),hits=0;
+    $('fdv').textContent=n; $('fth').textContent=dist(t);
+    lad.querySelectorAll('.rung').forEach(function(el,i){var ok=t>=marks[i][1];el.classList.toggle('hit',ok);if(ok)hits++});
+    if(hits>lastHits){tone(130.81*Math.pow(2,Math.min(hits,7)/2),0.5,0.12,'triangle'); if(hits===marks.length){tone(523.25,1.4,0.1,'triangle');tone(783.99,1.4,0.1,'triangle');}}
+    lastHits=hits;}
+  $('fd').addEventListener('input',fold); fold();
+  function stopAnim(){if(anim){clearInterval(anim);anim=null;$('play').textContent='▶ Grow year by year'}}
+  $('play').addEventListener('click',function(){
+    if(anim){stopAnim();return}
+    shown=0; build(); this.textContent='■ Stop';
+    var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    anim=setInterval(function(){
+      shown++; build();
+      tone(1400,0.04,0.025,'square');
+      if(rings[shown]&&rings[shown].visible){
+        var k=Math.floor(Math.log(Math.pow(1+r,shown))/Math.LN2);
+        burst(rings[shown].position,8+k*2); chime(k);
+      }
+      if(shown>=+yS.value){stopAnim(); var fv=vals(r,shown); burst(times[shown].position.clone().setY(times[shown].scale.y),24); tone(523.25,1.2,0.12,'triangle');tone(659.25,1.2,0.1,'triangle');tone(783.99,1.4,0.1,'triangle');}
+    },reduce?40:Math.max(90,2400/(+yS.value)));
+  });
+
+  // quiz
+  var answered=false;
+  document.querySelectorAll('.q .opts button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var a=+b.dataset.a, fb=$('qfb');
+      document.querySelectorAll('.q .opts button').forEach(function(x){x.classList.remove('right','wrong')});
+      if(a===2){b.classList.add('right');fb.innerHTML='Sahi! 1.12<sup>30</sup> ≈ 29.96, yaani ~₹30 lakh. Rule of 72: 72/12 = 6 saal mein double, 30 saal = 5 doublings = 2<sup>5</sup> = 32×. Dimaag mein hi ho gaya.'}
+      else if(a===0){b.classList.add('wrong');fb.innerHTML='Yeh <b>Plus</b> wala answer hai (1 + 0.12×30 = 4.6). Yahi dimaag ka default trap hai. Slider check karo, orange tower dekho.'}
+      else {b.classList.add('wrong');fb.innerHTML='Close nahi. Socho: 12% pe har 6 saal mein double. 30 saal mein kitni baar double? Phir 2 ko utni baar guna karo.'}
+      if(!answered){answered=true; rS.value=12; yS.value=30; shown=30; build(); frame();}
+    });
+  });
+
+  // --- render loop (on demand)
+  var dirty=true, sized=false;
+  controls.addEventListener('change',function(){dirty=true});
+  function resize(){
+    var w=canvas.clientWidth,h=canvas.clientHeight;
+    if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())){
+      renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(!sized){sized=true;frame()} dirty=true;
+    }
+  }
+  function loop(){requestAnimationFrame(loop); resize(); controls.update(); if(stepCoins())dirty=true; if(dirty){renderer.render(scene,camera);dirty=false}}
+
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+  if(mq.addEventListener) mq.addEventListener('change',theme);
+  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  theme(); frame(); loop();
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(build);
+})();
+</script>
+
+</body></html>

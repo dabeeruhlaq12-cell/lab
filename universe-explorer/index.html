@@ -1,0 +1,770 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Universe Explorer Round 1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: sticky chip nav over one active panel at a time; each lesson = stacked blocks with a 3D/2D stage in the middle. Dark-first "space" look, each domain brings its own hue. */
+:root{
+  --bg:#0a0d16; --surface:#121827; --surface2:#1a2237; --fg:#e9edf7; --muted:#9aa5c0; --line:#2a3453;
+  --ok:#4ade80; --bad:#ff6b6b; --chipfg:#0a0d16;
+  --display:"Bricolage Grotesque","DM Sans",system-ui,sans-serif; --body:"DM Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --dc:#5b86ff; color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f3f5fb;--surface:#ffffff;--surface2:#e8ecf7;--fg:#141a2e;--muted:#58627e;--line:#cfd6ea;--ok:#15803d;--bad:#c62828;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f3f5fb;--surface:#ffffff;--surface2:#e8ecf7;--fg:#141a2e;--muted:#58627e;--line:#cfd6ea;--ok:#15803d;--bad:#c62828;color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55;margin:0;padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.wrap{max-width:980px;margin:0 auto}
+header.top{padding:18px 0 6px}
+.brand{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,52px);line-height:1.02;margin:6px 0 8px;text-wrap:balance}
+.welcome{color:var(--muted);margin:0;max-width:60ch}.welcome b{color:var(--fg)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:10px 0;margin-bottom:10px;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+nav button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 13px var(--body);padding:8px 12px;border-radius:999px;cursor:pointer;display:flex;gap:6px;align-items:center;min-height:38px}
+nav button i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted));display:inline-block}
+nav button[aria-current="true"]{background:var(--c,var(--fg));color:var(--chipfg);border-color:transparent}
+nav button[aria-current="true"] i{background:var(--chipfg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--dc);outline-offset:2px}
+.panel{padding-top:10px}
+.lhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{background:var(--dc);color:var(--chipfg);font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:6px}
+.lvl,.mins{font:500 12px var(--mono);color:var(--muted);border:1px solid var(--line);padding:3px 8px;border-radius:6px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(26px,5vw,38px);line-height:1.08;margin:12px 0 14px;text-wrap:balance}
+.blk{padding:16px 0;border-top:1px solid var(--line)}
+.blk h3{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dc);margin:0 0 8px}
+.blk p{margin:0 0 10px;max-width:68ch}.blk p:last-child{margin-bottom:0}
+.hook p{font-family:var(--display);font-size:clamp(19px,3.4vw,25px);line-height:1.3;font-weight:600}
+.principle .eq{font-family:var(--mono);background:var(--surface2);padding:2px 7px;border-radius:5px;font-size:.92em;white-space:nowrap}
+.simp{color:var(--muted);font-size:14px}
+.stage{height:340px;border-radius:14px;background:radial-gradient(120% 90% at 50% 0%,var(--surface2),var(--surface));border:1px solid var(--line);overflow:hidden;position:relative;touch-action:none}
+.stage.free{height:auto;touch-action:auto;padding:14px;overflow:visible}
+.stage canvas{display:block;width:100%;height:100%}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 18px;margin:12px 0 0}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;min-width:0}
+.ctl .cl{font-weight:700;font-size:14px}.ctl output{font:500 13px var(--mono);color:var(--dc)}
+.ctl input{grid-column:1/-1;width:100%;height:34px;accent-color:var(--dc);margin:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 14px var(--body);padding:10px 14px;border-radius:10px;cursor:pointer;min-height:42px}
+.btn:hover{border-color:var(--dc)}.btn.on{background:var(--dc);color:var(--chipfg);border-color:transparent}
+.btn.go{background:var(--dc);color:var(--chipfg);border-color:transparent}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:0}
+.stat small{display:block;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stat b{font-family:var(--display);font-size:20px;overflow-wrap:anywhere}
+.note{grid-column:1/-1;color:var(--muted);font-size:14px;margin:2px 0 0}
+.hint{color:var(--muted);font-size:14px;margin-top:10px!important}
+.q{font-weight:700;font-size:17px}
+.opts{display:grid;gap:8px;margin-top:8px}
+.opts .btn{text-align:left;font-weight:500}
+.opts .btn.right{background:var(--ok);color:#06210f;border-color:transparent}.opts .btn.wrong{border-color:var(--bad);color:var(--bad)}
+.fb{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--surface);border-left:4px solid var(--dc)}
+.who{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.who li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.who b{display:block}.who span{color:var(--muted);font-size:14px}
+.bridge{background:var(--surface);border-radius:14px;padding:16px!important;border:1px solid var(--line)}
+.pn{display:flex;justify-content:space-between;gap:10px;padding-top:18px;border-top:1px solid var(--line)}
+.map-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:12px}
+.map-legend button{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px 12px;border-radius:10px;cursor:pointer;font:500 14px var(--body);min-height:48px}
+.map-legend i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}.map-legend small{display:block;color:var(--muted);font-size:12px}
+.tools{color:var(--muted);font-size:14px;margin-top:12px}
+table.pp{width:100%;border-collapse:collapse;font-size:14px}
+.ppw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table.pp th,table.pp td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.pp th{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lv{font:600 12px var(--mono);background:var(--c);color:var(--chipfg);padding:2px 8px;border-radius:5px;white-space:nowrap}
+.bar{display:flex;gap:3px;margin-top:6px}.bar s{display:block;width:22px;height:5px;border-radius:2px;background:var(--line);text-decoration:none}.bar s.f{background:var(--c)}
+.web{display:grid;gap:8px}.web div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.recall{display:grid;gap:8px}.recall details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.recall summary{cursor:pointer;font-weight:700}.recall p{margin:8px 0 0;color:var(--muted)}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.doors div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}.doors b{font-family:var(--display);font-size:18px;display:block}
+.wrapdoc h3{color:var(--fg)}
+.chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.chk button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:12px;border-radius:10px;font:600 14px var(--body);cursor:pointer;min-height:48px}
+.chk button[aria-pressed="true"]{background:var(--dc);color:var(--chipfg);border-color:transparent}
+.verdict{margin-top:12px;padding:14px;border-radius:12px;font-weight:700;border:2px solid var(--line)}
+.verdict small{display:block;font-weight:400;color:var(--muted);margin-top:4px}
+.verdict.ok{border-color:var(--ok)}.verdict.bad{border-color:var(--bad)}.verdict.mid{border-color:var(--dc)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media (max-width:560px){.stage{height:300px}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand">Universe Explorer · Round 1 · All 12 domains at L1</div>
+  <h1>Poora universe, 12 chhoti khidkiyon se.</h1>
+  <p class="welcome"><b>Welcome, Dabeer.</b> Aaj tum har field mein ek foothold banaoge: pehle "kaam kya aata hai", phir mechanism neeche se. <b>Tap karo, slider hilao, phir samjho.</b> Neeche universe map hai. Kisi bhi planet par tap karo ya upar ke chips use karo.</p>
+</header>
+<nav id="nav" aria-label="Lessons"></nav>
+<main id="main"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function slider(box,label,min,max,val,step,fmt,cb){
+  const w=el('label','ctl');
+  w.innerHTML='<span class="cl">'+label+'</span><output></output><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">';
+  const i=w.querySelector('input'),o=w.querySelector('output');
+  const upd=()=>{o.textContent=fmt?fmt(+i.value):i.value;cb(+i.value)};
+  i.addEventListener('input',upd);box.appendChild(w);upd();
+  return {set(v){i.value=v;upd()},get:()=>+i.value};
+}
+function btnrow(box){const r=el('div','btnrow');box.appendChild(r);return r}
+function button(row,label,cb,cls){const b=el('button','btn '+(cls||''),label);b.type='button';b.onclick=cb;row.appendChild(b);return b}
+function stats(c,items,note){
+  c.readout.innerHTML=items.map(s=>'<div class="stat"><small>'+s[0]+'</small><b>'+s[1]+'</b></div>').join('')+(note?'<p class="note">'+note+'</p>':'');
+}
+function label(text,opt){
+  opt=opt||{};const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
+  g.font='600 50px "DM Sans",system-ui,sans-serif';const w=Math.min(504,g.measureText(text).width+52);
+  g.fillStyle=opt.bg||'rgba(10,14,24,.78)';g.beginPath();const x=256-w/2,y=24,h=80,r=26;
+  g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.fill();
+  g.fillStyle=opt.color||'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,66);
+  const t=new THREE.CanvasTexture(cv);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));
+  const k=opt.size||1;s.scale.set(2.4*k,0.6*k,1);s.renderOrder=10;return s;
+}
+function mk3D(host){
+  const w=host.clientWidth||340,h=host.clientHeight||320;
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(w,h);host.appendChild(renderer.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,w/h,0.1,300);cam.position.set(0,3,10);
+  const controls=new THREE.OrbitControls(cam,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.08;
+  scene.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(5,8,6);scene.add(dl);
+  const A={scene,cam,controls,renderer,tick:null,t0:0,
+    render(t){if(A.tick)A.tick(t);controls.update();renderer.render(scene,cam)},
+    resize(){const W=host.clientWidth,H=host.clientHeight;if(!W||!H)return;renderer.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()},
+    destroy(){try{controls.dispose();renderer.dispose();renderer.forceContextLoss()}catch(e){}renderer.domElement.remove()}};
+  return A;
+}
+function mk2D(host,draw){
+  const c=document.createElement('canvas');host.appendChild(c);
+  const A={ctx:null,w:0,h:0,
+    resize(){const r=host.getBoundingClientRect();if(!r.width)return;const d=Math.min(window.devicePixelRatio||1,2);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);A.w=r.width;A.h=r.height;A.ctx=c.getContext('2d');A.ctx.setTransform(d,0,0,d,0,0);A.render()},
+    render(){if(A.ctx){A.ctx.clearRect(0,0,A.w,A.h);draw(A.ctx,A.w,A.h)}},
+    destroy(){c.remove()},canvas:c};
+  A.resize();return A;
+}
+function tap3D(A,fn){ // tap (not drag) on a 3D canvas -> fn(raycaster)
+  const cv=A.renderer.domElement;let sx=0,sy=0;
+  cv.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+  cv.addEventListener('pointerup',e=>{
+    if(Math.hypot(e.clientX-sx,e.clientY-sy)>6)return;
+    const r=cv.getBoundingClientRect(),m=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    const rc=new THREE.Raycaster();rc.setFromCamera(m,A.cam);fn(rc);
+  });
+}
+
+/* ---------- domains ---------- */
+const D=[
+ {k:'matter',n:'Matter',sub:'chemistry, materials, pharma',c:'#38d0e8'},
+ {k:'forces',n:'Forces & Motion',sub:'mechanical, civil, aerospace, robotics',c:'#ff6b4a'},
+ {k:'energy',n:'Energy',sub:'electrical, power, solar, HVAC',c:'#ffe14a'},
+ {k:'info',n:'Information',sub:'software, AI, electronics, security',c:'#5b86ff'},
+ {k:'life',n:'Life',sub:'medicine, genetics, agriculture, food',c:'#4ade80'},
+ {k:'mind',n:'Mind',sub:'psychology, neuroscience, learning, UX',c:'#b26bff'},
+ {k:'money',n:'Money & Value',sub:'accounting, finance, investing',c:'#14b8a6'},
+ {k:'exchange',n:'Exchange',sub:'business, sales, supply chain, product',c:'#ffa62b'},
+ {k:'people',n:'People & Power',sub:'management, politics, negotiation',c:'#d946ef'},
+ {k:'rules',n:'Rules',sub:'law, contracts, policy, compliance',c:'#cdb892'},
+ {k:'earth',n:'Earth & Space',sub:'geology, climate, space, planning',c:'#c08457'},
+ {k:'meaning',n:'Meaning & Expression',sub:'music, film, writing, design, games',c:'#fb7185'}
+];
+const BRIDGES=[[0,2],[1,4],[2,7],[3,6],[4,3],[5,6],[6,9],[7,10],[8,5],[9,3],[10,1],[11,0]]; // from-lesson -> to-lesson (0-based)
+
+/* ---------- lessons ---------- */
+const LESSONS=[];
+
+/* 1 MATTER */
+LESSONS.push({
+ title:'Pani 0°C par pighalta hai aur 100°C par ubalta hai. Beech mein kya badalta hai?',
+ hook:'Kettle ka pani 100°C par ubalta hai, par us waqt thermometer atak jaata hai, jabki gas jalti rehti hai. Energy ja kahan rahi hai?',
+ principle:'<p>Sab kuch <b>chhote kanon</b> (atoms/molecules) se bana hai. <b>Temperature</b> = ye kan kitni tezi se jiggle karte hain. Bas.</p><p><b>Solid:</b> kan bonds mein locked, jagah par kaanpte hain. <b>Liquid:</b> itni energy ki ek dusre ke upar se sarak sakte hain. <b>Gas:</b> bonds tod ke poore dabbe mein ud rahe hain.</p><p>Phase change ke dauran energy kanon ko <i>tezi</i> nahi deti, wo <b>bonds todne</b> mein kharch hoti hai. Isiliye ubalte waqt temperature flat rehta hai.</p><p class="simp">Simplified view: yahan kanon mein aapas ki attraction aur collisions nahi dikhaye. Asli paani mein hydrogen bonds hote hain, jo 100°C ko itna high banate hain.</p>',
+ hint:'Drag karke ghumao, pinch se zoom. Slider se -20°C se 140°C tak jao. 0 aur 100 ke aas-paas dhyan se dekho.',
+ build(c){
+  const A=mk3D(c.stage);A.cam.position.set(5,3.5,8);
+  const N=64,homes=[],P=[],V=[];
+  const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.2,14,12),new THREE.MeshStandardMaterial({color:0x38d0e8,roughness:.35}),N);A.scene.add(mesh);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++){
+    const h=new THREE.Vector3(-1.2+i*.8,-1.7+j*.55,-1.2+k*.8);homes.push(h);P.push(h.clone());
+    V.push(new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize());
+  }
+  A.scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(4,4,4)),new THREE.LineBasicMaterial({color:0x8899bb,transparent:true,opacity:.55})));
+  const lb=label('H₂O molecules (simplified)',{size:1.1});lb.position.set(0,2.7,0);A.scene.add(lb);
+  const d=new THREE.Object3D();let T=25,last=0;
+  A.tick=t=>{
+    const dt=Math.min(.05,t-last||.016);last=t;
+    const sp=.3+(T+20)*.018,solid=T<0,ceil=T<=100?-.35:1.9;
+    for(let i=0;i<N;i++){
+      const p=P[i],v=V[i];
+      if(solid){const a=.03+(T+20)*.0035;p.set(homes[i].x+Math.sin(t*9+i)*a,homes[i].y+Math.sin(t*11+i*2)*a,homes[i].z+Math.sin(t*7+i*3)*a)}
+      else{
+        p.addScaledVector(v,sp*dt);
+        if(p.x>1.8){p.x=1.8;v.x=-Math.abs(v.x)}if(p.x<-1.8){p.x=-1.8;v.x=Math.abs(v.x)}
+        if(p.z>1.8){p.z=1.8;v.z=-Math.abs(v.z)}if(p.z<-1.8){p.z=-1.8;v.z=Math.abs(v.z)}
+        if(p.y<-1.8){p.y=-1.8;v.y=Math.abs(v.y)}if(p.y>ceil){p.y=ceil;v.y=-Math.abs(v.y)}
+      }
+      d.position.copy(p);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate=true;
+  };
+  slider(c.controls,'Temperature',-20,140,25,1,v=>v+' °C',v=>{
+    T=v;const st=v<0?'ICE · solid':v<=100?'WATER · liquid':'STEAM · gas';
+    mesh.material.color.setHex(v<0?0xaee8ff:v<=100?0x38d0e8:0xeaf6ff);
+    stats(c,[['State',st],['Jiggle speed',((.3+(v+20)*.018)/.3).toFixed(1)+'× vs −20°C'],['Volume','~'+(v<0?'1.09':v<=100?'1.00':'1,600')+'× vs water']],
+      'Ubalte waqt 1 kg paani ko 100°C par steam banane ke liye ~2,260 kJ chahiye (kareeb 0.63 kWh). Wo energy sirf bonds todne mein jaati hai.');
+  });
+  return A;
+ },
+ try:{q:'Tum paani ko 99°C se 101°C tak garam karte ho. Sabse bada badlaav kya hota hai?',opts:['Molecules ka size double ho jaata hai','Molecules bonds se chhoot ke gas ban jaate hain, par wo ab bhi H₂O hi hain','Paani hydrogen aur oxygen mein toot jaata hai'],ans:1,why:'Phase change = physical change. H₂O wahi rehta hai, bas bonds chhoot gaye. Hydrogen aur oxygen alag karne ke liye chemical reaction (electrolysis) chahiye, bahut zyada energy ke saath.'},
+ who:[['Chemist / Chemical engineer','Reactions design karta hai, plant mein scale up karta hai (Reliance, UPL jaisi companies).'],['Materials scientist','Naya alloy, battery material, ya polymer banata hai aur tod ke test karta hai.'],['Pharma formulation scientist','Dawa ko tablet, syrup ya injection mein stable banata hai, shelf life ke saath.'],['Metallurgist','Steel plant mein furnace ka temperature aur composition control karta hai.']],
+ bridge:{t:2,text:'Heat bhi <b>energy</b> hai. Thermal power plant mein coal se paani steam banta hai (1 kg = 0.63 kWh phase change mein) aur steam turbine ghumati hai. Matter ki story Energy ki story ban jaati hai.'}
+});
+
+/* 2 FORCES */
+LESSONS.push({
+ title:'Ek ruler ko khadi rakho to wo jhukta kyun nahi?',
+ hook:'Plastic ruler table se bahar nikalo, upar weight rakho: jhuk gaya. Wahi ruler edge par khadi karo: lagbhag nahi jhukta. Material same, shape alag. Phir engineer kya design karta hai?',
+ principle:'<p>Load jab beam par aata hai, to wall par ek <b>bending moment</b> banta hai = force × doori (lever). Beam ka upar ka hissa khinchta hai, neeche ka dabta hai.</p><p><b>Stress</b> = force per area. Wall ke paas moment sabse zyada, isliye wahi colour red hota hai aur wahi se beam tootta hai.</p><p>Sabse bada raaz: depth <b>h</b> ka asar cube mein hai. <span class="eq">stiffness ∝ h³</span>, <span class="eq">stress ∝ 1/h²</span>. Material beech se door rakho, jahan wo lever ka kaam karta hai. Isiliye I-beam, bridge girder aur haddi ki shape aisi hoti hai.</p><p class="simp">Simplified view: cantilever beam, straight elastic range, point load at tip. Real structures mein shear, buckling aur fatigue bhi aate hain.</p>',
+ hint:'Load badhao aur dekho beam ka rang. Phir depth badhao: kya rang aur jhukaav dono kam hue?',
+ build(c){
+  const A=mk3D(c.stage);A.cam.position.set(0,2.6,11);A.controls.target.set(0,-.6,0);
+  const L=6,N=24,segs=[];
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(.7,3.2,1.5),new THREE.MeshStandardMaterial({color:0x6b7488}));wall.position.set(-3.35,-.3,0);A.scene.add(wall);
+  for(let i=0;i<N;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(L/N*1.03,1,.9),new THREE.MeshStandardMaterial({color:0x3ddc84}));segs.push(m);A.scene.add(m)}
+  const wt=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xff6b4a}));A.scene.add(wt);
+  const l1=label('Wall (fixed)',{size:.9});l1.position.set(-3.3,1.9,0);A.scene.add(l1);
+  const l2=label('Load',{size:.8});A.scene.add(l2);
+  const col=new THREE.Color(),g=new THREE.Color(0x3ddc84),y=new THREE.Color(0xffd23f),r=new THREE.Color(0xff3b3b);
+  let P=40,h=.4;
+  function upd(){
+    const dmax=Math.min(3.2,2.0*(P/100)/Math.pow(h/.4,3)),k=dmax/(2*L**3);let peak=0;
+    segs.forEach((m,i)=>{
+      const x=(i+.5)*L/N,yy=-k*(3*L*x*x-x**3),sl=-k*(6*L*x-3*x*x);
+      m.position.set(x-3,yy,0);m.rotation.z=Math.atan(sl);m.scale.y=h;
+      const s=(P/100)*(1-x/L)*Math.pow(.4/h,2);peak=Math.max(peak,s);
+      const q=clamp(s,0,1);if(q<.5)col.lerpColors(g,y,q/.5);else col.lerpColors(y,r,(q-.5)/.5);m.material.color.copy(col);
+    });
+    const sc=.5+P/100*.7;wt.scale.set(sc,sc,sc);wt.position.set(2.7,-dmax+h/2+sc/2,0);l2.position.set(2.7,-dmax+h/2+sc+.5,0);
+    const stiff=Math.pow(h/.4,3);
+    stats(c,[['Stress at wall',Math.round(peak*100)+'% of limit'],['Stiffness',stiff.toFixed(2)+'× reference'],['Status',peak>1?'⚠ YIELDS':peak>.7?'Danger zone':'Safe']],
+      peak>1?'Beam permanent bend ya toot jaayega. Depth badhao ya load kam karo.':'Depth double karo: stiffness 8×, stress 4× kam. Width double karo: sirf 2×.');
+  }
+  slider(c.controls,'Load at the tip',0,100,40,1,v=>v+' kg',v=>{P=v;upd()});
+  slider(c.controls,'Beam depth (height)',.2,.8,.4,.05,v=>(v*10).toFixed(1)+' cm',v=>{h=v;upd()});
+  return A;
+ },
+ try:{q:'Beam ki depth 2× kar do (width, length, load same). Beam kitna zyada stiff ho jaayega?',opts:['2× stiff','4× stiff','8× stiff'],ans:2,why:'Stiffness ∝ h³, aur 2³ = 8. Ye wahi raaz hai jisse tall I-beams kam steel mein bhaari load uthaate hain.'},
+ who:[['Structural / civil engineer','Building, bridge aur flyover ke har beam ki size calculate karta hai (jaise Bandra-Worli Sea Link).'],['Mechanical designer','Machine parts, car chassis, cranes ko light par strong banata hai.'],['Aerospace engineer','Wing spars aur fuselage: kam weight, zyada strength. Har gram ka hisaab.'],['Robotics engineer','Robot arm ke links: stiff chahiye par halke, warna motor thak jaati hai.']],
+ bridge:{t:4,text:'Insaani <b>haddi</b> ek hi cantilever problem solve karti hai. Wolff\'s law: jahan stress zyada hota hai, haddi wahan khud mazboot hoti hai. Evolution ek structural engineer hai.'}
+});
+
+/* 3 ENERGY */
+LESSONS.push({
+ title:'Bulb 230V par jalta hai, phone 5V par. Voltage asal mein hai kya?',
+ hook:'Dono "bijli" hain, phir 5V charger ungli ko kuch nahi karta aur 230V jaan le sakta hai. Voltage, current aur power mein asal farak kya hai?',
+ principle:'<p>Paani ka pipe socho. <b>Voltage (V)</b> = tank ki unchai, yaani dhakka. <b>Current (I)</b> = kitna paani per second beh raha hai. <b>Resistance (R)</b> = pipe kitna patla hai.</p><p><span class="eq">I = V / R</span> (Ohm ka law). Zyada dhakka, patla pipe: flow ka hisaab seedha.</p><p>Kaam ya heat ka rate = <b>Power</b>: <span class="eq">P = V × I = V² / R</span>. Voltage double karo to current bhi double aur dhakka bhi double, isliye power <b>4×</b>.</p><p class="simp">Simplified view: DC circuit, resistor ka ideal bulb. AC mein phase aur reactance bhi aate hain, par yahi idea neeche hai.</p>',
+ hint:'Voltage aur resistance badlo. Peeli dots electrons ki flow dikhati hain. Unki speed current ke barabar hai.',
+ build(c){
+  const A=mk3D(c.stage);A.cam.position.set(0,1.5,11);
+  const pts=[[-3,-1.5],[3,-1.5],[3,1.5],[-3,1.5]];
+  const wm=new THREE.MeshStandardMaterial({color:0x8a93a8,metalness:.5,roughness:.4});
+  pts.forEach((a,i)=>{const b=pts[(i+1)%4],len=Math.hypot(b[0]-a[0],b[1]-a[1]),m=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,len,8),wm);
+    m.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,0);m.rotation.z=a[0]===b[0]?0:Math.PI/2;A.scene.add(m)});
+  const bat=new THREE.Mesh(new THREE.BoxGeometry(.7,1.1,.7),new THREE.MeshStandardMaterial({color:0xffe14a}));bat.position.set(-3,0,0);A.scene.add(bat);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.65,24,18),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffcc33,emissiveIntensity:.5}));bulb.position.set(3,0,0);A.scene.add(bulb);
+  const lt=new THREE.PointLight(0xffd070,1,9);lt.position.set(3,0,1);A.scene.add(lt);
+  [['Battery · V = push',-3,-1.2],['Bulb · R = narrowness',3,1.3],['Dots = current I',0,-1.9]].forEach(a=>{const s=label(a[0],{size:.95});s.position.set(a[1],a[2],0);A.scene.add(s)});
+  const dots=[],per=18,N=36,dm=new THREE.MeshBasicMaterial({color:0xffe14a});
+  for(let i=0;i<N;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),dm);d.userData.s=i*per/N;dots.push(d);A.scene.add(d)}
+  function at(s){s=((s%per)+per)%per;const segs=[[-3,-1.5,1,0,6],[3,-1.5,0,1,3],[3,1.5,-1,0,6],[-3,1.5,0,-1,3]];
+    for(const q of segs){if(s<q[4])return [q[0]+q[2]*s,q[1]+q[3]*s];s-=q[4]}return [-3,-1.5]}
+  let V=12,R=6,I=2,last=0;
+  A.tick=t=>{const dt=Math.min(.05,t-last||.016);last=t;const sp=Math.min(10,.8*I);
+    dots.forEach(d=>{d.userData.s+=sp*dt;const p=at(d.userData.s);d.position.set(p[0],p[1],.0)})};
+  function upd(){I=V/R;const P=V*I;const b=Math.min(1,P/40);bulb.material.emissiveIntensity=.2+b*2.2;lt.intensity=.2+b*2.5;
+    bulb.material.emissive.setHex(P>60?0xff4020:0xffcc33);
+    stats(c,[['Current I',I.toFixed(2)+' A'],['Power P',P.toFixed(1)+' W'],['Bulb',P>60?'🔥 would blow (60 W)':P<1?'barely glowing':'glowing']],
+      'P = V × I = V²/R. V double, R same: current 2×, power 4×.')}
+  slider(c.controls,'Voltage V',1,24,12,1,v=>v+' V',v=>{V=v;upd()});
+  slider(c.controls,'Resistance R',1,20,6,1,v=>v+' Ω',v=>{R=v;upd()});
+  return A;
+ },
+ try:{q:'Same bulb (R fixed). Voltage 2× kar do. Bulb ki power kitni ho jaayegi?',opts:['2×','4×','Same'],ans:1,why:'I = V/R double ho jaata hai, aur P = V × I mein V bhi double. 2 × 2 = 4. Isiliye zyada voltage par bulb "phat" jaata hai.'},
+ who:[['Electrical engineer','Wiring, motors, panels, aur factory ka power system design karta hai.'],['Grid operator (POWERGRID / state load dispatch)','Har second supply aur demand balance karta hai, warna blackout.'],['Solar installer','Panels ka string voltage aur inverter match karta hai, cable size choose karta hai.'],['HVAC / EV engineer','AC compressor ya EV battery ka power, heat aur efficiency optimize karta hai.']],
+ bridge:{t:7,text:'<b>Voltage ek pressure difference hai.</b> Charge us taraf behta hai jahan pressure kam. Markets mein bhi: Pune mein pyaaz ₹40, Delhi mein ₹70, to maal behta hai jab tak gap band na ho. Isse <b>Exchange</b> mein dekhoge.'}
+});
+
+/* 4 INFORMATION */
+LESSONS.push({
+ title:'Ek switch se letter "A" kaise banta hai?',
+ hook:'WhatsApp message, photo, song: sab 0 aur 1 ka dher hai. Ek on/off switch ko "A" kaise banaya jaata hai?',
+ principle:'<p><b>Information = possibilities mein se ek chunna.</b> Ek bit (switch) = 2 options. 8 bits = 2×2×...×2 = <b>256</b> options.</p><p>Har position ki value pichli se double: 128, 64, 32, 16, 8, 4, 2, 1. Bilkul decimal jaisa, bas 10 ki jagah 2.</p><p>Phir hum sab milke ek <b>code</b> pe agree karte hain: ASCII mein 65 = "A". Colour, awaaz, photo: sab isi tarah numbers ban jaate hain.</p><p class="simp">Simplified view: ye plain ASCII hai. Hindi, emoji aur baaki duniya ke liye Unicode (UTF-8) kai bytes use karta hai.</p>',
+ hint:'Cubes par tap karo ya neeche ke buttons dabao. Presets se "A" ya "a" try karo.',
+ build(c){
+  const A=mk3D(c.stage);A.cam.position.set(0,3.2,8);A.controls.target.set(0,0,0);
+  const w=[128,64,32,16,8,4,2,1],bits=[0,1,0,0,0,0,0,1],cubes=[],btns=[];
+  for(let i=0;i<8;i++){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.85,.85,.85),new THREE.MeshStandardMaterial({color:0x2a3453}));m.position.set((i-3.5)*1.1,0,0);m.userData.i=i;A.scene.add(m);cubes.push(m);
+    const s=label(String(w[i]),{size:.55});s.position.set((i-3.5)*1.1,1.3,0);A.scene.add(s);
+  }
+  function upd(){
+    let n=0;bits.forEach((b,i)=>{n+=b*w[i];const m=cubes[i];m.material.color.setHex(b?0x5b86ff:0x2a3453);m.material.emissive.setHex(b?0x1d3a99:0);m.position.y=b?.3:0;m.scale.y=b?1.3:1;btns[i].classList.toggle('on',!!b);btns[i].textContent=w[i]+' · '+b});
+    const ch=n>=32&&n<=126?'"'+String.fromCharCode(n)+'"':'(no printable char)';
+    stats(c,[['Binary',bits.join('')],['Decimal',n],['Hex','0x'+n.toString(16).toUpperCase().padStart(2,'0')],['As ASCII',ch]],'8 bits = 1 byte = 256 values (0 se 255). Ek colour channel aur IP address ka ek hissa isi range mein hota hai.');
+  }
+  const row=btnrow(c.controls);
+  for(let i=0;i<8;i++)btns.push(button(row,'',()=>{bits[i]^=1;upd()}));
+  const row2=btnrow(c.controls);
+  const setN=n=>{for(let i=0;i<8;i++)bits[i]=(n>>(7-i))&1;upd()};
+  [['"A" = 65',65],['"a" = 97',97],['"7" = 55',55],['255',255],['Clear',0]].forEach(a=>button(row2,a[0],()=>setN(a[1])));
+  button(row2,'+1',()=>{let n=0;bits.forEach((b,i)=>n+=b*w[i]);setN((n+1)%256)});
+  tap3D(A,rc=>{const h=rc.intersectObjects(cubes)[0];if(h){bits[h.object.userData.i]^=1;upd()}});
+  upd();return A;
+ },
+ try:{q:'8 bits mein kitni alag-alag values aa sakti hain?',opts:['64','128','256'],ans:2,why:'2⁸ = 256 (0 se 255). Har extra bit options double kar deta hai. 10 bits = 1,024, 20 bits = 10 lakh se zyada.'},
+ who:[['Software engineer','Data ko structures mein rakhta hai, taaki program tez aur sahi chale.'],['AI / ML engineer','Text aur image ko numbers (vectors) bana kar models train karta hai.'],['Electronics / embedded engineer','Chips ke andar switches (transistors) se logic banata hai.'],['Network & security engineer','Bits ko door bhejta hai aur encrypt karta hai, taaki koi aur na padh sake.']],
+ bridge:{t:6,text:'Tumhara bank balance bhi sirf <b>ek number</b> hai jo kisi database mein bits ki tarah padha hai. UPI paise nahi bhejta, <b>information</b> bhejta hai ki kiska number kitna badle. Isse Money lesson mein dekhoge.'}
+});
+
+/* 5 LIFE */
+LESSONS.push({
+ title:'Tum apne maa-baap jaise kyun dikhte ho?',
+ hook:'Ek cell mein itna "likha" hai ki poora insaan ban jaata hai. Wo kaise likha hai, aur ek letter ka galat hona kya kar sakta hai?',
+ principle:'<p><b>DNA = 4-letter code</b>: A, T, C, G. Seedhi ladder ki tarah do strands, jahan A hamesha T se judta hai aur C hamesha G se. Isliye ek side se doosri side predict ho jaati hai, aur copy karna aasaan hai.</p><p>Cell DNA ko <b>3 letters ke tukdon (codon)</b> mein padhta hai. Har codon ek <b>amino acid</b> chunta hai. Amino acids ki chain = <b>protein</b>, jo asli machine hai (haemoglobin, enzymes, muscle).</p><p>4³ = 64 codons, par amino acids sirf 20. To kuch codons same amino acid dete hain: ek tarah ka <b>error cushion</b>.</p><p class="simp">Simplified view: DNA se protein banne mein beech mein RNA step hai, aur ye bhi decide hota hai ki kaun si genes ON hain. Yahan sirf reading code dikha rahe hain.</p>',
+ hint:'Codon slider se alag-alag codon chuno. "Flip letter" se uska letter badlo. Kya protein badla?',
+ build(c){
+  const A=mk3D(c.stage);A.cam.position.set(6,1,9);
+  const tbl='FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG',ord='TCAG';
+  const names={F:'Phe',L:'Leu',S:'Ser',Y:'Tyr','*':'Stop',C:'Cys',W:'Trp',P:'Pro',H:'His',Q:'Gln',R:'Arg',I:'Ile',M:'Met',T:'Thr',N:'Asn',K:'Lys',V:'Val',A:'Ala',D:'Asp',E:'Glu',G:'Gly'};
+  const aa=cod=>tbl[ord.indexOf(cod[0])*16+ord.indexOf(cod[1])*4+ord.indexOf(cod[2])];
+  const orig='ATGGCTGAATTTCGAGGCTGGTAA'.split(''),seq=orig.slice(),comp={A:'T',T:'A',C:'G',G:'C'};
+  const colr={A:0xff5c5c,T:0xffa62b,C:0x4aa8ff,G:0x4ade80};
+  const helix=new THREE.Group();A.scene.add(helix);
+  const S1=[],S2=[],R1=[],R2=[];
+  for(let i=0;i<24;i++){
+    const g=new THREE.Group();g.position.y=(11.5-i)*.27;g.rotation.y=i*.55;helix.add(g);
+    const a=new THREE.Mesh(new THREE.SphereGeometry(.2,14,12),new THREE.MeshStandardMaterial({color:0xffffff})),b=a.clone();b.material=a.material.clone();
+    a.position.x=1;b.position.x=-1;g.add(a,b);
+    const r1=new THREE.Mesh(new THREE.BoxGeometry(1,.07,.07),new THREE.MeshStandardMaterial({color:0xffffff})),r2=r1.clone();r2.material=r1.material.clone();
+    r1.position.x=.5;r2.position.x=-.5;g.add(r1,r2);S1.push(a);S2.push(b);R1.push(r1);R2.push(r2);
+  }
+  const lb=label('DNA double helix',{size:1}),lb2=label('A–T · C–G',{size:.8});lb.position.set(0,4.1,0);lb2.position.set(0,-3.9,0);A.scene.add(lb,lb2);
+  let cur=2;
+  function upd(){
+    for(let i=0;i<24;i++){
+      const x=seq[i],y=comp[x],sel=Math.floor(i/3)===cur;
+      S1[i].material.color.setHex(colr[x]);R1[i].material.color.setHex(colr[x]);S2[i].material.color.setHex(colr[y]);R2[i].material.color.setHex(colr[y]);
+      const s=sel?1.8:1;S1[i].scale.setScalar(s);S2[i].scale.setScalar(s);
+    }
+    const cods=[];for(let k=0;k<8;k++)cods.push(seq.slice(k*3,k*3+3).join(''));
+    const prot=cods.map(cd=>names[aa(cd)]);const origP=[];for(let k=0;k<8;k++)origP.push(names[aa(orig.slice(k*3,k*3+3).join(''))]);
+    const cc=cods[cur];let msg='Original protein.';
+    if(prot.join()!==origP.join()){const k=prot.findIndex((p,i)=>p!==origP[i]);msg=prot[k]==='Stop'?'⚠ Early STOP: protein beech mein kat gaya.':'Protein badla: position '+(k+1)+' par '+origP[k]+' → '+prot[k]+'.'}
+    else if(seq.join()!==orig.join())msg='✓ Silent mutation: letter badla, protein wahi. Redundancy ne bacha liya.';
+    stats(c,[['Codon '+(cur+1),cc+' → '+names[aa(cc)]],['Complement',cc.split('').map(z=>comp[z]).join('')],['Protein',prot.join('–')]],msg);
+  }
+  A.tick=t=>{helix.rotation.y=t*.35};
+  slider(c.controls,'Codon to read',1,8,3,1,v=>'#'+v,v=>{cur=v-1;upd()});
+  const row=btnrow(c.controls);
+  [1,2,3].forEach(p=>button(row,'Flip letter '+p,()=>{const i=cur*3+p-1,o='ATCG';seq[i]=o[(o.indexOf(seq[i])+1)%4];upd()}));
+  button(row,'Reset',()=>{for(let i=0;i<24;i++)seq[i]=orig[i];upd()});
+  return A;
+ },
+ try:{q:'64 codons hain par amino acids sirf 20. Iska matlab kya hai?',opts:['Aadhe codons kuch nahi karte','Kuch alag codons same amino acid dete hain (redundancy)','Cell har baar random amino acid chunta hai'],ans:1,why:'Redundancy hai. Codon 3 (GAA) ka teesra letter badal ke GAG karo to bhi Glu hi milega. Isse kai mutations harmless ho jaate hain. Try karo: Flip letter 3.'},
+ who:[['Doctor / clinical geneticist','Test padh ke batata hai ki kaun si genetic condition ka risk hai, aur kaun si dawa chalegi.'],['Pharma R&D scientist','Protein ya gene ko target karke nayi dawa ya vaccine banata hai.'],['Plant breeder / agri-scientist','Aisi fasal banata hai jo kam paani ya bimari mein bhi uge.'],['Forensic / food scientist','DNA se pehchaan, ya doodh/anaaj mein milawat ki jaanch.']],
+ bridge:{t:3,text:'4 letters = <b>2 bits per base</b>. Poora human genome ~3.1 billion bases = ~6.2 Gbit ≈ <b>780 MB</b>, ek HD movie se bhi chhota. Mutation = bit flip. Life ek information system hai.'}
+});
+
+/* 6 MIND */
+LESSONS.push({
+ title:'Raat bhar ratta maara, 3 din baad sab gayab. Kyun?',
+ hook:'Exam se pehle ki raat padha hua kuch din mein ud jaata hai, par jo baar-baar dohraya wo saalon yaad rehta hai. Dimaag ka rule kya hai?',
+ principle:'<p>Yaadein <b>exponentially fade</b> hoti hain (Ebbinghaus, 1885): <span class="eq">R = e^(−t/S)</span>. R = kitna yaad hai, t = time, <b>S = memory ki strength</b>.</p><p>Har baar jab tum <i>yaad karne ki koshish</i> karte ho (padhna nahi, recall), S badh jaata hai aur curve slow gir-ti hai. Best moment: bhoolne se <b>thoda pehle</b> review.</p><p>Isi se <b>spaced repetition</b> bana (Anki, Duolingo): gaps badhte jaao, kam effort mein zyada yaad.</p><p class="simp">Simplified view: asli curves material aur insaan par depend karti hain aur zyada power-law jaisi hoti hain. Is sim mein S har sahi review par ×2.2 hota hai.</p>',
+ hint:'Slider se review gap chuno, ya "Expanding gaps" try karo (day 1, 3, 7, 14). Day 30 par retention dekho.',
+ build(c){
+  let N=0,expand=false,days=[],ex=null;
+  function sched(){days=[];if(expand)days=[1,3,7,14];else if(N>0)for(let d=N;d<30;d+=N)days.push(d);}
+  function sim(rev){let S=2,tr=0,out=[],ri=0;for(let t=0;t<=30.0001;t+=.1){
+      while(ri<rev.length&&rev[ri]<=t){const Rb=Math.exp(-(rev[ri]-tr)/S);S*=Rb>.15?2.2:1.1;tr=rev[ri];ri++}
+      out.push([t,Math.exp(-(t-tr)/S)])}return out}
+  const A=mk2D(c.stage,(g,w,h)=>{
+    const pl=40,pr=14,pt=14,pb=34,W=w-pl-pr,H=h-pt-pb,X=d=>pl+d/30*W,Y=r=>pt+(1-r)*H;
+    g.font='12px '+css('--mono');g.lineWidth=1;g.strokeStyle=css('--line');g.fillStyle=css('--muted');
+    for(let r=0;r<=1;r+=.25){g.beginPath();g.moveTo(pl,Y(r));g.lineTo(pl+W,Y(r));g.stroke();g.fillText(Math.round(r*100)+'%',4,Y(r)+4)}
+    for(let d=0;d<=30;d+=5){g.fillText(d,X(d)-6,h-16)}g.fillText('days',X(26),h-3);
+    g.setLineDash([5,5]);g.strokeStyle=css('--muted');g.lineWidth=2;g.beginPath();sim([]).forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke();g.setLineDash([]);
+    g.strokeStyle='#b26bff';g.lineWidth=3;g.beginPath();const s=sim(days);s.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke();
+    g.fillStyle='#b26bff';days.forEach(d=>{g.beginPath();g.arc(X(d),Y(1),4,0,7);g.fill()});
+    g.fillStyle=css('--muted');g.fillText('dashed: no review',pl+8,pt+14);g.fillStyle='#b26bff';g.fillText('solid: with reviews',pl+8,pt+30);
+    const r30=s[s.length-1][1];stats(c,[['Reviews done',days.length],['Memory on day 30',Math.round(r30*100)+'%'],['Without review',Math.round(sim([]).slice(-1)[0][1]*100)+'%']],
+      'Expanding gaps ke sirf 4 reviews day 30 par ~71% yaad rakhte hain (0% bina review). Roz review ~100% deta hai par 29 baar mehnat. Effort vs yaad ka trade-off yahi hai.');
+  });
+  sched();
+  slider(c.controls,'Review every N days (0 = never)',0,14,0,1,v=>v===0?'never':'every '+v+'d',v=>{N=v;expand=false;if(ex)ex.classList.remove('on');sched();A.render()});
+  const row=btnrow(c.controls);ex=button(row,'Expanding gaps: day 1, 3, 7, 14',()=>{expand=!expand;ex.classList.toggle('on',expand);sched();A.render()});
+  A.render();
+  return A;
+ },
+ try:{q:'Tumhare paas 30 din mein sirf 4 review ke slot hain. Sabse behtar plan?',opts:['Chaaron pehle hi din kar do','Gaps badhate jao: day 1, 3, 7, 14','Sirf exam se ek din pehle'],ans:1,why:'Expanding gaps. Har review ke baad S badhta hai, to agla review door rakh sakte ho. Slider chhod kar button dabake khud dekh lo.'},
+ who:[['Psychologist / therapist','Behaviour, emotion aur memory ke patterns samajh ke treatment design karta hai.'],['Neuroscientist','Dimaag ke circuits mein yaad aur seekhna kaise store hota hai, usse study karta hai.'],['Teacher / instructional designer','Course aise banata hai ki gaps, recall aur practice sahi jagah ho.'],['UX / product designer','Habit loops, cognitive load aur onboarding design karta hai (Duolingo ka streak isi se).']],
+ bridge:{t:6,text:'Memory ki strength har review par <b>×2.2</b> hoti hai: yaani <b>compounding</b>. Paise ki growth bhi addition nahi, multiplication hai. Mind ka rule hi Money ka rule hai.'}
+});
+
+/* 7 MONEY */
+LESSONS.push({
+ title:'₹100 jama kiye, ₹80 loan ho gaye. Ab paisa kitna hai?',
+ hook:'Tumne bank mein ₹100 daale. Bank ne ₹80 kisi ko loan de diye. Tumhare account mein ab bhi ₹100 dikhte hain, aur kisi ke paas ₹80. Paisa kahan se aaya?',
+ principle:'<p><b>Paisa ek promise hai</b> (IOU) jise sab accept karte hain. Bank sab deposit ko tijori mein nahi rakhta. Wo <b>reserve</b> (r) rakh ke baaki lend karta hai.</p><p>Loan kisi aur ke account mein deposit ban jaata hai, jise bank phir lend karta hai. Har round (1−r) guna chhota. Total ek <b>geometric series</b>: <span class="eq">D + D(1−r) + D(1−r)² + … = D / r</span>.</p><p>Reserve 20% hai to ₹100 se max <b>₹500</b> ke deposits. Reserve kam, paisa zyada.</p><p class="simp">Simplified view: asli banking mein banks loan dete waqt khud deposit banate hain, aur limit reserves se zyada capital rules, demand aur interest rate se aati hai. Ye multiplier ka textbook picture hai.</p>',
+ hint:'Reserve ratio badlo. Chhote bars har round ka naya deposit hain, bada bar total paisa hai. Transparent box = theoretical limit.',
+ build(c){
+  const A=mk3D(c.stage);A.cam.position.set(1,3.5,12);A.controls.target.set(1,2.4,0);
+  const R=14,bars=[],D=100;
+  for(let i=0;i<R;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.38,1,.5),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.46,.7,.62-i*.015)}));m.position.x=-4.2+i*.52;bars.push(m);A.scene.add(m)}
+  const tot=new THREE.Mesh(new THREE.BoxGeometry(1.1,1,.8),new THREE.MeshStandardMaterial({color:0x14b8a6}));tot.position.x=4.4;A.scene.add(tot);
+  const lim=new THREE.Mesh(new THREE.BoxGeometry(1.3,1,1),new THREE.MeshBasicMaterial({color:0x14b8a6,transparent:true,opacity:.18,wireframe:false}));lim.position.x=4.4;A.scene.add(lim);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(11.5,.08,1.2),new THREE.MeshStandardMaterial({color:0x6b7488}));base.position.set(.4,-.04,0);A.scene.add(base);
+  const l1=label('New deposit each round →',{size:1.1});l1.position.set(-2.2,3.6,0);A.scene.add(l1);
+  const l2=label('Total money',{size:.9});l2.position.set(4.4,-.6,0);A.scene.add(l2);
+  slider(c.controls,'Reserve ratio r',5,50,20,1,v=>v+'%',v=>{
+    const r=v/100;let sum=0;
+    bars.forEach((m,i)=>{const dep=D*Math.pow(1-r,i);sum+=dep;const hh=Math.max(.02,dep*.03);m.scale.y=hh;m.position.y=hh/2});
+    const lm=D/r,th=sum*.003,lh=lm*.003;tot.scale.y=th;tot.position.y=th/2;lim.scale.y=lh;lim.position.y=lh/2;
+    stats(c,[['Money after 14 rounds','₹'+Math.round(sum)],['Theoretical limit','₹'+Math.round(lm)],['Multiplier','×'+(1/r).toFixed(1)]],
+      'RBI ka CRR kuch saalon se ~3-4% ke aas-paas raha hai (latest figure check karna). Jo bank lend karta hai wo kabhi ye multiplier poora nahi touch karta.');
+  });
+  return A;
+ },
+ try:{q:'Deposit ₹100 aur reserve ratio 20%. Teorically maximum total deposits?',opts:['₹120','₹500','₹2,000'],ans:1,why:'D / r = 100 / 0.20 = ₹500. Slider ko 20% par rakho aur bar dekho.'},
+ who:[['Accountant / CA','Har transaction record karta hai aur books true & fair banata hai.'],['Banker / credit analyst','Decide karta hai kise loan dena hai aur kitne risk par.'],['Investor / fund manager','Paisa aise assets mein lagata hai jo time ke saath compound ho.'],['Central banker (RBI) / economist','Interest rates aur reserve rules se pure system ka paisa control karta hai.']],
+ bridge:{t:9,text:'Ratio r koi natural constant nahi, ye <b>regulator ka rule</b> hai. RBI ek line badle to poore desh ka paisa badal jaata hai. Rules paisa ka aakar tay karte hain. Aage <b>Rules</b> mein dekhoge.'}
+});
+
+/* 8 EXCHANGE */
+LESSONS.push({
+ title:'Baarish ke baad pyaaz ₹30 se ₹80 kaise ho jaata hai?',
+ hook:'Koi ek aadmi ye price decide nahi karta. Phir ₹80 aaya kahan se?',
+ principle:'<p><b>Demand curve:</b> price jitna upar, kam log kharidte hain. <b>Supply curve:</b> price jitna upar, zyada sellers bechna chahte hain.</p><p>Jahan dono lines milti hain wahi <b>equilibrium price</b>. Wahan jitna kharidna chahte hain utna hi becha ja raha hai.</p><p>Koi bhi shock (festival demand, fasal kharab) curve ko <b>khisakta</b> hai aur price naye point par chala jaata hai. Isse sales, pricing aur supply chain ke saare decisions bante hain.</p><p class="simp">Simplified view: seedhi lines, ek competitive market, ek hi goods. Real markets mein stock, import duty, mandi ke middlemen aur hoarding bhi hote hain.</p>',
+ hint:'"Festival demand" aur "Baarish ka nuksaan" dono slider hilao. Faint dot purana equilibrium hai.',
+ build(c){
+  let dd=0,ss=0;
+  const A=mk2D(c.stage,(g,w,h)=>{
+    const pl=44,pr=12,pt=12,pb=34,W=w-pl-pr,H=h-pt-pb,X=q=>pl+q/100*W,Y=p=>pt+(1-p/100)*H;
+    g.font='12px '+css('--mono');g.strokeStyle=css('--line');g.fillStyle=css('--muted');g.lineWidth=1;
+    for(let p=0;p<=100;p+=25){g.beginPath();g.moveTo(pl,Y(p));g.lineTo(pl+W,Y(p));g.stroke();g.fillText('₹'+p,2,Y(p)+4)}
+    g.fillText('Quantity (tonnes) →',pl+W-120,h-8);
+    g.save();g.beginPath();g.rect(pl,pt,W,H);g.clip();
+    const dem=(q,d)=>90-.8*q+d,sup=(q,s)=>10+.8*q+s;
+    g.setLineDash([4,5]);g.lineWidth=2;
+    g.strokeStyle='rgba(255,166,43,.45)';g.beginPath();g.moveTo(X(0),Y(dem(0,0)));g.lineTo(X(100),Y(dem(100,0)));g.stroke();
+    g.strokeStyle='rgba(20,184,166,.45)';g.beginPath();g.moveTo(X(0),Y(sup(0,0)));g.lineTo(X(100),Y(sup(100,0)));g.stroke();g.setLineDash([]);g.lineWidth=3.5;
+    g.strokeStyle='#ffa62b';g.beginPath();g.moveTo(X(0),Y(dem(0,dd)));g.lineTo(X(100),Y(dem(100,dd)));g.stroke();
+    g.strokeStyle='#14b8a6';g.beginPath();g.moveTo(X(0),Y(sup(0,ss)));g.lineTo(X(100),Y(sup(100,ss)));g.stroke();g.restore();
+    const q=(80+dd-ss)/1.6,p=sup(q,ss);
+    g.fillStyle='rgba(150,160,190,.6)';g.beginPath();g.arc(X(50),Y(50),6,0,7);g.fill();
+    g.setLineDash([3,4]);g.strokeStyle=css('--fg');g.lineWidth=1;g.beginPath();g.moveTo(X(q),Y(p));g.lineTo(X(q),Y(0));g.moveTo(X(q),Y(p));g.lineTo(X(0),Y(p));g.stroke();g.setLineDash([]);
+    g.fillStyle=css('--fg');g.beginPath();g.arc(X(q),Y(p),7,0,7);g.fill();
+    g.fillStyle='#ffa62b';g.fillText('Demand',X(5),Y(dem(5,dd))-8);g.fillStyle='#14b8a6';g.fillText('Supply',X(78),Y(sup(78,ss))-8);
+    const chg=Math.round((p/50-1)*100);
+    stats(c,[['Price','₹'+p.toFixed(0)+'/kg'],['Quantity',q.toFixed(0)+' t'],['vs normal',(chg>=0?'+':'')+chg+'%']],
+      dd>0&&ss>0?'Dono shock saath: price pakka upar. Quantity? Do zor ek doosre ko kaat rahe hain.':'Price ka direction pehle socho, phir slider se verify karo.');
+  });
+  slider(c.controls,'Festival demand ↑',-30,30,0,1,v=>(v>0?'+':'')+v,v=>{dd=v;A.render()});
+  slider(c.controls,'Baarish se supply damage',0,40,0,1,v=>'+₹'+v+' cost',v=>{ss=v;A.render()});
+  return A;
+ },
+ try:{q:'Festival aa gaya (demand ↑) aur baarish ne fasal bhi bigaad di (supply ↓). Price ka kya hoga?',opts:['Pakka badhega','Pakka girega','Pata nahi'],ans:0,why:'Demand ↑ aur supply ↓ dono price ko upar dhakelte hain. Quantity ka direction un dono ke size par depend karta hai, par price pakka upar.'},
+ who:[['Sales / marketing manager','Price, offer aur channel decide karta hai, demand curve ko samajh ke.'],['Supply chain / operations manager','Stock, transport aur warehouse plan karta hai taaki shock se price na uchhle.'],['Trader / procurement lead','Sasta kharid ke mehnga bechta hai (arbitrage), contracts negotiate karta hai.'],['Product manager','Kaunsa feature, kis price par, kis customer ko, decide karta hai.']],
+ bridge:{t:10,text:'Pyaaz ka price asal mein <b>mausam</b> ka price hai. Monsoon late aaya to Maharashtra ki fasal gayi aur Delhi ki thaali mehngi ho gayi. Earth ke systems Exchange ko seedha chalate hain.'}
+});
+
+/* 9 PEOPLE & POWER */
+LESSONS.push({
+ title:'₹6 lakh maanga, ₹4.5 lakh bola. Deal kab hogi?',
+ hook:'Used car bechne wala ₹6L bolta hai, tum ₹4.5L. Kab deal hoti hai, aur kis price par? Aur kiski taraf?',
+ principle:'<p>Har taraf ka ek <b>walk-away point</b> hota hai: seller ka <b>floor</b> (usse kam nahi), buyer ka <b>ceiling</b> (usse zyada nahi).</p><p>Agar ceiling ≥ floor to dono ke beech ek overlap banta hai: <b>ZOPA</b> (Zone Of Possible Agreement). Deal sirf wahi ho sakti hai.</p><p>Overlap ka size = <b>surplus</b>. Final price tay karta hai ki ye kaun kitna le jaata hai. Jiske paas <b>behtar alternative (BATNA)</b> hai aur jo doosre ka limit jaanta hai, wo zyada le jaata hai. Information aur alternatives hi power hain.</p><p class="simp">Simplified view: ek price par negotiation. Real deals mein warranty, timing aur relationship bhi bargaining ke chips hote hain.</p>',
+ hint:'Floor aur ceiling slide karo. Jab overlap ban jaaye, "Power" slider se price ko seller/buyer ki taraf khiskao.',
+ build(c){
+  let fl=5,ce=6.5,pw=50;
+  const A=mk2D(c.stage,(g,w,h)=>{
+    const pl=24,pr=24,W=w-pl-pr,X=v=>pl+(v-3)/6*W,cy=h*.45;
+    g.font='12px '+css('--mono');g.fillStyle=css('--muted');g.strokeStyle=css('--line');g.lineWidth=2;
+    g.beginPath();g.moveTo(pl,cy);g.lineTo(pl+W,cy);g.stroke();
+    for(let v=3;v<=9;v++){g.fillText('₹'+v+'L',X(v)-14,cy+26)}
+    g.fillStyle='rgba(255,166,43,.28)';g.fillRect(X(fl),cy-34,X(9)-X(fl),24);g.fillStyle='rgba(217,70,239,.28)';g.fillRect(X(3),cy-70,X(ce)-X(3),24);
+    g.fillStyle='#ffa62b';g.fillText('SELLER ok above floor →',X(fl)+6,cy-18);g.fillStyle='#d946ef';g.fillText('← BUYER ok below ceiling',X(3)+6,cy-54);
+    g.lineWidth=4;g.strokeStyle='#ffa62b';g.beginPath();g.moveTo(X(fl),cy-38);g.lineTo(X(fl),cy-6);g.stroke();g.strokeStyle='#d946ef';g.beginPath();g.moveTo(X(ce),cy-74);g.lineTo(X(ce),cy-42);g.stroke();
+    if(ce>=fl){
+      g.fillStyle='rgba(74,222,128,.35)';g.fillRect(X(fl),cy+34,X(ce)-X(fl),26);g.fillStyle=css('--fg');g.fillText('ZOPA ₹'+(ce-fl).toFixed(1)+'L',X(fl)+6,cy+52);
+      const p=ce-(ce-fl)*pw/100;g.fillStyle=css('--fg');g.beginPath();g.arc(X(p),cy,9,0,7);g.fill();
+      stats(c,[['Deal price','₹'+p.toFixed(2)+'L'],['Seller gains','₹'+(p-fl).toFixed(2)+'L'],['Buyer gains','₹'+(ce-p).toFixed(2)+'L']],'Surplus ₹'+(ce-fl).toFixed(2)+'L ko dono me bata. Power slider batata hai kaun zyada le gaya.');
+    }else{
+      g.fillStyle=css('--bad');g.fillText('NO OVERLAP: gap ₹'+(fl-ce).toFixed(1)+'L',X(ce)+4,cy+52);
+      stats(c,[['Deal','Not possible'],['Gap','₹'+(fl-ce).toFixed(1)+'L'],['What changes it','New info or alternative']],'Deal tab hi hogi jab koi side limit badle: naya offer, naya feature, ya BATNA ka badalna.');
+    }
+  });
+  slider(c.controls,'Seller floor',4,8,5,.1,v=>'₹'+v.toFixed(1)+'L',v=>{fl=v;A.render()});
+  slider(c.controls,'Buyer ceiling',4,8,6.5,.1,v=>'₹'+v.toFixed(1)+'L',v=>{ce=v;A.render()});
+  slider(c.controls,'Power: seller ← → buyer',0,100,50,1,v=>v+'%',v=>{pw=v;A.render()});
+  return A;
+ },
+ try:{q:'Seller ka floor ₹5L, buyer ka ceiling ₹7L. Kaunsa final price impossible hai?',opts:['₹4.8L','₹5.5L','₹6.9L'],ans:0,why:'₹4.8L seller ke floor se neeche hai, seller kabhi nahi manega. ₹5.5L aur ₹6.9L dono ZOPA (5 se 7) ke andar hain.'},
+ who:[['Manager / team lead','Budget, deadlines aur resources ke liye upar-neeche negotiate karta hai.'],['Politician / diplomat','Coalition, treaties aur trade deals mein dusre ki limit padhta hai.'],['Sales lead / procurement head','Roz BATNA aur anchor ke saath deals close karta hai.'],['Union leader / military strategist','Leverage banata hai, taaki doosri side ke paas jhukna hi sabse behtar option ho.']],
+ bridge:{t:5,text:'Negotiation sirf maths nahi. <b>Anchoring</b> bias: pehla number jo bola jaata hai, final price ko khinch leta hai, chahe wo kitna bhi random ho. Mind aur Power ek hi table par baithe hain.'}
+});
+
+/* 10 RULES */
+LESSONS.push({
+ title:'Chai wale ko ₹20 diye. Kya ye contract hai?',
+ hook:'Dost ne bola "phone gift karunga", nahi kiya. Court kuch kar sakti hai? 16 saal ke ladke ne bike loan sign kiya, kya wo valid hai?',
+ principle:'<p>Kaanoon rules + logic hai. India mein <b>Indian Contract Act, 1872</b> (s.2, s.10) ke hisaab se valid contract ke liye ye sab <b>AND</b> chahiye:</p><p>1) Offer 2) Acceptance 3) Consideration (kuch badle mein) 4) Competent parties (adult, sound mind) 5) Lawful object 6) Free consent.</p><p>Ek bhi missing: <b>Void</b> (shuru se bekaar) ya <b>Voidable</b> (ek party cancel kar sakti hai, jaise dhamki dekar sign karaya).</p><p class="simp">Simplified view: asli kaanoon mein apvaad hain (jaise minor ko necessaries, registered gift deed). Ye legal advice nahi, seekhne ka model hai.</p>',
+ hint:'Neeche ke 6 buttons on/off karo, ya upar ka koi scenario chuno. Verdict ko badalte dekho.',
+ stageFree:true,
+ build(c){
+  const names=['Offer','Acceptance','Consideration','Competent parties','Lawful object','Free consent'];
+  const st=[1,1,1,1,1,1],box=c.stage;
+  const pre=el('div','btnrow'),chk=el('div','chk'),ver=el('div','verdict');box.append(pre,chk,ver);box.style.setProperty('--dc','#cdb892');
+  const btns=names.map((n,i)=>{const b=el('button','',n+'<span></span>');b.type='button';b.onclick=()=>{st[i]^=1;upd()};chk.appendChild(b);return b});
+  const sc=[['Chai ₹20',[1,1,1,1,1,1]],['Gift ka vaada',[1,1,0,1,1,1]],['16-yr-old bike loan',[1,1,1,0,1,1]],['Dhamki se sign',[1,1,1,1,1,0]],['Smuggling deal',[1,1,1,1,0,1]],['Offer, reply nahi',[1,0,1,1,1,1]]];
+  sc.forEach(s=>button(pre,s[0],()=>{s[1].forEach((v,i)=>st[i]=v);upd()}));
+  function upd(){
+    btns.forEach((b,i)=>{b.setAttribute('aria-pressed',st[i]?'true':'false');b.lastChild.textContent=st[i]?'✓':'✗'});
+    let cls='ok',h,s;
+    if(!st[0]||!st[1]){cls='mid';h='No agreement yet';s='Offer aur acceptance dono chahiye. Abhi sirf baat-cheet hai.'}
+    else if(!st[3]){cls='bad';h='VOID';s='Minor ya unsound mind ka agreement shuru se void hota hai (Mohori Bibee v. Dharmodas Ghose, 1903).'}
+    else if(!st[4]){cls='bad';h='VOID';s='Unlawful object wala agreement court enforce nahi karti.'}
+    else if(!st[2]){cls='bad';h='VOID (no consideration)';s='Free vaada bina kuch badle mein enforce nahi hota, kuch apvaad ke saath (jaise registered gift).'}
+    else if(!st[5]){cls='mid';h='VOIDABLE';s='Dhamki ya fraud mein sign karne wala chahe to contract cancel kar sakta hai.'}
+    else{h='VALID CONTRACT ✓';s='Saare 6 conditions poore. Ab court isse enforce kar sakti hai.'}
+    ver.className='verdict '+cls;ver.innerHTML=h+'<small>'+s+'</small>';
+    stats(c,[['Conditions met',st.reduce((a,b)=>a+b,0)+' / 6']],'Law ka ye hissa Boolean logic hai: AND of 6 conditions.');
+  }
+  upd();return {resize(){},render(){},destroy(){box.style.removeProperty('--dc')}};
+ },
+ try:{q:'16 saal ka ladka bike loan sign karta hai. Indian law mein wo agreement kya hai?',opts:['Valid, agar bank manega','Voidable','Void'],ans:2,why:'Minor ke saath agreement shuru se void hai (Mohori Bibee v. Dharmodas Ghose, 1903). "Competent parties" wali condition fail hui.'},
+ who:[['Lawyer / contracts manager','Terms likhta hai taaki dono taraf ke rights aur risk saaf ho.'],['Compliance officer','Dekhta hai ki company har niyam (SEBI, GST, data law) follow kar rahi hai.'],['Policy maker / civil servant','Naye niyam draft karta hai aur dekhta hai ki use kaun kaise follow karega.'],['Judge / company secretary','Disputes ka faisla karta hai, ya board ki legal filings sambhalta hai.']],
+ bridge:{t:3,text:'Contract ek <b>logic gate</b> hai: AND(6 conditions). Isiliye "smart contracts" aur law-as-code possible hain. Computer bhi wahi karta hai: conditions check karke True ya False deta hai.'}
+});
+
+/* 11 EARTH & SPACE */
+LESSONS.push({
+ title:'ISS gira kyun nahi? Aur DTH dish ek hi direction mein kyun fixed hai?',
+ hook:'ISS 27,500 km/h se ghoomta hai, par Earth ki taraf giri nahi. Aur DTH dish seedha ek jagah dekhti hai. Kya satellite hawa mein latka hai?',
+ principle:'<p>Orbit = <b>continuously girna</b> par itni tezi se aage badhna ki zameen neeche se curve ho jaaye.</p><p>Gravity se orbit speed: <span class="eq">v = √(GM / r)</span>. Jitna <b>upar</b>, utna <b>dheema</b>, aur ek chakkar ka time <span class="eq">T = 2π √(r³/GM)</span> lamba.</p><p>Jab altitude <b>35,786 km</b> ho jaata hai to T = 24 ghante, Earth ke ghoomne ke barabar. Satellite ek point ke upar <b>tika hua</b> dikhta hai: geostationary. Isi par DTH, weather aur INSAT chalte hain.</p><p class="simp">Simplified view: circular orbit, sirf Earth ki gravity. Asli mein Moon, Sun, hawa ka drag aur Earth ka oblate shape orbits ko thoda hilaate hain. Scale bhi 900× time-lapse hai.</p>',
+ hint:'Altitude slider ya presets (ISS, GPS, Geostationary). Laal dot Earth par ek shehar hai. Geostationary par satellite uske upar rukta hai.',
+ build(c){
+  const A=mk3D(c.stage);A.cam.position.set(0,9,21);
+  const earth=new THREE.Group();A.scene.add(earth);
+  earth.add(new THREE.Mesh(new THREE.SphereGeometry(1.5,32,24),new THREE.MeshStandardMaterial({color:0x1f5fbf,roughness:.8})));
+  earth.add(new THREE.Mesh(new THREE.SphereGeometry(1.515,24,16),new THREE.MeshBasicMaterial({color:0x8fd0ff,wireframe:true,transparent:true,opacity:.25})));
+  const city=new THREE.Mesh(new THREE.SphereGeometry(.09,10,10),new THREE.MeshBasicMaterial({color:0xff3b3b}));city.position.set(1.55,0,0);earth.add(city);
+  const sat=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.2),new THREE.MeshStandardMaterial({color:0xffd23f}));
+  const pan=new THREE.Mesh(new THREE.BoxGeometry(.05,.7,.25),new THREE.MeshStandardMaterial({color:0x5b86ff}));sat.add(body,pan);A.scene.add(sat);sat.scale.setScalar(1.6);
+  let ring=null,r=6791,th=0,last=0,hrs=0;
+  const lb=label('City on Earth',{size:.8});lb.position.set(0,2.4,0);A.scene.add(lb);
+  const GM=398600,SIM=900;
+  function setAlt(h){
+    r=6371+h;const R=1.5*r/6371;
+    const dd=Math.max(6,R*2.5);A.cam.position.set(0,dd*.45,dd);
+    if(ring){A.scene.remove(ring);ring.geometry.dispose()}
+    const pts=[];for(let i=0;i<=128;i++){const a=i/128*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*R,0,-Math.sin(a)*R))}
+    ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xc08457}));A.scene.add(ring);
+    const v=Math.sqrt(GM/r),T=2*Math.PI*Math.sqrt(r**3/GM)/3600;hrs=T;
+    const geo=Math.abs(h-35786)<400;
+    stats(c,[['Altitude',Math.round(h).toLocaleString('en-IN')+' km'],['Speed',v.toFixed(2)+' km/s ('+Math.round(v*3600).toLocaleString('en-IN')+' km/h)'],['One orbit',T<2?Math.round(T*60)+' min':T.toFixed(1)+' h']],
+      geo?'✓ Geostationary: period ≈ 24h. Satellite laal dot ke upar tika hua hai.':'Higher orbit = slower speed, longer period.');
+  }
+  A.tick=t=>{const dt=Math.min(.05,t-last||.016);last=t;
+    const w=Math.sqrt(GM/r**3);th+=w*SIM*dt;earth.rotation.y+=7.292e-5*SIM*dt;
+    const R=1.5*r/6371;sat.position.set(Math.cos(th)*R,0,-Math.sin(th)*R);sat.rotation.y=th};
+  const s=slider(c.controls,'Altitude above Earth',200,40000,420,100,v=>Math.round(v).toLocaleString('en-IN')+' km',v=>setAlt(v));
+  const row=btnrow(c.controls);
+  [['ISS 420 km',420],['GPS 20,200 km',20200],['Geostationary',35786]].forEach(a=>button(row,a[0],()=>{s.set(a[1]);th=0;earth.rotation.y=0}));
+  return A;
+ },
+ try:{q:'Satellite ko Earth se aur upar le jaayein. Wo kaisa chalega?',opts:['Tez, kyunki gravity kam hai','Dheema, aur ek chakkar ka time zyada','Same speed'],ans:1,why:'v = √(GM/r): r badha to v ghata. Upar gravity kam hai, itni tezi ki zaroorat nahi, aur raasta bhi lamba hai. 35,786 km par period 24h hota hai.'},
+ who:[['Aerospace / ISRO engineer','Rocket, orbit aur satellite design karta hai (Chandrayaan, GSAT, NavIC).'],['Telecom & GPS engineer','Geostationary aur MEO satellites se signal, DTH aur navigation chalata hai.'],['Climate scientist / geologist','Satellite data se glaciers, fasal, jungle aur mining zones track karta hai.'],['Urban planner / astronomer','City growth ko map karta hai, ya space ko dekhne wale telescopes chalata hai.']],
+ bridge:{t:1,text:'Orbit sirf <b>Forces</b> hai. Wahi F = GMm/r² jo beam ko jhukata hai, yahan ek free-fall ban jaata hai: bina wall ke cantilever, jo sideways speed se kabhi nahi girta.'}
+});
+
+/* 12 MEANING & EXPRESSION */
+LESSONS.push({
+ title:'Kuch notes saath mein "sahi" kyun lagte hain?',
+ hook:'Do notes saath bajao: kabhi mithaas, kabhi chubhan. Kya ye sirf taste hai, ya kisi cheez ka maths?',
+ principle:'<p><b>Pitch = vibration ki frequency</b> (Hz). Note A4 = 440 Hz = hawa 440 baar per second dhakelna.</p><p>Do notes tab smooth lagte hain jab unka <b>frequency ratio simple fraction</b> ho: <b>2:1</b> (octave), <b>3:2</b> (perfect fifth), <b>5:4</b> (major third). Waves jaldi align hoti hain, to combined pattern jaldi repeat hota hai.</p><p>Messy ratio (jaise 1.37:1) mein pattern bahut der tak match nahi karta, kaan ko "beat" aur khichaav milta hai. Culture isi base par raag, scale aur style jodti hai.</p><p class="simp">Simplified view: pure sine waves. Asli instruments overtones (timbre) ke saath bajte hain, aur piano 12-TET tuning se in ratios ke bas kareeb hota hai.</p>',
+ hint:'Ratio slider hilao ya preset dabao. "Play" se awaaz suno (volume dhima rakho). Neeche ka bold wave dono ka sum hai.',
+ build(c){
+  let ratio=1.5,osc=null,ac=null;
+  const A=mk2D(c.stage,(g,w,h)=>{
+    const f0=220,T=5/f0,cy=h/2,amp=h*.2,X=t=>t/T*w;
+    g.lineWidth=1;g.strokeStyle=css('--line');g.beginPath();g.moveTo(0,cy);g.lineTo(w,cy);g.stroke();
+    const wave=(f,col,lw,a,off)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();for(let x=0;x<=w;x+=2){const t=x/w*T,y=off-Math.sin(2*Math.PI*f*t)*a;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+    wave(f0,'rgba(251,113,133,.55)',1.5,amp*.5,cy-amp*1.2);wave(f0*ratio,'rgba(91,134,255,.7)',1.5,amp*.5,cy-amp*1.2+amp*.0);
+    g.strokeStyle='#fb7185';g.lineWidth=3;g.beginPath();for(let x=0;x<=w;x+=2){const t=x/w*T,y=cy+amp*1.1-(Math.sin(2*Math.PI*f0*t)+Math.sin(2*Math.PI*f0*ratio*t))/2*amp;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+    g.font='12px '+css('--mono');g.fillStyle=css('--muted');g.fillText('note 1 (220 Hz) + note 2 (blue)',8,16);g.fillText('SUM of both: bold',8,h-8);
+    let best=null;for(let q=1;q<=8;q++){const p=Math.round(ratio*q);if(p>=q&&Math.abs(p/q-ratio)<.006&&!best)best=[p,q]}
+    const nm={'1/1':'unison','2/1':'octave','3/2':'perfect fifth','4/3':'perfect fourth','5/4':'major third','6/5':'minor third','5/3':'major sixth'};
+    const key=best?best[0]+'/'+best[1]:'';
+    stats(c,[['Ratio',ratio.toFixed(3)+' : 1'],['Note 2',(220*ratio).toFixed(1)+' Hz'],['Fraction',best?best[0]+':'+best[1]+(nm[key]?' ('+nm[key]+')':''):'no simple fraction']],
+      best?'Pattern har '+best[1]+' cycle (note 1) par repeat hota hai: smooth sound.':'Waves kabhi clean align nahi hoti: sum wave messy, kaan ko tension.');
+  });
+  const sl=slider(c.controls,'Ratio of note 2 : note 1',1,2.1,1.5,.01,v=>v.toFixed(2),v=>{ratio=v;if(osc)osc[1].frequency.value=220*ratio;A.render()});
+  const row=btnrow(c.controls);
+  [['1:1',1],['5:4 major 3rd',1.25],['4:3',4/3],['3:2 fifth',1.5],['2:1 octave',2],['√2 tritone',Math.SQRT2],['Messy 1.37',1.37]].forEach(a=>button(row,a[0],()=>sl.set(a[1])));
+  const pb=button(row,'▶ Play',()=>{
+    if(osc){stop();return}
+    try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const g=ac.createGain();g.gain.value=.12;g.connect(ac.destination);
+      osc=[220,220*ratio].map(f=>{const o=ac.createOscillator();o.frequency.value=f;o.connect(g);o.start();return o});osc.gain=g;pb.textContent='■ Stop';pb.classList.add('on')}catch(e){pb.textContent='Audio blocked'}
+  },'go');
+  function stop(){if(osc){osc.forEach(o=>{try{o.stop()}catch(e){}});osc.gain.disconnect();osc=null}pb.textContent='▶ Play';pb.classList.remove('on')}
+  A.destroy2=A.destroy;A.destroy=()=>{stop();if(ac){try{ac.close()}catch(e){}ac=null}A.destroy2()};
+  return A;
+ },
+ try:{q:'Kaunsa pair sabse "simple" repeating wave dega?',opts:['3:2 ratio','1.37:1 ratio','1.1:1 ratio'],ans:0,why:'3:2 ka matlab hai 2 cycles vs 3 cycles mein pattern wapis align. Baaki ke liye alignment bahut dur ya kabhi nahi hota.'},
+ who:[['Musician / composer','Notes, scales aur chords ka tension-release design karta hai.'],['Sound engineer','Mix mein frequencies saaf rakhta hai, taaki instruments aapas mein dabe nahi.'],['Film / game designer','Music aur rhythm se emotion aur pace control karta hai.'],['Writer / graphic designer','Rhythm, ratio aur balance se reader ki nazar aur feel ko guide karta hai.']],
+ bridge:{t:0,text:'Sound = <b>hawa ke molecules ko aage-peeche dhakelna</b>. Guitar ki string ki frequency uske tension, length aur mass se nikalti hai. Music matter ka vibration hai, aur hum wapis Lesson 1 par.'}
+});
+
+/* ---------- map (3D universe) ---------- */
+let showLinks=false;
+function buildMap(c){
+  const A=mk3D(c.stage);A.cam.position.set(0,6.5,14);A.controls.autoRotate=true;A.controls.autoRotateSpeed=.5;
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.9,32,24),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xaaccff,emissiveIntensity:.9}));A.scene.add(core);
+  const cl=label('YOU',{size:.9});cl.position.set(0,1.5,0);A.scene.add(cl);
+  const pl=[],hits=[];
+  D.forEach((d,i)=>{
+    const ring=i%3,rad=3.4+ring*1.6,base=(Math.floor(i/3)/4)*Math.PI*2+ring*.55;
+    const col=new THREE.Color(d.c);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(.42,24,18),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.35}));A.scene.add(m);
+    const hit=new THREE.Mesh(new THREE.SphereGeometry(.85,8,8),new THREE.MeshBasicMaterial({visible:false}));hit.userData.i=i;m.add(hit);hits.push(hit);
+    const lb=label((i+1)+' '+d.n,{size:1.3,color:d.c});lb.position.y=.85;m.add(lb);
+    const pts=[];for(let k=0;k<=64;k++){const a=k/64*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*rad,0,Math.sin(a)*rad))}
+    const o=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x6b7894,transparent:true,opacity:.25}));A.scene.add(o);
+    pl.push({m,rad,base,sp:.16/(1+ring*.7),tilt:(i%2?1:-1)*.5*ring});
+  });
+  const tools=['Math','Physics','Logic','Language','Modelling'].map((n,i)=>{
+    const m=new THREE.Mesh(new THREE.OctahedronGeometry(.18),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x8899bb,emissiveIntensity:.5}));A.scene.add(m);
+    const lb=label(n,{size:.55});lb.position.y=.4;m.add(lb);return {m,a:i/5*Math.PI*2}});
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(BRIDGES.length*6),3));
+  const lines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));lines.frustumCulled=false;lines.visible=showLinks;A.scene.add(lines);
+  A.tick=t=>{
+    pl.forEach(p=>{const a=p.base+t*p.sp;p.m.position.set(Math.cos(a)*p.rad,Math.sin(a*2)*p.tilt,Math.sin(a)*p.rad);p.m.rotation.y=t});
+    tools.forEach(o=>{const a=o.a+t*.7;o.m.position.set(Math.cos(a)*1.9,Math.sin(a*1.5)*.5,Math.sin(a)*1.9);o.m.rotation.x=t;o.m.rotation.y=t});
+    if(lines.visible){const pa=lg.attributes.position;BRIDGES.forEach((b,i)=>{const p=pl[b[0]].m.position,q=pl[b[1]].m.position;pa.setXYZ(i*2,p.x,p.y,p.z);pa.setXYZ(i*2+1,q.x,q.y,q.z)});pa.needsUpdate=true}
+  };
+  tap3D(A,rc=>{const h=rc.intersectObjects(hits)[0];if(h)show('l'+(h.object.userData.i+1))});
+  const row=btnrow(c.controls);
+  const tb=button(row,'Show connections',()=>{lines.visible=showLinks=!showLinks;tb.classList.toggle('on',showLinks);tb.textContent=showLinks?'Hide connections':'Show connections'});
+  if(showLinks){tb.classList.add('on');tb.textContent='Hide connections'}
+  button(row,'Start Lesson 1 →',()=>show('l1'),'go');
+  c.readout.innerHTML='<div class="map-legend" style="grid-column:1/-1">'+D.map((d,i)=>'<button type="button" data-i="'+i+'" style="--c:'+d.c+'"><i></i><span>'+(i+1)+'. '+d.n+'<small>'+d.sub+'</small></span></button>').join('')+'</div><p class="tools" style="grid-column:1/-1"><b>5 universal tools</b> (chhote chamakte diamonds core ke paas): Math · Physics · Logic · Language · Modelling. Har lesson inhi par tikta hai.</p>';
+  c.readout.querySelectorAll('button').forEach(b=>b.onclick=()=>show('l'+(+b.dataset.i+1)));
+  return A;
+}
+
+/* ---------- wrap-up ---------- */
+const PASS=[
+ ['Temperature = particle jiggle; phase change ke waqt energy bonds todne mein jaati hai (0°C/100°C).','Reactions aur bonds: why atoms combine'],
+ ['Beam stress wall par sabse zyada; stiffness ∝ h³, stress ∝ 1/h².','Free-body diagrams, truss vs beam'],
+ ['I = V/R, P = V²/R; voltage = pressure, current = flow.','AC vs DC, power factor, grid balance'],
+ ['Bits, place values, 8 bits = 256, ASCII = agreed code.','Logic gates → CPU → algorithms'],
+ ['DNA 4 letters, codon = 3 letters = 1 amino acid, redundancy, mutations.','Transcription, translation, gene regulation'],
+ ['Forgetting curve R = e^(−t/S); spaced repetition grows S.','Working memory, attention, habit loops'],
+ ['Reserve banking, money multiplier D/r (aur uski limits).','Balance sheet: assets, liabilities, equity'],
+ ['Supply/demand curves, equilibrium, shocks shift price.','Elasticity, margins, unit economics'],
+ ['ZOPA, BATNA, surplus split, power = alternatives + information.','Game theory, anchoring, coalition'],
+ ['Contract = 6 AND conditions; void vs voidable (Indian Contract Act).','Torts, property, how courts enforce'],
+ ['Orbit = falling sideways; v = √(GM/r); geostationary at 35,786 km.','Plate tectonics, climate system, delta-v'],
+ ['Pitch = frequency; simple ratios (2:1, 3:2, 5:4) sound consonant.','Harmony, rhythm, storytelling structure']
+];
+function buildWrap(c){
+  const w=c.stage;w.className='wrapdoc';w.style.cssText='height:auto;border:0;background:none;overflow:visible;touch-action:auto';
+  const Q=[['Voltage 2× (R same): bulb power kitni?','4×: current 2× aur V bhi 2×. (Energy)'],['Deposit ₹100, reserve 20%: max total deposits?','₹100 / 0.20 = ₹500. (Money)'],['DNA mein ek letter badalna information ki bhasha mein kya hai?','Bit flip. Codon redundancy kuch flips ko harmless bana deti hai. (Life + Information)'],['Demand ↑ aur supply ↓ ek saath: price pakka kya?','Upar. Quantity unclear. (Exchange)'],['Satellite jitna upar, utna tez ya dheema? Aur 35,786 km par kya khaas?','Dheema (v = √(GM/r)). Wahan period 24h: geostationary. (Earth & Space + Forces)']];
+  const doors=[['A · Chip se AI tak','Transistor → logic gate → CPU → algorithm. Information aur Energy ko jod ke "computer andar se kaise sochta hai". (Info L2, Energy L2, Matter L2)'],['B · Startup ka pehla saal','Company banana, cap table, contract, pricing, pehli sale. (Money L2, Rules L2, Exchange L2, People L2)'],['C · Dawa dimaag tak kaise pahunchti hai','Molecule, protein target, blood-brain barrier, clinical trial. (Matter L2, Life L2, Mind L2)']];
+  w.innerHTML=
+   '<div class="blk"><h3 style="color:var(--fg)">Connections web · 5 cross-field links</h3><div class="web">'
+   +'<div><b>Matter ↔ Energy:</b> temperature ek energy ka measure hai; steam turbine paani ke phase change ko bijli mein badalti hai.</div>'
+   +'<div><b>Energy ↔ Exchange:</b> voltage pressure hai, price bhi pressure hai. Gap band hone tak charge ya maal behta hai.</div>'
+   +'<div><b>Life ↔ Information:</b> DNA 2 bits per base ka code hai (~780 MB genome). Mutation = bit flip.</div>'
+   +'<div><b>Mind ↔ Money:</b> memory strength ×2.2 har review par, jaise paisa compound hota hai. Dono multiplicative hain.</div>'
+   +'<div><b>Earth & Space ↔ Forces ↔ Exchange:</b> orbit = F = GMm/r² ka free-fall; monsoon supply tay karta hai, supply price.</div>'
+   +'</div><div class="btnrow" style="margin-top:10px"></div></div>'
+   +'<div class="blk"><h3 style="color:var(--fg)">Quick recall · 5 sawaal</h3><div class="recall">'+Q.map((q,i)=>'<details><summary>'+(i+1)+'. '+q[0]+'</summary><p>'+q[1]+'</p></details>').join('')+'</div></div>'
+   +'<div class="blk"><h3 style="color:var(--fg)">Passport update</h3><div class="ppw"><table class="pp"><thead><tr><th>Domain</th><th>Level</th><th>Ab tum jaante ho</th><th>L2 ke liye aage</th></tr></thead><tbody>'
+   +D.map((d,i)=>'<tr style="--c:'+d.c+'"><td><b>'+(i+1)+'. '+d.n+'</b></td><td><span class="lv">L1 Foothold</span><div class="bar"><s class="f"></s><s></s><s></s><s></s></div></td><td>'+PASS[i][0]+'</td><td>'+PASS[i][1]+'</td></tr>').join('')
+   +'</tbody></table></div><p class="hint">Universal tools: Math, Physics, Logic, Language, Modelling sab L1 par touch hue.</p></div>'
+   +'<div class="blk"><h3 style="color:var(--fg)">Next doors · agle round ke 3 raaste</h3><div class="doors">'+doors.map(d=>'<div><b>'+d[0]+'</b><p style="margin-top:6px">'+d[1]+'</p></div>').join('')+'</div>'
+   +'<p class="hint">Commands: "new round", "go deep: [topic]", "zoom out", "quiz me", "passport", "build it", "day in the life: [profession]", "explain like a pro". Pehle round mein 12 domains cover ho gaye.</p></div>';
+  const b=button(w.querySelector('.btnrow'),'Show these on the map →',()=>{showLinks=true;show('map')},'go');
+  return {resize(){},render(){},destroy(){}};
+}
+
+/* ---------- routing ---------- */
+const nav=document.getElementById('nav'),main=document.getElementById('main');
+const panels={},insts={};let cur=null,last=0;
+function mkPanel(id,build){
+  const p=el('section','panel');p.id='p-'+id;p.hidden=true;main.appendChild(p);panels[id]={el:p,build,inst:null};return p;
+}
+// map panel
+(function(){
+  const p=mkPanel('map',null);
+  p.innerHTML='<div class="lhead"><span class="tag" style="background:#fff">Universe map</span><span class="mins">tap a planet</span></div><h2>12 domains, 5 universal tools. Ye hai tumhara poora map.</h2><div class="stage"></div><div class="controls"></div><div class="readout"></div>';
+  panels.map.fn=buildMap;
+})();
+LESSONS.forEach((L,i)=>{
+  const d=D[i],id='l'+(i+1),p=mkPanel(id,null);p.style.setProperty('--dc',d.c);
+  const b=L.bridge,to=D[b.t];
+  p.innerHTML='<div class="lhead"><span class="tag">'+(i+1)+' · '+d.n+'</span><span class="lvl">L1 Foothold</span><span class="mins">~3 min</span></div>'
+  +'<h2>'+L.title+'</h2>'
+  +'<div class="blk hook"><h3>1 · Hook</h3><p>'+L.hook+'</p></div>'
+  +'<div class="blk principle"><h3>2 · First principle</h3>'+L.principle+'</div>'
+  +'<div class="blk"><h3>3 · See it</h3><div class="stage'+(L.stageFree?' free':'')+'"></div><div class="controls"></div><div class="readout"></div><p class="hint">'+L.hint+'</p></div>'
+  +'<div class="blk"><h3>4 · Try it</h3><p class="q">'+L.try.q+'</p><div class="opts"></div><div class="fb" hidden></div></div>'
+  +'<div class="blk"><h3>5 · Who uses this</h3><ul class="who">'+L.who.map(w=>'<li><b>'+w[0]+'</b><span>'+w[1]+'</span></li>').join('')+'</ul></div>'
+  +'<div class="blk bridge"><h3>6 · Bridge → '+to.n+'</h3><p>'+b.text+'</p><div class="btnrow"><button class="btn go" type="button" style="--dc:'+to.c+'">Jump to '+(b.t+1)+'. '+to.n+' →</button></div></div>'
+  +'<div class="pn"><button class="btn" type="button" data-go="'+(i===0?'map':'l'+i)+'">← '+(i===0?'Map':'Lesson '+i)+'</button><button class="btn go" type="button" data-go="'+(i===11?'wrap':'l'+(i+2))+'">'+(i===11?'Round wrap-up':'Lesson '+(i+2))+' →</button></div>';
+  p.querySelector('.bridge .btn').onclick=()=>show('l'+(b.t+1));
+  p.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>show(x.dataset.go));
+  const opts=p.querySelector('.opts'),fb=p.querySelector('.fb');
+  L.try.opts.forEach((o,k)=>{const bt=el('button','btn',o);bt.type='button';bt.onclick=()=>{
+    [...opts.children].forEach((x,j)=>{x.classList.remove('right','wrong');if(j===L.try.ans)x.classList.add('right');else if(j===k)x.classList.add('wrong')});
+    fb.hidden=false;fb.innerHTML=(k===L.try.ans?'<b>Sahi! </b>':'<b>Aise nahi. </b>')+L.try.why};opts.appendChild(bt)});
+  panels[id].fn=L.build;
+});
+(function(){
+  const p=mkPanel('wrap',null);
+  p.innerHTML='<div class="lhead"><span class="tag" style="background:#fff">Round 1 wrap-up</span></div><h2>Round 1 complete. Saare 12 domains par foothold.</h2><div class="stage"></div>';
+  panels.wrap.fn=buildWrap;
+})();
+// nav chips
+[['map','Map','#ffffff'],...D.map((d,i)=>['l'+(i+1),(i+1)+' '+d.n.split(' ')[0],d.c]),['wrap','Wrap-up','#ffffff']].forEach(a=>{
+  const b=el('button','',"<i></i>"+a[1]);b.type='button';b.style.setProperty('--c',a[2]);b.dataset.id=a[0];b.onclick=()=>show(a[0]);nav.appendChild(b)});
+
+function leave(id){
+  const P=panels[id];if(!P||!P.inst)return;
+  try{P.inst.destroy&&P.inst.destroy()}catch(e){}
+  P.inst=null;P.el.querySelectorAll('.stage,.controls,.readout').forEach(x=>{if(x.classList.contains('stage')){x.innerHTML='';x.removeAttribute('style')}else x.innerHTML=''});
+}
+function show(id){
+  if(!panels[id])id='map';
+  if(cur&&cur!==id){leave(cur);panels[cur].el.hidden=true}
+  cur=id;const P=panels[id];P.el.hidden=false;
+  const parts={stage:P.el.querySelector('.stage'),controls:P.el.querySelector('.controls')||document.createElement('div'),readout:P.el.querySelector('.readout')||document.createElement('div')};
+  if(!P.inst){try{P.inst=P.fn(parts)}catch(e){console.error(e);parts.stage.innerHTML='<p style="padding:14px">Is scene ko load karne mein dikkat aayi. Page reload karke dekho.</p>'}}
+  else if(P.inst.resize)P.inst.resize();
+  nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.id===id;if(on){b.setAttribute('aria-current','true');b.scrollIntoView({block:'nearest',inline:'center'})}else b.removeAttribute('aria-current')});
+  if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==cur&&panels[h])show(h)});
+window.addEventListener('resize',()=>{if(cur&&panels[cur].inst&&panels[cur].inst.resize)panels[cur].inst.resize()});
+function loop(ms){requestAnimationFrame(loop);const P=cur&&panels[cur];if(P&&P.inst&&P.inst.tick!==undefined&&P.inst.renderer){P.inst.render(ms/1000)}}
+requestAnimationFrame(loop);
+{const h=location.hash.slice(1);show(panels[h]?h:'map')}
+</script>
+
+</body></html>

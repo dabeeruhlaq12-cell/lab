@@ -1,0 +1,576 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Energy Ceiling</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Public+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: the coaster scene is the hero, a live energy ledger and big controls dock under it, the lesson follows as one reading column. One committed look: a cyan neon coaster at night. */
+:root{
+  --dusk:#05090b;      /* page ground, near-black with a teal bias */
+  --panel:#0b1619;     /* cards and controls */
+  --line:#163840;      /* hairlines */
+  --text:#e3fbff;      /* body text */
+  --muted:#8db4bc;     /* captions */
+  --cyan:#06B6D4;      /* signature colour for this model */
+  --pe:#06B6D4;        /* potential energy, height: the signature cyan */
+  --ke:#ffb03a;        /* kinetic energy, speed, sodium amber */
+  --heat:#ff5d6c;      /* energy lost to heat */
+  --ok:#58d6a0;        /* cleared */
+  --display:"Unbounded",ui-sans-serif,system-ui,sans-serif;
+  --body:"Public Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--dusk);color:var(--text)}
+body{font-family:var(--body);font-size:17px;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:1000px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,5.6vw,50px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1 span{color:var(--cyan);text-shadow:0 0 24px rgba(6,182,212,.45)}
+.hook{margin:0;color:var(--muted);max-width:62ch}
+
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(60vh,540px);min-height:340px;touch-action:none;background:radial-gradient(120% 90% at 40% 20%,#0d2a31 0%,#061114 55%,#030608 100%);box-shadow:0 0 0 1px rgba(6,182,212,.15),0 0 40px rgba(6,182,212,.08) inset}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);font-family:var(--mono);font-size:12px;white-space:nowrap;padding:3px 7px;border-radius:6px;background:rgba(5,9,11,.84);border:1px solid var(--line);color:var(--text)}
+.tag.pe{color:var(--pe);border-color:rgba(6,182,212,.55)}
+.tag.ke{color:var(--ke);border-color:rgba(255,176,58,.5)}
+.tag.heat{color:var(--heat);border-color:rgba(255,93,108,.5)}
+.hint{position:absolute;right:10px;bottom:10px;font-family:var(--mono);font-size:11px;color:var(--muted);background:rgba(5,9,11,.72);padding:3px 8px;border-radius:6px;pointer-events:none}
+.status{position:absolute;left:10px;top:10px;right:10px;display:flex;justify-content:flex-start;pointer-events:none}
+.status b{font-weight:700;font-size:14px;padding:6px 10px;border-radius:8px;background:rgba(5,9,11,.86);border:1px solid var(--line);max-width:100%}
+.status b.ok{color:var(--ok);border-color:var(--ok)}
+.status b.bad{color:var(--heat);border-color:var(--heat)}
+
+.dock{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+@media (max-width:760px){.dock{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card h3{margin:0;font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.slider-row{display:flex;flex-direction:column;gap:6px}
+.slider-row label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.slider-row output{font-family:var(--mono);font-size:22px;color:var(--pe);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--pe);cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--dusk);color:var(--text);cursor:pointer;flex:1 1 auto}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+button.primary{background:var(--cyan);color:#021417;border-color:var(--cyan);box-shadow:0 0 18px rgba(6,182,212,.35)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;flex:1}
+.seg button[aria-pressed=true]{background:var(--cyan);color:#021417}
+.readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ro{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ro small{font-size:12px;color:var(--muted)}
+.ro span{font-family:var(--mono);font-size:22px;font-variant-numeric:tabular-nums}
+.ledger{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--dusk)}
+.ledger div{height:100%;transition:width .08s linear}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;font-variant-numeric:tabular-nums}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mono{font-family:var(--mono)}
+
+.lesson{display:flex;flex-direction:column;gap:22px;max-width:720px}
+.lesson section{display:flex;flex-direction:column;gap:8px}
+.lesson h2{font-family:var(--display);font-weight:500;font-size:20px;margin:0;display:flex;gap:10px;align-items:baseline}
+.lesson h2 small{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+.lesson p{margin:0}
+.formula{font-family:var(--mono);font-size:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:nowrap}
+.formula .pe{color:var(--pe)} .formula .ke{color:var(--ke)}
+.note{font-size:15px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px}
+.quiz{display:flex;flex-direction:column;gap:10px}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:8px}
+.quiz .opts button{flex:1 1 120px}
+.quiz .opts button.right{background:var(--ok);color:#06251a;border-color:var(--ok)}
+.quiz .opts button.wrong{border-color:var(--heat);color:var(--heat)}
+#qfb{min-height:1.5em;font-size:15px}
+ul.jobs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+ul.jobs b{color:var(--cyan)}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.open{font-family:var(--display);font-weight:500;font-size:18px;line-height:1.4;color:var(--cyan);text-wrap:balance}
+.mission{border-color:rgba(6,182,212,.5);background:linear-gradient(135deg,rgba(6,182,212,.12),var(--panel) 60%)}
+.mission p{margin:0;font-size:15px}
+.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stars{font-size:26px;letter-spacing:4px;color:var(--line)}
+.stars .on{color:var(--cyan);text-shadow:0 0 12px rgba(6,182,212,.7)}
+.toggle-sound{flex:0 0 auto}
+@media (prefers-reduced-motion:reduce){.ledger div{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Universal tool · Physics · L1 Foothold</div>
+    <h1>No engine after the first drop. <span>So why does it keep going?</span></h1>
+    <p class="hook">A chain drags the coaster up the first hill, then lets go. From there on, nothing pushes it. Every hill, loop and scream after that is paid for by one thing: how high it started.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-label="3D roller coaster track with a cart, an energy column and an energy ceiling line"></canvas>
+    <div class="labels" id="labels"></div>
+    <div class="status"><b id="status">Releasing…</b></div>
+    <div class="hint">drag to rotate · pinch to zoom</div>
+  </div>
+
+  <div class="dock">
+    <div class="card">
+      <h3>Controls</h3>
+      <div class="slider-row">
+        <label for="h">Start height <output id="hOut">30 m</output></label>
+        <input id="h" type="range" min="10" max="70" step="1" value="30">
+      </div>
+      <div class="seg" role="group" aria-label="World">
+        <button id="ideal" aria-pressed="true">Ideal world</button>
+        <button id="real" aria-pressed="false">Real world (friction + air)</button>
+      </div>
+      <div class="btns">
+        <button id="go" class="primary">Release cart</button>
+        <button id="reset">Back to top</button>
+        <button id="snd" class="toggle-sound" aria-pressed="false">🔈 Sound off</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Energy ledger · 500 kg cart</h3>
+      <div class="readouts">
+        <div class="ro"><small>Height</small><span id="rY">30.0 m</span></div>
+        <div class="ro"><small>Speed</small><span id="rV">0 km/h</span></div>
+        <div class="ro"><small>Total</small><span id="rE">147 kJ</span></div>
+      </div>
+      <div class="ledger" aria-hidden="true"><div id="bPE" style="background:var(--pe);width:100%"></div><div id="bKE" style="background:var(--ke);width:0"></div><div id="bH" style="background:var(--heat);width:0"></div></div>
+      <div class="legend">
+        <span><i style="background:var(--pe)"></i>Height energy <b class="mono" id="lPE">147</b> kJ</span>
+        <span><i style="background:var(--ke)"></i>Speed energy <b class="mono" id="lKE">0</b> kJ</span>
+        <span><i style="background:var(--heat)"></i>Heat <b class="mono" id="lH">0</b> kJ</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mission">
+    <h3>Mission · Cheapest coaster in Lonavala</h3>
+    <p>You're the ride engineer. The lift chain's motor bill is <b>₹25,000 per metre of height</b> (simplified pricing). Switch to the <b>real world</b> and find the <b>lowest</b> start height that still clears Hill 2. Clear it within 2 m of the true minimum for three stars.</p>
+    <div class="scores">
+      <div class="ro"><small>This run</small><span id="mCost">₹7.5 L</span></div>
+      <div class="ro"><small>Best clear</small><span id="mBest">none yet</span></div>
+      <div class="ro"><small>Rating</small><span class="stars" id="mStars"><i>★</i><i>★</i><i>★</i></span></div>
+    </div>
+    <p id="mMsg" aria-live="polite" style="color:var(--muted)">Ideal world runs don't count. Friction is the whole point of the mission.</p>
+  </div>
+
+  <article class="lesson">
+    <section>
+      <h2><small>Hook</small></h2>
+      <p>Look at any roller coaster: Wonderla in Bengaluru, Imagicaa near Lonavala, anything abroad. The first hill is always the tallest. That's no style choice. Physics forces it.</p>
+    </section>
+
+    <section>
+      <h2><small>First principle</small> Energy only changes form</h2>
+      <p>Energy can't be created or destroyed. It only moves between accounts. When the chain lifts the cart to height <b>h</b>, it deposits <b style="color:var(--pe)">height energy</b>. Going down, that converts into <b style="color:var(--ke)">speed energy</b>. Going up the next hill, speed converts back into height.</p>
+      <div class="formula"><span class="pe">m·g·h</span> &nbsp;=&nbsp; <span class="ke">½·m·v²</span> &nbsp;&nbsp;⟹&nbsp;&nbsp; v = √(2·g·h)</div>
+      <p>Notice that <b>m</b> cancels. A loaded cart and an empty one hit the bottom at the same speed. Only height matters.</p>
+      <p><b>Analogy:</b> the start height is your bank balance. Speed is spending. Friction is a transaction fee that quietly leaks out as heat. You can never spend more than you deposited at the top, so the cart can never climb above its start height. That limit is the dashed <b>energy ceiling</b> in the model.</p>
+      <p class="note">Simplified view: this ignores the spin energy in the wheels and treats air drag roughly. The fuller picture adds those, plus the forces that press riders into their seats in the valleys (that's Newton's laws, a later round).</p>
+    </section>
+
+    <section>
+      <h2><small>See it</small> Read the column</h2>
+      <p>The bar riding beside the cart is its energy. <b style="color:var(--pe)">Blue</b> is height (from the ground up to the cart). <b style="color:var(--ke)">Amber</b> stacked on top is speed. In the ideal world the column's top always touches the ceiling: blue and amber just trade places. Switch to the real world and a <b style="color:var(--heat)">red gap</b> opens as energy leaks to heat.</p>
+    </section>
+
+    <section class="quiz">
+      <h2><small>Try it</small> Predict, then test</h2>
+      <p><b>1.</b> From 20 m the cart hits the valley at about 72 km/h. If you double the start height to 40 m, the valley speed becomes…</p>
+      <div class="opts" id="opts">
+        <button data-a="wrong">×2 = 144 km/h</button>
+        <button data-a="right">×1.41 ≈ 101 km/h</button>
+        <button data-a="wrong">×4 = 288 km/h</button>
+      </div>
+      <div id="qfb" aria-live="polite"></div>
+      <p><b>2.</b> Hill 2 is 40 m tall. Find the lowest start height that clears it in the <b>ideal</b> world. Then switch to the <b>real</b> world and find it again. How much extra height does the coaster designer have to pay for friction?</p>
+    </section>
+
+    <section>
+      <h2><small>Who uses this</small></h2>
+      <ul class="jobs">
+        <li><b>Ride engineers</b> (Intamin, Vekoma, Indian park design teams) budget energy hill by hill. Each later hill is shorter because friction keeps taking its cut.</li>
+        <li><b>Hydropower engineers</b> do the same sum with water. Tehri Dam holds water about 260 m high. Height energy becomes speed through the turbines, then electricity.</li>
+        <li><b>Crash and road-safety engineers</b> use it backwards. A car at 60 km/h carries the same energy as a fall from about 14 m. That number decides crumple zones and highway barriers.</li>
+        <li><b>EV engineers</b> run it in reverse on downhill roads. Regenerative braking turns speed back into battery charge instead of brake heat.</li>
+        <li><b>Coaches and sports scientists</b>: a 10 m/s sprint holds enough energy to lift a body about 5 m. That's why pole vault records sit near 6 m.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><small>Bridge</small> Physics is accounting</h2>
+      <p>Energy conservation is double-entry bookkeeping. Every joule leaving "height" must land in "speed" or "heat", just as every rupee on a balance sheet has a matching entry. The ledger under the model always sums to the same total. When an accountant (Money &amp; Value) says "the books must balance", they're using the same rule a physicist uses for the universe. Friction is the transaction fee. You can't avoid it, so you plan for it.</p>
+    </section>
+
+    <section>
+      <h2><small>Build it yourself</small> Blender version</h2>
+      <ol class="steps">
+        <li>Add a Bezier curve, shape it into a tall hill, a valley and a shorter hill.</li>
+        <li>Give the curve a bevel depth of 0.1 to turn it into a rail.</li>
+        <li>Add a cube as the cart, use a Follow Path constraint on the curve, and animate the offset.</li>
+        <li>Make the cart slow near hilltops and fast in valleys. Your eyes will feel wrong until the timing matches √(2gh).</li>
+      </ol>
+    </section>
+
+    <p class="open">If energy is never destroyed, the heat from friction still exists somewhere. So why can't we ever collect it back and push the cart up again?</p>
+  </article>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const G=9.81, M=500, H2=40;
+const X0=-60, X1=130;           // track extent in metres
+const REAL={mu:0.015,k:0.0007}; // rolling resistance, drag per kg
+let H=30, real=false;
+
+const stage=document.getElementById('stage');
+const canvas=document.getElementById('scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x041013,240,520);
+const camera=new THREE.PerspectiveCamera(42,1,0.5,2000);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true; controls.target.set(35,22,0);
+controls.maxPolarAngle=Math.PI*0.49; controls.minDistance=40; controls.maxDistance=420;
+
+scene.add(new THREE.HemisphereLight(0xbff6ff,0x0a1a1e,0.75));
+const sun=new THREE.DirectionalLight(0xd8fbff,0.75); sun.position.set(-80,120,90); scene.add(sun);
+
+// ground
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,300),new THREE.MeshLambertMaterial({color:0x061316}));
+ground.rotation.x=-Math.PI/2; ground.position.set(35,0,0); scene.add(ground);
+const grid=new THREE.GridHelper(300,30,0x0e7f93,0x0c3239); grid.position.set(35,0.02,0); scene.add(grid);
+
+// ---- track profile ----
+function yAt(x){
+  if(x<=0) return H*(1+Math.cos(Math.PI*(x-X0)/(-X0)))/2;          // first drop
+  if(x<=50) return H2*(1-Math.cos(Math.PI*x/50))/2;                   // up hill 2
+  if(x<=100) return H2*(1+Math.cos(Math.PI*(x-50)/50))/2;             // down hill 2
+  return 0;                                                            // brake run
+}
+let P=[], S=[], sMax=0;
+function buildProfile(){
+  P=[];S=[];let s=0,prev=null;
+  for(let x=X0;x<=X1+1e-6;x+=0.25){const p={x,y:yAt(x)};if(prev)s+=Math.hypot(p.x-prev.x,p.y-prev.y);P.push(p);S.push(s);prev=p;}
+  sMax=s;
+}
+function at(s){
+  s=Math.max(0,Math.min(sMax,s));
+  let lo=0,hi=S.length-1;
+  while(hi-lo>1){const m=(lo+hi)>>1; if(S[m]<=s) lo=m; else hi=m;}
+  const a=P[lo],b=P[hi],ds=(S[hi]-S[lo])||1e-6,t=(s-S[lo])/ds;
+  return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,dx:(b.x-a.x)/ds,dy:(b.y-a.y)/ds};
+}
+
+// ---- track meshes ----
+const railMat=new THREE.MeshStandardMaterial({color:0x7ff0ff,metalness:0.5,roughness:0.3,emissive:0x06B6D4,emissiveIntensity:0.55});
+const tieMat=new THREE.MeshLambertMaterial({color:0x2c4a52});
+const postMat=new THREE.MeshLambertMaterial({color:0x1d3a41});
+let trackGroup=null;
+function buildTrack(){
+  if(trackGroup){scene.remove(trackGroup);trackGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  trackGroup=new THREE.Group();
+  [-1.3,1.3].forEach(z=>{
+    const pts=[];for(let i=0;i<P.length;i+=4)pts.push(new THREE.Vector3(P[i].x,P[i].y+0.6,z));
+    const curve=new THREE.CatmullRomCurve3(pts);
+    trackGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve,600,0.32,8,false),railMat));
+  });
+  const tieGeo=new THREE.BoxGeometry(0.5,0.3,3.2);
+  const step=Math.round(3/0.25);
+  for(let i=0;i<P.length;i+=step){
+    const t=new THREE.Mesh(tieGeo,tieMat);
+    const n=P[Math.min(i+1,P.length-1)];t.position.set(P[i].x,P[i].y+0.35,0);
+    t.rotation.z=Math.atan2(n.y-P[i].y,n.x-P[i].x);trackGroup.add(t);
+  }
+  for(let i=0;i<P.length;i+=Math.round(7/0.25)){
+    const y=P[i].y; if(y<1.5) continue;
+    [-1.3,1.3].forEach(z=>{
+      const c=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.4,y,6),postMat);
+      c.position.set(P[i].x,y/2,z);trackGroup.add(c);
+    });
+  }
+  scene.add(trackGroup);
+}
+
+// ---- cart ----
+const cart=new THREE.Group();
+const body=new THREE.Mesh(new THREE.BoxGeometry(5,1.8,3.4),new THREE.MeshStandardMaterial({color:0xf2fdff,roughness:0.35,metalness:0.3,emissive:0x000000}));
+body.position.y=1.7;cart.add(body);
+const nose=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,3.0),new THREE.MeshStandardMaterial({color:0x06B6D4,emissive:0x06B6D4,emissiveIntensity:0.6,roughness:0.5}));
+nose.position.set(2.8,1.5,0);cart.add(nose);
+const wheelGeo=new THREE.CylinderGeometry(0.45,0.45,0.4,12);wheelGeo.rotateX(Math.PI/2);
+const wheelMat=new THREE.MeshStandardMaterial({color:0x222233});
+[[-1.6,-1.3],[1.6,-1.3],[-1.6,1.3],[1.6,1.3]].forEach(([x,z])=>{const w=new THREE.Mesh(wheelGeo,wheelMat);w.position.set(x,0.75,z);cart.add(w);});
+scene.add(cart);
+
+// ---- energy column beside the cart, and the energy ceiling ----
+const peMat=new THREE.MeshBasicMaterial({color:0x06B6D4,transparent:true,opacity:0.85});
+const keMat=new THREE.MeshBasicMaterial({color:0xffb03a,transparent:true,opacity:0.9});
+const hMat=new THREE.MeshBasicMaterial({color:0xff5d6c,transparent:true,opacity:0.55});
+const colGeo=new THREE.BoxGeometry(1.6,1,1.6);
+const peBar=new THREE.Mesh(colGeo,peMat),keBar=new THREE.Mesh(colGeo,keMat),hBar=new THREE.Mesh(colGeo,hMat);
+scene.add(peBar,keBar,hBar);
+const COLZ=-5;
+const ceilMat=new THREE.LineDashedMaterial({color:0xffffff,dashSize:2.5,gapSize:1.6,transparent:true,opacity:0.85});
+const ceilGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X0-8,0,0),new THREE.Vector3(X1+5,0,0)]);
+const ceiling=new THREE.Line(ceilGeo,ceilMat);ceiling.computeLineDistances();scene.add(ceiling);
+const ceilPlane=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0+13,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.06,side:THREE.DoubleSide,depthWrite:false}));
+ceilPlane.rotation.x=-Math.PI/2;scene.add(ceilPlane);
+const liveCeil=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X0-8,0,0),new THREE.Vector3(X1+5,0,0)]),new THREE.LineBasicMaterial({color:0xffb03a,transparent:true,opacity:0.7}));
+scene.add(liveCeil);
+
+// ---- labels ----
+const labelsEl=document.getElementById('labels');
+function mkTag(cls,text){const d=document.createElement('div');d.className='tag '+cls;d.textContent=text;labelsEl.appendChild(d);return d;}
+const tags={
+  start:{el:mkTag('pe',''),pos:()=>new THREE.Vector3(X0,H+3,0)},
+  hill2:{el:mkTag('','Hill 2 · 40 m'),pos:()=>new THREE.Vector3(50,H2+3,0)},
+  valley:{el:mkTag('','Valley · 0 m'),pos:()=>new THREE.Vector3(0,-1,4)},
+  brake:{el:mkTag('heat','Brake run'),pos:()=>new THREE.Vector3(115,1,4)},
+  ceil:{el:mkTag('','Energy ceiling'),pos:()=>new THREE.Vector3(22,H+2.5,0)},
+  col:{el:mkTag('ke',''),pos:()=>new THREE.Vector3(state.x,colTop+2,COLZ)}
+};
+let colTop=H;
+const v3=new THREE.Vector3();
+function placeTags(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  for(const k in tags){
+    const t=tags[k];v3.copy(t.pos()).project(camera);
+    const vis=v3.z<1&&v3.x>-1.1&&v3.x<1.1&&v3.y>-1.1&&v3.y<1.2;
+    t.el.style.display=vis?'':'none';
+    if(vis){t.el.style.left=((v3.x+1)/2*w)+'px';t.el.style.top=((1-v3.y)/2*h)+'px';}
+  }
+}
+
+// ---- physics ----
+const state={s:0,v:0,x:X0,y:H,running:false,heat:0,cleared:false,stalled:false,stopped:false,maxX:X0};
+const statusEl=document.getElementById('status');
+function setStatus(t,cls){statusEl.textContent=t;statusEl.className=cls||'';}
+function reset(run){
+  state.s=0;state.v=run?0.6:0;state.heat=0;state.cleared=false;state.stalled=false;state.stopped=false;
+  const p=at(0);state.x=p.x;state.y=p.y;state.maxX=p.x;state.running=!!run;
+  setStatus(run?'Rolling…':'Parked at the top. Press Release.');if(typeof resetTrail==='function')resetTrail();
+}
+function stepIdeal(dt){
+  const p=at(state.s);
+  let vNew;
+  if(p.x>100){vNew=Math.max(0,state.v-6*dt);}            // brake run
+  else{
+    vNew=state.v-G*p.dy*dt;
+    const q=at(state.s+vNew*dt);
+    const mag=Math.sqrt(Math.max(0,2*G*(H-q.y)));         // energy says this is the speed
+    if(mag>0.3)vNew=Math.sign(vNew||1)*mag;               // keep the ledger exact away from turning points
+  }
+  if(state.v>0&&vNew<=0&&p.x>0&&p.x<50&&!state.cleared)state.stalled=true;
+  state.s+=vNew*dt;state.v=vNew;
+  if(state.s<0){state.s=0;state.v=0;}
+  if(state.s>=sMax){state.s=sMax;state.v=0;}
+  const q=at(state.s);state.x=q.x;state.y=q.y;
+  if(q.x>50.5)state.cleared=true;
+}
+function stepReal(dt){
+  const p=at(state.s);
+  let a=-G*p.dy;
+  const fr=REAL.mu*G*Math.abs(p.dx)+REAL.k*state.v*state.v;
+  if(state.v>0.02)a-=fr; else if(state.v<-0.02)a+=fr;
+  else{ if(Math.abs(a)<=REAL.mu*G*Math.abs(p.dx)){state.v=0;a=0;} else a-=Math.sign(a)*REAL.mu*G*Math.abs(p.dx); }
+  const vOld=state.v;
+  let vNew=state.v+a*dt;
+  if(p.x>100&&vNew>0)vNew=Math.max(0,vNew-6*dt);
+  // energy lost this step (friction + brakes)
+  const ds=vNew*dt;
+  state.s+=ds;
+  if(state.s<0){state.s=0;vNew=0;}
+  if(state.s>=sMax){state.s=sMax;vNew=0;}
+  if(vOld>0&&vNew<=0){const q=at(state.s);if(q.x>0&&q.x<50&&!state.cleared)state.stalled=true;}
+  state.v=vNew;
+  const q=at(state.s);state.x=q.x;state.y=q.y;
+  if(q.x>50.5)state.cleared=true;
+}
+function energies(){
+  const pe=G*state.y, ke=0.5*state.v*state.v;
+  const total=G*H; let heat=Math.max(0,total-pe-ke);
+  if(!real&&state.x<=100)heat=0;
+  return {pe,ke,heat,total};
+}
+
+// ---- UI ----
+const hIn=document.getElementById('h'),hOut=document.getElementById('hOut');
+const $=id=>document.getElementById(id);
+function applyHeight(){
+  H=+hIn.value;hOut.textContent=H+' m';
+  tags.start.el.textContent='Start · '+H+' m';
+  buildProfile();buildTrack();
+  ceiling.position.y=H+0.6;ceilPlane.position.set((X0+X1)/2-1.5,H+0.6,0);
+  reset(false);if(typeof missionCost==='function')missionCost();
+}
+hIn.addEventListener('input',applyHeight);
+hIn.addEventListener('change',()=>reset(true));
+$('go').onclick=()=>reset(true);
+$('reset').onclick=()=>reset(false);
+function setWorld(r){real=r;$('ideal').setAttribute('aria-pressed',!r);$('real').setAttribute('aria-pressed',r);reset(true);}
+$('ideal').onclick=()=>setWorld(false);
+$('real').onclick=()=>setWorld(true);
+
+document.querySelectorAll('#opts button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#opts button').forEach(x=>x.classList.remove('right','wrong'));
+  const ok=b.dataset.a==='right';b.classList.add(ok?'right':'wrong');
+  $('qfb').innerHTML=ok?'Sahi! Speed grows with the <b>square root</b> of height. Double the height, ×√2 ≈ 1.41 the speed. Set the slider to 20 then 40 and watch the valley speed.'
+    :'Not quite. Energy doubles, but energy goes as <b>v²</b>. So speed only grows by √2 ≈ 1.41. Test it on the slider: 20 m, then 40 m.';
+});
+
+
+// ---- creative layer: light trail, fireworks, sound, mission ----
+const TRAIL=160, trailPos=new Float32Array(TRAIL*3);
+const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
+const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0x06B6D4,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending}));
+trail.frustumCulled=false;scene.add(trail);
+function resetTrail(){for(let i=0;i<TRAIL;i++){trailPos[i*3]=state.x;trailPos[i*3+1]=state.y+1.7;trailPos[i*3+2]=0;}trailGeo.attributes.position.needsUpdate=true;}
+function pushTrail(){trailPos.copyWithin(3,0,(TRAIL-1)*3);trailPos[0]=state.x;trailPos[1]=state.y+1.7;trailPos[2]=0;trailGeo.attributes.position.needsUpdate=true;}
+
+const FW=420, fwPos=new Float32Array(FW*3), fwVel=new Float32Array(FW*3);
+const fwGeo=new THREE.BufferGeometry();fwGeo.setAttribute('position',new THREE.BufferAttribute(fwPos,3));
+const fwMat=new THREE.PointsMaterial({color:0x7ff0ff,size:1.1,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+const fireworks=new THREE.Points(fwGeo,fwMat);fireworks.frustumCulled=false;scene.add(fireworks);
+let fwAge=99;
+function burst(){
+  if(reduce)return;
+  for(let i=0;i<FW;i++){
+    const th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1),sp=10+Math.random()*14;
+    fwPos.set([50,H2+14,0],i*3);
+    fwVel.set([sp*Math.sin(ph)*Math.cos(th),sp*Math.cos(ph),sp*Math.sin(ph)*Math.sin(th)],i*3);
+  }
+  fwAge=0;
+}
+function tickFireworks(dt){
+  if(fwAge>2.6){fwMat.opacity=0;return;}
+  fwAge+=dt;fwMat.opacity=Math.max(0,1-fwAge/2.6);
+  for(let i=0;i<FW;i++){fwVel[i*3+1]-=G*dt*0.6;for(let k=0;k<3;k++)fwPos[i*3+k]+=fwVel[i*3+k]*dt;}
+  fwGeo.attributes.position.needsUpdate=true;
+}
+
+let ac=null,osc=null,gain=null,filt=null,soundOn=false;
+function startSound(){
+  if(!ac){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    osc=ac.createOscillator();osc.type='sawtooth';
+    filt=ac.createBiquadFilter();filt.type='lowpass';filt.frequency.value=600;
+    gain=ac.createGain();gain.gain.value=0;
+    osc.connect(filt).connect(gain).connect(ac.destination);osc.start();
+  }
+  ac.resume();
+}
+function chime(){
+  if(!soundOn||!ac)return;
+  [659,880,1319].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+    const t=ac.currentTime+i*0.12;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.12,t+0.02);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+0.7);});
+}
+function tickSound(){
+  if(!ac||!gain)return;
+  const sp=Math.abs(state.v), t=ac.currentTime;
+  osc.frequency.setTargetAtTime(55+sp*9,t,0.05);
+  filt.frequency.setTargetAtTime(300+sp*60,t,0.05);
+  gain.gain.setTargetAtTime(soundOn&&state.running?Math.min(0.09,sp*0.003):0,t,0.08);
+}
+document.getElementById('snd').onclick=function(){
+  soundOn=!soundOn;if(soundOn)startSound();
+  this.setAttribute('aria-pressed',soundOn);this.textContent=soundOn?'🔊 Sound on':'🔈 Sound off';
+};
+
+// mission: find the true real-world minimum by running the same physics offline
+function simClears(h){
+  H=h;buildProfile();state.s=0;state.v=0.6;state.cleared=false;state.stalled=false;
+  for(let i=0;i<40000;i++){stepReal(0.002);if(state.cleared)return true;if(state.stalled)return false;}
+  return false;
+}
+let MIN_REAL=50;
+(function(){let lo=40,hi=70;for(let i=0;i<14;i++){const m=(lo+hi)/2;if(simClears(m))hi=m;else lo=m;}MIN_REAL=hi;})();
+let best=null;
+const lakh=h=>'₹'+(h*25000/1e5).toFixed(2).replace(/\.?0+$/,'')+' L';
+function missionCost(){document.getElementById('mCost').textContent=lakh(H);}
+function missionResult(){
+  const msg=document.getElementById('mMsg');
+  if(!real){msg.textContent='Nice clear, but that was the ideal world. Switch to the real world for the mission.';return;}
+  if(best===null||H<best)best=H;
+  document.getElementById('mBest').textContent=best+' m · '+lakh(best);
+  const gap=best-MIN_REAL, n=gap<=2?3:gap<=6?2:1;
+  document.querySelectorAll('#mStars i').forEach((el,i)=>el.className=i<n?'on':'');
+  msg.textContent=n===3?'Three stars. You found the edge: about '+MIN_REAL.toFixed(1)+' m. Every metre lower stalls, every metre higher is wasted money.'
+    :'Cleared. You could save more: about '+Math.ceil(gap)+' m of lift is just buying heat for the brakes.';
+}
+// ---- render loop ----
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+function frameCamera(){
+  const aspect=stage.clientWidth/stage.clientHeight;
+  const half=Math.tan(THREE.MathUtils.degToRad(21));
+  if(aspect<1){ // phone: look along the track at an angle so it fills the tall frame
+    camera.position.set(-70,75,165);controls.target.set(22,16,0);controls.update();return;
+  }
+  const dist=Math.max(105/(half*aspect),55/half);
+  camera.position.set(35,22+dist*0.28,dist);controls.target.set(35,22,0);controls.update();
+}
+const peakSpeedEl=$('rV');
+let last=performance.now();
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function updateUI(){
+  const e=energies();
+  $('rY').textContent=state.y.toFixed(1)+' m';
+  peakSpeedEl.textContent=Math.round(Math.abs(state.v)*3.6)+' km/h';
+  $('rE').textContent=Math.round(M*e.total/1000)+' kJ';
+  const t=e.total||1;
+  $('bPE').style.width=(e.pe/t*100)+'%';$('bKE').style.width=(e.ke/t*100)+'%';$('bH').style.width=(e.heat/t*100)+'%';
+  $('lPE').textContent=Math.round(M*e.pe/1000);$('lKE').textContent=Math.round(M*e.ke/1000);$('lH').textContent=Math.round(M*e.heat/1000);
+  // 3D column, in metres of "height equivalent"
+  const peH=e.pe/G, keH=e.ke/G, heatH=e.heat/G;
+  peBar.scale.y=Math.max(0.01,peH);peBar.position.set(state.x,peH/2,COLZ);
+  keBar.scale.y=Math.max(0.01,keH);keBar.position.set(state.x,peH+keH/2,COLZ);
+  hBar.scale.y=Math.max(0.01,heatH);hBar.position.set(state.x,peH+keH+heatH/2,COLZ);
+  hBar.visible=heatH>0.05;keBar.visible=keH>0.02;
+  colTop=peH+keH;
+  liveCeil.position.y=colTop+0.6;liveCeil.visible=real&&heatH>0.3;
+  tags.col.el.textContent=Math.round(Math.abs(state.v)*3.6)+' km/h';
+  tags.ceil.el.textContent='Energy ceiling · '+H+' m';
+  // status
+  if(state.running){
+    if(state.cleared&&state.x>100&&Math.abs(state.v)<0.01){setStatus('Cleared Hill 2 and braked to a stop ✓','ok');state.running=false;}
+    else if(state.cleared)setStatus('Cleared Hill 2 ✓ Heading for the brakes','ok');
+    else if(state.stalled){
+      const need=real?' Real world needs extra height for friction.':' It can never rise above '+H+' m.';
+      setStatus('Stalled below Hill 2 and rolled back.'+need,'bad');
+      if(real&&Math.abs(state.v)<0.01&&Math.abs(at(state.s).dy)<0.02){setStatus('Friction ate it all. The cart settles in the valley as heat.','bad');}
+    }
+  }
+}
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(state.running){
+    const sub=Math.ceil(dt/0.002),h=dt/sub;
+    const was=state.cleared;
+    for(let i=0;i<sub;i++){real?stepReal(h):stepIdeal(h);}
+    if(!was&&state.cleared){burst();chime();missionResult();}
+    pushTrail();
+  }
+  tickFireworks(dt);tickSound();
+  const p=at(state.s);
+  cart.position.set(state.x,state.y,0);
+  cart.rotation.z=Math.atan2(p.dy,p.dx);
+  const sp=Math.min(1,Math.abs(state.v)/35);
+  body.material.emissive.setRGB(0,sp*0.45,sp*0.55);
+  updateUI();
+  controls.update();renderer.render(scene,camera);placeTags();
+  requestAnimationFrame(loop);
+}
+new ResizeObserver(()=>{resize();}).observe(stage);
+resize();frameCamera();applyHeight();reset(!reduce);
+requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

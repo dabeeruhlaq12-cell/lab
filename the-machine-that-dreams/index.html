@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Machine That Dreams</title>
+<meta name="claude:search" content="An autonomous generative artwork in which a machine dreams endlessly: raymarched fractals morph into architecture, organisms, landscapes, faces, symbols and impossible geometry while original ambient music is composed in real time. The viewer's cursor acts as a subconscious influence on a hidden emotional state that drifts between peaceful, lucid, chaotic and nightmare dreams. Full-screen WebGL shader art with particles, asemic glyph writing and Web Audio synthesis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syncopate&family=Cormorant+Garamond:ital,wght@1,300&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hushed, nocturnal, wordless
+   IDEA: a sleeping machine's inner screen; nothing to operate, only to witness
+   PICTURE: the whole viewport is the dream, raymarched in real time
+   COLOUR and TYPE: colours belong to the dream's mood; one thin wide title on the veil
+   LAYOUT: full bleed canvas, a single veil that dissolves on first touch */
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+body.asleep{cursor:none}
+#veil{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:22px;color:#e8e4f0;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.25),rgba(0,0,0,.82));cursor:pointer;
+  transition:opacity 3.5s ease,visibility 3.5s;user-select:none;-webkit-user-select:none}
+#veil h1{margin:0;font:400 clamp(15px,2.6vw,30px)/1.3 Syncopate,system-ui,sans-serif;letter-spacing:.42em;padding-left:.42em;
+  opacity:.88;text-wrap:balance}
+#veil p{margin:0;font:300 italic clamp(16px,1.8vw,21px)/1.4 "Cormorant Garamond",Georgia,serif;opacity:.6;
+  animation:breathe 4.5s ease-in-out infinite}
+#veil.gone{opacity:0;visibility:hidden}
+@keyframes breathe{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#veil p{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="veil" role="button" tabindex="0" aria-label="Begin: let the machine dream, with sound"><h1>THE MACHINE THAT DREAMS</h1><p>touch to let it sleep</p></div>
+
+<script type="x-shader/x-vertex" id="vsQuad">
+attribute vec2 aPos;
+void main(){ gl_Position=vec4(aPos,0.,1.); }
+</script>
+
+<script type="x-shader/x-fragment" id="fsScene">
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes; uniform float uTime;
+uniform vec3 uCo,uCf,uCr,uCu;
+uniform float uFormA,uFormB,uMorph;
+uniform float uWarp,uTwist,uFold,uFov,uBreath,uTunnel,uFar;
+uniform vec4 uK; uniform vec2 uKr;
+uniform vec3 uPa,uPb,uPc,uPd,uSkyA,uSkyB,uFogC,uGlowC,uRimC,uMotifC;
+uniform float uFogD,uGlow,uPulse,uBell,uNight,uLucid,uChaos,uSeed,uShift,uExpo;
+uniform vec2 uMouse; uniform vec4 uMotif; uniform float uMotifI;
+
+float gTrap; float gMat;
+
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+float sdTorus(vec3 p,vec2 t){vec2 q=vec2(length(p.xz)-t.x,p.y);return length(q)-t.y;}
+float sdEll(vec3 p,vec3 r){float k0=length(p/r);float k1=length(p/(r*r));return k0*(k0-1.)/max(k1,1e-4);}
+float sdCap(vec3 p,vec3 a,vec3 b,float r){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
+vec3 pal(float t){return uPa+uPb*cos(6.28318*(uPc*t+uPd));}
+vec2 path(float z){return vec2(sin(z*.13)*2.2+sin(z*.051+1.3)*1.6,cos(z*.09)*1.1+sin(z*.037)*.8);}
+
+/* 0 ARCHITECTURE: colonnades, arches, hovering rooms */
+float fArch(vec3 p){
+ vec2 id=floor((p.xz+2.)/4.);
+ vec3 q=p; q.xz=mod(q.xz+2.,4.)-2.;
+ float hh=h21(id+uSeed);
+ vec3 c=vec3(abs(q.x)-2.,q.y,abs(q.z)-2.);
+ float pil=sdBox(c,vec3(.26,9.,.26));
+ pil=min(pil,sdBox(c-vec3(0.,1.95,0.),vec3(.42,.1,.42)));
+ float bx=sdBox(vec3(q.x,q.y-2.55,abs(q.z)-2.),vec3(2.,.5,.16));
+ bx=max(bx,-(length(vec2(q.x,q.y-1.75))-1.72));
+ float bz=sdBox(vec3(abs(q.x)-2.,q.y-2.55,q.z),vec3(.16,.5,2.));
+ bz=max(bz,-(length(vec2(q.z,q.y-1.75))-1.72));
+ float flo=p.y+2.6+.04*step(.5,fract((floor(p.x*1.)+floor(p.z*1.))*.5));
+ vec3 r=q-vec3(0.,4.6+sin(uTime*.25+hh*6.)*.6+hh*2.*uFold,0.);
+ r.xz*=rot(hh*6.28+uTime*.05*uFold);
+ float room=sdBox(r,vec3(.7+hh*.5,.6,.7));
+ room=max(room,-sdBox(r,vec3(.6+hh*.5,.5,.9)));
+ float d=min(min(pil,min(bx,bz)),min(flo,room));
+ gTrap=hh*.6+q.y*.06;
+ return d;
+}
+/* 1 ORGANISM: breathing gyroid tissue */
+float fOrg(vec3 p){
+ vec3 q=p*.85;
+ q.xy*=rot(q.z*.06*uTwist);
+ float g=dot(sin(q*1.25+vec3(0.,uTime*.05,0.)),cos(q.zxy*1.25+uTime*.08));
+ float br=sin(uTime*.9+q.z*.35+q.x*.2)*.12*uBreath;
+ float d=(abs(g)-.32-br)/1.5;
+ d+=(noise(q*2.2+uTime*.06)-.5)*.22*(.5+uNight);
+ gTrap=g*.35+.5;
+ return d*.7;
+}
+/* 2 LANDSCAPE: ridged terrain, hovering stones */
+float fLand(vec3 p){
+ vec2 x=p.xz*.16; float h=0.,a=1.;
+ for(int i=0;i<4;i++){float n=noise(vec3(x,uSeed*7.));n=1.-abs(n*2.-1.);h+=n*n*a;x=rot(.6)*x*2.1;a*=.45;}
+ h=h*2.1-5.;
+ float d=(p.y-h)*.5;
+ vec3 q=p; vec2 cid=floor((p.xz+6.)/12.); q.xz=mod(q.xz+6.,12.)-6.;
+ q.y-=2.4+sin(uTime*.2+cid.x*1.7+cid.y)*.7;
+ float rock=sdEll(q,vec3(1.4,.55,1.1))+(noise(p*2.)-.5)*.35;
+ gTrap=h*.18+.6;
+ return min(d,rock*.7);
+}
+/* 3 FACES: a corridor of masks staring inward */
+float face(vec3 p){
+ float head=sdEll(p,vec3(1.,1.3,1.05));
+ vec3 s=p; s.x=abs(s.x);
+ float eyes=length(s-vec3(.38,.25,-.9))-.23;
+ float brow=sdEll(s-vec3(.38,.52,-.8),vec3(.34,.1,.2));
+ float nose=sdCap(p,vec3(0.,.25,-.95),vec3(0.,-.17,-1.17),.12);
+ float mouth=sdEll(p-vec3(0.,-.52,-.92),vec3(.33,.05+.05*sin(uTime*.6),.22));
+ float d=smin(head,brow,.15); d=smin(d,nose,.12);
+ d=max(d,-eyes); d=max(d,-mouth);
+ d=min(d,length(s-vec3(.38,.25,-.76))-.15);
+ return d;
+}
+float fFace(vec3 p){
+ vec2 c=path(p.z); vec2 q=p.xy-c;
+ float n=5.,sec=6.28318/n;
+ float a=atan(q.y,q.x)+p.z*.04*uTwist;
+ float id=floor((a+sec*.5)/sec);
+ a=mod(a+sec*.5,sec)-sec*.5;
+ float r=length(q);
+ vec3 lp=vec3(r*cos(a),r*sin(a),p.z);
+ float zid=floor(lp.z/7.); lp.z=mod(lp.z,7.)-3.5;
+ vec3 fp=lp-vec3(3.55,0.,0.);
+ vec3 f=vec3(fp.y,fp.z,fp.x);
+ f.xz*=rot(sin(uTime*.23+id*1.3+zid)*(.15+.5*uChaos));
+ float d=face(f/1.25)*1.25;
+ d=smin(d,4.3-r,.7);
+ gTrap=h21(vec2(id,zid));
+ return d*.8;
+}
+/* 4 SYMBOLS: floating sigils strung on threads */
+float fSym(vec3 p){
+ vec3 id=floor((p+3.)/6.); vec3 q=mod(p+3.,6.)-3.;
+ float h=h31(id+uSeed);
+ q.xy*=rot(uTime*.25*(h-.5)+h*6.); q.yz*=rot(uTime*.13+h*3.);
+ float k=floor(h*5.),d;
+ if(k<1.) d=sdTorus(q,vec2(1.1,.11));
+ else if(k<2.) d=min(sdBox(q,vec3(1.3,.09,.09)),sdBox(q,vec3(.09,1.3,.09)));
+ else if(k<3.) d=max(length(q)-1.,-(length(q-vec3(.5,0.,0.))-.88));
+ else if(k<4.) d=min(sdTorus(q.xzy,vec2(1.,.06)),length(q)-.33);
+ else {vec3 b=abs(q);d=max(b.z-.1,max(b.x*.866+q.y*.5,-q.y)-.65);}
+ vec3 tq=mod(p+3.,6.)-3.;
+ float th=min(length(tq.xy),min(length(tq.yz),length(tq.xz)))-.012-.02*uLucid;
+ gTrap=h;
+ return min(d,th)*.8;
+}
+/* 5 CRYSTAL: kaleidoscopic folded cathedrals */
+float fKifs(vec3 p){
+ vec3 q=p; q.xz=mod(q.xz+4.,8.)-4.; q.y=mod(q.y+4.,8.)-4.;
+ float tr=1e5;
+ for(int i=0;i<6;i++){
+  q=abs(q);
+  if(q.x<q.y) q.xy=q.yx;
+  if(q.x<q.z) q.xz=q.zx;
+  if(q.y<q.z) q.yz=q.zy;
+  q.xy*=rot(uKr.x); q.yz*=rot(uKr.y);
+  q=q*uK.w-uK.xyz*(uK.w-1.);
+  tr=min(tr,length(q));
+ }
+ gTrap=fract(log(tr+1.)*.6);
+ return sdBox(q,vec3(1.))*pow(uK.w,-6.);
+}
+/* 6 CORAL: apollonian memory-palace */
+float fApo(vec3 p){
+ vec3 q=p*.25; float s=1.,tr=1e5;
+ float k=1.08+.22*uFold;
+ for(int i=0;i<7;i++){
+  q=-1.+2.*fract(.5*q+.5);
+  float r2=dot(q,q); tr=min(tr,r2);
+  float kk=k/r2; q*=kk; s*=kk;
+ }
+ gTrap=sqrt(tr);
+ return abs(q.y)/s;
+}
+float form(vec3 p,float id){
+ if(id<.5) return fArch(p);
+ if(id<1.5) return fOrg(p);
+ if(id<2.5) return fLand(p);
+ if(id<3.5) return fFace(p);
+ if(id<4.5) return fSym(p);
+ if(id<5.5) return fKifs(p);
+ return fApo(p);
+}
+vec3 warp(vec3 p){
+ p+=uWarp*sin(p.yzx*.42+vec3(uTime*.11,uTime*.07,uTime*.09)+sin(p.zxy*.31));
+ vec2 c=path(p.z); vec2 d=p.xy-c;
+ d*=rot(p.z*.018*uTwist+uTime*.025*uTwist);
+ p.xy=c+d;
+ return p;
+}
+float map(vec3 p){
+ gMat=0.;
+ vec3 w=warp(p);
+ float a=form(w,uFormA); float ta=gTrap; float d=a;
+ if(uMorph>.001){ float b=form(w,uFormB); d=mix(a,b,uMorph); gTrap=mix(ta,gTrap,uMorph); }
+ else gTrap=ta;
+ d+=sin(uMorph*3.1416)*sin(w.x*1.7+uTime)*sin(w.y*1.3-uTime*.7)*sin(w.z*1.1)*.35;
+ vec2 c=path(p.z);
+ d=max(d,uTunnel-length(p.xy-c));
+ if(uMotif.w>.5){
+  vec3 m=p-uMotif.xyz; float md;
+  if(uMotif.w<1.5) md=length(m)-1.25;
+  else if(uMotif.w<2.5) md=sdTorus(m.xzy,vec2(2.7,.16));
+  else if(uMotif.w<3.5) md=sdBox(m,vec3(.55,3.2,.12));
+  else md=length(m)-.75;
+  md+=(1.-uMotifI)*4.;
+  if(md<d){d=md;gMat=1.;}
+ }
+ return d;
+}
+vec3 nor(vec3 p){vec2 e=vec2(.0025,-.0025);
+ return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));}
+vec3 sky(vec3 rd){
+ vec3 c=mix(uSkyB,uSkyA,smoothstep(-.4,.9,rd.y));
+ float n=noise(rd*3.+vec3(0.,0.,uTime*.02))*.6+noise(rd*7.-uTime*.01)*.4;
+ c+=(n-.5)*.3*uSkyA;
+ vec3 sd=normalize(vec3(.3,.32,1.));
+ float s=max(dot(rd,sd),0.);
+ c+=uGlowC*(pow(s,80.)*1.2+pow(s,7.)*.12);
+ c+=step(.9965,h31(floor(rd*190.)))*uLucid*.9;
+ return c;
+}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+ vec2 mo=uMouse*vec2(uRes.x/uRes.y,1.)*.5;
+ vec2 dm=uv-mo; float lens=exp(-dot(dm,dm)*9.);
+ uv-=dm*lens*(.08+.14*uLucid-.22*uNight);
+ float r2=dot(uv,uv);
+ uv*=1.+r2*(.1*uChaos*sin(uTime*.7)+.06*uNight);
+ vec3 rd=normalize(uCf*uFov+uv.x*uCr+uv.y*uCu);
+ vec3 ro=uCo;
+ float t=.1,glow=0.,hit=0.,it=0.;
+ for(int i=0;i<84;i++){
+  float d=map(ro+rd*t);
+  glow+=exp(-abs(d)*7.);
+  if(abs(d)<.0012*t+.0005){hit=1.;break;}
+  t+=d*.72; it+=1.;
+  if(t>uFar) break;
+ }
+ vec3 col=sky(rd);
+ if(hit>.5){
+  vec3 p=ro+rd*t; vec3 n=nor(p); map(p);
+  float tr=gTrap,mat=gMat;
+  vec3 L=normalize(vec3(.35,.8,.45));
+  float dif=clamp(dot(n,L),0.,1.);
+  float amb=.55+.45*n.y;
+  float ao=clamp(1.-it/84.,0.,1.);
+  float fr=pow(1.-clamp(dot(n,-rd),0.,1.),3.);
+  vec3 base=pal(tr*1.2+uShift+p.z*.008);
+  col=base*(dif*.85+amb*.4)*(.2+.8*ao);
+  col+=fr*uRimC*(.3+.8*uLucid)*ao;
+  float ln=abs(fract(tr*5.-uTime*.07)-.5);
+  col+=uLucid*uRimC*smoothstep(.05,0.,ln)*.45;
+  float vn=noise(p*2.5+vec3(0.,0.,uTime*.3));
+  col+=uNight*vec3(1.,.04,.02)*pow(vn,5.)*5.*(.5+uPulse);
+  if(mat>.5){
+   vec3 m=p-uMotif.xyz; float ty=uMotif.w;
+   if(ty<1.5){
+    vec3 mn=normalize(m); float lk=dot(mn,normalize(ro-uMotif.xyz));
+    vec3 scl=mix(vec3(.92,.9,.86),vec3(.9,.25,.22),uNight*.7*(1.-lk));
+    vec3 iris=uMotifC*(.55+.45*sin(atan(mn.y,mn.x)*31.+lk*20.));
+    col=mix(scl*(.35+.6*dif+.3*amb),iris,smoothstep(.86,.875,lk));
+    col=mix(col,vec3(0.),smoothstep(.955,.96,lk)); col+=fr*.3;
+   } else if(ty<2.5) col=uMotifC*1.5+fr;
+   else if(ty<3.5) col=vec3(.008)+fr*uRimC*.7;
+   else col=uMotifC*(.45+dif)+fr*uMotifC;
+  }
+  col=mix(col,uFogC,1.-exp(-t*uFogD));
+ }
+ col+=uGlowC*glow*.011*uGlow*(.6+uBell*1.3+uPulse*.6);
+ col=1.-exp(-col*uExpo);
+ gl_FragColor=vec4(col,1.);
+}
+</script>
+
+<script type="x-shader/x-vertex" id="vsPart">
+attribute vec4 aP; attribute float aH;
+uniform vec3 uPa,uPb,uPc,uPd;
+varying vec3 vC; varying float vA;
+void main(){
+ gl_Position=vec4(aP.xy,0.,1.);
+ gl_PointSize=aP.z;
+ vC=uPa+uPb*cos(6.28318*(uPc*aH+uPd));
+ vA=aP.w;
+}
+</script>
+<script type="x-shader/x-fragment" id="fsPart">
+precision mediump float;
+varying vec3 vC; varying float vA;
+void main(){
+ float r=length(gl_PointCoord-.5);
+ float a=smoothstep(.5,0.,r);
+ gl_FragColor=vec4((vC*.7+.35)*a*a*vA,1.);
+}
+</script>
+
+<script type="x-shader/x-fragment" id="fsPost">
+precision mediump float;
+uniform sampler2D uScene,uPrev; uniform vec2 uRes;
+uniform float uTime,uPersist,uZoom,uSpin,uSmear,uChaos,uNight,uMemory,uCut;
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uRes;
+ vec3 cur=texture2D(uScene,uv).rgb;
+ vec2 c=uv-.5; float cs=cos(uSpin),sn=sin(uSpin);
+ c=mat2(cs,-sn,sn,cs)*c*(1.-uZoom);
+ vec2 fl=vec2(sin(uv.y*9.+uTime*.3+sin(uv.x*5.)),cos(uv.x*7.-uTime*.27+sin(uv.y*4.)));
+ vec2 uv2=c+.5+fl*uSmear;
+ float blk=h21(floor(uv*vec2(16.,9.))+floor(uTime*7.));
+ uv2.x+=uChaos*step(.94,blk)*(blk-.97)*.5;
+ vec3 prev=texture2D(uPrev,uv2).rgb;
+ float l=dot(prev,vec3(.3,.59,.11));
+ prev=mix(prev,vec3(l)*vec3(1.08,.96,.78),uMemory*.7);
+ prev=mix(prev,prev*vec3(1.1,.55,.5),uNight*.25);
+ vec3 col=max(cur,prev*uPersist);
+ col=mix(col,cur,uCut);
+ gl_FragColor=vec4(col,1.);
+}
+</script>
+
+<script type="x-shader/x-fragment" id="fsPresent">
+precision mediump float;
+uniform sampler2D uTex; uniform vec2 uRes;
+uniform float uTime,uAb,uFlash,uInv,uChaos,uNight,uGrain,uMemory;
+uniform vec3 uFlashC;
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uRes; vec2 c=uv-.5;
+ float tr=h21(vec2(floor(uv.y*42.),floor(uTime*11.)));
+ uv.x+=uChaos*step(.975,tr)*(tr-.9875)*.6;
+ vec2 off=c*uAb*(.6+dot(c,c)*3.);
+ vec3 col=vec3(texture2D(uTex,uv-off).r,texture2D(uTex,uv).g,texture2D(uTex,uv+off).b);
+ vec3 b=vec3(0.);
+ for(int i=0;i<8;i++){float a=float(i)*.7854+.3;vec2 o=vec2(cos(a),sin(a))*vec2(uRes.y/uRes.x,1.)*.011;
+  b+=texture2D(uTex,uv+o).rgb+texture2D(uTex,uv+o*2.6).rgb;}
+ b/=16.;
+ col+=max(b-.45,0.)*1.2;
+ col=mix(col,vec3(1.)-col,uInv);
+ col+=uFlashC*uFlash;
+ col*=1.-dot(c,c)*(.85+uNight*.9+uMemory*.4);
+ col+=(h21(gl_FragCoord.xy+fract(uTime*7.)*317.)-.5)*uGrain;
+ gl_FragColor=vec4(clamp(col,0.,1.),1.);
+}
+</script>
+
+<script>
+{
+'use strict';
+const cv=document.getElementById('c'), veil=document.getElementById('veil');
+const gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance'});
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)||Math.min(innerWidth,innerHeight)<600;
+
+/* ---------- randomness: seeded fresh every awakening ---------- */
+const seed=(Date.now()^Math.floor(Math.random()*4294967296))>>>0;
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R=mulberry(seed);
+const rr=(a,b)=>a+(b-a)*R(), pick=a=>a[Math.floor(R()*a.length)];
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const wpick=w=>{let s=0;for(const v of w)s+=v;let x=R()*s;for(let i=0;i<w.length;i++){x-=w[i];if(x<=0)return i;}return w.length-1;};
+function hash3(x,y,z){let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1440662683)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;}
+function noise3(x,y,z){const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);let fx=x-ix,fy=y-iy,fz=z-iz;
+ fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);fz=fz*fz*(3-2*fz);
+ const a=lerp(lerp(hash3(ix,iy,iz),hash3(ix+1,iy,iz),fx),lerp(hash3(ix,iy+1,iz),hash3(ix+1,iy+1,iz),fx),fy);
+ const b=lerp(lerp(hash3(ix,iy,iz+1),hash3(ix+1,iy,iz+1),fx),lerp(hash3(ix,iy+1,iz+1),hash3(ix+1,iy+1,iz+1),fx),fy);
+ return lerp(a,b,fz);}
+
+/* ---------- the hidden emotional states ---------- */
+const MODES={
+ peaceful:{val:.7,aro:.12,clar:.4,speed:.9,warp:.15,twist:.2,fold:.2,fov:1.5,fog:.045,persist:.9,smear:.004,zoom:.004,spin:.001,aber:.002,grain:.03,glow:.45,expo:1.,chaos:0,night:0,lucid:.15,tunnel:1.3,breath:.6,
+  pal:[[.6,.55,.6],[.32,.28,.32],[1,1,1],[0,.12,.25]],sky:[[.72,.62,.74],[.22,.28,.44]],fogC:[.56,.5,.6],glowC:[1,.85,.7],rim:[1,.95,.9],
+  mu:{scale:[0,2,4,7,9,11],bpm:58,dens:.16,bright:.35,ratio:2,reg:72,decay:4.5,saw:.15,wind:.25,swing:.08},forms:[.6,1,1.8,.5,.8,.8,1.5]},
+ lucid:{val:.5,aro:.35,clar:1,speed:1.4,warp:.05,twist:.1,fold:.5,fov:1.25,fog:.03,persist:.75,smear:.001,zoom:.002,spin:0,aber:.0015,grain:.02,glow:1,expo:1.3,chaos:0,night:0,lucid:1,tunnel:1.4,breath:.3,
+  pal:[[.5,.5,.5],[.5,.5,.5],[1,1,1],[0,.33,.67]],sky:[[.02,.05,.14],[.1,.35,.55]],fogC:[.05,.1,.2],glowC:[.4,.8,1],rim:[.7,.9,1],
+  mu:{scale:[0,2,4,6,7,9,11],bpm:76,dens:.3,bright:.85,ratio:3,reg:79,decay:3,saw:.6,wind:.15,swing:0},forms:[1.6,.5,.6,.6,1.6,2,1]},
+ drift:{val:.1,aro:.3,clar:.3,speed:1.1,warp:.3,twist:.4,fold:.3,fov:1.4,fog:.05,persist:.86,smear:.006,zoom:.006,spin:.002,aber:.003,grain:.05,glow:.7,expo:1.1,chaos:.1,night:.05,lucid:.2,tunnel:1.25,breath:.5,
+  pal:[[.5,.42,.38],[.35,.3,.28],[1,.8,.6],[.6,.38,.28]],sky:[[.35,.22,.28],[.1,.12,.22]],fogC:[.28,.2,.24],glowC:[1,.6,.4],rim:[1,.75,.6],
+  mu:{scale:[0,2,3,5,7,9,10],bpm:66,dens:.2,bright:.5,ratio:1.5,reg:70,decay:5,saw:.35,wind:.35,swing:.12},forms:[1,1,1,1,1,1,1]},
+ chaotic:{val:-.1,aro:.95,clar:.15,speed:3.2,warp:.7,twist:1.6,fold:1,fov:1,fog:.04,persist:.8,smear:.02,zoom:.02,spin:.012,aber:.012,grain:.08,glow:1.4,expo:1.4,chaos:1,night:.2,lucid:.1,tunnel:1.1,breath:1.2,
+  pal:[[.5,.5,.5],[.6,.6,.6],[2,1.5,1],[.1,.6,.9]],sky:[[.12,0,.18],[.02,.02,.05]],fogC:[.08,.02,.1],glowC:[1,.3,.9],rim:[1,.4,1],
+  mu:{scale:[0,2,4,6,8,10],bpm:128,dens:.5,bright:1,ratio:1.414,reg:74,decay:1.2,saw:.9,wind:.55,swing:0},forms:[1,1,1,1,1,1.2,1]},
+ nightmare:{val:-.9,aro:.7,clar:.1,speed:.7,warp:.45,twist:.6,fold:.7,fov:.95,fog:.09,persist:.93,smear:.008,zoom:-.006,spin:-.002,aber:.007,grain:.12,glow:.8,expo:1.25,chaos:.3,night:1,lucid:0,tunnel:1.05,breath:1.5,
+  pal:[[.2,.07,.08],[.24,.1,.1],[1,1,1.4],[0,.12,.22]],sky:[[.05,0,.01],[.18,.01,.02]],fogC:[.03,0,.01],glowC:[1,.1,.05],rim:[1,.2,.15],
+  mu:{scale:[0,1,3,5,6,8,10],bpm:48,dens:.12,bright:.2,ratio:1.41,reg:62,decay:6,saw:.8,wind:.6,swing:.2},forms:[.8,1.8,.4,2.4,.6,.8,.7]}
+};
+const MODE_NAMES=Object.keys(MODES);
+const TRANS={
+ peaceful:{peaceful:.25,lucid:.25,drift:.3,chaotic:.1,nightmare:.08},
+ lucid:{peaceful:.3,lucid:.12,drift:.25,chaotic:.2,nightmare:.12},
+ drift:{peaceful:.25,lucid:.2,drift:.12,chaotic:.2,nightmare:.2},
+ chaotic:{peaceful:.15,lucid:.1,drift:.25,chaotic:.12,nightmare:.38},
+ nightmare:{peaceful:.45,lucid:.15,drift:.2,chaotic:.15,nightmare:.05}
+};
+const SK=['speed','warp','twist','fold','fov','fog','persist','smear','zoom','spin','aber','grain','glow','expo','chaos','night','lucid','tunnel','breath'];
+const VK=['palA','palB','palC','palD','skyA','skyB','fogC','glowC','rim'];
+const NOJIT={fov:1,persist:1,expo:1,tunnel:1,night:1,lucid:1,chaos:1,fog:1};
+
+/* forms: 0 architecture 1 organism 2 landscape 3 faces 4 symbols 5 crystal 6 coral */
+const NF=7;
+let ASSOC=[
+ [0,.08,.2,.3,.2,.3,.08],[.08,0,.2,.25,.08,.08,.35],[.3,.3,0,.08,.2,.08,.12],
+ [.3,.35,.08,0,.2,.08,.12],[.12,.08,.08,.2,0,.35,.2],[.35,.08,.08,.12,.3,0,.2],[.1,.35,.2,.12,.12,.25,0]];
+
+/* ---------- memory that outlives the tab ---------- */
+let STORE={visits:0,mem:[],motifs:null};
+try{const s=JSON.parse(localStorage.getItem('tmtd.v1')||'null');if(s&&Array.isArray(s.mem)){STORE=s;if(Array.isArray(s.assoc)&&s.assoc.length===NF)ASSOC=s.assoc;}}catch(e){}
+STORE.visits=(STORE.visits||0)+1;
+function save(){try{STORE.assoc=ASSOC;STORE.mem=STORE.mem.slice(-18);localStorage.setItem('tmtd.v1',JSON.stringify(STORE));}catch(e){}}
+function newPhrase(n){const p=[];let d=Math.floor(rr(0,6));for(let i=0;i<n;i++){p.push(d);d+=pick([-2,-1,1,2,3,-3,4]);}return p;}
+if(!STORE.motifs){
+ const types=[1,2,3,4].sort(()=>R()-.5).slice(0,3);
+ STORE.motifs=types.map(t=>({type:t,hue:R(),phrase:newPhrase(5)}));
+}
+const MOTIFS=STORE.motifs;
+
+if(!gl){veil.querySelector('p').textContent='this dream needs WebGL, which this browser has switched off';}
+else{
+
+/* ---------- GL plumbing ---------- */
+function sh(type,id){const s=gl.createShader(type);gl.shaderSource(s,document.getElementById(id).textContent);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(id+': '+gl.getShaderInfoLog(s));return s;}
+function prog(vs,fs,attrs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
+ attrs.forEach((a,i)=>gl.bindAttribLocation(p,i,a));gl.linkProgram(p);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+ const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+ for(let i=0;i<n;i++){const info=gl.getActiveUniform(p,i);u[info.name.replace('[0]','')]=gl.getUniformLocation(p,info.name);}
+ return{p,u};}
+const PS=prog('vsQuad','fsScene',['aPos']), PP=prog('vsQuad','fsPost',['aPos']), PR=prog('vsQuad','fsPresent',['aPos']), PA=prog('vsPart','fsPart',['aP','aH']);
+const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+function f1(P,n,v){const l=P.u[n];if(l)gl.uniform1f(l,v);}
+function f2(P,n,a,b){const l=P.u[n];if(l)gl.uniform2f(l,a,b);}
+function f3(P,n,v){const l=P.u[n];if(l)gl.uniform3f(l,v[0],v[1],v[2]);}
+function f4(P,n,v){const l=P.u[n];if(l)gl.uniform4f(l,v[0],v[1],v[2],v[3]);}
+function i1(P,n,v){const l=P.u[n];if(l)gl.uniform1i(l,v);}
+function target(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+ gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return{t,f,w,h};}
+function drop(x){if(x){gl.deleteTexture(x.t);gl.deleteFramebuffer(x.f);}}
+
+let W=0,H=0,dprC=1,sceneScale=mobile?.38:.5,sceneT=null,fbA=null,fbB=null;
+function resize(){
+ dprC=Math.min(devicePixelRatio||1,mobile?1.25:1.5);
+ W=Math.max(2,Math.floor(innerWidth*dprC));H=Math.max(2,Math.floor(innerHeight*dprC));cv.width=W;cv.height=H;
+ drop(fbA);drop(fbB);fbA=target(Math.ceil(W*.75),Math.ceil(H*.75));fbB=target(fbA.w,fbA.h);makeScene();}
+function makeScene(){drop(sceneT);sceneT=target(Math.max(2,Math.ceil(W*sceneScale)),Math.max(2,Math.ceil(H*sceneScale)));}
+addEventListener('resize',resize);resize();
+
+/* ---------- particles ---------- */
+const N=mobile?900:1800;
+const px=new Float32Array(N),py=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),tx=new Float32Array(N),ty=new Float32Array(N),
+ gi=new Int16Array(N).fill(-1),br=new Float32Array(N),hu=new Float32Array(N),sz=new Float32Array(N);
+const pdata=new Float32Array(N*5);
+let asp=W/H;
+for(let i=0;i<N;i++){px[i]=rr(-asp,asp);py[i]=rr(-1,1);hu[i]=R();sz[i]=rr(1,2.6);tx[i]=NaN;}
+const pbuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,pdata.byteLength,gl.DYNAMIC_DRAW);
+
+/* ---------- pointer: the subconscious ---------- */
+const M={x:0,y:0,px:0,py:0,sx:0,sy:0,gx:0,gy:0,speed:0,agit:0,still:0,agitT:0,active:false};
+function ptr(e){M.x=e.clientX/innerWidth*2-1;M.y=-(e.clientY/innerHeight*2-1);M.active=true;}
+addEventListener('pointermove',ptr,{passive:true});
+addEventListener('pointerdown',e=>{ptr(e);if(started)thought(M.x*asp,M.y);});
+
+/* ---------- state ---------- */
+const E={val:.3,aro:.2,clar:.3};
+let P={}, TGT={};
+let formA=Math.floor(R()*NF),formB=formA,morph=0,morphing=false,morphDur=6,formTimer=rr(8,14);
+let K=[1,1,1,2.2],KR=[.2,.1],Kphase=R()*100;
+let cam={z:R()*500,speed:1},T=0,TS=1,TSt=1,stallT=0,shift=0;
+let motif=null,S=null,ROOT=45+Math.floor(R()*10),started=false;
+const FX={flash:0,inv:0,cut:0,bell:0,kick:0,memory:0,memT:0,pulse:0,flashC:[1,1,1]};
+const recent=[];
+
+function jitter(v,m){return v.map(x=>x+rr(-m,m));}
+function makeTarget(name){
+ const m=MODES[name],t={};
+ for(const k of SK)t[k]=m[k]*(NOJIT[k]?1:rr(.78,1.25));
+ t.palA=jitter(m.pal[0],.06);t.palB=jitter(m.pal[1],.05);t.palC=m.pal[2].map(v=>v*rr(.8,1.3));t.palD=jitter(m.pal[3],.22);
+ t.skyA=jitter(m.sky[0],.04);t.skyB=jitter(m.sky[1],.04);t.fogC=jitter(m.fogC,.03);t.glowC=m.glowC.slice();t.rim=m.rim.slice();
+ t.k=[rr(.7,1.4),rr(.7,1.4),rr(.6,1.3),rr(1.8,2.6)];t.kr=[rr(-.5,.5),rr(-.4,.4)];t.shift=R();
+ return t;}
+function mutate(src,mag){
+ const t=JSON.parse(JSON.stringify(src));
+ for(const k of SK)if(!NOJIT[k])t[k]*=1+rr(-mag,mag);
+ t.palD=jitter(t.palD,mag*.6);t.palC=t.palC.map(v=>v*(1+rr(-mag,mag)));
+ t.k=t.k.map(v=>v*(1+rr(-mag,mag)*.3));t.shift+=rr(-mag,mag);
+ return t;}
+Object.assign(P,JSON.parse(JSON.stringify(makeTarget('peaceful'))));
+
+/* ---------- audio: the machine's inner music ---------- */
+const AU={ctx:null};
+const clock=()=>AU.ctx?AU.ctx.currentTime:performance.now()/1000;
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function mu(){return MODES[S?S.mode:'peaceful'].mu;}
+function deg2midi(d,reg){const sc=mu().scale,L=sc.length;const o=Math.floor(d/L),i=((d%L)+L)%L;
+ const base=ROOT+12*Math.round((reg-ROOT)/12);return base+o*12+sc[i];}
+function makeIR(C,dur,dec){const L=Math.floor(C.sampleRate*dur),b=C.createBuffer(2,L,C.sampleRate);
+ for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,dec);}return b;}
+function audioInit(){
+ const C=new(window.AudioContext||window.webkitAudioContext)();AU.ctx=C;
+ const master=C.createGain();master.gain.value=0;
+ const mlp=C.createBiquadFilter();mlp.type='lowpass';mlp.frequency.value=18000;
+ const comp=C.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.attack.value=.02;comp.release.value=.5;
+ const an=C.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.75;
+ master.connect(mlp);mlp.connect(comp);comp.connect(C.destination);comp.connect(an);
+ const rev=C.createConvolver();rev.buffer=makeIR(C,6,2.6);const revO=C.createGain();revO.gain.value=.75;rev.connect(revO);revO.connect(master);
+ const dl=C.createDelay(3);dl.delayTime.value=.43;const dfb=C.createGain();dfb.gain.value=.4;const dlp=C.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=2300;
+ dl.connect(dlp);dlp.connect(dfb);dfb.connect(dl);const dO=C.createGain();dO.gain.value=.45;dlp.connect(dO);dO.connect(master);dO.connect(rev);
+ function bus(dry,rs,ds){const g=C.createGain();const a=C.createGain();a.gain.value=dry;g.connect(a);a.connect(master);
+  if(rs){const r=C.createGain();r.gain.value=rs;g.connect(r);r.connect(rev);}if(ds){const d=C.createGain();d.gain.value=ds;g.connect(d);d.connect(dl);}return g;}
+ const padBus=bus(.45,.9,.08),bellBus=bus(.5,.7,.35),lowBus=bus(.8,.25,0),fxBus=bus(.4,.9,.2);
+ const padF=C.createBiquadFilter();padF.type='lowpass';padF.frequency.value=700;padF.Q.value=.8;padF.connect(padBus);
+ const lfo=C.createOscillator();lfo.frequency.value=.06;const lfoG=C.createGain();lfoG.gain.value=260;lfo.connect(lfoG);lfoG.connect(padF.frequency);lfo.start();
+ const voices=[];
+ for(let i=0;i<5;i++){const s=C.createOscillator(),t=C.createOscillator(),gs=C.createGain(),gt=C.createGain(),vg=C.createGain();
+  s.type='sawtooth';t.type='triangle';s.connect(gs);t.connect(gt);gs.connect(vg);gt.connect(vg);vg.connect(padF);vg.gain.value=i===0?.11:.075;
+  s.frequency.value=t.frequency.value=110;s.start();t.start();voices.push({s,t,gs,gt});}
+ const sub=C.createOscillator();sub.type='sine';const subG=C.createGain();subG.gain.value=.14;sub.connect(subG);subG.connect(lowBus);sub.start();
+ const nb=C.createBuffer(1,C.sampleRate*3,C.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const ns=C.createBufferSource();ns.buffer=nb;ns.loop=true;const nf=C.createBiquadFilter();nf.type='bandpass';nf.frequency.value=600;nf.Q.value=1.4;
+ const ng=C.createGain();ng.gain.value=.05;ns.connect(nf);nf.connect(ng);ng.connect(fxBus);ns.start();
+ Object.assign(AU,{C,master,mlp,an,padF,lfo,voices,sub,subG,nf,ng,bellBus,lowBus,fxBus,nb,spec:new Uint8Array(an.frequencyBinCount)});
+ master.gain.setTargetAtTime(.85,C.currentTime,2.5);
+ setTimbre(true);chord(0,.5);
+}
+function setTimbre(now){
+ if(!AU.ctx)return;const m=mu(),t=AU.ctx.currentTime,tc=now?.3:2.5;
+ AU.padF.frequency.setTargetAtTime(260+m.bright*2200,t,tc);
+ AU.lfo.frequency.setTargetAtTime(.04+m.bright*.12+(S&&S.mode==='chaotic'?1.4:0),t,tc);
+ AU.voices.forEach(v=>{v.gs.gain.setTargetAtTime(m.saw*.8,t,tc);v.gt.gain.setTargetAtTime(1-m.saw*.6,t,tc);});
+ AU.ng.gain.setTargetAtTime(.02+m.wind*.09,t,tc);
+ AU.subG.gain.setTargetAtTime(S&&S.mode==='nightmare'?.22:.12,t,tc);
+}
+let chordDeg=0;
+function chord(deg,glide){
+ chordDeg=deg;
+ if(!AU.ctx)return;const t=AU.ctx.currentTime,m=mu();
+ const night=S&&S.mode==='nightmare',chaos=S&&S.mode==='chaotic';
+ const st=[-7,0,2,4,night?1:6];
+ AU.voices.forEach((v,i)=>{const f=mtof(deg2midi(deg+st[i],52));const det=rr(-1,1)*(4+(night?28:0)+(chaos?14:0));
+  v.s.frequency.setTargetAtTime(f,t,glide/3);v.t.frequency.setTargetAtTime(f*(i%2?2:1),t,glide/3);
+  v.s.detune.setTargetAtTime(det,t,glide/3);v.t.detune.setTargetAtTime(-det*.7,t,glide/3);});
+ AU.sub.frequency.setTargetAtTime(mtof(deg2midi(deg,36)),t,glide/2);
+}
+function bell(time,f,vel,pan,ratio,dec){
+ const C=AU.ctx,c=C.createOscillator(),m=C.createOscillator(),mg=C.createGain(),g=C.createGain();
+ c.frequency.value=f;m.frequency.value=f*ratio;
+ mg.gain.setValueAtTime(f*(1.2+vel*2),time);mg.gain.exponentialRampToValueAtTime(f*.05+1,time+dec*.5);
+ m.connect(mg);mg.connect(c.frequency);c.connect(g);
+ const atk=S&&S.mode==='peaceful'?.04:.004;
+ g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime(vel*.22,time+atk);g.gain.exponentialRampToValueAtTime(.0001,time+dec);
+ let out=g;if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);out=p;}
+ out.connect(AU.bellBus);c.start(time);m.start(time);c.stop(time+dec+.1);m.stop(time+dec+.1);
+}
+function thump(time,f0,f1,vel,dur){
+ const C=AU.ctx,o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(f0,time);o.frequency.exponentialRampToValueAtTime(f1,time+dur*.6);
+ g.gain.setValueAtTime(vel,time);g.gain.exponentialRampToValueAtTime(.0001,time+dur);o.connect(g);g.connect(AU.lowBus);o.start(time);o.stop(time+dur+.05);
+}
+function noiseHit(time,dur,freq,q,vel,type){
+ const C=AU.ctx,s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();s.buffer=AU.nb;f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=q;
+ g.gain.setValueAtTime(vel,time);g.gain.exponentialRampToValueAtTime(.0001,time+dur);s.connect(f);f.connect(g);g.connect(AU.fxBus);
+ s.start(time,Math.random()*2);s.stop(time+dur+.05);
+}
+function whoosh(){if(!AU.ctx)return;const C=AU.ctx,t=C.currentTime,s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();
+ s.buffer=AU.nb;f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(200,t);f.frequency.exponentialRampToValueAtTime(4000,t+1.6);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+1.2);g.gain.exponentialRampToValueAtTime(.0001,t+2.2);
+ s.connect(f);f.connect(g);g.connect(AU.fxBus);s.start(t);s.stop(t+2.4);}
+function boom(){if(!AU.ctx)return;const t=AU.ctx.currentTime;thump(t,120,30,.9,2.5);noiseHit(t,1.8,300,.7,.35,'lowpass');}
+function stallAudio(d){if(!AU.ctx)return;const t=AU.ctx.currentTime;AU.mlp.frequency.cancelScheduledValues(t);
+ AU.mlp.frequency.setTargetAtTime(350,t,.15);AU.mlp.frequency.setTargetAtTime(18000,t+d,.6);}
+
+/* sequencer: every note is also a visual event */
+const SEQ={next:0,step:0,deg:3,phrase:[]};
+const EVQ=[];
+function playNote(t,deg,vel,pan,tag){
+ const m=mu(),midi=deg2midi(deg,m.reg);
+ let ratio=m.ratio;if(S&&S.mode==='chaotic')ratio=pick([1.414,2.76,3.5,1.17]);
+ if(AU.ctx)bell(t,mtof(midi),vel,pan,ratio,m.decay*rr(.7,1.2));
+ EVQ.push({t,k:'bell',y:clamp((midi-m.reg+6)/26,0,1)*1.6-.8,pan,vel,tag});
+}
+function seqStep(t){
+ const m=mu(),s=SEQ.step,mode=S?S.mode:'peaceful';
+ if(SEQ.phrase.length&&s%2===0){const n=SEQ.phrase.shift();playNote(t,n.d,n.v||.8,n.pan!==undefined?n.pan:rr(-.6,.6),n.tag);}
+ else if(R()<m.dens*(.5+E.aro)*(s%4===0?1.6:.6)){
+  SEQ.deg+=pick([-2,-1,-1,1,1,2,3,-3]);if(SEQ.deg<-2)SEQ.deg+=4;if(SEQ.deg>11)SEQ.deg-=5;
+  playNote(t,SEQ.deg+chordDeg,rr(.35,.8),rr(-.8,.8),-1);
+ }
+ if(mode==='lucid'&&s%2===1&&R()<.45)playNote(t,chordDeg+pick([0,2,4,7,9,11]),.25,rr(-1,1),-1);
+ if(mode==='nightmare'&&s%16===0){if(AU.ctx){thump(t,70,38,.8,.35);thump(t+.24,62,34,.6,.35);}EVQ.push({t,k:'kick'},{t:t+.24,k:'kick'});}
+ if(mode==='chaotic'){
+  if(R()<.28){if(AU.ctx)thump(t,150,45,.5,.25);EVQ.push({t,k:'kick'});}
+  if(R()<.25&&AU.ctx)noiseHit(t,.03,rr(2000,9000),6,.25,'highpass');
+ }
+ if((mode==='peaceful'||mode==='drift')&&s%32===0){if(AU.ctx)thump(t,55,40,.3,2.2);EVQ.push({t,k:'kick'});}
+}
+function seqTick(){
+ const m=mu(),now=clock(),sd=60/m.bpm/4;
+ if(SEQ.next<now)SEQ.next=now+.05;
+ while(SEQ.next<now+.18){seqStep(SEQ.next);SEQ.next+=sd*(SEQ.step%2?1-m.swing:1+m.swing);SEQ.step++;}
+}
+
+/* ---------- asemic writing: the language it cannot speak ---------- */
+function makeGlyph(){
+ const pts=[],strokes=2+Math.floor(R()*3);let sig=strokes;
+ for(let s=0;s<strokes;s++){
+  const ty=Math.floor(R()*5);sig+=ty*3;const n=12+Math.floor(R()*10);
+  if(ty===0){const cx=rr(-.25,.25),cy=rr(-.25,.25),r=rr(.15,.42),a0=rr(0,6.28),sp=rr(1,5);for(let i=0;i<n;i++){const a=a0+sp*i/n;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]);}}
+  else if(ty===1){const a=[rr(-.45,.45),rr(-.45,.45)],b=[rr(-.45,.45),rr(-.45,.45)];for(let i=0;i<n;i++)pts.push([lerp(a[0],b[0],i/n),lerp(a[1],b[1],i/n)]);}
+  else if(ty===2){const cx=rr(-.3,.3),cy=rr(-.3,.3);for(let i=0;i<8;i++){const a=i/8*6.28;pts.push([cx+Math.cos(a)*.08,cy+Math.sin(a)*.08]);}}
+  else if(ty===3){const y0=rr(-.35,.35),f=rr(6,14),am=rr(.05,.15);for(let i=0;i<n;i++){const x=-.4+.8*i/n;pts.push([x,y0+Math.sin(x*f)*am]);}}
+  else{const k=Math.floor(rr(2,5)),r=rr(.25,.45);for(let i=0;i<n*1.5;i++){const a=i/(n*1.5)*6.28;const rad=r*Math.cos(k*a);pts.push([Math.cos(a)*rad,Math.sin(a)*rad]);}}
+ }
+ return{pts,deg:sig%9};
+}
+let sentence=null;
+function writeSentence(ax,ay,count){
+ if(sentence)release();
+ const n=count||2+Math.floor(R()*(S&&S.mode==='lucid'?5:3)),size=rr(.13,.2),vert=R()<.3;
+ const free=[];for(let i=0;i<N;i++)free.push(i);free.sort(()=>R()-.5);
+ let fi=0;const glyphs=[];
+ for(let g=0;g<n;g++){
+  const G=makeGlyph(),off=(g-(n-1)/2)*size*1.35;
+  const ox=ax+(vert?0:off),oy=ay+(vert?-off:0);
+  for(const p of G.pts){if(fi>=free.length)break;const i=free[fi++];tx[i]=ox+p[0]*size;ty[i]=oy+p[1]*size;gi[i]=g;}
+  glyphs.push(G);
+  SEQ.phrase.push({d:G.deg+chordDeg,v:.75,pan:clamp(ox/asp,-1,1),tag:g});
+ }
+ sentence={life:n*60/mu().bpm*.5+6+R()*3};
+}
+function release(){for(let i=0;i<N;i++)if(gi[i]>=0){gi[i]=-1;tx[i]=NaN;const a=R()*6.28;vx[i]+=Math.cos(a)*rr(.2,.9);vy[i]+=Math.sin(a)*rr(.2,.9);br[i]=1;}sentence=null;}
+function burst(x,y,n,pow){for(let k=0;k<n;k++){const i=Math.floor(R()*N);if(gi[i]>=0)continue;px[i]=x+rr(-.04,.04);py[i]=y+rr(-.04,.04);const a=R()*6.28,s=rr(.2,1)*pow;vx[i]=Math.cos(a)*s;vy[i]=Math.sin(a)*s;br[i]=1;}}
+function thought(x,y){
+ writeSentence(clamp(x,-asp*.7,asp*.7),clamp(y,-.7,.7));
+ E.clar=clamp(E.clar+.08);
+ if(S&&S.memRef)S.memRef.str+=1;
+ if(S&&S.mode==='chaotic'&&R()<.5)cutForm();
+}
+
+/* ---------- dream scenes, memories, motifs ---------- */
+function chooseMode(){
+ const prev=S?S.mode:'drift',b=TRANS[prev];
+ const f={peaceful:1+(1-E.aro)+Math.max(0,E.val),lucid:.6+E.clar*2,drift:1,chaotic:.5+E.aro*2.5,nightmare:.4+Math.max(0,-E.val)*2.5+E.aro*.5};
+ const w=MODE_NAMES.map(m=>b[m]*f[m]/(1+recent.filter(r=>r===m).length*.6));
+ return MODE_NAMES[wpick(w)];
+}
+const ROOTMOVE={peaceful:[7,-5,0],lucid:[2,4,7],drift:[-2,5,-3],chaotic:[1,-1,6,3,-4],nightmare:[1,6,-1]};
+function startScene(name,recall){
+ const prev=S?S.mode:null;
+ let tgt;
+ if(recall){tgt=mutate(recall.tgt,.08+recall.age*.05);name=recall.mode;recall.age++;recall.str+=.5;}
+ else tgt=makeTarget(name);
+ S={mode:name,t:0,dur:rr(26,52)*(name==='chaotic'?.6:1),evT:rr(9,20),glyphT:rr(4,12),motifT:rr(3,18),motifDone:false,lucidTried:false,agitT:0,memRef:null};
+ TGT=tgt;recent.push(name);if(recent.length>4)recent.shift();
+ ROOT+=pick(ROOTMOVE[name]);if(ROOT>56)ROOT-=12;if(ROOT<42)ROOT+=12;
+ setTimbre(false);chord(pick([0,3,4,5,-2]),name==='chaotic'?.6:4);
+ if(recall){
+  S.memRef=recall;FX.memory=1;FX.memT=1;
+  recall.phrase.forEach(d=>SEQ.phrase.push({d:d+chordDeg,v:.7}));
+  if(recall.form!==undefined&&recall.form!==formA)beginMorph(recall.form,3);
+ }else{
+  const mem={mode:name,tgt:JSON.parse(JSON.stringify(tgt)),phrase:newPhrase(4+Math.floor(R()*3)),form:formA,age:0,str:1};
+  S.memRef=mem;STORE.mem.push(mem);
+  if(STORE.mem.length>18){STORE.mem.sort((a,b)=>b.str-a.str);STORE.mem.length=18;}
+  FX.memT=0;
+ }
+ if(prev==='nightmare'&&name!=='nightmare'){gasp();}
+ save();
+}
+function gasp(){if(!reduced){FX.flash=.55;FX.flashC=[1,.97,.92];}FX.cut=1;whoosh();}
+function nextScene(){
+ const mem=STORE.mem.filter(m=>m!==(S&&S.memRef));
+ if(mem.length>2&&R()<.17+Math.min(.1,mem.length*.01)){
+  const w=mem.map(m=>m.str/(1+m.age*.3));startScene(null,mem[wpick(w)]);
+ }else startScene(chooseMode());
+}
+function nextForm(){
+ const mf=MODES[S.mode].forms;
+ const w=ASSOC[formA].map((v,i)=>i===formA?0:(v+.03)*mf[i]);
+ return wpick(w);
+}
+function beginMorph(to,dur){formB=to;morph=0;morphing=true;morphDur=dur;chord(pick([0,1,2,3,4,5,-1,-2]),Math.min(dur,5));}
+function cutForm(){
+ const to=nextForm();formA=to;formB=to;morph=0;morphing=false;formTimer=rr(6,14);
+ if(!reduced){FX.flash=.4;FX.flashC=TGT.glowC.slice();}FX.cut=1;boom();
+ chord(pick([0,1,3,4,5,-3]),.3);
+}
+function dreamEvent(){
+ const mode=S.mode,c=MODES[mode].chaos;
+ const opts=['cut','fall','stall','echo','speak'];
+ const w=[.6+c*2,.6+(mode==='nightmare'?1:0),.5+(mode==='nightmare'?.8:0),STORE.mem.length>2?.7:0,mode==='lucid'?1.5:.7];
+ if(mode==='nightmare'||mode==='chaotic'){opts.push('invert');w.push(reduced?0:.7);}
+ const ev=opts[wpick(w)];
+ if(ev==='cut')cutForm();
+ else if(ev==='fall'){cam.z+=rr(40,90);FX.cut=1;if(!reduced){FX.flash=.5;FX.flashC=P.fogC.map(v=>v*.5+.5);}whoosh();}
+ else if(ev==='stall'){TSt=.06;stallT=rr(1.2,2.4);stallAudio(stallT);}
+ else if(ev==='echo'){const m=pick(STORE.mem);FX.memory=1;m.phrase.forEach(d=>SEQ.phrase.push({d:d+chordDeg,v:.6}));}
+ else if(ev==='speak')writeSentence(rr(-asp*.5,asp*.5),rr(-.5,.5));
+ else if(ev==='invert'){FX.inv=1;boom();}
+}
+function hueRGB(h){return[0,.333,.667].map(o=>.5+.5*Math.cos(6.28318*(h+o)));}
+function spawnMotif(){
+ const pref={nightmare:1,lucid:2,peaceful:4,drift:3,chaotic:0};
+ const w=MOTIFS.map(m=>m.type===pref[S.mode]?3:1);
+ const mo=MOTIFS[wpick(w)];
+ const side=R()<.5?-1:1;
+ motif={type:mo.type,z:cam.z+36,off:mo.type===2?[0,0]:[side*rr(1.9,2.4),rr(-.3,.9)],I:0,c:S.mode==='nightmare'&&mo.type!==3?[.85,.08,.05]:hueRGB(mo.hue),played:false,src:mo};
+}
+
+/* ---------- start ---------- */
+{const h=location.hash.slice(1),rc=!MODES[h]&&STORE.mem.length>3&&R()<.5;startScene(MODES[h]?h:rc?null:pick(['peaceful','drift']),rc?pick(STORE.mem):null);}
+for(const k in TGT)P[k]=JSON.parse(JSON.stringify(TGT[k]));
+
+function begin(){
+ if(started)return;started=true;
+ veil.classList.add('gone');
+ try{audioInit();SEQ.next=0;EVQ.length=0;}catch(e){}
+ setTimeout(()=>document.body.classList.add('asleep'),2500);
+ writeSentence(0,-.05,3);
+}
+veil.addEventListener('click',begin);
+veil.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();begin();}});
+addEventListener('dblclick',()=>{if(!started)return;try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;const t=AU.ctx.currentTime;AU.master.gain.setTargetAtTime(document.hidden?0:.85,t,.4);if(!document.hidden)SEQ.next=0;});
+
+/* ---------- per-frame life ---------- */
+function updatePointer(dt){
+ const dx=M.x-M.px,dy=M.y-M.py;M.px=M.x;M.py=M.y;
+ const sp=Math.hypot(dx,dy)/Math.max(dt,1e-3);
+ M.speed=lerp(M.speed,sp,1-Math.exp(-dt*6));
+ const a=clamp((M.speed-.5)/4);
+ M.agit=lerp(M.agit,a,1-Math.exp(-dt*(a>M.agit?1.2:.25)));
+ M.still=(M.speed<.06&&M.active)?M.still+dt:0;
+ M.sx=lerp(M.sx,M.x,1-Math.exp(-dt*1.2));M.sy=lerp(M.sy,M.y,1-Math.exp(-dt*1.2));
+ const lu=P.lucid,ni=P.night;
+ const gr=.25+lu*1.4;const sgn=1-2*ni*.85;
+ M.gx=lerp(M.gx,M.x*sgn,1-Math.exp(-dt*gr));M.gy=lerp(M.gy,M.y*sgn,1-Math.exp(-dt*gr));
+}
+function updateEmotion(dt){
+ const m=MODES[S.mode];
+ E.aro=lerp(E.aro,clamp(m.aro+M.agit*.7),1-Math.exp(-dt*.25));
+ E.val=lerp(E.val,clamp(m.val-M.agit*.6+(M.still>8?.25:0),-1,1),1-Math.exp(-dt*.12));
+ E.clar=lerp(E.clar,clamp(m.clar+Math.min(M.still/30,1)*.6),1-Math.exp(-dt*.1));
+}
+function updateScene(dt){
+ S.t+=dt;
+ if(M.agit>.6)S.agitT+=dt;else S.agitT=Math.max(0,S.agitT-dt*.5);
+ if(S.agitT>2.5&&(S.mode==='peaceful'||S.mode==='lucid'||S.mode==='drift')){startScene(E.val<-.2||R()<.3?'nightmare':'chaotic');cutForm();return;}
+ if(S.agitT>7&&S.mode==='chaotic'){startScene('nightmare');return;}
+ if(M.still>22&&!S.lucidTried&&S.mode!=='lucid'){S.lucidTried=true;if(R()<.65){startScene('lucid');writeSentence(M.x*asp,M.y,4);return;}}
+ if(S.t>S.dur){nextScene();return;}
+ formTimer-=dt*TS;
+ if(!morphing&&formTimer<=0){
+  const ch=MODES[S.mode].chaos;
+  const to=nextForm();
+  if(R()<.08+ch*.25){formA=to;formB=to;cutForm();}
+  else beginMorph(to,S.mode==='chaotic'?rr(1.5,3):S.mode==='peaceful'?rr(6,10):rr(3.5,7));
+ }
+ if(morphing){morph+=dt*TS/morphDur;if(morph>=1){
+  ASSOC[formA][formB]=Math.min(.8,ASSOC[formA][formB]+.04);
+  formA=formB;morph=0;morphing=false;formTimer=rr(7,16)*(S.mode==='chaotic'?.45:1);}}
+ S.evT-=dt;if(S.evT<=0){dreamEvent();S.evT=rr(10,28)/(1+MODES[S.mode].chaos*1.5);}
+ S.glyphT-=dt;if(S.glyphT<=0){if(!sentence)writeSentence(R()<.4&&M.active?M.sx*asp:rr(-asp*.55,asp*.55),R()<.4&&M.active?M.sy:rr(-.55,.55));S.glyphT=rr(9,22)*(S.mode==='lucid'?.5:1);}
+ if(!S.motifDone&&S.t>S.motifT){S.motifDone=true;if(R()<(S.memRef&&S.memRef.age?.85:.6))spawnMotif();}
+ if(motif){
+  const d=motif.z-cam.z;
+  motif.I=clamp(motif.I+dt*.3)*(d<3?clamp(d/3):1);
+  if(d<24&&!motif.played){motif.played=true;motif.src.phrase.forEach(x=>SEQ.phrase.push({d:x+chordDeg,v:.9,pan:motif.off[0]>0?.6:-.6}));}
+  if(d<-1)motif=null;
+ }
+ if(stallT>0){stallT-=dt;if(stallT<=0)TSt=1;}
+ TS=lerp(TS,TSt,1-Math.exp(-dt*(TSt<TS?8:1.5)));
+}
+function lerpParams(dt){
+ const k=1-Math.exp(-dt*.3);
+ for(const s of SK)P[s]=lerp(P[s],TGT[s],k);
+ for(const v of VK)for(let i=0;i<3;i++)P[v][i]=lerp(P[v][i],TGT[v][i],k);
+ for(let i=0;i<4;i++)P.k[i]=lerp(P.k[i],TGT.k[i],k*.5);
+ for(let i=0;i<2;i++)P.kr[i]=lerp(P.kr[i],TGT.kr[i],k*.5);
+ let ds=TGT.shift-P.shift;P.shift+=ds*k;
+ FX.flash*=Math.exp(-dt*3.2);FX.inv*=Math.exp(-dt*5);FX.cut*=Math.exp(-dt*12);FX.bell*=Math.exp(-dt*4);FX.kick*=Math.exp(-dt*6);
+ FX.memory=lerp(FX.memory,FX.memT?.3:0,1-Math.exp(-dt*.25));
+}
+function pathJS(z){return[Math.sin(z*.13)*2.2+Math.sin(z*.051+1.3)*1.6,Math.cos(z*.09)*1.1+Math.sin(z*.037)*.8];}
+const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l];};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+let CB={o:[0,0,0],f:[0,0,1],r:[1,0,0],u:[0,1,0]};
+function updateCamera(dt){
+ let sp=P.speed*(1+M.agit*.8);
+ if(S.mode==='nightmare')sp*=.55+.9*Math.max(0,Math.sin(T*.6))**3;
+ cam.speed=lerp(cam.speed,sp,1-Math.exp(-dt*.8));
+ cam.z+=cam.speed*dt*TS;
+ const c=pathJS(cam.z),la=pathJS(cam.z+4);
+ const o=[c[0],c[1]+Math.sin(T*.4)*.08,cam.z];
+ const tg=[la[0]+M.gx*2.6,la[1]+M.gy*1.8,cam.z+4];
+ const f=norm([tg[0]-o[0],tg[1]-o[1],tg[2]-o[2]]);
+ const roll=P.twist*.22*Math.sin(T*.07)+P.chaos*.35*Math.sin(T*1.1)+(la[0]-c[0])*-.08;
+ const r=norm(cross([Math.sin(roll),Math.cos(roll),0],f)),u=cross(f,r);
+ CB={o,f,r,u};
+}
+function fireEvents(){
+ const now=clock();
+ while(EVQ.length&&EVQ[0].t<=now){
+  const e=EVQ.shift();
+  if(e.k==='bell'){FX.bell=Math.min(1.2,FX.bell+e.vel*.8);burst(e.pan*asp*.85,e.y,Math.floor(10+e.vel*24),.5+e.vel);
+   if(e.tag>=0)for(let i=0;i<N;i++)if(gi[i]===e.tag)br[i]=1.6;}
+  else if(e.k==='kick')FX.kick=1;
+ }
+ if(EVQ.length>400)EVQ.splice(0,EVQ.length-400);
+}
+function updateParticles(dt){
+ asp=W/H;const t=T*.07,mode=S.mode,mx=M.sx*asp,my=M.sy;
+ if(sentence){sentence.life-=dt;if(sentence.life<=0)release();}
+ const flow=.35+P.chaos*1.6+M.agit*.8,damp=Math.exp(-dt*(mode==='chaotic'?.8:1.6));
+ let o=0;const sc=dprC*(mobile?1:1.1);
+ for(let i=0;i<N;i++){
+  let x=px[i],y=py[i];
+  if(gi[i]>=0){
+   const ax=(tx[i]-x)*14-vx[i]*5.5,ay=(ty[i]-y)*14-vy[i]*5.5;vx[i]+=ax*dt;vy[i]+=ay*dt;
+  }else{
+   const a=noise3(x*1.3+50,y*1.3,t+i%7*.01)*12.566;
+   vx[i]+=Math.cos(a)*flow*dt;vy[i]+=Math.sin(a)*flow*dt;
+   const dx=x-mx,dy=y-my,d2=dx*dx+dy*dy+.02;
+   if(M.active){
+    if(mode==='nightmare'){vx[i]+=dx/d2*.05*dt;vy[i]+=dy/d2*.05*dt;}
+    else if(mode==='lucid'){vx[i]+=(-dy*.6-dx*.25)/Math.sqrt(d2)*dt*.5;vy[i]+=(dx*.6-dy*.25)/Math.sqrt(d2)*dt*.5;}
+    else if(mode==='peaceful'){vx[i]-=dx*.08*dt;vy[i]-=dy*.08*dt;}
+   }
+   if(mode==='chaotic'){vx[i]+=-y*.9*dt;vy[i]+=x*.9*dt;}
+   if(mode==='peaceful'||mode==='drift')vy[i]+=.03*dt;
+   vx[i]*=damp;vy[i]*=damp;
+  }
+  x+=vx[i]*dt;y+=vy[i]*dt;
+  if(gi[i]<0){if(x>asp*1.05)x-=asp*2.1;else if(x<-asp*1.05)x+=asp*2.1;if(y>1.05)y-=2.1;else if(y<-1.05)y+=2.1;}
+  px[i]=x;py[i]=y;br[i]*=Math.exp(-dt*1.4);
+  const base=gi[i]>=0?.75:.16+.12*(P.lucid)+.1*P.chaos;
+  pdata[o++]=x/asp;pdata[o++]=y;pdata[o++]=(gi[i]>=0?2.4:sz[i])*sc*(1+br[i]*.8);pdata[o++]=Math.min(1.5,base+br[i]*.9);pdata[o++]=hu[i]+P.shift;
+ }
+}
+
+/* ---------- render ---------- */
+let ping=0;
+function drawQuad(){gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);}
+function render(){
+ const wob=(a,b)=>1+a*Math.sin(T*b+Kphase);
+ let pulse=FX.kick*.7;
+ if(AU.ctx){AU.an.getByteFrequencyData(AU.spec);let s=0;for(let i=1;i<8;i++)s+=AU.spec[i];pulse+=s/(7*255)*.6;}
+ FX.pulse=lerp(FX.pulse,pulse,.3);
+ const ag=M.agit;
+ // scene
+ gl.bindFramebuffer(gl.FRAMEBUFFER,sceneT.f);gl.viewport(0,0,sceneT.w,sceneT.h);
+ gl.useProgram(PS.p);const U=PS;
+ f2(U,'uRes',sceneT.w,sceneT.h);f1(U,'uTime',T);
+ f3(U,'uCo',CB.o);f3(U,'uCf',CB.f);f3(U,'uCr',CB.r);f3(U,'uCu',CB.u);
+ const mm=morph*morph*(3-2*morph);
+ f1(U,'uFormA',formA);f1(U,'uFormB',formB);f1(U,'uMorph',morphing?mm:0);
+ f1(U,'uWarp',(P.warp+ag*.35)*wob(.3,.071));f1(U,'uTwist',(P.twist+ag*.5)*wob(.4,.053));f1(U,'uFold',P.fold*wob(.5,.037));
+ f1(U,'uFov',P.fov*(1-ag*.12));f1(U,'uBreath',P.breath);f1(U,'uTunnel',P.tunnel);f1(U,'uFar',38);
+ f4(U,'uK',[P.k[0]*wob(.06,.031),P.k[1]*wob(.06,.043),P.k[2]*wob(.08,.029),P.k[3]]);f2(U,'uKr',P.kr[0]+.15*Math.sin(T*.019),P.kr[1]+.12*Math.sin(T*.023+1));
+ f3(U,'uPa',P.palA);f3(U,'uPb',P.palB);f3(U,'uPc',P.palC);f3(U,'uPd',P.palD);
+ f3(U,'uSkyA',P.skyA);f3(U,'uSkyB',P.skyB);f3(U,'uFogC',P.fogC);f3(U,'uGlowC',P.glowC);f3(U,'uRimC',P.rim);
+ f1(U,'uFogD',P.fog);f1(U,'uGlow',P.glow);f1(U,'uPulse',FX.pulse);f1(U,'uBell',FX.bell);
+ f1(U,'uNight',P.night);f1(U,'uLucid',P.lucid);f1(U,'uChaos',clamp(P.chaos+ag*.4));f1(U,'uSeed',(seed%997)/97);f1(U,'uShift',P.shift+T*.004);f1(U,'uExpo',P.expo);
+ f2(U,'uMouse',M.sx,M.sy);
+ if(motif){const c=pathJS(motif.z);f4(U,'uMotif',[c[0]+motif.off[0],c[1]+motif.off[1],motif.z,motif.type]);f1(U,'uMotifI',motif.I);f3(U,'uMotifC',motif.c);}
+ else f4(U,'uMotif',[0,0,0,0]);
+ drawQuad();
+ // particles
+ gl.useProgram(PA.p);f3(PA,'uPa',P.palA);f3(PA,'uPb',P.palB);f3(PA,'uPc',P.palC);f3(PA,'uPd',P.palD);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+ gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,20,0);
+ gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,20,16);
+ const psc=sceneT.w/W;
+ for(let i=0;i<N;i++)pdata[i*5+2]*=Math.max(psc,.5);
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,pdata);
+ gl.drawArrays(gl.POINTS,0,N);
+ gl.disableVertexAttribArray(1);gl.disable(gl.BLEND);
+ // feedback
+ const src=ping?fbB:fbA,dst=ping?fbA:fbB;ping^=1;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w,dst.h);
+ gl.useProgram(PP.p);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sceneT.t);i1(PP,'uScene',0);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src.t);i1(PP,'uPrev',1);
+ f2(PP,'uRes',dst.w,dst.h);f1(PP,'uTime',T);
+ f1(PP,'uPersist',clamp(P.persist+FX.memory*.06,0,.97));f1(PP,'uZoom',P.zoom*TS);f1(PP,'uSpin',P.spin*TS);f1(PP,'uSmear',P.smear+ag*.006);
+ f1(PP,'uChaos',reduced?0:clamp(P.chaos+ag*.3));f1(PP,'uNight',P.night);f1(PP,'uMemory',FX.memory);f1(PP,'uCut',clamp(FX.cut));
+ drawQuad();
+ // present
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
+ gl.useProgram(PR.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,dst.t);i1(PR,'uTex',0);
+ f2(PR,'uRes',W,H);f1(PR,'uTime',T);f1(PR,'uAb',P.aber+ag*.006+FX.kick*.004*P.night);
+ f1(PR,'uFlash',FX.flash);f3(PR,'uFlashC',FX.flashC);f1(PR,'uInv',FX.inv);f1(PR,'uChaos',reduced?0:P.chaos*.7);f1(PR,'uNight',P.night);
+ f1(PR,'uGrain',P.grain);f1(PR,'uMemory',FX.memory);
+ drawQuad();
+}
+let acc=0,frames=0,lastAdapt=0;
+function adapt(dt){
+ acc+=dt;frames++;
+ if(frames>=45){const avg=acc/frames;acc=0;frames=0;
+  let ns=sceneScale;if(avg>1/38&&sceneScale>.24)ns=sceneScale*.85;else if(avg<1/57&&sceneScale<(mobile?.5:.72))ns=sceneScale*1.07;
+  if(Math.abs(ns-sceneScale)>.001){sceneScale=ns;makeScene();}}
+}
+let last=performance.now()/1000;
+function frame(ms){
+ const now=ms/1000;const dt=Math.min(.05,Math.max(.001,now-last));last=now;
+ updatePointer(dt);updateEmotion(dt);updateScene(dt);
+ T+=dt*TS;lerpParams(dt);updateCamera(dt);
+ seqTick();fireEvents();updateParticles(dt);render();adapt(dt);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>

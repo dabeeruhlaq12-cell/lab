@@ -1,0 +1,359 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Span of Control</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+/* Layout: sticky-ish 3D funnel on top, controls + readouts under it, lesson cards below. */
+:root{
+  --bg:#f3effd; --panel:#ffffff; --fg:#1d1a26; --muted:#6a6578; --line:#d9cdf5;
+  --accent:#7C3AED; --good:#15803d; --warn:#b45309; --bad:#b91c1c; --scene:#e6dcfb;
+  --display:'Fraunces',Georgia,serif; --body:'Hanken Grotesk',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#120a24; --panel:#1e1337; --fg:#f0ecf7; --muted:#a39bb5; --line:#3a2a63;
+  --accent:#a78bfa; --good:#4ade80; --warn:#fbbf24; --bad:#f87171; --scene:#0a0518; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#120a24; --panel:#1e1337; --fg:#f0ecf7; --muted:#a39bb5; --line:#3a2a63;
+  --accent:#a78bfa; --good:#4ade80; --warn:#fbbf24; --bad:#f87171; --scene:#0a0518; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,6vw,42px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0 0 6px}
+.tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.hook{color:var(--muted);margin:4px 0 0;max-width:62ch}
+.stage{position:relative;background:var(--scene);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(62vh,520px);min-height:340px}
+#c{width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+.chip b{font-variant-numeric:tabular-nums}
+.hint{position:absolute;top:10px;left:10px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--panel) 80%,transparent);padding:4px 8px;border-radius:8px;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ctl{display:grid;gap:14px}
+.row label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}
+.row label span{font-variant-numeric:tabular-nums;color:var(--accent)}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button.primary{background:var(--accent);color:#fff;border-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.stat small{display:block;color:var(--muted);font-size:12px}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums;font-family:var(--display)}
+.verdict{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-weight:600}
+.v-good{color:var(--good)}.v-warn{color:var(--warn)}.v-bad{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.grid2>*{min-width:0}
+p{margin:0 0 8px}
+.q button{display:block;width:100%;text-align:left;margin-top:8px}
+.rumour{font-family:var(--display);font-size:18px;line-height:1.35;min-height:3.2em;padding:12px;border-radius:10px;background:var(--bg);border:1px dashed var(--accent)}
+.rumour small{display:block;font-family:var(--body);font-size:12px;color:var(--muted);margin-bottom:4px;letter-spacing:.08em;text-transform:uppercase}
+.chal li{list-style:none;margin:4px 0;font-variant-numeric:tabular-nums}
+.chal ul{padding:0}
+.win{margin-top:10px;padding:12px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700}
+.fb{margin-top:8px;font-weight:600;min-height:1.5em}
+ul{margin:0;padding-left:20px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="tag">Domain 9 · People &amp; Power · L1 Foothold</div>
+    <h1>Span of control</h1>
+    <p class="hook">Ek company mein 100 log hain. Boss sabko direct manage kar sakta hai? Nahi. To kitne layers chahiye, aur har layer kya bigaadti hai?</p>
+  </header>
+
+  <div class="stage">
+    <canvas id="c" aria-label="3D organisation funnel, drag to rotate, pinch to zoom"></canvas>
+    <div class="hint">Drag = rotate · pinch = zoom · tap a person = send order to them</div>
+    <div class="hud">
+      <div class="chip">Order clarity at target: <b id="hudClar">100%</b></div>
+      <div class="chip">Hops: <b id="hudHop">0</b></div>
+    </div>
+  </div>
+
+  <div class="panel"><div class="rumour" aria-live="polite"><small>CEO ka order, hop by hop (telephone game)</small><span id="rum">Send order dabao aur dekho kya bachta hai.</span></div></div>
+
+  <div class="panel ctl">
+    <div class="row"><label for="n">Total people <span id="nv"></span></label>
+      <input id="n" type="range" min="10" max="400" step="1" value="100"></div>
+    <div class="row"><label for="s">Span: direct reports per manager <span id="sv"></span></label>
+      <input id="s" type="range" min="2" max="15" step="1" value="5"></div>
+    <div class="btns">
+      <button class="primary" id="send">Send order from CEO</button>
+      <button id="far">Pick farthest person</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Layers of hierarchy</small><b id="stL">-</b></div>
+      <div class="stat"><small>Managers (people who only manage)</small><b id="stM">-</b></div>
+      <div class="stat"><small>Manager time per report</small><b id="stA">-</b></div>
+      <div class="stat"><small>Order clarity at bottom</small><b id="stC">-</b></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <section class="panel chal">
+    <h2>Challenge: 200 log ka org design karo</h2>
+    <p>Teeno shartein ek saath pooro karo. Hint: sirf ek span kaam karta hai.</p>
+    <ul>
+      <li id="c1"></li><li id="c2"></li><li id="c3"></li>
+    </ul>
+    <div class="btns"><button id="cstart">Start challenge (200 log set karo)</button></div>
+    <div id="cwin" class="win" hidden>Org design ho gaya. Span 6 = 4 layers, order clear, aur har manager ke paas coaching ka time. Yahi tradeoff real CEOs roz solve karte hain.</div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>First principle</h2>
+      <p>Ek manager ke paas hafte ke ~40 ghante hain. Har direct report ko attention chahiye. Span badhao to <b>har bande ko kam time</b> milta hai. Span ghatao to <b>layers badhte hain</b>, aur har layer pe order thoda tootata hai (telephone game).</p>
+      <p>Layers ≈ log(people) / log(span). Do dushman, ek slider: width vs height. Sweet spot aksar 5 se 8 ke beech milta hai (simplified view: kaam jitna routine, span utna bada ho sakta hai).</p>
+    </section>
+    <section class="panel q">
+      <h2>Try it: predict karo</h2>
+      <p id="qtext">100 log, span 5. Kitne layers (CEO included)?</p>
+      <button data-a="0">3 layers</button>
+      <button data-a="1">4 layers</button>
+      <button data-a="2">5 layers</button>
+      <div class="fb" id="qfb"></div>
+    </section>
+    <section class="panel">
+      <h2>Who uses this</h2>
+      <ul>
+        <li><b>Army:</b> section, platoon, company. Chain of command ka span lagbhag 3 se 5, kyunki galti ki keemat jaan hai.</li>
+        <li><b>Ops / HR heads:</b> Reliance ya Tata jaise group mein org redesign ka matlab hi layers kaatna.</li>
+        <li><b>Startup founders:</b> 8 log tak flat chalta hai, 30 pe toothne lagta hai.</li>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Bridge</h2>
+      <p><b>Information:</b> yeh bilkul network ka tree hai. Switch ke har port ka fan-out wahi trade-off hai.</p>
+      <p><b>Money:</b> har extra manager ek salary hai jo kuch produce nahi karti, bas coordinate karti hai. Layers kaatna = cost kaatna.</p>
+      <p><b>Mind:</b> ek insaan 5 se 9 cheezein dimaag mein rakh sakta hai, isliye span wahi aata hai.</p>
+      <p>Open question: AI agents ka span kitna ho sakta hai? Ek insaan 500 agents manage kare to layers ka kya hoga?</p>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var canvas=$('c');
+  var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true});
+  renderer.setClearColor(0x000000,0);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  var scene=new THREE.Scene();
+  var camera=new THREE.PerspectiveCamera(50,1,0.1,500);
+  var controls=new THREE.OrbitControls(camera,canvas);
+  controls.enableDamping=true; controls.autoRotate=true; controls.autoRotateSpeed=0.8;
+  controls.addEventListener('start',function(){controls.autoRotate=false});
+  scene.add(new THREE.AmbientLight(0xffffff,0.7));
+  var dl=new THREE.DirectionalLight(0xffffff,0.9); dl.position.set(10,25,15); scene.add(dl);
+
+  var group=new THREE.Group(); scene.add(group);
+  var nodes=[], meshes=[], target=0, anim=null, lit=[];
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function lerpColor(a,b,t){return new THREE.Color(a).lerp(new THREE.Color(b),t)}
+
+  function build(N,S){
+    while(group.children.length){var o=group.children.pop(); if(o.geometry)o.geometry.dispose()}
+    nodes=[];meshes=[];lit=[];anim=null;
+    // levels
+    var levels=[[0]]; nodes.push({l:0,p:-1,kids:[]});
+    var remaining=N-1;
+    while(remaining>0){
+      var prev=levels[levels.length-1], size=Math.min(prev.length*S,remaining), cur=[];
+      for(var j=0;j<size;j++){
+        var par=prev[Math.floor(j/S)];
+        var id=nodes.length; nodes.push({l:levels.length,p:par,kids:[]}); nodes[par].kids.push(id); cur.push(id);
+      }
+      levels.push(cur); remaining-=size;
+    }
+    var L=levels.length;
+    // leaf counts, sector angles (radial cone layout)
+    var i;
+    for(i=nodes.length-1;i>=0;i--){var n=nodes[i]; n.leaves=n.kids.length?n.kids.reduce(function(s,k){return s+nodes[k].leaves},0):1}
+    nodes[0].a0=0;nodes[0].a1=Math.PI*2;
+    for(i=0;i<nodes.length;i++){
+      var n2=nodes[i], a=n2.a0, span=n2.a1-n2.a0;
+      n2.ang=(n2.a0+n2.a1)/2;
+      n2.kids.forEach(function(k){var kk=nodes[k]; kk.a0=a; kk.a1=a+span*kk.leaves/n2.leaves; a=kk.a1});
+    }
+    var gap=Math.max(2.2,Math.min(4,N/60)), vgap=2.4;
+    nodes.forEach(function(n){
+      var r=n.l*gap; n.pos=new THREE.Vector3(Math.cos(n.ang)*r,(L-1-n.l)*vgap,Math.sin(n.ang)*r);
+    });
+    // edges
+    var pts=[];
+    nodes.forEach(function(n){if(n.p>=0){pts.push(nodes[n.p].pos.clone(),n.pos.clone())}});
+    var eg=new THREE.BufferGeometry().setFromPoints(pts);
+    var em=new THREE.LineBasicMaterial({color:0x8a8399,transparent:true,opacity:0.55});
+    group.add(new THREE.LineSegments(eg,em));
+    // nodes
+    var sg=new THREE.SphereGeometry(1,16,12);
+    nodes.forEach(function(n,idx){
+      var t=L>1?n.l/(L-1):0;
+      var base=lerpColor(0xe9d5ff,0x6d28d9,t);
+      var m=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({color:base,roughness:0.45}));
+      var sc=n.kids.length?0.55:0.32; if(idx===0)sc=0.9;
+      m.scale.setScalar(sc); m.position.copy(n.pos); m.userData={id:idx,base:base,sc:sc};
+      group.add(m); meshes.push(m);
+    });
+    // fit camera
+    var maxR=(L-1)*gap, H=(L-1)*vgap;
+    controls.target.set(0,H/2,0);
+    var d=Math.max(maxR*1.7,H*1.6,8)+4;
+    camera.position.set(d*0.8,H/2+d*0.45,d*0.8);
+    camera.far=d*6;camera.updateProjectionMatrix();
+    // default target: farthest leaf
+    target=nodes.length-1;
+    return L;
+  }
+
+  function path(id){var p=[];while(id>=0){p.unshift(id);id=nodes[id].p}return p}
+
+  function paintTarget(){
+    meshes.forEach(function(m){m.material.color.copy(m.userData.base);m.material.emissive.setHex(0);m.scale.setScalar(m.userData.sc)});
+    path(target).forEach(function(id){var m=meshes[id];m.material.emissive.setHex(0x7c3aed);m.scale.setScalar(m.userData.sc*1.35)});
+  }
+
+  var lastH=-1;
+  var RETAIN=0.9;
+  var ORDER=['Ship','the','Pune','event','kit','by','Friday','5pm','with','200','chairs'];
+  var STEPS=[function(w){w[0]='Maybe ship';return w},function(w){w[2]='Pune/Delhi';return w},function(w){w[6]='Friday-ish';return w},function(w){w[7]='evening';return w},function(w){w[9]='some';return w},function(w){w[3]='';w[4]='stuff';return w}];
+  function rumour(h){
+    var w=ORDER.slice();
+    for(var i=0;i<Math.min(h,STEPS.length);i++)w=STEPS[i](w);
+    var t=w.filter(Boolean).join(' ');
+    if(h>STEPS.length){var ws=t.split(' ');var keep=Math.max(2,ws.length-(h-STEPS.length)*2);t=ws.slice(0,keep).join(' ')+(keep<ws.length?'... ?':'')}
+    return h===0?t:(h>=STEPS.length+3?'"Kuch karna tha... boss ne bola?"':'"'+t+'"');
+  }
+  var actx=null;
+  function blip(h){
+    try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+      var o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=720*Math.pow(0.92,h);
+      g.gain.value=0.05;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+0.18);o.stop(actx.currentTime+0.2);}catch(e){}
+  }
+  var burst=null;
+  function confetti(){
+    var n=160,g=new THREE.BufferGeometry(),pos=new Float32Array(n*3),vel=[];
+    var c=controls.target;
+    for(var i=0;i<n;i++){pos[i*3]=c.x;pos[i*3+1]=c.y+3;pos[i*3+2]=c.z;vel.push(new THREE.Vector3((Math.random()-.5)*14,Math.random()*12,(Math.random()-.5)*14))}
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    var p=new THREE.Points(g,new THREE.PointsMaterial({color:0xc4b5fd,size:0.5}));
+    scene.add(p);burst={p:p,vel:vel,t:0};
+  }
+  function challenge(){
+    var N=+$('n').value,S=+$('s').value,L=levelsCount(N,S),cl=clarity(L-1),att=40/S;
+    var ok1=L<=4,ok2=cl>=0.7,ok3=att>=6;
+    function line(id,ok,txt){$(id).textContent=(ok?'✔ ':'○ ')+txt;$(id).style.color=ok?'var(--good)':'var(--muted)'}
+    line('c1',ok1,'Layers 4 ya kam (abhi '+L+')');
+    line('c2',ok2,'Order clarity 70% ya zyada (abhi '+Math.round(cl*100)+'%)');
+    line('c3',ok3,'Manager time per report 6h ya zyada (abhi '+att.toFixed(1)+'h)');
+    var win=N===200&&ok1&&ok2&&ok3;
+    if(win&&$('cwin').hidden&&challengeOn)confetti();
+    $('cwin').hidden=!(win&&challengeOn);
+  }
+  var challengeOn=false;
+  function levelsCount(N,S){var L=1,prev=1,rem=N-1;while(rem>0){var sz=Math.min(prev*S,rem);rem-=sz;prev=sz;L++}return L}
+  function clarity(h){return Math.pow(RETAIN,h)}
+
+  function stats(){
+    var N=+$('n').value,S=+$('s').value;
+    $('nv').textContent=N;$('sv').textContent=S;
+    var L=build(N,S);
+    var mgr=nodes.filter(function(n){return n.kids.length}).length;
+    var hops=L-1, att=40/S;
+    $('stL').textContent=L; $('stM').textContent=mgr+' ('+Math.round(mgr/N*100)+'%)';
+    $('stA').textContent=att.toFixed(1)+' h/wk'; $('stC').textContent=Math.round(clarity(hops)*100)+'%';
+    var v=$('verdict'),msg,cls;
+    if(S<=3){msg='Bahut tall. Zyada layers, order dhundhla ho gaya, aur managers ki bheed. Cost badhi.';cls='v-bad'}
+    else if(S>=11){msg='Bahut flat. Manager ke paas har bande ke liye sirf '+att.toFixed(1)+' ghante. Coaching nahi, bas firefighting.';cls='v-bad'}
+    else if(S>=9){msg='Stretched. Chal sakta hai agar kaam routine hai (jaise call centre).';cls='v-warn'}
+    else {msg='Balanced zone. Attention theek, layers kam.';cls='v-good'}
+    v.textContent=msg;v.className='verdict '+cls;
+    paintTarget();updateHud(hops,1);challenge();
+    // quiz is tied to fixed numbers, not sliders
+  }
+
+  function updateHud(h,frac){
+    var hops=path(target).length-1;
+    $('hudHop').textContent=Math.round(h);
+    $('hudClar').textContent=Math.round(clarity(h)*100)+'%';
+    var hh=Math.round(h);if(hh!==lastH){lastH=hh;$('rum').textContent=rumour(hh);if(anim)blip(hh)}
+  }
+
+  function send(){
+    var p=path(target); anim={p:p,t:0,i:0};
+    controls.autoRotate=false;
+    if(reduce){updateHud(p.length-1,1);return}
+    lastH=-1;
+    updateHud(0,0);
+  }
+
+  $('send').onclick=send;
+  $('far').onclick=function(){target=nodes.length-1;paintTarget();send()};
+  $('n').oninput=stats;$('s').oninput=stats;
+
+  // tap to pick
+  var ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),down=null;
+  canvas.addEventListener('pointerdown',function(e){down=[e.clientX,e.clientY]});
+  canvas.addEventListener('pointerup',function(e){
+    if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+    var r=canvas.getBoundingClientRect();
+    mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(mouse,camera);
+    var hit=ray.intersectObjects(meshes)[0];
+    if(hit){target=hit.object.userData.id;paintTarget();send()}
+  });
+
+  // pulse sphere
+  var pulse=new THREE.Mesh(new THREE.SphereGeometry(0.45,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));
+  pulse.visible=false;scene.add(pulse);
+
+  function resize(){
+    var r=canvas.parentElement.getBoundingClientRect();
+    renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();
+  }
+  addEventListener('resize',resize);
+
+  var last=performance.now();
+  function tick(now){
+    var dt=Math.min((now-last)/1000,0.05);last=now;
+    if(anim){
+      anim.t+=dt*1.1;
+      var seg=Math.floor(anim.t),f=anim.t-seg,p=anim.p;
+      if(seg>=p.length-1){anim=null;pulse.visible=false;updateHud(p.length-1,1)}
+      else{
+        var a=nodes[p[seg]].pos,b=nodes[p[seg+1]].pos;
+        pulse.position.lerpVectors(a,b,f);pulse.visible=true;
+        var h=seg+f;
+        pulse.material.color.copy(lerpColor(0xffffff,0x6b7280,1-clarity(h)));
+        updateHud(seg+(f>0.95?1:0),f);
+      }
+    }
+    if(burst){burst.t+=dt;var a=burst.p.geometry.attributes.position;
+      for(var k=0;k<burst.vel.length;k++){burst.vel[k].y-=9*dt;a.array[k*3]+=burst.vel[k].x*dt;a.array[k*3+1]+=burst.vel[k].y*dt;a.array[k*3+2]+=burst.vel[k].z*dt}
+      a.needsUpdate=true;if(burst.t>3){scene.remove(burst.p);burst=null}}
+    controls.update();renderer.render(scene,camera);requestAnimationFrame(tick);
+  }
+
+  // quiz: 100 people, span 5: levels 1,5,25,69 => 4 layers
+  var qb=document.querySelectorAll('.q button');
+  Array.prototype.forEach.call(qb,function(b){b.onclick=function(){
+    var ok=b.dataset.a==='1';
+    $('qfb').textContent=ok?'Sahi! 1 + 5 + 25 = 31, to bachte 69 log chauthi layer mein. Total 4 layers.':'Almost. Count karo: 1, phir 5, phir 25 (total 31). 100 tak pahunchne ke liye chauthi layer chahiye. Slider se verify karo.';
+    $('qfb').style.color=ok?'var(--good)':'var(--warn)';
+    if(ok){$('n').value=100;$('s').value=5;stats()}
+  }});
+
+  $('cstart').onclick=function(){challengeOn=true;$('n').value=200;$('s').value=3;stats()};
+  resize();stats();requestAnimationFrame(tick);
+})();
+</script>
+
+</body></html>

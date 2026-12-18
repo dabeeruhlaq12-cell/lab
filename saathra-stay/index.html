@@ -1,0 +1,593 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Saathra Stay</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Hind:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* Layout: phone-first app shell, sticky top bar, scrolling screen, fixed bottom tab bar; centred 480px column on desktop */
+:root{
+  --brand:#1f5c99; --brand-ink:#ffffff;
+  --bg:#f3f1ec; --card:#ffffff; --ink:#1d2329; --mute:#5f6873; --line:#dcd8cf;
+  --vacant:#2e8b57; --occ:#c2410c; --clean:#c08a00; --block:#6b7280; --resv:#4f46e5;
+  --vacant-bg:#e5f4ea; --occ-bg:#fdeadf; --clean-bg:#fdf3d6; --block-bg:#eceef1; --resv-bg:#e8e7fd;
+  --display:"Baloo 2","Hind",system-ui,sans-serif; --body:"Hind",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14171b; --card:#1d2227; --ink:#eef0f2; --mute:#9aa3ad; --line:#2f363d;
+  --vacant-bg:#173326; --occ-bg:#3a2216; --clean-bg:#362c0f; --block-bg:#2a2e33; --resv-bg:#25234a;
+  --vacant:#5cc98a; --occ:#f08a52; --clean:#e3b232; --block:#a3aab3; --resv:#9b95ff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14171b; --card:#1d2227; --ink:#eef0f2; --mute:#9aa3ad; --line:#2f363d;
+  --vacant-bg:#173326; --occ-bg:#3a2216; --clean-bg:#362c0f; --block-bg:#2a2e33; --resv-bg:#25234a;
+  --vacant:#5cc98a; --occ:#f08a52; --clean:#e3b232; --block:#a3aab3; --resv:#9b95ff; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
+.app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--brand);color:var(--brand-ink);
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:18px;flex:none}
+.hname{flex:1;min-width:0}
+.hname b{display:block;font-family:var(--display);font-size:18px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hname small{opacity:.85;font-size:12px}
+.hbtn{background:rgba(255,255,255,.16);color:inherit;border:0;border-radius:8px;padding:6px 10px;font:600 13px var(--body);cursor:pointer}
+.demo-strip{background:var(--clean-bg);color:var(--ink);font-size:12.5px;text-align:center;padding:4px 16px}
+main{flex:1;padding-block:14px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h2{font-family:var(--display);font-size:22px;margin:0;text-wrap:balance;line-height:1.2}
+h3{font-family:var(--display);font-size:17px;margin:0}
+.sub{color:var(--mute);font-size:13px;margin:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;border:1px solid transparent;background:var(--card);cursor:pointer;color:var(--ink)}
+.chip.on{border-color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%}
+.s-vacant{--c:var(--vacant);--cb:var(--vacant-bg)} .s-occupied{--c:var(--occ);--cb:var(--occ-bg)} .s-cleaning{--c:var(--clean);--cb:var(--clean-bg)}
+.s-blocked{--c:var(--block);--cb:var(--block-bg)} .s-reserved{--c:var(--resv);--cb:var(--resv-bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.room{background:var(--cb);border:1.5px solid var(--c);border-radius:10px;padding:8px;min-height:84px;text-align:left;cursor:pointer;color:var(--ink);font:inherit;display:flex;flex-direction:column;gap:2px}
+.room .no{font-family:var(--display);font-size:20px;font-weight:700;line-height:1}
+.room .st{font-size:11.5px;font-weight:600;color:var(--c);text-transform:uppercase;letter-spacing:.04em}
+.room .who{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.floor{font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;margin:4px 0 -2px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat b{display:block;font-family:var(--mono);font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--mute)}
+.money{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.li:last-child{border-bottom:0}
+.li .grow{flex:1;min-width:0}
+.li .t{font-weight:600}
+.li .m{font-size:12.5px;color:var(--mute)}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--cb,var(--block-bg));color:var(--c,var(--ink));white-space:nowrap}
+.tag.red{--cb:var(--occ-bg);--c:var(--occ)}
+.btn{border:0;border-radius:10px;padding:11px 14px;font:600 15px var(--body);cursor:pointer;background:var(--brand);color:var(--brand-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.wa{background:#1f8f4e;color:#fff}
+.btn:focus-visible,.chip:focus-visible,.room:focus-visible,nav button:focus-visible{outline:3px solid var(--resv);outline-offset:2px}
+.btn.block{width:100%}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav .in{max-width:480px;margin:0 auto;display:flex}
+nav button{flex:1;background:none;border:0;padding:8px 2px 9px;font:600 11.5px var(--body);color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--brand)}
+:root[data-theme="dark"] nav button.on{color:var(--ink)}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,12,15,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;
+  padding-block:16px calc(20px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+.sheet>*{flex-shrink:0}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mute);min-width:0}
+input,select,textarea{font:16px var(--body);color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;width:100%;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--card);padding:8px 4px;font:600 13px var(--body);color:var(--ink);cursor:pointer}
+.seg button.on{background:var(--brand);color:var(--brand-ink)}
+.bill td{padding:4px 0;vertical-align:top}
+.bill td:last-child{text-align:right}
+.bill{width:100%;border-collapse:collapse;font-size:14px}
+.bill tr.tot td{border-top:1.5px solid var(--ink);font-weight:700;padding-top:8px}
+.photo{width:100%;max-height:170px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.note{font-size:12.5px;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+.warn{background:var(--occ-bg);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 2px;text-align:center;font-size:11.5px}
+.day b{display:block;font-family:var(--mono);font-size:16px}
+.qr{background:#fff;padding:8px;border-radius:8px;width:max-content}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:10px;z-index:30;font-weight:600;max-width:90%}
+.tblwrap{overflow-x:auto}
+table.reg{border-collapse:collapse;font-size:12.5px;min-width:560px;width:100%}
+table.reg th,table.reg td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;white-space:nowrap}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+
+<div class="app">
+  <header>
+    <div class="logo" id="logo">S</div>
+    <div class="hname"><b id="hn">Hotel</b><small id="hs"></small></div>
+    <button class="hbtn" id="langBtn" aria-label="Language">EN</button>
+    <button class="hbtn" id="roleBtn"></button>
+  </header>
+  <div class="demo-strip" id="demoStrip"></div>
+  <main id="main"></main>
+</div>
+<nav><div class="in" id="nav"></div></nav>
+
+<script>
+/* ---------------- i18n ---------------- */
+const T={
+ board:["Rooms","कमरे"],bookings:["Bookings","बुकिंग"],register:["Register","रजिस्टर"],hk:["Cleaning","सफ़ाई"],staff:["Staff","स्टाफ़"],
+ money:["Money","हिसाब"],dash:["Owner","मालिक"],setup:["Setup","सेटअप"],
+ vacant:["Vacant","ख़ाली"],occupied:["Occupied","भरा"],cleaning:["Cleaning","सफ़ाई"],blocked:["Blocked","बंद"],reserved:["Reserved","बुक"],
+ all:["All","सब"],boardTitle:["Which room is free, at a glance","कौन सा कमरा ख़ाली है, एक नज़र में"],
+ tapRoom:["Tap a room to act","कमरे पर टैप करें"],
+ demoStrip:["Demo mode: sample data, nothing is saved to any server","डेमो: सैंपल डेटा, कुछ भी सर्वर पर नहीं जाता"],
+ owner:["Owner","मालिक"],front:["Front desk","काउंटर"],hkRole:["Housekeeping","सफ़ाई स्टाफ़"],
+ checkin:["Check-in","चेक-इन"],checkout:["Check-out & bill","चेक-आउट और बिल"],reserve:["New booking","नई बुकिंग"],block:["Block room","कमरा बंद करें"],
+ unblock:["Open room","कमरा खोलें"],markReady:["Mark ready","तैयार है"],close:["Close","बंद करें"],save:["Save","सेव करें"],
+ guestName:["Guest name","मेहमान का नाम"],phone:["Mobile","मोबाइल"],adults:["Adults","बड़े"],kids:["Kids","बच्चे"],city:["City","शहर"],
+ address:["Address","पता"],purpose:["Purpose","आने का कारण"],idType:["ID type","पहचान पत्र"],idNo:["ID number","ID नंबर"],idPhoto:["ID photo","ID फ़ोटो"],
+ takePhoto:["Take / upload ID photo","ID की फ़ोटो लें"],tariff:["Rent per night ₹","एक रात का किराया ₹"],advance:["Advance ₹","एडवांस ₹"],mode:["Mode","कैसे दिया"],
+ nights:["Nights","रातें"],foreign:["Foreign guest","विदेशी मेहमान"],consent:["Guest agreed to ID photo being stored (shown in Hindi & English)","मेहमान ने ID फ़ोटो रखने की अनुमति दी"],
+ source:["Booking from","बुकिंग कहाँ से"],arrive:["Arrival","आने की तारीख़"],depart:["Departure","जाने की तारीख़"],room:["Room","कमरा"],
+ extras:["Extras","एक्स्ट्रा"],discount:["Discount ₹","छूट ₹"],roomRent:["Room rent","कमरे का किराया"],gst:["GST","GST"],total:["Total","कुल"],
+ paid:["Paid","मिल गया"],balance:["Balance due","बाक़ी"],refund:["Refund due","वापस देना है"],collect:["Collect payment","पैसा लें"],
+ finish:["Finish check-out","चेक-आउट पूरा करें"],waBill:["Send bill on WhatsApp","WhatsApp पर बिल भेजें"],
+ waConfirm:["Booking confirmation","बुकिंग कन्फ़र्मेशन"],waLoc:["Location pin","लोकेशन"],waRemind:["Check-in reminder","चेक-इन याद दिलाएँ"],
+ arrivals:["Arrivals today","आज आने वाले"],departures:["Departures today","आज जाने वाले"],upcoming:["Upcoming bookings","आने वाली बुकिंग"],
+ freeNext7:["Free rooms, next 7 days","अगले 7 दिन ख़ाली कमरे"],noneYet:["Nothing here yet","अभी कुछ नहीं"],
+ regTitle:["Guest register","मेहमान रजिस्टर"],regSub:["Replaces the paper register. Copy for police / administration.","काग़ज़ी रजिस्टर की जगह। पुलिस के लिए कॉपी करें।"],
+ copyCsv:["Copy register (CSV)","रजिस्टर कॉपी करें"],formC:["Form-III (Form C) pending","Form-III (Form C) बाक़ी"],formDone:["Form-III filed","Form-III भर दिया"],
+ hkTitle:["Rooms to clean","साफ़ करने वाले कमरे"],assign:["Assign","किसे दें"],
+ staffTitle:["Staff today","आज का स्टाफ़"],present:["Present","हाज़िर"],absent:["Absent","ग़ैरहाज़िर"],in:["In","आए"],out:["Out","गए"],
+ salary:["Salary","तनख़्वाह"],advTaken:["Advance taken","एडवांस लिया"],giveAdv:["Give advance","एडवांस दें"],
+ cashTitle:["Today's cash book","आज की रोकड़"],addExp:["Add expense","ख़र्च जोड़ें"],moneyIn:["Money in","आया"],moneyOut:["Money out","गया"],
+ dayClose:["Day close","दिन बंद"],closing:["Cash in drawer should be","गल्ले में होना चाहिए"],
+ occToday:["Occupancy today","आज भरे कमरे"],occTom:["Tomorrow","कल"],collToday:["Collected today","आज की वसूली"],dues:["Pending dues","बाक़ी पैसा"],
+ staffPresent:["Staff present","हाज़िर स्टाफ़"],notCleaned:["Rooms not cleaned","साफ़ नहीं हुए"],
+ demoMode:["Demo for a hotel owner","होटल मालिक के लिए डेमो"],demoHelp:["Type their hotel name and city. Sample rooms, guests and money appear under their brand.","उनके होटल का नाम और शहर डालें। उनके नाम से सैंपल कमरे, मेहमान और हिसाब बन जाएगा।"],
+ hotelName:["Hotel name","होटल का नाम"],template:["Type of property","प्रॉपर्टी का प्रकार"],makeDemo:["Make demo","डेमो बनाएँ"],reset:["Reset demo","डेमो रीसेट करें"],
+ colour:["Brand colour","ब्रांड रंग"],gstOn:["Hotel is GST-registered","होटल GST में रजिस्टर्ड है"],upi:["UPI ID on bills","बिल पर UPI ID"],
+ slabs:["GST slabs (editable)","GST स्लैब (बदल सकते हैं)"],checkoutRule:["Checkout rule","चेक-आउट नियम"],
+ noAccess:["This screen is for the owner only.","यह स्क्रीन सिर्फ़ मालिक के लिए है।"],
+ roleNote:["Switch role to see what each person sees","रोल बदलकर देखें किसे क्या दिखता है"],
+ peak:["Peak-day rates","पीक-डे किराया"],extraAdd:["Add extra","एक्स्ट्रा जोड़ें"],
+ copied:["Copied","कॉपी हो गया"],saved:["Saved","सेव हो गया"],
+ waNote:["Opens your own WhatsApp with the message typed. Free, no API.","आपका अपना WhatsApp खुलेगा, मैसेज लिखा हुआ। मुफ़्त।"],
+ inHouse:["In house","अभी रुके हुए"],bed:["Bed","बेड"],tent:["Tent","टेंट"],pay:["Pay by UPI","UPI से भुगतान"],
+ consentNeed:["Tick guest consent to save the ID photo","ID फ़ोटो रखने के लिए अनुमति टिक करें"],
+ needName:["Enter guest name and mobile","नाम और मोबाइल डालें"],
+};
+let L=1; // 0 en, 1 hi
+const t=k=>(T[k]||[k,k])[L];
+
+/* ---------------- helpers ---------------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const iso=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+const addDays=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return iso(d)};
+const diffDays=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
+const TODAY=iso(new Date());
+const fmtD=s=>new Date(s+"T00:00:00").toLocaleDateString(L?"hi-IN":"en-IN",{day:"numeric",month:"short"});
+const fy=s=>{const d=new Date(s+"T00:00:00");const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return `${y}-${String((y+1)%100).padStart(2,"0")}`};
+const uid=()=>Math.random().toString(36).slice(2,9);
+function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function toast(m){const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+
+/* ---------------- templates & seed ---------------- */
+const TEMPLATES={
+ lodge:{en:"Small hotel / lodge",hi:"छोटा होटल / लॉज",floors:[["G",4],["1",5],["2",5]],types:[["Non-AC",1200],["AC Deluxe",1800],["AC Family",2600]]},
+ homestay:{en:"Homestay (1–6 rooms)",hi:"होमस्टे (1–6 कमरे)",floors:[["G",2],["1",2]],types:[["Homestay room",1500],["Family room",2200]]},
+ dharamshala:{en:"Dharamshala / dorm (bed-wise)",hi:"धर्मशाला / डॉर्म (बेड के हिसाब से)",floors:[["Dorm A",10],["Dorm B",10],["Rooms",4]],types:[["Dorm bed",250],["Room",700]],beds:true},
+ midsize:{en:"Mid-size hotel",hi:"मध्यम होटल",floors:[["1",8],["2",8],["3",8],["4",6]],types:[["Standard",2200],["Deluxe",3200],["Suite",5500]]},
+ tent:{en:"Temporary tent city (Simhastha)",hi:"टेंट सिटी (सिंहस्थ)",floors:[["Sector 1",12],["Sector 2",12],["Sector 3",12]],types:[["Swiss tent",3500],["Dome cottage",6000],["Dorm tent bed",600]],tents:true},
+};
+const FIRST=["Ramesh","Suresh","Priya","Anita","Vikas","Sunita","Rahul","Kavita","Manoj","Neha","Arjun","Pooja","Deepak","Meena","Sanjay","Rekha","Amit","Shalini","Gopal","Lata","Hitesh","Bhavna","Kishore","Usha"];
+const LAST=["Sharma","Patel","Joshi","Verma","Gupta","Yadav","Choudhary","Mishra","Agrawal","Rathore","Desai","Jain","Pandey","Solanki"];
+const CITIES=["Indore","Bhopal","Pune","Surat","Ahmedabad","Jaipur","Nagpur","Delhi","Mumbai","Kota","Vadodara","Lucknow","Raipur","Nashik"];
+const PURPOSES=["Mahakal darshan","Family trip","Wedding","Business","Bhasma aarti"];
+const SOURCES=["walk_in","phone","oyo","mmt","agent","other"];
+const SRC_L={walk_in:["Walk-in","सीधे आए"],phone:["Phone","फ़ोन"],oyo:["OYO","OYO"],mmt:["MMT","MMT"],agent:["Agent","एजेंट"],other:["Other","अन्य"]};
+const IDTYPES=["Aadhaar","Driving licence","Voter ID","Passport","PAN"];
+const COLORS=["#1f5c99","#a33a1f","#1c6a64","#6b3fa0","#8a5a00","#22313f"];
+
+function seed(name,city,tpl,color){
+  const r=rng(name+city+tpl), pick=a=>a[Math.floor(r()*a.length)], tp=TEMPLATES[tpl];
+  const types=tp.types.map(([n,p],i)=>({id:"t"+i,name:n,tariff:p}));
+  const units=[];let n=0;
+  tp.floors.forEach(([fl,count],fi)=>{for(let i=1;i<=count;i++){
+    let code, typeId;
+    if(tp.beds&&fi<2){code=`${fl.split(" ")[1]}-${i}`;typeId="t0"}
+    else if(tp.tents){code=`S${fi+1}-${String(i).padStart(2,"0")}`;typeId=i<=6?"t0":i<=9?"t1":"t2"}
+    else{code=fl==="G"?`G${i}`:fl==="Rooms"?`R${i}`:`${fl}0${i}`.replace(/0(\d\d)$/,"$1");typeId=tp.types.length>2?(i<=Math.ceil(count*.45)?"t0":i<count?"t1":"t2"):(i%2?"t0":"t1");if(tp.beds)typeId="t1"}
+    units.push({id:"u"+(n++),code,floor:fl,typeId,hk:"ready"})}});
+  const staffNames=[["Raju","front"],["Seema","front"],["Bholaram","hk"],["Kamla bai","hk"],["Imran","hk"],["Mohan","guard"]];
+  const staff=staffNames.slice(0,tpl==="homestay"?3:6).map(([nm,role],i)=>({id:"s"+i,name:nm,role,shift:i%2?"Night":"Day",salary:[12000,11000,9000,9000,9500,10000][i],
+    att:{[TODAY]:r()<.8?{in:"0"+(8+(i%2))+":"+(r()<.5?"05":"40"),out:""}:null},ledger:r()<.5?[{id:uid(),date:addDays(TODAY,-6),kind:"advance",amt:1000+Math.floor(r()*3)*500}]:[]}));
+  const S={v:2,hotel:{name,city,tpl,color,gstOn:tpl!=="dharamshala"&&tpl!=="homestay",gstin:"23ABCDE1234F1Z5",upi:name.toLowerCase().replace(/[^a-z]/g,"").slice(0,12)+"@okaxis",
+      phone:"9826"+String(Math.floor(r()*1e6)).padStart(6,"0"),checkout:tpl==="tent"?"11":"24h",prefix:name.replace(/[^A-Za-z ]/g,"").split(" ").filter(Boolean).map(w=>w[0]).join("").toUpperCase().slice(0,3)||"INV"},
+    slabs:[{upto:7500,rate:5},{upto:null,rate:18}],
+    overrides:[{id:"o1",from:addDays(TODAY,9),to:addDays(TODAY,10),pct:60,label:"Peak day (Somvar / parv)"}],
+    types,units,staff,bookings:[],cash:[],seq:{},role:"owner",tab:"board",hkAssign:{}};
+  // occupied stays
+  const shuffled=[...units].sort(()=>r()-.5);let bno=101;
+  const mkGuest=()=>{const fn=pick(FIRST),ln=pick(LAST);return{name:fn+" "+ln,phone:"9"+String(Math.floor(r()*1e9)).padStart(9,"0"),city:pick(CITIES),address:"",
+      adults:1+Math.floor(r()*3),kids:Math.floor(r()*2.2),purpose:pick(PURPOSES),idType:pick(IDTYPES.slice(0,3)),idLast4:String(1000+Math.floor(r()*8999)),photo:"",consent:true,foreign:false,formFiled:false}};
+  const occN=Math.round(units.length*.55),resN=Math.max(1,Math.round(units.length*.08)),dirtyN=Math.max(1,Math.round(units.length*.1));
+  shuffled.forEach((u,i)=>{
+    const type=types.find(x=>x.id===u.typeId);
+    if(i<occN){const nights=1+Math.floor(r()*3),start=addDays(TODAY,-Math.floor(r()*nights));
+      const g=mkGuest();if(i===2){g.name="Emma Clarke";g.city="London, UK";g.foreign=true;g.idType="Passport";g.idLast4="7731"}
+      const adv=r()<.7?Math.round(type.tariff*(r()<.5?1:.5)/100)*100:0;
+      const b={id:uid(),no:bno++,guest:g,unitIds:[u.id],arrive:start,depart:addDays(start,nights),tariff:type.tariff,source:pick(SOURCES),status:"in",extras:[],discount:0,payments:[],createdAt:start};
+      if(adv)b.payments.push({id:uid(),amt:adv,mode:pick(["cash","upi","upi"]),date:start,kind:"advance"});
+      if(r()<.3)b.extras.push({id:uid(),kind:"Food",amt:180+Math.floor(r()*4)*60});
+      S.bookings.push(b)}
+    else if(i<occN+resN){const g=mkGuest();S.bookings.push({id:uid(),no:bno++,guest:g,unitIds:[u.id],arrive:TODAY,depart:addDays(TODAY,1+Math.floor(r()*2)),tariff:type.tariff,source:pick(["phone","oyo","mmt"]),status:"reserved",extras:[],discount:0,payments:r()<.6?[{id:uid(),amt:500,mode:"upi",date:addDays(TODAY,-2),kind:"advance"}]:[],createdAt:addDays(TODAY,-3)})}
+    else if(i<occN+resN+dirtyN)u.hk="dirty";
+    else if(i===units.length-1)u.hk="blocked";
+  });
+  // future bookings
+  for(let k=0;k<Math.round(units.length*.5);k++){const u=pick(units),d=1+Math.floor(r()*9),type=types.find(x=>x.id===u.typeId);
+    if(S.bookings.some(b=>b.unitIds.includes(u.id)&&b.depart>addDays(TODAY,d)&&b.arrive<=addDays(TODAY,d)))continue;
+    S.bookings.push({id:uid(),no:bno++,guest:mkGuest(),unitIds:[u.id],arrive:addDays(TODAY,d),depart:addDays(TODAY,d+1+Math.floor(r()*2)),tariff:type.tariff,source:pick(SOURCES),status:"reserved",extras:[],discount:0,payments:r()<.5?[{id:uid(),amt:1000,mode:"upi",date:TODAY,kind:"advance"}]:[],createdAt:TODAY})}
+  // past checked-out (for register + cash)
+  for(let k=0;k<4;k++){const u=pick(units),type=types.find(x=>x.id===u.typeId);const g=mkGuest();const total=type.tariff*1.05;
+    S.bookings.push({id:uid(),no:bno++,guest:g,unitIds:[u.id],arrive:addDays(TODAY,-1),depart:TODAY,tariff:type.tariff,source:pick(SOURCES),status:"out",extras:[],discount:0,
+      payments:[{id:uid(),amt:Math.round(total),mode:pick(["cash","upi"]),date:TODAY,kind:"payment"}],invoiceNo:nextInv(S,TODAY),outAt:TODAY,createdAt:addDays(TODAY,-1)})}
+  S.cash=[{id:uid(),date:TODAY,dir:"out",cat:"Milk & tea",amt:240,mode:"cash"},{id:uid(),date:TODAY,dir:"out",cat:"Laundry (dhobi)",amt:650,mode:"cash"},{id:uid(),date:TODAY,dir:"in",cat:"Opening cash",amt:5000,mode:"cash",opening:true}];
+  return S;
+}
+function nextInv(S,date){const f=fy(date);S.seq[f]=(S.seq[f]||0)+1;return `${S.hotel.prefix}/${f}/${String(S.seq[f]).padStart(4,"0")}`}
+
+/* ---------------- state ---------------- */
+let S;
+try{S=JSON.parse(localStorage.getItem("saathraStay"));if(!S||S.v!==2)S=null}catch(e){S=null}
+if(!S)S=seed("Shri Mahakal Residency","Ujjain","lodge",COLORS[0]);
+try{const l=localStorage.getItem("saathraLang");if(l!==null)L=+l}catch(e){}
+function persist(){try{localStorage.setItem("saathraStay",JSON.stringify(S))}catch(e){}}
+
+/* ---------------- domain ---------------- */
+const unitById=id=>S.units.find(u=>u.id===id);
+const typeOf=u=>S.types.find(x=>x.id===u.typeId);
+function unitStatus(u,day=TODAY){
+  if(u.hk==="blocked")return{s:"blocked"};
+  const inB=S.bookings.find(b=>b.status==="in"&&b.unitIds.includes(u.id));
+  if(inB&&day===TODAY)return{s:"occupied",b:inB};
+  if(day!==TODAY){const fb=S.bookings.find(b=>(b.status==="in"||b.status==="reserved")&&b.unitIds.includes(u.id)&&b.arrive<=day&&b.depart>day);if(fb)return{s:fb.status==="in"?"occupied":"reserved",b:fb}}
+  const rb=S.bookings.find(b=>b.status==="reserved"&&b.unitIds.includes(u.id)&&b.arrive===day);
+  if(rb)return{s:"reserved",b:rb};
+  if(u.hk==="dirty")return{s:"cleaning"};
+  return{s:"vacant"};
+}
+function nightRate(b,date){const o=S.overrides.find(o=>date>=o.from&&date<=o.to);return o?Math.round(b.tariff*(1+o.pct/100)):b.tariff}
+function gstRateFor(perNight){if(!S.hotel.gstOn)return 0;for(const s of S.slabs){if(s.upto===null||perNight<=s.upto)return s.rate}return 0}
+function bill(b,outDate=TODAY){
+  const nights=Math.max(1,diffDays(b.arrive,outDate>b.arrive?outDate:addDays(b.arrive,1)));
+  const lines=[];let room=0,maxNight=0;
+  for(let i=0;i<nights;i++){const d=addDays(b.arrive,i),r=nightRate(b,d)*b.unitIds.length;room+=r;maxNight=Math.max(maxNight,nightRate(b,d));lines.push({d,r})}
+  const extras=b.extras.reduce((a,x)=>a+x.amt,0);
+  const taxable=Math.max(0,room+extras-(b.discount||0));
+  const perNightAfterDisc=nights?maxNight*(1-(b.discount||0)/Math.max(1,room+extras)):0;
+  const rate=gstRateFor(perNightAfterDisc);
+  const gst=Math.round(taxable*rate)/100;
+  const total=Math.round(taxable+gst);
+  const paid=b.payments.reduce((a,p)=>a+(p.kind==="refund"?-p.amt:p.amt),0);
+  return{nights,lines,room,extras,taxable,rate,gst,total,paid,bal:total-paid};
+}
+function waLink(phone,text){return "https://wa.me/91"+String(phone).replace(/\D/g,"").slice(-10)+"?text="+encodeURIComponent(text)}
+function upiUrl(amt,note){return `upi://pay?pa=${S.hotel.upi}&pn=${encodeURIComponent(S.hotel.name)}&am=${Math.max(0,Math.round(amt))}&cu=INR&tn=${encodeURIComponent(note)}`}
+const mapsUrl=()=>"https://maps.google.com/?q="+encodeURIComponent(S.hotel.name+", "+S.hotel.city);
+function msg(kind,b){const h=S.hotel,u=b.unitIds.map(id=>unitById(id).code).join(", ");
+  if(kind==="confirm")return L?`नमस्ते ${b.guest.name} जी 🙏\n${h.name}, ${h.city} में आपकी बुकिंग पक्की है।\nबुकिंग नं: ${b.no}\nतारीख़: ${fmtD(b.arrive)} – ${fmtD(b.depart)}\nकमरा: ${u}\nकिराया: ${inr(b.tariff)}/रात\nएडवांस मिला: ${inr(bill(b).paid)}\nलोकेशन: ${mapsUrl()}\nजय श्री महाकाल`:
+    `Namaste ${b.guest.name} ji 🙏\nYour booking at ${h.name}, ${h.city} is confirmed.\nBooking no: ${b.no}\nDates: ${fmtD(b.arrive)} – ${fmtD(b.depart)}\nRoom: ${u}\nRent: ${inr(b.tariff)}/night\nAdvance received: ${inr(bill(b).paid)}\nLocation: ${mapsUrl()}\nJai Shri Mahakal`;
+  if(kind==="loc")return `${h.name}, ${h.city}\n${mapsUrl()}`;
+  if(kind==="remind")return L?`नमस्ते ${b.guest.name} जी, कल ${fmtD(b.arrive)} को ${h.name} में आपका स्वागत है। पहुँचने का समय बता दें। ${mapsUrl()}`:`Namaste ${b.guest.name} ji, we look forward to welcoming you at ${h.name} on ${fmtD(b.arrive)}. Please share your arrival time. ${mapsUrl()}`;
+  if(kind==="bill"){const x=bill(b);return `${h.name}, ${h.city}\n${L?"बिल":"Bill"} ${b.invoiceNo||"(draft)"}\n${b.guest.name} · ${L?"कमरा":"Room"} ${u}\n${x.nights} ${L?"रात":"night(s)"}: ${inr(x.room)}\n${x.extras?(L?"एक्स्ट्रा":"Extras")+": "+inr(x.extras)+"\n":""}${b.discount?(L?"छूट":"Discount")+": -"+inr(b.discount)+"\n":""}${x.rate?"GST "+x.rate+"%: "+inr(x.gst)+"\n":""}${L?"कुल":"Total"}: ${inr(x.total)}\n${L?"मिला":"Paid"}: ${inr(x.paid)}\n${x.bal>0?(L?"बाक़ी":"Balance")+": "+inr(x.bal)+"\nUPI: "+h.upi:(L?"धन्यवाद, फिर पधारें 🙏":"Thank you, visit again 🙏")}`}
+}
+
+/* ---------------- render shell ---------------- */
+const ICONS={
+ board:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+ bookings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ register:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+ hk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v9M7 12h10l2 9H5z"/></svg>',
+ staff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg>',
+ money:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h11M7 9h11M7 4c6 0 6 9 0 9l9 7"/></svg>',
+ dash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+ setup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'};
+const ROLES={owner:["dash","board","bookings","register","hk","staff","money","setup"],front:["board","bookings","register","hk","setup"],hk:["hk","setup"]};
+const NAVSHOW={owner:["dash","board","bookings","hk","money","setup"],front:["board","bookings","register","hk","setup"],hk:["hk","setup"]};
+
+function render(){
+  document.documentElement.style.setProperty("--brand",S.hotel.color);
+  $("#hn").textContent=S.hotel.name;
+  $("#hs").textContent=S.hotel.city+" · "+new Date().toLocaleDateString(L?"hi-IN":"en-IN",{weekday:"short",day:"numeric",month:"short"});
+  $("#logo").textContent=(S.hotel.name.trim()[0]||"S").toUpperCase();
+  $("#langBtn").textContent=L?"EN":"हिंदी";
+  $("#roleBtn").textContent=({owner:t("owner"),front:t("front"),hk:t("hkRole")})[S.role]+" ▾";
+  $("#demoStrip").textContent=t("demoStrip");
+  document.documentElement.lang=L?"hi":"en";
+  if(!ROLES[S.role].includes(S.tab))S.tab=ROLES[S.role][0];
+  const nav=NAVSHOW[S.role];
+  $("#nav").innerHTML=nav.map(k=>`<button data-tab="${k}" class="${S.tab===k?"on":""}">${ICONS[k]}<span>${t(k)}</span></button>`).join("");
+  $("#main").innerHTML=SCREENS[S.tab]();
+  persist();
+}
+$("#nav").onclick=e=>{const b=e.target.closest("button");if(b){S.tab=b.dataset.tab;render();window.scrollTo(0,0)}};
+$("#langBtn").onclick=()=>{L=1-L;try{localStorage.setItem("saathraLang",L)}catch(e){};render()};
+$("#roleBtn").onclick=()=>sheet(`<h3>${t("roleNote")}</h3>
+  ${["owner","front","hk"].map(r=>`<button class="btn ${S.role===r?"":"ghost"} block" data-role="${r}">${({owner:t("owner")+" · "+(L?"सब कुछ, पैसे समेत":"everything incl. money"),front:t("front")+" · "+(L?"बुकिंग, चेक-इन/आउट, टोटल नहीं":"bookings, check-in/out, no totals"),hk:t("hkRole")+" · "+(L?"सिर्फ़ सफ़ाई":"cleaning tasks only")})[r]}</button>`).join("")}`,
+  el=>el.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{S.role=b.dataset.role;closeSheet();render()}));
+
+/* ---------------- sheet ---------------- */
+function sheet(html,bind){closeSheet();const bg=document.createElement("div");bg.className="sheet-bg";bg.id="sheet";
+  bg.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}<button class="btn ghost block" data-x>${t("close")}</button></div>`;
+  bg.onclick=e=>{if(e.target===bg||e.target.closest("[data-x]"))closeSheet()};document.body.appendChild(bg);bind&&bind(bg.querySelector(".sheet"))}
+function closeSheet(){const s=$("#sheet");s&&s.remove()}
+
+/* ---------------- screens ---------------- */
+let filter="all";
+const SCREENS={
+board(){
+  const counts={vacant:0,occupied:0,cleaning:0,blocked:0,reserved:0};const st=S.units.map(u=>{const x=unitStatus(u);counts[x.s]++;return[u,x]});
+  const floors=[...new Set(S.units.map(u=>u.floor))];
+  const isBedwise=S.hotel.tpl==="dharamshala";
+  return `<div><h2>${t("boardTitle")}</h2><p class="sub">${t("tapRoom")}</p></div>
+  <div class="legend">${["all","vacant","occupied","reserved","cleaning","blocked"].map(k=>`<button class="chip ${k==="all"?"":"s-"+k} ${filter===k?"on":""}" data-f="${k}">${k==="all"?"":`<span class="dot" style="background:var(--c)"></span>`}${t(k)} ${k==="all"?S.units.length:counts[k]}</button>`).join("")}</div>
+  ${floors.map(f=>{const us=st.filter(([u,x])=>u.floor===f&&(filter==="all"||x.s===filter));if(!us.length)return"";
+   return `<div class="floor">${/^\d|^G$/.test(f)?(L?"मंज़िल ":"Floor ")+f:esc(f)}</div><div class="grid">${us.map(([u,x])=>`<button class="room s-${x.s}" data-u="${u.id}">
+     <span class="no">${esc(u.code)}</span><span class="st">${t(x.s)}</span><span class="who">${x.b?esc(x.b.guest.name.split(" ")[0])+(x.b.guest.foreign?" 🌐":""):esc(typeOf(u).name)}</span></button>`).join("")}</div>`}).join("")}
+  ${isBedwise?`<p class="note">${L?"धर्मशाला मोड: हर बेड अलग से बिकता है। Dorm A-3 = डॉर्म A का बेड 3।":"Dharamshala mode: every bed is sold on its own. Dorm A-3 = bed 3 in Dorm A."}</p>`:""}`;
+},
+bookings(){
+  const days=[...Array(7)].map((_,i)=>addDays(TODAY,i));
+  const free=d=>S.units.filter(u=>["vacant","cleaning"].includes(unitStatus(u,d).s)).length;
+  const up=S.bookings.filter(b=>b.status==="reserved").sort((a,b)=>a.arrive.localeCompare(b.arrive));
+  return `<div class="row between"><h2>${t("bookings")}</h2><button class="btn sm" data-act="newBooking">+ ${t("reserve")}</button></div>
+  <div><h3 style="margin-bottom:6px">${t("freeNext7")}</h3><div class="strip">${days.map(d=>{const o=S.overrides.find(o=>d>=o.from&&d<=o.to);return `<div class="day" ${o?'style="border-color:var(--occ)"':""}>${new Date(d+"T00:00:00").toLocaleDateString(L?"hi-IN":"en-IN",{weekday:"short"})}<b>${free(d)}</b>${fmtD(d).split(" ")[0]}${o?'<div style="color:var(--occ);font-weight:700">₹↑</div>':""}</div>`}).join("")}</div>
+  ${S.overrides.length?`<p class="sub" style="margin-top:6px">₹↑ = ${t("peak")}: ${esc(S.overrides[0].label)} (+${S.overrides[0].pct}%)</p>`:""}</div>
+  <div class="card"><h3>${t("upcoming")}</h3><div class="list">${up.length?up.map(b=>{const x=bill(b);return `<div class="li"><div class="grow"><div class="t">${esc(b.guest.name)} · ${b.unitIds.map(id=>esc(unitById(id).code)).join(", ")}</div>
+    <div class="m">${fmtD(b.arrive)} → ${fmtD(b.depart)} · ${SRC_L[b.source][L]} · ${t("advance").replace(" ₹","")} ${inr(x.paid)}</div></div>
+    <a class="btn wa sm" target="_blank" rel="noopener" href="${waLink(b.guest.phone,msg(b.arrive===TODAY?"remind":"confirm",b))}">WhatsApp</a></div>`}).join(""):`<p class="sub">${t("noneYet")}</p>`}</div></div>`;
+},
+register(){
+  const rows=S.bookings.filter(b=>b.status==="in"||b.status==="out").sort((a,b)=>b.arrive.localeCompare(a.arrive));
+  const pend=rows.filter(b=>b.guest.foreign&&!b.guest.formFiled&&b.status==="in");
+  return `<div><h2>${t("regTitle")}</h2><p class="sub">${t("regSub")}</p></div>
+  ${pend.map(b=>`<div class="warn">🌐 <b>${esc(b.guest.name)}</b> · ${t("formC")} · ${L?"24 घंटे में indianfrro.gov.in पर":"within 24 h on indianfrro.gov.in"} <button class="btn sm" data-formc="${b.id}">${t("formDone")}</button></div>`).join("")}
+  <div class="tblwrap card"><table class="reg"><thead><tr><th>#</th><th>${L?"तारीख़":"Date in"}</th><th>${t("guestName")}</th><th>${t("phone")}</th><th>${t("city")}</th><th>${L?"लोग":"Pax"}</th><th>ID</th><th>${t("room")}</th><th>${L?"गए":"Out"}</th></tr></thead>
+  <tbody>${rows.map(b=>`<tr><td>${b.no}</td><td>${fmtD(b.arrive)}</td><td>${esc(b.guest.name)}${b.guest.foreign?" 🌐":""}</td><td>${esc(b.guest.phone)}</td><td>${esc(b.guest.city)}</td><td>${b.guest.adults}+${b.guest.kids}</td><td>${esc(b.guest.idType)} ••${esc(b.guest.idLast4)}</td><td>${b.unitIds.map(id=>esc(unitById(id).code)).join(",")}</td><td>${b.status==="out"?fmtD(b.outAt||b.depart):"—"}</td></tr>`).join("")}</tbody></table></div>
+  <button class="btn block" data-act="copyReg">${t("copyCsv")}</button>
+  <p class="note">${L?"ID नंबर के सिर्फ़ आख़िरी 4 अंक दिखते हैं। पूरी ID फ़ोटो सिर्फ़ मालिक/मैनेजर देख सकते हैं।":"Only the last 4 digits of ID numbers are shown. Full ID photos are visible to owner/manager only."}</p>`;
+},
+hk(){
+  const dirty=S.units.filter(u=>u.hk==="dirty");const hkStaff=S.staff.filter(s=>s.role==="hk");
+  return `<div><h2>${t("hkTitle")}</h2><p class="sub">${L?"चेक-आउट होते ही कमरा यहाँ आ जाता है। साफ़ होने पर 'तैयार है' दबाएँ।":"A room lands here the moment a guest checks out. Tap Mark ready when it's done."}</p></div>
+  <div class="card"><div class="list">${dirty.length?dirty.map(u=>`<div class="li"><span class="tag s-cleaning" style="font-size:15px;padding:4px 8px">${esc(u.code)}</span><div class="grow"><div class="m">${esc(typeOf(u).name)}</div>
+   <select data-assign="${u.id}" aria-label="${t("assign")}">${hkStaff.map(s=>`<option value="${s.id}" ${S.hkAssign[u.id]===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
+   <button class="btn sm" data-ready="${u.id}">✓ ${t("markReady")}</button></div>`).join(""):`<p class="sub">✓ ${L?"सब कमरे साफ़ हैं":"All rooms are clean"}</p>`}</div></div>
+  ${hkStaff.map(s=>{const mine=dirty.filter(u=>(S.hkAssign[u.id]||hkStaff[0]?.id)===s.id);return `<div class="row between card"><b>${esc(s.name)}</b><span class="sub">${mine.length} ${L?"कमरे":"rooms"}: ${mine.map(u=>esc(u.code)).join(", ")||"—"}</span></div>`}).join("")}`;
+},
+staff(){
+  return `<div><h2>${t("staffTitle")}</h2><p class="sub">${L?"हाज़िरी, शिफ़्ट, तनख़्वाह और एडवांस एक जगह।":"Attendance, shifts, salary and advances in one place."}</p></div>
+  <div class="card"><div class="list">${S.staff.map(s=>{const a=s.att[TODAY];const adv=s.ledger.filter(l=>l.kind==="advance").reduce((x,l)=>x+l.amt,0);
+   return `<div class="li"><div class="grow"><div class="t">${esc(s.name)} <span class="tag" style="--cb:var(--block-bg);--c:var(--mute)">${({front:t("front"),hk:t("hkRole"),guard:L?"गार्ड":"Guard"})[s.role]} · ${s.shift}</span></div>
+   <div class="m">${a?`${t("in")} ${a.in}${a.out?" · "+t("out")+" "+a.out:""}`:t("absent")}${S.role==="owner"?` · ${t("salary")} <span class="money">${inr(s.salary)}</span>${adv?` · ${t("advTaken")} <span class="money">${inr(adv)}</span>`:""}`:""}</div></div>
+   ${!a?`<button class="btn sm" data-in="${s.id}">${t("in")}</button>`:!a.out?`<button class="btn sm ghost" data-out="${s.id}">${t("out")}</button>`:"✓"}
+   ${S.role==="owner"?`<button class="btn sm ghost" data-adv="${s.id}">+₹</button>`:""}</div>`}).join("")}</div></div>`;
+},
+money(){
+  if(S.role!=="owner")return `<p class="warn">${t("noAccess")}</p>`;
+  const pays=S.bookings.flatMap(b=>b.payments.filter(p=>p.date===TODAY).map(p=>({...p,who:b.guest.name})));
+  const by=m=>pays.filter(p=>p.mode===m).reduce((a,p)=>a+(p.kind==="refund"?-p.amt:p.amt),0);
+  const cin=S.cash.filter(c=>c.date===TODAY&&c.dir==="in"),cout=S.cash.filter(c=>c.date===TODAY&&c.dir==="out");
+  const opening=cin.filter(c=>c.opening).reduce((a,c)=>a+c.amt,0),otherIn=cin.filter(c=>!c.opening).reduce((a,c)=>a+c.amt,0),outs=cout.reduce((a,c)=>a+c.amt,0);
+  const drawer=opening+by("cash")+otherIn-outs;
+  return `<div class="row between"><h2>${t("cashTitle")}</h2><button class="btn sm" data-act="addExp">+ ${t("addExp")}</button></div>
+  <div class="stats"><div class="stat"><b>${inr(by("cash"))}</b><span>Cash</span></div><div class="stat"><b>${inr(by("upi"))}</b><span>UPI</span></div>
+  <div class="stat"><b>${inr(by("card"))}</b><span>Card</span></div><div class="stat"><b>${inr(outs)}</b><span>${t("moneyOut")}</span></div></div>
+  <div class="card"><h3>${t("moneyIn")}</h3><div class="list">${pays.map(p=>`<div class="li"><div class="grow"><div class="t">${esc(p.who)}</div><div class="m">${p.kind} · ${p.mode}</div></div><span class="money">${p.kind==="refund"?"−":""}${inr(p.amt)}</span></div>`).join("")||`<p class="sub">${t("noneYet")}</p>`}</div></div>
+  <div class="card"><h3>${t("moneyOut")}</h3><div class="list">${cout.map(c=>`<div class="li"><div class="grow"><div class="t">${esc(c.cat)}</div><div class="m">${c.mode}</div></div><span class="money">${inr(c.amt)}</span></div>`).join("")||`<p class="sub">${t("noneYet")}</p>`}</div></div>
+  <div class="card"><h3>${t("dayClose")}</h3><table class="bill"><tr><td>${L?"शुरुआती कैश":"Opening cash"}</td><td class="money">${inr(opening)}</td></tr><tr><td>+ ${L?"कैश आया":"Cash received"}</td><td class="money">${inr(by("cash")+otherIn)}</td></tr><tr><td>− ${L?"कैश ख़र्च":"Cash spent"}</td><td class="money">${inr(outs)}</td></tr>
+  <tr class="tot"><td>${t("closing")}</td><td class="money">${inr(drawer)}</td></tr></table>
+  <label style="margin-top:8px">${L?"गल्ले में गिना":"Counted in drawer"} ₹<input id="counted" inputmode="numeric" type="number" placeholder="${drawer}"></label><p class="sub" id="variance"></p></div>`;
+},
+dash(){
+  if(S.role!=="owner")return `<p class="warn">${t("noAccess")}</p>`;
+  const tot=S.units.filter(u=>u.hk!=="blocked").length;
+  const occ=S.units.filter(u=>unitStatus(u).s==="occupied").length;
+  const tom=addDays(TODAY,1),occT=S.units.filter(u=>["occupied","reserved"].includes(unitStatus(u,tom).s)).length;
+  const coll=S.bookings.flatMap(b=>b.payments).filter(p=>p.date===TODAY).reduce((a,p)=>a+(p.kind==="refund"?-p.amt:p.amt),0);
+  const dues=S.bookings.filter(b=>b.status==="in").reduce((a,b)=>a+Math.max(0,bill(b).bal),0);
+  const arr=S.bookings.filter(b=>b.status==="reserved"&&b.arrive===TODAY),dep=S.bookings.filter(b=>b.status==="in"&&b.depart<=TODAY);
+  const pres=S.staff.filter(s=>s.att[TODAY]).length,dirty=S.units.filter(u=>u.hk==="dirty").length;
+  const pct=x=>tot?Math.round(x/tot*100):0;
+  return `<div><h2>${L?"आज का हाल":"Today at a glance"}</h2><p class="sub">${L?"होटल पर न हों तब भी फ़ोन पर पूरा हिसाब।":"The whole picture on your phone, even when you're not at the hotel."}</p></div>
+  <div class="stats">
+   <div class="stat"><b>${pct(occ)}%</b><span>${t("occToday")} · ${occ}/${tot}</span></div>
+   <div class="stat"><b>${pct(occT)}%</b><span>${t("occTom")} · ${occT}/${tot}</span></div>
+   <div class="stat"><b>${inr(coll)}</b><span>${t("collToday")}</span></div>
+   <div class="stat"><b style="color:var(--occ)">${inr(dues)}</b><span>${t("dues")}</span></div>
+   <div class="stat"><b>${pres}/${S.staff.length}</b><span>${t("staffPresent")}</span></div>
+   <div class="stat"><b style="color:${dirty?"var(--clean)":"inherit"}">${dirty}</b><span>${t("notCleaned")}</span></div></div>
+  <div class="card"><h3>${t("arrivals")} (${arr.length})</h3><div class="list">${arr.map(b=>`<div class="li"><div class="grow"><div class="t">${esc(b.guest.name)}</div><div class="m">${b.unitIds.map(id=>esc(unitById(id).code)).join(", ")} · ${SRC_L[b.source][L]}</div></div><span class="tag s-reserved">${t("reserved")}</span></div>`).join("")||`<p class="sub">${t("noneYet")}</p>`}</div></div>
+  <div class="card"><h3>${t("departures")} (${dep.length})</h3><div class="list">${dep.map(b=>{const x=bill(b);return `<div class="li"><div class="grow"><div class="t">${esc(b.guest.name)}</div><div class="m">${b.unitIds.map(id=>esc(unitById(id).code)).join(", ")}</div></div>${x.bal>0?`<span class="tag red">${t("balance")} ${inr(x.bal)}</span>`:""}</div>`}).join("")||`<p class="sub">${t("noneYet")}</p>`}</div></div>`;
+},
+setup(){
+  const h=S.hotel;
+  return `<div class="card" style="border-color:var(--brand)"><h3>${t("demoMode")}</h3><p class="sub">${t("demoHelp")}</p>
+   <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+   <label>${t("hotelName")}<input id="dName" value="${esc(h.name)}"></label>
+   <label>${t("city")}<input id="dCity" value="${esc(h.city)}"></label>
+   <label>${t("template")}<select id="dTpl">${Object.entries(TEMPLATES).map(([k,v])=>`<option value="${k}" ${h.tpl===k?"selected":""}>${L?v.hi:v.en}</option>`).join("")}</select></label>
+   <div><div class="sub" style="font-weight:600;margin-bottom:4px">${t("colour")}</div><div class="swatches">${COLORS.map(c=>`<button class="sw ${h.color===c?"on":""}" style="background:${c}" data-c="${c}" aria-label="${c}"></button>`).join("")}</div></div>
+   <div class="two"><button class="btn" data-act="makeDemo">${t("makeDemo")}</button><button class="btn ghost" data-act="reset">${t("reset")}</button></div></div></div>
+  ${S.role==="owner"?`<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>${L?"प्रॉपर्टी सेटअप":"Property setup"}</h3>
+   <label class="row" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="gstOn" style="width:auto" ${h.gstOn?"checked":""}> ${t("gstOn")}</label>
+   <label>GSTIN<input id="gstin" value="${esc(h.gstin)}"></label>
+   <label>${t("upi")}<input id="upiId" value="${esc(h.upi)}"></label>
+   <label>${t("checkoutRule")}<select id="coRule"><option value="24h" ${h.checkout==="24h"?"selected":""}>${L?"24 घंटे चेक-आउट":"24-hour checkout"}</option><option value="11" ${h.checkout==="11"?"selected":""}>${L?"सुबह 11 बजे":"11 AM fixed"}</option></select></label>
+   <div><div class="sub" style="font-weight:600">${t("slabs")}</div>
+   <table class="bill">${S.slabs.map((s,i)=>`<tr><td>${s.upto===null?(L?"इससे ऊपर":"Above"):(L?"₹"+s.upto+" तक/रात":"Up to ₹"+s.upto+"/night")}</td><td><input type="number" data-slab="${i}" value="${s.rate}" style="width:70px;padding:4px 6px"> %</td></tr>`).join("")}</table>
+   <p class="sub">${L?"22 सितंबर 2025 से: ₹7,500 तक 5% (ITC नहीं), उससे ऊपर 18%। लॉन्च से पहले CA से पक्का करें।":"From 22 Sep 2025: 5% up to ₹7,500 (no ITC), 18% above. Confirm with a CA before launch."}</p></div>
+   <div><div class="sub" style="font-weight:600">${t("peak")}</div>${S.overrides.map(o=>`<p class="sub">${fmtD(o.from)}–${fmtD(o.to)} · ${esc(o.label)} · +${o.pct}%</p>`).join("")}</div>
+   <div><div class="sub" style="font-weight:600">${L?"कमरों के प्रकार":"Room types"}</div>${S.types.map(x=>`<div class="row between"><span>${esc(x.name)}</span><span class="money">${inr(x.tariff)}</span></div>`).join("")}</div>
+   </div>`:""}
+  <p class="note">${L?"यह डेमो है: डेटा सिर्फ़ इसी फ़ोन/ब्राउज़र में रहता है। असली ऐप में हर होटल का डेटा अलग, सुरक्षित सर्वर (मुंबई) पर।":"This is a demo: data stays in this phone/browser only. In the real app each hotel's data is separate, on a secure server in Mumbai."}</p>`;
+}};
+
+/* ---------------- actions ---------------- */
+document.addEventListener("click",e=>{
+  const g=s=>e.target.closest(s);let el;
+  if(el=g("[data-f]")){filter=el.dataset.f;render();return}
+  if(el=g("[data-u]")){roomSheet(unitById(el.dataset.u));return}
+  if(el=g("[data-ready]")){unitById(el.dataset.ready).hk="ready";toast(t("saved"));render();return}
+  if(el=g("[data-formc]")){S.bookings.find(b=>b.id===el.dataset.formc).guest.formFiled=true;render();return}
+  if(el=g("[data-in]")){S.staff.find(s=>s.id===el.dataset.in).att[TODAY]={in:new Date().toTimeString().slice(0,5),out:""};render();return}
+  if(el=g("[data-out]")){S.staff.find(s=>s.id===el.dataset.out).att[TODAY].out=new Date().toTimeString().slice(0,5);render();return}
+  if(el=g("[data-adv]")){advSheet(S.staff.find(s=>s.id===el.dataset.adv));return}
+  if(el=g("[data-c]")){S.hotel.color=el.dataset.c;render();return}
+  if(el=g("[data-act]")){const a=el.dataset.act;
+    if(a==="newBooking")bookingSheet();
+    if(a==="addExp")expSheet();
+    if(a==="copyReg")copyText(regCsv());
+    if(a==="makeDemo"){const n=$("#dName").value.trim()||"Hotel",c=$("#dCity").value.trim()||"Ujjain";const role=S.role;S=seed(n,c,$("#dTpl").value,S.hotel.color);S.role=role;S.tab="board";filter="all";render();toast("✓ "+n)}
+    if(a==="reset"){const h=S.hotel,role=S.role;S=seed(h.name,h.city,h.tpl,h.color);S.role=role;S.tab="board";render();toast(t("reset"))}
+  }
+});
+document.addEventListener("change",e=>{const x=e.target;
+  if(x.dataset.assign){S.hkAssign[x.dataset.assign]=x.value;render()}
+  if(x.id==="gstOn"){S.hotel.gstOn=x.checked;persist()}
+  if(x.id==="gstin"){S.hotel.gstin=x.value;persist()}
+  if(x.id==="upiId"){S.hotel.upi=x.value;persist()}
+  if(x.id==="coRule"){S.hotel.checkout=x.value;persist()}
+  if(x.dataset.slab){S.slabs[+x.dataset.slab].rate=+x.value||0;persist()}
+});
+document.addEventListener("input",e=>{if(e.target.id==="counted"){const v=$("#variance");const exp=+e.target.placeholder,c=+e.target.value;v.textContent=e.target.value===""?"":c===exp?"✓ "+(L?"हिसाब मिल गया":"Matches"):(L?"अंतर ":"Difference ")+inr(c-exp)}});
+function copyText(s){const done=()=>toast(t("copied"));try{navigator.clipboard.writeText(s).then(done,()=>fallback())}catch(e){fallback()}
+  function fallback(){sheet(`<h3>${t("copyCsv")}</h3><textarea rows="10" readonly id="cpy">${esc(s)}</textarea>`,el=>{const ta=el.querySelector("#cpy");ta.focus();ta.select()})}}
+function regCsv(){return ["No,Date in,Name,Mobile,City,Adults,Kids,ID type,ID last4,Room,Foreign,Out"].concat(S.bookings.filter(b=>b.status!=="reserved").map(b=>[b.no,b.arrive,b.guest.name,b.guest.phone,b.guest.city,b.guest.adults,b.guest.kids,b.guest.idType,b.guest.idLast4,b.unitIds.map(id=>unitById(id).code).join(" "),b.guest.foreign?"Y":"N",b.outAt||""].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(","))).join("\n")}
+
+function waRow(b){return `<div class="row">${[["confirm",t("waConfirm")],["loc",t("waLoc")],["remind",t("waRemind")]].map(([k,l])=>`<a class="btn wa sm" target="_blank" rel="noopener" href="${waLink(b.guest.phone,msg(k,b))}">${l}</a>`).join("")}</div><p class="sub">${t("waNote")}</p>`}
+
+function roomSheet(u){const x=unitStatus(u),ty=typeOf(u);
+  let body=`<div class="row between"><h2>${t("room")} ${esc(u.code)}</h2><span class="tag s-${x.s}" style="font-size:13px">${t(x.s)}</span></div><p class="sub">${esc(ty.name)} · ${inr(ty.tariff)}/${L?"रात":"night"}</p>`;
+  if(x.s==="vacant")body+=`<button class="btn block" data-go="ci">${t("checkin")}</button><button class="btn ghost block" data-go="rs">${t("reserve")}</button><button class="btn ghost block" data-go="bl">${t("block")}</button>`;
+  if(x.s==="cleaning")body+=`<button class="btn block" data-go="rd">✓ ${t("markReady")}</button><button class="btn ghost block" data-go="ci">${t("checkin")}</button>`;
+  if(x.s==="blocked")body+=`<button class="btn block" data-go="ub">${t("unblock")}</button>`;
+  if(x.s==="reserved"){const b=x.b;body+=`<div class="card"><b>${esc(b.guest.name)}</b><div class="sub">${esc(b.guest.phone)} · ${fmtD(b.arrive)}→${fmtD(b.depart)} · ${SRC_L[b.source][L]} · ${t("advance").replace(" ₹","")} ${inr(bill(b).paid)}</div></div>${waRow(b)}<button class="btn block" data-go="cib">${t("checkin")}</button>`}
+  if(x.s==="occupied"){const b=x.b,bl=bill(b);body+=`<div class="card"><b>${esc(b.guest.name)}${b.guest.foreign?" 🌐":""}</b><div class="sub">${esc(b.guest.phone)} · ${esc(b.guest.city)} · ${b.guest.adults}+${b.guest.kids} · ${fmtD(b.arrive)}→${fmtD(b.depart)}</div>
+    ${S.role==="owner"||S.role==="front"?`<div class="row between" style="margin-top:6px"><span>${t("paid")} <span class="money">${inr(bl.paid)}</span></span><span>${bl.bal>0?t("balance")+" <span class='money'>"+inr(bl.bal)+"</span>":""}</span></div>`:""}
+    ${b.guest.photo&&S.role==="owner"?`<img class="photo" src="${b.guest.photo}" alt="ID">`:""}</div>${waRow(b)}
+    <button class="btn block" data-go="co">${t("checkout")}</button><button class="btn ghost block" data-go="ex">+ ${t("extraAdd")}</button>`}
+  sheet(body,el=>el.onclick=e=>{const go=e.target.closest("[data-go]")?.dataset.go;if(!go)return;
+    if(go==="ci")checkinSheet(u);if(go==="cib")checkinSheet(u,x.b);if(go==="rs")bookingSheet(u);
+    if(go==="bl"){u.hk="blocked";closeSheet();render()}if(go==="ub"||go==="rd"){u.hk="ready";closeSheet();render()}
+    if(go==="co")checkoutSheet(x.b);if(go==="ex")extraSheet(x.b)});
+}
+function seg(id,opts,val){return `<div class="seg" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${v===val?"on":""}">${l}</button>`).join("")}</div>`}
+function bindSeg(el){el.querySelectorAll(".seg").forEach(s=>s.onclick=e=>{const b=e.target.closest("button");if(!b)return;s.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));s.dataset.val=b.dataset.v})}
+const segVal=(el,id)=>{const s=el.querySelector("#"+id);return s.dataset.val||s.querySelector(".on")?.dataset.v};
+const MODES=[["cash","Cash"],["upi","UPI"],["card","Card"]];
+
+function checkinSheet(u,b){const ty=typeOf(u),g=b?b.guest:{};
+  sheet(`<h2>${t("checkin")} · ${esc(u.code)}</h2>
+  <label>${t("guestName")}<input id="gName" value="${esc(g.name||"")}" autocomplete="off"></label>
+  <div class="two"><label>${t("phone")}<input id="gPhone" inputmode="tel" value="${esc(g.phone||"")}"></label><label>${t("city")}<input id="gCity" value="${esc(g.city||"")}"></label></div>
+  <label>${t("address")}<input id="gAddr"></label>
+  <div class="three"><label>${t("adults")}<input id="gA" type="number" min="1" value="${g.adults||2}"></label><label>${t("kids")}<input id="gK" type="number" min="0" value="${g.kids||0}"></label><label>${t("nights")}<input id="gN" type="number" min="1" value="${b?diffDays(b.arrive,b.depart):1}"></label></div>
+  <label>${t("purpose")}<select id="gP">${PURPOSES.map(p=>`<option>${p}</option>`).join("")}</select></label>
+  <div class="two"><label>${t("idType")}<select id="gIdT">${IDTYPES.map(p=>`<option>${p}</option>`).join("")}</select></label><label>${t("idNo")}<input id="gIdN" autocomplete="off"></label></div>
+  <label class="btn ghost" style="text-align:center;flex-direction:row;justify-content:center;color:var(--ink)">📷 ${t("takePhoto")}<input id="gPhoto" type="file" accept="image/*" capture="environment" hidden></label>
+  <img id="gPrev" class="photo" hidden alt="ID preview">
+  <label class="row" style="flex-direction:row;color:var(--ink);font-weight:500"><input type="checkbox" id="gCons" style="width:auto"> ${t("consent")}</label>
+  <label class="row" style="flex-direction:row;color:var(--ink);font-weight:500"><input type="checkbox" id="gFor" style="width:auto" ${g.foreign?"checked":""}> 🌐 ${t("foreign")} (Form-III / C)</label>
+  <div class="two"><label>${t("tariff")}<input id="gT" type="number" value="${b?b.tariff:ty.tariff}"></label><label>${t("advance")}<input id="gAdv" type="number" value="${b?0:ty.tariff}"></label></div>
+  ${seg("gMode",MODES,"upi")}
+  ${b?`<p class="sub">${t("paid")}: ${inr(bill(b).paid)}</p>`:""}
+  <button class="btn block" id="gSave">✓ ${t("checkin")}</button>`,el=>{bindSeg(el);let photo=g.photo||"";
+   el.querySelector("#gPhoto").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const img=new Image(),rd=new FileReader();rd.onload=()=>{img.onload=()=>{const c=document.createElement("canvas"),k=Math.min(1,640/img.width);c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);photo=c.toDataURL("image/jpeg",.6);const p=el.querySelector("#gPrev");p.src=photo;p.hidden=false};img.src=rd.result};rd.readAsDataURL(f)};
+   el.querySelector("#gSave").onclick=()=>{const v=id=>el.querySelector("#"+id).value.trim();
+     if(!v("gName")||!v("gPhone")){toast(t("needName"));return}
+     if(photo&&!el.querySelector("#gCons").checked){toast(t("consentNeed"));return}
+     const guest={name:v("gName"),phone:v("gPhone"),city:v("gCity"),address:v("gAddr"),adults:+v("gA")||1,kids:+v("gK")||0,purpose:v("gP"),idType:v("gIdT"),idLast4:v("gIdN").slice(-4)||"----",photo,consent:el.querySelector("#gCons").checked,foreign:el.querySelector("#gFor").checked,formFiled:false};
+     const adv=+v("gAdv")||0,mode=segVal(el,"gMode");
+     if(b){Object.assign(b.guest,guest);b.status="in";b.arrive=TODAY;b.depart=addDays(TODAY,+v("gN")||1);b.tariff=+v("gT")||b.tariff;if(adv)b.payments.push({id:uid(),amt:adv,mode,date:TODAY,kind:"advance"})}
+     else{const nb={id:uid(),no:Math.max(100,...S.bookings.map(x=>x.no))+1,guest,unitIds:[u.id],arrive:TODAY,depart:addDays(TODAY,+v("gN")||1),tariff:+v("gT")||ty.tariff,source:"walk_in",status:"in",extras:[],discount:0,payments:[],createdAt:TODAY};if(adv)nb.payments.push({id:uid(),amt:adv,mode,date:TODAY,kind:"advance"});S.bookings.push(nb)}
+     u.hk="ready";closeSheet();render();toast("✓ "+guest.name+" · "+u.code)}})}
+
+function bookingSheet(u){const vac=S.units.filter(x=>x.hk!=="blocked");
+  sheet(`<h2>${t("reserve")}</h2>
+  <label>${t("guestName")}<input id="bName"></label><label>${t("phone")}<input id="bPhone" inputmode="tel"></label>
+  <div class="two"><label>${t("arrive")}<input id="bA" type="date" value="${addDays(TODAY,1)}"></label><label>${t("depart")}<input id="bD" type="date" value="${addDays(TODAY,2)}"></label></div>
+  <label>${t("room")}<select id="bU">${vac.map(x=>`<option value="${x.id}" ${u&&u.id===x.id?"selected":""}>${esc(x.code)} · ${esc(typeOf(x).name)} · ${inr(typeOf(x).tariff)}</option>`).join("")}</select></label>
+  <label>${t("source")}<select id="bS">${SOURCES.map(s=>`<option value="${s}">${SRC_L[s][L]}</option>`).join("")}</select></label>
+  <div class="two"><label>${t("advance")}<input id="bAdv" type="number" value="1000"></label><div><div class="sub" style="font-weight:600;margin-bottom:4px">${t("mode")}</div>${seg("bMode",MODES,"upi")}</div></div>
+  <p class="note">${L?"OYO/MMT की बुकिंग यहाँ हाथ से डालें। ऑटो-सिंक बाद में (पेड ऐड-ऑन)।":"Enter OYO/MMT bookings by hand here. Auto-sync comes later as a paid add-on."}</p>
+  <button class="btn block" id="bSave">${t("save")}</button>`,el=>{bindSeg(el);el.querySelector("#bSave").onclick=()=>{const v=id=>el.querySelector("#"+id).value.trim();
+    if(!v("bName")||!v("bPhone")){toast(t("needName"));return}
+    const unit=unitById(v("bU")),adv=+v("bAdv")||0;
+    const nb={id:uid(),no:Math.max(100,...S.bookings.map(x=>x.no))+1,guest:{name:v("bName"),phone:v("bPhone"),city:"",adults:2,kids:0,purpose:"",idType:"",idLast4:"",photo:"",foreign:false},unitIds:[unit.id],arrive:v("bA"),depart:v("bD")>v("bA")?v("bD"):addDays(v("bA"),1),tariff:nightRateFor(unit),source:v("bS"),status:"reserved",extras:[],discount:0,payments:adv?[{id:uid(),amt:adv,mode:segVal(el,"bMode"),date:TODAY,kind:"advance"}]:[],createdAt:TODAY};
+    S.bookings.push(nb);closeSheet();render();
+    sheet(`<h2>✓ ${t("saved")}</h2><p>${esc(nb.guest.name)} · ${esc(unit.code)} · ${fmtD(nb.arrive)}→${fmtD(nb.depart)}</p>${waRow(nb)}`)}})}
+const nightRateFor=u=>typeOf(u).tariff;
+
+function extraSheet(b){sheet(`<h2>${t("extraAdd")}</h2>
+  <label>${L?"किस चीज़ का":"Item"}<select id="xK">${["Food","Laundry","Extra bed","Late checkout","Other"].map(k=>`<option>${k}</option>`).join("")}</select></label>
+  <label>₹<input id="xA" type="number" value="300"></label><button class="btn block" id="xS">${t("save")}</button>`,el=>el.querySelector("#xS").onclick=()=>{b.extras.push({id:uid(),kind:el.querySelector("#xK").value,amt:+el.querySelector("#xA").value||0});closeSheet();render();toast(t("saved"))})}
+
+function checkoutSheet(b){
+  const draw=el=>{const x=bill(b),u=b.unitIds.map(id=>unitById(id).code).join(", ");const showTot=S.role==="owner"||S.role==="front";
+    el.querySelector("#coBody").innerHTML=`<table class="bill">
+      <tr><td>${t("roomRent")} · ${x.nights} ${L?"रात":"night(s)"} × ${b.unitIds.length}<div class="sub">${x.lines.map(l=>`${fmtD(l.d)} ${inr(l.r)}${l.r!==b.tariff*b.unitIds.length?" ↑":""}`).join(" · ")}</div></td><td class="money">${inr(x.room)}</td></tr>
+      ${b.extras.map(e=>`<tr><td>${esc(e.kind)}</td><td class="money">${inr(e.amt)}</td></tr>`).join("")}
+      ${b.discount?`<tr><td>${L?"छूट":"Discount"}</td><td class="money">−${inr(b.discount)}</td></tr>`:""}
+      ${S.hotel.gstOn?`<tr><td>${t("gst")} ${x.rate}% <span class="sub">(CGST ${x.rate/2}% + SGST ${x.rate/2}%) · SAC 996311</span></td><td class="money">${inr(x.gst)}</td></tr>`:`<tr><td colspan="2" class="sub">${L?"GST नहीं (होटल रजिस्टर्ड नहीं)":"No GST (hotel not registered)"}</td></tr>`}
+      <tr class="tot"><td>${t("total")}</td><td class="money">${inr(x.total)}</td></tr>
+      ${b.payments.map(p=>`<tr><td class="sub">${p.kind} · ${p.mode} · ${fmtD(p.date)}</td><td class="money sub">${p.kind==="refund"?"+":"−"}${inr(p.amt)}</td></tr>`).join("")}
+      <tr class="tot"><td>${x.bal>=0?t("balance"):t("refund")}</td><td class="money" style="color:${x.bal>0?"var(--occ)":"var(--vacant)"}">${inr(Math.abs(x.bal))}</td></tr></table>
+      ${x.bal>0&&S.hotel.upi?`<div class="row" style="gap:12px;margin-top:8px"><div class="qr" id="qr"></div><div class="sub">${t("pay")}<br><b class="money" style="color:var(--ink)">${esc(S.hotel.upi)}</b><br>${inr(x.bal)}</div></div>`:""}`;
+    if(x.bal>0&&window.QRCode){const q=el.querySelector("#qr");q.innerHTML="";try{new QRCode(q,{text:upiUrl(x.bal,"Room "+u),width:104,height:104,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}
+    el.querySelector("#coPayAmt").value=Math.max(0,x.bal);
+    el.querySelector("#coFinish").textContent=x.bal>0?`${t("finish")} (${t("balance")} ${inr(x.bal)})`:x.bal<0?`${t("finish")} + ${t("refund")} ${inr(-x.bal)}`:t("finish");
+  };
+  sheet(`<h2>${t("checkout")} · ${b.unitIds.map(id=>esc(unitById(id).code)).join(", ")}</h2><p class="sub">${esc(b.guest.name)} · ${fmtD(b.arrive)} → ${fmtD(TODAY>b.arrive?TODAY:addDays(b.arrive,1))}</p>
+   <div class="card" id="coBody"></div>
+   <div class="two"><label>${t("discount")}<input id="coDisc" type="number" value="${b.discount||0}"></label><label>${t("collect")} ₹<input id="coPayAmt" type="number"></label></div>
+   ${seg("coMode",MODES,"upi")}
+   <div class="two"><button class="btn ghost" id="coPay">+ ${t("collect")}</button><button class="btn ghost" id="coEx">+ ${t("extraAdd")}</button></div>
+   <button class="btn block" id="coFinish"></button>
+   <a class="btn wa block" id="coWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">${t("waBill")}</a>
+   <p class="sub">${L?"बिल नं. हर साल 1 अप्रैल से फिर 1 से शुरू (वित्त वर्ष ":"Invoice numbers restart every 1 April (financial year "}${fy(TODAY)}).</p>`,el=>{bindSeg(el);
+   const upd=()=>{draw(el);el.querySelector("#coWa").href=waLink(b.guest.phone,msg("bill",b))};upd();
+   el.querySelector("#coDisc").oninput=e=>{b.discount=Math.max(0,+e.target.value||0);draw(el);el.querySelector("#coWa").href=waLink(b.guest.phone,msg("bill",b))};
+   el.querySelector("#coPay").onclick=()=>{const a=+el.querySelector("#coPayAmt").value||0;if(a>0){b.payments.push({id:uid(),amt:a,mode:segVal(el,"coMode"),date:TODAY,kind:"payment"});upd();toast("✓ "+inr(a))}};
+   el.querySelector("#coEx").onclick=()=>extraSheet(b);
+   el.querySelector("#coFinish").onclick=()=>{const x=bill(b);if(x.bal<0)b.payments.push({id:uid(),amt:-x.bal,mode:"cash",date:TODAY,kind:"refund"});
+     b.invoiceNo=b.invoiceNo||nextInv(S,TODAY);b.status="out";b.outAt=TODAY;b.unitIds.forEach(id=>unitById(id).hk="dirty");
+     render();sheet(`<h2>✓ ${b.invoiceNo}</h2><p>${esc(b.guest.name)} · ${L?"कमरा सफ़ाई में गया":"Room moved to Cleaning"}</p>
+       <a class="btn wa block" target="_blank" rel="noopener" style="text-align:center;text-decoration:none" href="${waLink(b.guest.phone,msg("bill",b))}">${t("waBill")}</a>`)}})}
+
+function expSheet(){sheet(`<h2>${t("addExp")}</h2><label>${L?"किस चीज़ का":"For"}<select id="eC">${["Milk & tea","Laundry (dhobi)","Electricity","Groceries","Repairs","Staff advance","Other"].map(x=>`<option>${x}</option>`).join("")}</select></label>
+  <label>₹<input id="eA" type="number" value="500"></label>${seg("eM",MODES.slice(0,2),"cash")}<button class="btn block" id="eS">${t("save")}</button>`,
+  el=>{bindSeg(el);el.querySelector("#eS").onclick=()=>{S.cash.push({id:uid(),date:TODAY,dir:"out",cat:el.querySelector("#eC").value,amt:+el.querySelector("#eA").value||0,mode:segVal(el,"eM")});closeSheet();render();toast(t("saved"))}})}
+function advSheet(s){sheet(`<h2>${t("giveAdv")} · ${esc(s.name)}</h2><label>₹<input id="aA" type="number" value="1000"></label><button class="btn block" id="aS">${t("save")}</button>
+  <div class="list">${s.ledger.map(l=>`<div class="li"><div class="grow">${l.kind} · ${fmtD(l.date)}</div><span class="money">${inr(l.amt)}</span></div>`).join("")}</div>`,
+  el=>el.querySelector("#aS").onclick=()=>{const a=+el.querySelector("#aA").value||0;s.ledger.push({id:uid(),date:TODAY,kind:"advance",amt:a});S.cash.push({id:uid(),date:TODAY,dir:"out",cat:"Staff advance · "+s.name,amt:a,mode:"cash"});closeSheet();render();toast(t("saved"))})}
+
+render();
+</script>
+
+</body></html>

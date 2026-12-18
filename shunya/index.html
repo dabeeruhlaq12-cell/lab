@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Shunya</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one full-screen field, one circle that breathes, no words once it starts. Deliberately single-theme: night ink. */
+:root{--bg:#0e0d0c;--ink:#efe6d4;--dim:#7d746a;--glow:#c9962b;color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,serif;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.field{position:fixed;inset:0;display:grid;place-items:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.orb{width:min(62vmin,420px);aspect-ratio:1;border-radius:50%;transform:scale(.45);
+  background:radial-gradient(circle at 50% 45%,rgba(239,230,212,.16),rgba(239,230,212,.04) 60%,transparent 70%);
+  box-shadow:0 0 0 1.5px rgba(239,230,212,.55),0 0 80px rgba(201,150,43,.18);transition:transform 4s cubic-bezier(.45,0,.55,1),box-shadow 4s ease}
+.intro{position:fixed;left:0;right:0;bottom:calc(10vh + env(safe-area-inset-bottom,0px));text-align:center;color:var(--dim);font-size:15px;transition:opacity 1.2s;padding:0 16px}
+.intro b{color:var(--ink);font-weight:400;letter-spacing:.12em;text-transform:uppercase;font-size:13px;display:block;margin-bottom:6px}
+.done .intro{opacity:1}
+.running .intro{opacity:0}
+.end{position:fixed;inset:auto 0 calc(10vh + env(safe-area-inset-bottom,0px));text-align:center;color:var(--dim);opacity:0;transition:opacity 3s}
+.ended .end{opacity:1}
+@media (prefers-reduced-motion:reduce){.orb{transition:opacity 4s ease;transform:scale(.8)!important}}
+</style>
+<div class="field" id="field"><div class="orb" id="orb" aria-hidden="true"></div></div>
+<div class="intro" id="intro"><b>Shunya</b>Tap anywhere. Breathe with the circle. Notice the stillness at the top and at the bottom. Tap again to stop.</div>
+<div class="end" id="end">Stay here as long as you like.</div>
+<script>
+// in 4 · rest at the top 2 · out 6 · rest at the bottom 2  (the two gaps from the Vigyan Bhairav)
+const orb=document.getElementById("orb"), body=document.body;
+const PHASES=[[4000,1,"in"],[2000,1,"hold"],[6000,.45,"out"],[2000,.45,"hold"]];
+let run=false,timer=null,i=0,started=0,ctx=null,gain=null;
+const SESSION=7*60*1000;
+function tone(dir,ms){ if(!ctx) return; const t=ctx.currentTime; gain.gain.cancelScheduledValues(t);
+  gain.gain.setValueAtTime(gain.gain.value,t); gain.gain.linearRampToValueAtTime(dir==="in"?0.05:dir==="out"?0.012:gain.gain.value,t+ms/1000); }
+function step(){
+  if(!run) return;
+  if(Date.now()-started>SESSION){ stop(true); return; }
+  const [ms,scale,kind]=PHASES[i%PHASES.length];
+  orb.style.transitionDuration=ms+"ms"; orb.style.transform=`scale(${scale})`;
+  orb.style.boxShadow=scale>.9?"0 0 0 1.5px rgba(239,230,212,.7),0 0 140px rgba(201,150,43,.32)":"0 0 0 1.5px rgba(239,230,212,.45),0 0 60px rgba(201,150,43,.12)";
+  tone(kind,ms); i++; timer=setTimeout(step,ms);
+}
+function start(){
+  run=true; i=0; started=Date.now(); body.className="running";
+  try{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), o2=ctx.createOscillator(); gain=ctx.createGain(); gain.gain.value=0;
+    o.type="sine"; o.frequency.value=110; o2.type="sine"; o2.frequency.value=165.5; o.connect(gain); o2.connect(gain); gain.connect(ctx.destination); o.start(); o2.start(); }catch(e){ ctx=null; }
+  try{ document.documentElement.requestFullscreen?.().catch(()=>{}); }catch(e){}
+  try{ navigator.wakeLock?.request("screen").catch(()=>{}); }catch(e){}
+  step();
+}
+function stop(ended){
+  run=false; clearTimeout(timer); orb.style.transitionDuration="3000ms"; orb.style.transform="scale(.6)";
+  try{ if(gain){ gain.gain.linearRampToValueAtTime(0,ctx.currentTime+2); } }catch(e){}
+  body.className=ended?"ended":"done";
+}
+document.addEventListener("click",()=>run?stop(false):start());
+document.addEventListener("keydown",e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); run?stop(false):start(); } });
+</script>
+
+</body></html>

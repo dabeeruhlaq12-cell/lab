@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI vs India Inc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a survey map of a market being redrawn, plain and evidence-first, no doom.
+   IDEA: India Inc as a 3D city; AI either eats a building's billable work or feeds it.
+   PICTURE: six districts of company towers; magenta towers lose work to AI, sea-blue towers gain it; Claude links carry a beacon.
+   COLOUR and TYPE: survey map: land #fbfbf2, sea #bfe3ee, contour brown, ink, magenta route colour; Overpass.
+   LAYOUT: the map full bleed with a legend panel like a map's margin; then the 2026 timeline, the mechanism, and moves. */
+:root{color-scheme:light dark;--land:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#123544);--ink:light-dark(#13242e,#e8f0f2);--mute:light-dark(#53636c,#93a8b2);--brown:#a8551b;--mag:#d6127e;--blue:light-dark(#1a7fa0,#5cc3e3);--panel:light-dark(#ffffff,#132a35);--line:light-dark(#d9dccf,#24414f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.06;text-wrap:balance;font-weight:800}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+.band{padding:clamp(22px,3.6vw,48px) max(4vw,16px);max-width:1280px;margin:0 auto}
+.top h1{font-size:clamp(30px,4.6vw,50px)}
+.top p{margin:10px 0 0;max-width:70ch;font-size:17px}
+.top p b{color:var(--mag)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;background:var(--sea);border-block:1px solid var(--line)}
+.map{position:relative;min-height:clamp(420px,62vh,640px);touch-action:none;cursor:grab}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.dl{position:absolute;transform:translate(-50%,-50%);font:800 13px Overpass,sans-serif;color:var(--brown);background:color-mix(in srgb,var(--land) 85%,transparent);padding:2px 8px;border-radius:4px;pointer-events:none;white-space:nowrap}
+.ctrl{position:absolute;left:14px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 28px)}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ink);background:var(--land);font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--land)}
+.hint{position:absolute;left:14px;bottom:10px;font-size:12px;color:var(--mute)}
+.legend{background:var(--land);border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:12px;max-height:clamp(420px,62vh,640px);overflow:auto}
+.key{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}
+.score{display:flex;gap:3px}
+.score i{width:18px;height:8px;border-radius:2px;background:var(--line)}
+.card h3{font-size:24px}
+.card .dist{font-size:13px;color:var(--brown);font-weight:800}
+.card p{margin:8px 0 0;font-size:15px}
+.tier{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:4px;margin-top:8px}
+.t-now{background:var(--ink);color:var(--land)}.t-pl{border:1.5px solid var(--ink)}.t-sp{border:1.5px dashed var(--mute);color:var(--mute)}
+.ev{font-size:14px;border-left:3px solid var(--brown);padding-left:10px;margin-top:10px}
+.cl{color:var(--blue);font-weight:800;font-size:13px}
+.list{display:flex;flex-wrap:wrap;gap:6px}
+.list button{min-height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-size:13px}
+h2{font-size:clamp(24px,3.2vw,34px)}
+.tl{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.tl time{font-weight:800;color:var(--brown);white-space:nowrap}
+.mech{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:16px}
+.mech div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.mech b{display:block;font-size:18px;margin-bottom:4px}
+.moves li{margin:8px 0}
+.src{font-size:13px;color:var(--mute);margin-top:16px}
+@media(max-width:900px){.mapwrap{grid-template-columns:1fr}.legend{border-left:0;border-top:1px solid var(--line);max-height:none}}
+@media(max-width:600px){.tl li{grid-template-columns:1fr;gap:2px}.dl{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band top">
+  <h1>Which Indian companies will AI eat, and which will it feed?</h1>
+  <p>Short answer: <b>AI eats work that is billed by the hour or by the head</b>: coding, testing, back-office processing, support. It feeds the companies that sell <span style="color:var(--blue);font-weight:800">power, compute, cooling and outcomes</span>. Claude is at the centre of the story: Anthropic's January 2026 launch set off the worst day for Indian IT stocks since March 2020, and within weeks Infosys and later TCS signed up to sell Claude to their clients.</p>
+</section>
+
+<div class="mapwrap">
+  <div class="map" id="map">
+    <div class="ctrl">
+      <button class="chip" data-s="0.6">AI arrives slowly</button><button class="chip" data-s="1" aria-pressed="true">Base case</button><button class="chip" data-s="1.5">AI arrives fast</button>
+      <button class="chip" id="claudeBtn" aria-pressed="true">Claude links</button>
+    </div>
+    <div class="hint">Drag to rotate · scroll to zoom · tap a tower</div>
+  </div>
+  <aside class="legend">
+    <div class="key"><b>How to read the map</b>
+      <span><i style="background:var(--mag)"></i>AI eats into its work (taller = more exposed)</span>
+      <span><i style="background:#1a7fa0"></i>AI feeds its business (taller = bigger tailwind)</span>
+      <span><i style="background:#f2b705;border-radius:50%"></i>Beacon: direct Claude / Anthropic link</span>
+      <span style="color:var(--mute);font-size:13px">Heights are my rough judgement on a 1–5 scale, not a forecast. The scenario buttons scale them to show sensitivity.</span></div>
+    <div class="card" id="card" aria-live="polite"></div>
+    <div><b style="font-size:14px">Jump to</b><div class="list" id="jump" style="margin-top:6px"></div></div>
+  </aside>
+</div>
+
+<section class="band">
+  <h2>2026, the year Claude hit Dalal Street</h2>
+  <ol class="tl">
+    <li><time>30 Jan 2026</time><span>Anthropic expands Claude Cowork with 11 plugins that automate whole business workflows, including legal work.</span></li>
+    <li><time>4 Feb 2026</time><span>The Nifty IT index falls about 6–7% in a day, its worst since March 2020. Infosys drops more than 7%. BPO stocks fall too: eClerx nearly 10%, Info Edge (Naukri) about 7%.</span></li>
+    <li><time>16 Feb 2026</time><span>Anthropic opens its Bengaluru office. India is Claude's second-largest market, and Anthropic's India revenue has doubled since October 2025. Partnerships with Air India, CRED, Pratham and EkStep.</span></li>
+    <li><time>17 Feb 2026</time><span>Infosys partners with Anthropic: Claude and Claude Code go into its Topaz platform, starting with an Anthropic centre of excellence for telecom clients.</span></li>
+    <li><time>June 2026</time><span>Anthropic taps TCS, which sets up a business unit to deploy Claude for its clients.</span></li>
+    <li><time>Nov 2026</time><span>Nifty IT is still about 18% down for the year while the Nifty 50 trades near a nine-month high. Data-centre and power stocks have been some of 2026's biggest winners.</span></li>
+  </ol>
+</section>
+
+<section class="band">
+  <h2>The mechanism, in three moves</h2>
+  <div class="mech">
+    <div><b>1. Hours shrink</b>Indian IT and BPO earn by selling people-hours. If an agent writes, tests and fixes code, or processes a claim, clients pay for fewer hours. Maintenance and testing go first.</div>
+    <div><b>2. Prices reset</b>Clients ask for AI savings to be passed on. Contracts move from "per head" to "per outcome". Firms that price on outcomes can keep margin; those billing per head lose it.</div>
+    <div><b>3. New work appears</b>Someone has to modernise old systems, wire agents into banks and telcos, and run governance. That's why Infosys and TCS now resell Claude. The open question is whether new work grows faster than old work shrinks.</div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>If you're investing: scenarios, not tips</h2>
+  <ul class="moves">
+    <li><b>If AI capability keeps compounding fast</b>, pure head-count businesses (mid-tier BPO, testing shops) face the steepest re-rating. Picks-and-shovels (power equipment, data centres, cooling) benefit for as long as the build-out continues.</li>
+    <li><b>If adoption is slower than the hype</b>, IT stocks that already fell sharply could recover on cheaper valuations, and richly priced data-centre stocks have little room for a miss. Brokers already flag valuation as the biggest near-term risk there.</li>
+    <li><b>Signals to watch each quarter:</b> IT firms' headcount versus revenue, the share of deals priced on outcomes, AI revenue disclosed separately, and data-centre megawatts actually commissioned versus announced.</li>
+    <li><b>Breeze angle:</b> every data-centre megawatt needs cooling, and Blue Star and Voltas are already counted as indirect beneficiaries. That's the same industry as your tower ACs, at a different scale.</li>
+  </ul>
+  <p class="src">Sources: Business Today, Moneylife, Free Press Journal, Motilal Oswal (Feb 2026 sell-off); Anthropic and Outlook Business (Bengaluru office, 16 Feb 2026); TechCrunch, Business Standard, Anthropic (Infosys, 17 Feb 2026; TCS, June 2026); Kotak Neo (Nifty IT, Nov 2026); Economic Times/Nomura, Bajaj Broking, Gulf Times (data-centre beneficiaries); Outlook Business (BPO automation estimates). Not investment advice.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const D=[
+ {k:"it",n:"IT services: the pyramid",gx:-1,gz:-1},{k:"bpo",n:"Back office & BPO",gx:0,gz:-1},{k:"jobs",n:"Jobs & hiring",gx:1,gz:-1},
+ {k:"dc",n:"Data centres & compute",gx:-1,gz:1},{k:"pw",n:"Power & cooling",gx:0,gz:1},{k:"use",n:"Claude adopters",gx:1,gz:1}];
+const NOW="now",PL="pl",SP="sp";
+const C=[
+ {n:"Infosys",d:"it",s:-3,c:1,t:NOW,w:"Hit hardest on the day: fell more than 7% on 4 Feb 2026. Then flipped to partner: Claude and Claude Code now run inside Infosys Topaz, and its own engineers use Claude Code.",e:"If agents shrink maintenance hours faster than Topaz-plus-Claude work grows, revenue per client falls. If Infosys becomes the go-to Claude integrator for banks and telcos, it gets a new growth line."},
+ {n:"TCS",d:"it",s:-3,c:1,t:NOW,w:"India's largest IT firm. Fell about 7% on 4 Feb. In June 2026 Anthropic tapped TCS, which created a business unit to deploy Claude; its UK insurance arm Diligenta plans to use Claude for customer service.",e:"Scale helps it fund the AI shift, but its pyramid of junior engineers is exactly the work agents target first."},
+ {n:"HCLTech",d:"it",s:-3,c:1,t:NOW,w:"Fell 5–6% on 4 Feb. Partnered with OpenAI in 2025, then announced a Global Premier Partnership with Anthropic in October 2026 focused on agentic AI, cybersecurity and governance.",e:"Same pyramid exposure. Its bet is that being an AI reseller and integrator replaces lost hours."},
+ {n:"Wipro",d:"it",s:-3,c:0,t:NOW,w:"Fell about 4–5% on 4 Feb. Among the slowest growers of the large IT firms going into the AI shift.",e:"Weaker growth leaves less cushion if billable hours compress."},
+ {n:"Tech Mahindra",d:"it",s:-3,c:0,t:NOW,w:"Fell 5–6% on 4 Feb. Telecom-heavy client base, the same sector Infosys targets first with Claude.",e:"If telcos automate network operations with agents, Tech Mahindra competes for the integration work or loses the support hours."},
+ {n:"LTM (ex-LTIMindtree)",d:"it",s:-3,c:0,t:NOW,w:"Fell about 8% on 4 Feb, among the steepest.",e:"Mid-to-large firm exposure: similar mix of maintenance and new projects."},
+ {n:"Coforge",d:"it",s:-2,c:0,t:NOW,w:"Fell about 7.7% on 4 Feb, and again after Anthropic's IPO filing in October.",e:"Mid-caps with niche domains (insurance, travel) may adapt faster than giants, or get squeezed harder on price."},
+ {n:"Persistent",d:"it",s:-2,c:0,t:NOW,w:"Fell about 7.5% on 4 Feb.",e:"Product-engineering focus: some of its work is building AI products, which partly offsets the risk."},
+ {n:"eClerx",d:"bpo",s:-4,c:0,t:NOW,w:"Data processing and analytics outsourcing. Fell nearly 10% on 4 Feb, one of the biggest single-day hits.",e:"Rule-based data work is among the easiest for agents. If clients automate in-house, volumes shrink."},
+ {n:"Firstsource",d:"bpo",s:-3,c:0,t:PL,w:"Customer-experience and mortgage BPO. Its CEO says it will go on the offensive, taking share from rivals slow to adopt AI. Pure-play BPM firms had their best quarter for contract value in early 2026.",e:"One analyst estimate: BPO work is 40–50% automatable, against about 30% for software services. Winners will be firms that sell the automation themselves."},
+ {n:"Sagility",d:"bpo",s:-3,c:0,t:PL,w:"US healthcare back office (claims, payer services).",e:"Claims processing is a named target of the Infosys–Anthropic agents. High exposure, but healthcare rules slow adoption."},
+ {n:"HGS",d:"bpo",s:-4,c:0,t:PL,w:"Hinduja Global Solutions: call centres and back office, in a turnaround.",e:"Voice support is being replaced by AI agents fastest. Less financial room to reinvent."},
+ {n:"Info Edge (Naukri)",d:"jobs",s:-2,c:0,t:SP,w:"Fell about 7% on 4 Feb. Markets worried that if IT and BPO hire fewer freshers, India's biggest jobs site sees fewer paid listings.",e:"Speculative: hiring could shift to new AI roles rather than vanish. Watch IT fresher-hiring numbers."},
+ {n:"Anant Raj",d:"dc",s:4,c:0,t:PL,w:"Described as India's only listed pure-play data-centre firm; plans to grow to about 307 MW.",e:"Benefits if AI demand keeps filling Indian data centres. Execution and funding are the risks."},
+ {n:"Netweb",d:"dc",s:4,c:0,t:NOW,w:"Makes servers and supercomputing systems in India; a PLI beneficiary as hyperscalers want India-made servers.",e:"Direct AI hardware play. Valuations already price in a lot of growth."},
+ {n:"E2E Networks",d:"dc",s:3,c:0,t:PL,w:"Indian GPU cloud provider, in focus after Budget 2026.",e:"Gains if Indian firms rent local GPUs; competes with global clouds."},
+ {n:"Larsen & Toubro",d:"dc",s:3,c:0,t:NOW,w:"Builds data centres and their power systems; reported as the only Indian firm building Nvidia AI factories.",e:"AI is a growing slice of a huge, diversified order book."},
+ {n:"Bharti Airtel",d:"dc",s:2,c:0,t:PL,w:"Owns Nxtra, one of India's larger data-centre operators.",e:"Data centres are a small part of Airtel, so the effect is diluted."},
+ {n:"Reliance (Jio)",d:"dc",s:2,c:0,t:PL,w:"Named among data-centre and AI platform plays.",e:"Could be a big AI infrastructure and distribution player; it's one theme among many in a conglomerate."},
+ {n:"Tata Communications",d:"dc",s:2,c:0,t:PL,w:"Network and data-centre services.",e:"Connectivity demand rises with AI traffic."},
+ {n:"CG Power",d:"pw",s:3,c:0,t:PL,w:"On Nomura's list of six major beneficiaries of India's data-centre build-out.",e:"Every megawatt of compute needs transformers, switchgear and backup power."},
+ {n:"ABB India",d:"pw",s:3,c:0,t:PL,w:"Power and automation equipment; on Nomura's list.",e:"Electrification demand, with data centres as one driver."},
+ {n:"Siemens",d:"pw",s:3,c:0,t:PL,w:"Grid and electrical equipment; on Nomura's list.",e:"Same electrification tailwind."},
+ {n:"Hitachi Energy",d:"pw",s:3,c:0,t:PL,w:"Grid equipment; on Nomura's list.",e:"Transmission upgrades needed to feed new data-centre clusters."},
+ {n:"GE Vernova T&D",d:"pw",s:3,c:0,t:PL,w:"Transmission and distribution; on Nomura's list.",e:"Grid capex beneficiary."},
+ {n:"Cummins India",d:"pw",s:2,c:0,t:PL,w:"Backup generators; on Nomura's list.",e:"Data centres can't go down, so backup power is mandatory."},
+ {n:"Blue Star",d:"pw",s:2,c:0,t:PL,w:"Cooling: counted as an indirect data-centre beneficiary.",e:"AI racks run hot, so cooling demand rises with every megawatt."},
+ {n:"Voltas",d:"pw",s:1,c:0,t:SP,w:"Cooling and engineering; listed among indirect plays.",e:"Mostly a consumer AC company, so the data-centre effect is small."},
+ {n:"CRED",d:"use",s:3,c:1,t:NOW,w:"Unlisted. Anthropic says CRED relies on Claude for its most critical coding work.",e:"The other side of the IT story: companies that build in-house with AI need fewer outsourced engineers."},
+ {n:"Air India",d:"use",s:1,c:1,t:NOW,w:"Unlisted (Tata group). Partnership with Anthropic announced in February 2026.",e:"Airlines use AI for customer service and operations: a gain for the user, a loss for whoever ran that work before."},
+ {n:"Pratham & EkStep",d:"use",s:2,c:1,t:NOW,w:"Non-profits. Anthropic education partnerships; one Claude-powered testing tool was piloted in 20 schools.",e:"Shows Claude reaching education and Indian languages, not just enterprise."}];
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const map=$("map"),TIER={now:["Happening now","t-now"],pl:["Plausible","t-pl"],sp:["Speculative","t-sp"]};
+let scen=1,showClaude=true,sel=null;
+
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));map.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xffffff,0x88a0aa,.85));const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(6,12,4);scene.add(sun);
+const MAG=new THREE.Color(0xd6127e),BLU=new THREE.Color(0x1a7fa0),LAND=new THREE.Color(0xfbfbf2),BROWN=0xa8551b;
+const W=6.4,G=7.6;
+const towers=[],beacons=[],labels=[];
+D.forEach(dd=>{
+  const cx=dd.gx*G,cz=dd.gz*G*.62;dd.cx=cx;dd.cz=cz;
+  const plat=new THREE.Mesh(new THREE.BoxGeometry(W,.35,W*.62),new THREE.MeshLambertMaterial({color:LAND}));plat.position.set(cx,-.18,cz);scene.add(plat);
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(plat.geometry),new THREE.LineBasicMaterial({color:BROWN}));edge.position.copy(plat.position);scene.add(edge);
+  const el=document.createElement("div");el.className="dl";el.textContent=dd.n;map.append(el);labels.push({el,v:new THREE.Vector3(cx,0,cz+W*.31+.55)});
+  const items=C.filter(c=>c.d===dd.k),cols=Math.ceil(Math.sqrt(items.length*1.6)),rows=Math.ceil(items.length/cols);
+  items.forEach((c,i)=>{const col=i%cols,row=Math.floor(i/cols);
+    const x=cx+(col-(cols-1)/2)*(W*.82/cols),z=cz+(row-(rows-1)/2)*(W*.5/Math.max(rows,1));
+    const m=new THREE.Mesh(new THREE.BoxGeometry(items.length>6?.55:.7,1,items.length>6?.55:.7),new THREE.MeshLambertMaterial({color:(c.s<0?MAG:BLU).clone()}));
+    m.position.set(x,.5,z);m.userData=c;scene.add(m);towers.push(m);c.mesh=m;
+    if(c.c){const b=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),new THREE.MeshBasicMaterial({color:0xf2b705}));b.userData={c};scene.add(b);beacons.push(b)}
+  })});
+let targetH=new Map();
+function heights(){towers.forEach(t=>{const c=t.userData;targetH.set(t,Math.max(.3,Math.abs(c.s)*.9*scen))})}
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(80,60),new THREE.MeshBasicMaterial({color:0xbfe3ee}));sea.rotation.x=-Math.PI/2;sea.position.y=-.36;scene.add(sea);
+function seaColor(){const dark=matchMedia("(prefers-color-scheme: dark)").matches&&document.documentElement.dataset.theme!=="light"||document.documentElement.dataset.theme==="dark";sea.material.color.set(dark?0x123544:0xbfe3ee)}
+seaColor();
+
+let th=.55,ph=.92,dist=31,drag=null,moved=0,pinch=null;
+function place(){cam.position.set(dist*Math.sin(ph)*Math.sin(th),dist*Math.cos(ph),dist*Math.sin(ph)*Math.cos(th));cam.lookAt(0,1,0)}
+map.addEventListener("pointerdown",e=>{if(e.target.closest(".ctrl"))return;drag={x:e.clientX,y:e.clientY};moved=0;map.setPointerCapture(e.pointerId)});
+map.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);th-=dx*.006;ph=Math.min(1.35,Math.max(.35,ph-dy*.005));drag={x:e.clientX,y:e.clientY}});
+map.addEventListener("pointerup",e=>{if(drag&&moved<6)pick(e);drag=null});
+map.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(48,Math.max(12,dist+e.deltaY*.02))},{passive:false});
+map.addEventListener("touchmove",e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch)dist=Math.min(48,Math.max(12,dist-(d-pinch)*.05));pinch=d}},{passive:true});
+map.addEventListener("touchend",()=>pinch=null);
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+function pick(e){const r=map.getBoundingClientRect();mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,cam);
+  const hit=ray.intersectObjects([...towers,...beacons])[0];if(hit)select(hit.object.userData.c||hit.object.userData)}
+function select(c){sel=c;towers.forEach(t=>t.material.emissive&&t.material.emissive.set(t.userData===c?0x333333:0x000000));
+  const dd=D.find(x=>x.k===c.d),[tl,tc]=TIER[c.t],n=Math.abs(c.s);
+  $("card").innerHTML=`<span class="dist">${esc(dd.n)}</span><h3>${esc(c.n)}</h3>
+   <div class="score" aria-label="${c.s<0?"Exposure":"Tailwind"} ${n} of 5" style="margin-top:8px">${[1,2,3,4,5].map(i=>`<i style="${i<=n?`background:${c.s<0?"var(--mag)":"var(--blue)"}`:""}"></i>`).join("")}</div>
+   <span style="font-size:13px;color:var(--mute)">${c.s<0?"AI exposure":"AI tailwind"} ${n}/5 · my judgement</span><br>
+   <span class="tier ${tc}">${tl}</span>${c.c?` <span class="cl">● Claude link</span>`:""}
+   <p>${esc(c.w)}</p><div class="ev"><b>If / then:</b> ${esc(c.e)}</div>`}
+$("jump").innerHTML=C.map((c,i)=>`<button data-i="${i}">${esc(c.n)}</button>`).join("");
+$("jump").onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;const c=C[+b.dataset.i];select(c);const dd=D.find(x=>x.k===c.d);th=Math.atan2(dd.cx,dd.cz+20)};
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{scen=+b.dataset.s;document.querySelectorAll("[data-s]").forEach(x=>x.setAttribute("aria-pressed",x===b));heights()});
+$("claudeBtn").onclick=e=>{showClaude=!showClaude;e.currentTarget.setAttribute("aria-pressed",showClaude)};
+function size(){const w=map.clientWidth,h=map.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!size.done){dist=w/h<1?46:31;size.done=1}}
+const mapRO=new ResizeObserver(size);mapRO.observe(map);
+let t0=0;
+function frame(t){place();
+  towers.forEach(m=>{const h=targetH.get(m)||1,cur=m.scale.y;const nh=cur+(h-cur)*.12;m.scale.y=nh;m.position.y=nh/2});
+  beacons.forEach(b=>{const m=b.userData.c.mesh;b.visible=showClaude;b.position.set(m.position.x,m.scale.y+.45+Math.sin(t/400)*.08,m.position.z)});
+  renderer.render(scene,cam);const w=map.clientWidth,h=map.clientHeight;
+  for(const l of labels){const p=l.v.clone().project(cam);l.el.style.left=Math.min(w-70,Math.max(70,(p.x+1)/2*w))+"px";l.el.style.top=Math.min(h-14,Math.max(60,(1-p.y)/2*h))+"px";l.el.style.display=p.z<1?"":"none"}
+  requestAnimationFrame(frame)}
+const mo=new MutationObserver(seaColor);mo.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+heights();towers.forEach(m=>{m.scale.y=.01});select(C[0]);size();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

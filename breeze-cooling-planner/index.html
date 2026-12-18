@@ -1,0 +1,449 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Breeze Cooling Planner (demo)</title>
+<meta name="claude:search" content="An AC sizing and quoting tool for event venues: enter a hall, tent or pandal's area, guests, season and lighting, and it works out the cooling load in tons, proposes three priced options and writes a ready-to-send WhatsApp quote in English or Hinglish. A spec-sheet style calculator with a heat-load breakdown bar. Rates and fleet size are sample numbers.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: spec-sheet tool. Left = site inputs, right = load breakdown + three priced options + WhatsApp quote. Stacks on phones. */
+:root{
+  --bg:#eef2f4; --panel:#ffffff; --ink:#14232c; --muted:#5b6c76; --line:#d3dce1;
+  --cool:#0b7d8f; --cool-soft:#dff1f3; --heat:#c4541b; --heat-soft:#fbe9df; --warn:#9a6a00; --warn-soft:#fff4d6;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e171c; --panel:#152129; --ink:#e3ecf0; --muted:#93a6b0; --line:#2a3a43;
+  --cool:#4cc3d3; --cool-soft:#13343a; --heat:#f08a55; --heat-soft:#3a2219; --warn:#e6b84a; --warn-soft:#372c12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e171c; --panel:#152129; --ink:#e3ecf0; --muted:#93a6b0; --line:#2a3a43;
+  --cool:#4cc3d3; --cool-soft:#13343a; --heat:#f08a55; --heat-soft:#3a2219; --warn:#e6b84a; --warn-soft:#372c12; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:2.1rem;letter-spacing:.04em;line-height:1;text-transform:uppercase}
+.brand span{color:var(--cool)}
+.sub{color:var(--muted);font-size:.9rem;max-width:56ch}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--cool)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+button.primary{background:var(--cool);border-color:var(--cool);color:var(--panel)}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+h2{font-family:var(--f-display);font-weight:600;font-size:1.25rem;letter-spacing:.05em;text-transform:uppercase;margin:0 0 10px;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:600;font-size:1.05rem;letter-spacing:.05em;text-transform:uppercase;margin:0}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label{font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;min-width:0}
+input[type=number]{font-family:var(--f-mono)}
+.chk{display:flex;gap:8px;align-items:center;font-size:.9rem;margin-bottom:8px}
+.chk input{width:auto}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.presets button{font-size:.82rem;padding:5px 9px}
+.hint{font-size:.8rem;color:var(--muted)}
+.loadhead{display:flex;flex-wrap:wrap;gap:18px;align-items:baseline;margin-bottom:10px}
+.big{font-family:var(--f-display);font-weight:700;font-size:3rem;line-height:1;color:var(--cool)}
+.big small{font-size:1.1rem;color:var(--muted);font-weight:600;margin-left:4px}
+.stack{display:flex;height:18px;border-radius:4px;overflow:hidden;border:1px solid var(--line);margin:8px 0 6px}
+.stack div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.82rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+@media (max-width:700px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--panel);display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left}
+.opt.sel{border:2px solid var(--cool);padding:13px;background:var(--cool-soft)}
+.opt .tag{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.opt .price{font-family:var(--f-mono);font-size:1.35rem;font-weight:500}
+.opt ul{margin:0;padding-left:18px;font-size:.86rem}
+.opt .units{font-family:var(--f-mono);font-size:.86rem}
+.warnbox{background:var(--warn-soft);color:var(--ink);border-left:3px solid var(--warn);padding:8px 10px;border-radius:4px;font-size:.86rem;margin-top:10px}
+.why{font-size:.88rem;color:var(--muted);margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+textarea#quote{font-family:var(--f-mono);font-size:.83rem;min-height:300px;line-height:1.45;white-space:pre-wrap}
+.qbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 10px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.section{margin-top:20px}
+.draft{display:inline-block;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--heat-soft);color:var(--heat);padding:2px 6px;border-radius:3px;vertical-align:2px}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);max-width:min(720px,calc(100vw - 32px));width:100%;padding:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px;max-height:80vh;overflow:auto}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:6px;font-size:.88rem}
+.notes li{margin-bottom:6px}
+@media (prefers-reduced-motion:no-preference){.opt{transition:border-color .15s,background .15s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">Breeze <span>Cooling</span> Planner</div>
+      <div class="sub">Size the cooling for a hall, tent or pandal, pick an option, and send the quote on WhatsApp. Prices are sample rates for this demo; put your own in Settings.</div>
+    </div>
+    <div class="hbtns">
+      <button id="openSettings" type="button">Settings &amp; rates</button>
+      <button id="openNotes" type="button">How the sizing works</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <section class="panel" aria-labelledby="h-site">
+      <h2 id="h-site">The site</h2>
+      <div class="presets" aria-label="Example sites">
+        <button type="button" data-preset="wedding">Wedding hangar</button>
+        <button type="button" data-preset="katha">Katha pandal</button>
+        <button type="button" data-preset="hall">Banquet hall</button>
+        <button type="button" data-preset="camp">Akhara camp tent</button>
+      </div>
+      <div class="field"><label for="client">Client name</label><input id="client" type="text"></div>
+      <div class="field"><label for="eventName">Event &amp; place</label><input id="eventName" type="text"></div>
+      <div class="field"><label for="structure">Structure</label>
+        <select id="structure">
+          <option value="pucca">Pucca hall (brick, roofed)</option>
+          <option value="glass">Banquet with glass walls</option>
+          <option value="hangar">German hangar / PVC tent</option>
+          <option value="dome">Dome structure</option>
+          <option value="shamiana">Cloth shamiana / pandal</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="area">Area (sq ft)</label><input id="area" type="number" min="100" step="50"></div>
+        <div class="field"><label for="height">Height (ft)</label><input id="height" type="number" min="8" max="40" step="1"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="guests">Guests at peak</label><input id="guests" type="number" min="0" step="10"></div>
+        <div class="field"><label for="days">Event days</label><input id="days" type="number" min="1" max="60" step="1"></div>
+      </div>
+      <div class="field"><label for="season">Season</label>
+        <select id="season">
+          <option value="peak">Peak summer, Apr to Jun (40 to 45°C)</option>
+          <option value="humid">Humid, Jul to Oct</option>
+          <option value="mild">Mild, Mar or Nov</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="timing">Main hours</label>
+          <select id="timing">
+            <option value="day">Daytime, in sun</option>
+            <option value="evening">Evening</option>
+            <option value="night">Night only</option>
+          </select>
+        </div>
+        <div class="field"><label for="lights">Lights &amp; sound</label>
+          <select id="lights">
+            <option value="1">Simple</option>
+            <option value="2">Normal decor</option>
+            <option value="4">Heavy (LED wall, DJ)</option>
+          </select>
+        </div>
+      </div>
+      <label class="chk"><input id="cooking" type="checkbox"> Live counters or cooking inside</label>
+      <label class="chk"><input id="sides" type="checkbox"> Open sides or frequent door opening</label>
+      <div class="field"><label for="coolers">Extra air coolers (entry, kitchen, outside)</label><input id="coolers" type="number" min="0" step="1"></div>
+    </section>
+
+    <!-- RESULTS -->
+    <section aria-labelledby="h-load">
+      <div class="panel">
+        <h2 id="h-load">Cooling needed</h2>
+        <div class="loadhead">
+          <div class="big" id="tons">0<small>tons</small></div>
+          <div class="hint" id="loadline"></div>
+        </div>
+        <div class="stack" id="stack" role="img" aria-label="Where the heat comes from"></div>
+        <div class="legend" id="legend"></div>
+        <div class="why" id="why"></div>
+
+        <div class="opts" id="opts"></div>
+        <div id="fleetwarn"></div>
+      </div>
+
+      <div class="panel section">
+        <div class="qbar">
+          <h2 style="margin:0;flex:1 1 auto">WhatsApp quote</h2>
+          <div class="seg" role="group" aria-label="Quote language">
+            <button type="button" id="langEn" aria-pressed="true">English</button>
+            <button type="button" id="langHi" aria-pressed="false">Hinglish</button>
+          </div>
+          <button type="button" class="primary" id="copyQuote">Copy quote</button>
+        </div>
+        <textarea id="quote" aria-label="Quote text" spellcheck="false"></textarea>
+        <div class="hint">You can edit the text before copying. Quote numbers use BRZ-Q so they never clash with your BCS invoice numbers.</div>
+      </div>
+
+      <div class="panel section">
+        <h2>Line items</h2>
+        <div class="tablewrap"><table id="lines"></table></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<dialog id="settings">
+  <div class="dlg">
+    <h2>Settings &amp; rates</h2>
+    <p class="hint">Rates are per unit for the whole event. The defaults are sample rates for this demo. Days in between are worked out on a straight line. Your changes are saved in this browser only.</p>
+    <h3 style="margin:14px 0 8px">4 ton AC</h3>
+    <div class="sgrid">
+      <div class="field"><label for="r4_1">1 day ₹</label><input id="r4_1" type="number" data-s></div>
+      <div class="field"><label for="r4_3">3 days ₹</label><input id="r4_3" type="number" data-s></div>
+      <div class="field"><label for="r4_10">10 days ₹</label><input id="r4_10" type="number" data-s></div>
+      <div class="field"><label for="f4">Units in fleet</label><input id="f4" type="number" data-s></div>
+    </div>
+    <h3 style="margin:10px 0 8px">2 ton AC</h3>
+    <div class="sgrid">
+      <div class="field"><label for="r2_1">1 day ₹</label><input id="r2_1" type="number" data-s></div>
+      <div class="field"><label for="r2_3">3 days ₹</label><input id="r2_3" type="number" data-s></div>
+      <div class="field"><label for="r2_10">10 days ₹</label><input id="r2_10" type="number" data-s></div>
+      <div class="field"><label for="f2">Units in fleet</label><input id="f2" type="number" data-s></div>
+    </div>
+    <h3 style="margin:10px 0 8px">Air cooler and extras</h3>
+    <div class="sgrid">
+      <div class="field"><label for="rc_1">Cooler 1 day ₹</label><input id="rc_1" type="number" data-s></div>
+      <div class="field"><label for="rc_3">Cooler 3 days ₹</label><input id="rc_3" type="number" data-s></div>
+      <div class="field"><label for="rc_10">Cooler 10 days ₹</label><input id="rc_10" type="number" data-s></div>
+      <div class="field"><label for="tech">Standby technician / day ₹</label><input id="tech" type="number" data-s></div>
+      <div class="field"><label for="transport">Transport &amp; install ₹ (0 = included)</label><input id="transport" type="number" data-s></div>
+      <div class="field"><label for="advance">Advance to confirm %</label><input id="advance" type="number" min="0" max="100" data-s></div>
+      <div class="field"><label for="replHrs">Replacement promise (hours)</label><input id="replHrs" type="number" min="1" data-s></div>
+      <div class="field"><label for="phone">Your WhatsApp number</label><input id="phone" type="text" data-s></div>
+    </div>
+    <p class="hint">Fleet size and split are sample numbers. Put your own here.</p>
+    <div class="hbtns" style="margin-top:12px">
+      <button type="button" id="resetRates">Reset to defaults</button>
+      <button type="button" class="primary" id="closeSettings">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="notes">
+  <div class="dlg">
+    <h2>How the sizing works</h2>
+    <ul class="notes">
+      <li><b>Heat in through walls and roof.</b> Each structure lets in a different amount of heat per sq ft. Cloth pandals are worst, pucca halls best. Sun and season scale it: daytime sun in May is the hardest case.</li>
+      <li><b>People.</b> Each guest gives off about 450 BTU an hour (a seated adult, body heat plus sweat). In a packed wedding this is often the biggest part.</li>
+      <li><b>Lights, sound, cooking.</b> Every watt of lighting becomes heat. Cooking inside adds roughly 15%.</li>
+      <li><b>Hot-day derating.</b> A 4 ton unit does not give 4 tons when it is 45°C outside, because the outdoor coil struggles to throw heat away. The planner counts each unit at 85% in peak summer and 95% otherwise.</li>
+      <li><b>Margin.</b> Essential has no margin, Recommended adds 15%, Peak-proof adds 30% plus one spare unit and a standby technician.</li>
+      <li><b>One ton = 12,000 BTU an hour.</b></li>
+    </ul>
+    <p class="hint">These are rules of thumb from standard cooling-load practice, not measured Breeze data. After a few jobs, compare what the planner said with what actually kept guests comfortable, and adjust the structure factors in the code if your sites run hotter or cooler.</p>
+    <div class="hbtns"><button type="button" class="primary" id="closeNotes">Close</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const DEF_RATES = {r4_1:7500,r4_3:10500,r4_10:22000,f4:20, r2_1:5000,r2_3:7000,r2_10:15000,f2:10,
+    rc_1:1000,rc_3:1500,rc_10:3000, tech:1500, transport:0, advance:50, replHrs:4, phone:""};
+  const PRESETS = {
+    wedding:{client:"Example: Sharma family",eventName:"Wedding reception, Ujjain",structure:"hangar",area:4000,height:14,guests:400,days:1,season:"peak",timing:"evening",lights:"4",cooking:true,sides:false,coolers:4},
+    katha:{client:"Example: Shri Ram Katha samiti",eventName:"7-day katha, Dewas Road",structure:"shamiana",area:6000,height:16,guests:800,days:7,season:"peak",timing:"day",lights:"2",cooking:false,sides:true,coolers:6},
+    hall:{client:"Example: Hotel banquet",eventName:"Corporate dinner",structure:"glass",area:2500,height:12,guests:250,days:1,season:"humid",timing:"evening",lights:"2",cooking:false,sides:false,coolers:0},
+    camp:{client:"Example: Akhara camp office",eventName:"Simhastha 2028 camp, satsang tent",structure:"dome",area:3000,height:15,guests:300,days:30,season:"peak",timing:"day",lights:"1",cooking:false,sides:true,coolers:4}
+  };
+  const STRUCT = {pucca:{f:22,n:"pucca hall"},glass:{f:30,n:"banquet hall with glass"},hangar:{f:48,n:"German hangar"},dome:{f:44,n:"dome structure"},shamiana:{f:62,n:"cloth pandal"}};
+  const SEASON = {peak:1.0,humid:0.8,mild:0.55};
+  const SUN = {day:1.0,evening:0.75,night:0.6};
+  const fields = ["client","eventName","structure","area","height","guests","days","season","timing","lights","cooking","sides","coolers"];
+  let rates = {...DEF_RATES}, choice = "rec", lang = "en";
+
+  function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+  const fmt = (n,d=1) => (Math.round(n*10**d)/10**d).toLocaleString("en-IN");
+
+  function setInputs(o){fields.forEach(f=>{const el=$(f); if(!el||!(f in o))return; if(el.type==="checkbox")el.checked=!!o[f]; else el.value=o[f];});}
+  function getInputs(){const o={};fields.forEach(f=>{const el=$(f);o[f]=el.type==="checkbox"?el.checked:(el.type==="number"?Number(el.value)||0:el.value);});return o;}
+
+  // Rate for the whole event, straight line between 1, 3 and 10 days; beyond 10 continues the 3→10 slope.
+  function rate(kind,days){
+    const a=rates[kind+"_1"], b=rates[kind+"_3"], c=rates[kind+"_10"];
+    if(days<=1) return a;
+    if(days<=3) return a+(b-a)*(days-1)/2;
+    return b+(c-b)*(days-3)/7;
+  }
+
+  function computeLoad(s){
+    const st=STRUCT[s.structure];
+    const hAdj = s.height>12 ? 1+(s.height-12)*0.03 : 1;
+    let env = s.area*st.f*SEASON[s.season]*SUN[s.timing]*hAdj;
+    if(s.sides) env*=1.2;
+    const people = s.guests*450;
+    let lights = s.area*Number(s.lights)*3.412;
+    let total = env+people+lights;
+    const cook = s.cooking ? total*0.15 : 0;
+    total += cook;
+    return {env,people,lights,cook,total,tons:total/12000};
+  }
+
+  function pickUnits(tonsNeeded,derate,spare){
+    const cap4=4*derate, cap2=2*derate;
+    let n4=Math.floor(tonsNeeded/cap4), rem=tonsNeeded-n4*cap4, n2=0;
+    if(rem>cap2) n4++; else if(rem>0.05) n2=1;
+    if(spare){ n4>0 ? n4++ : n2++; }
+    let short=0;
+    if(n4>rates.f4){ const over=n4-rates.f4; n4=rates.f4; n2+=over*2; }
+    if(n2>rates.f2){ short=n2-rates.f2; n2=rates.f2; }
+    return {n4,n2,short,capacity:(n4*4+n2*2)*derate};
+  }
+
+  function buildOption(key,s,L){
+    const cfg={ess:{m:0,spare:false,tech:false,name:"Essential",tag:"Lowest price"},
+               rec:{m:0.15,spare:false,tech:false,name:"Recommended",tag:"Most clients"},
+               peak:{m:0.30,spare:true,tech:true,name:"Peak-proof",tag:"Weddings in May, VIP"}}[key];
+    const derate = s.season==="peak"?0.85:0.95;
+    const u=pickUnits(L.tons*(1+cfg.m),derate,cfg.spare);
+    const lines=[];
+    if(u.n4) lines.push({d:"4 ton AC, "+s.days+(s.days>1?" days":" day"),q:u.n4,r:rate("r4",s.days)});
+    if(u.n2) lines.push({d:"2 ton AC, "+s.days+(s.days>1?" days":" day"),q:u.n2,r:rate("r2",s.days)});
+    if(s.coolers>0) lines.push({d:"Air cooler, "+s.days+(s.days>1?" days":" day"),q:s.coolers,r:rate("rc",s.days)});
+    if(cfg.tech) lines.push({d:"Standby technician on site",q:s.days,r:rates.tech,unit:"day"});
+    if(rates.transport>0) lines.push({d:"Transport, installation & removal",q:1,r:rates.transport});
+    const total=lines.reduce((t,l)=>t+l.q*l.r,0);
+    return {key,...cfg,...u,lines,total,derate};
+  }
+
+  function render(){
+    const s=getInputs(); save("brz_demo_site",s);
+    if(s.area<100||s.days<1){ $("tons").innerHTML="–<small>tons</small>"; return; }
+    const L=computeLoad(s);
+    $("tons").innerHTML=fmt(L.tons)+"<small>tons of heat</small>";
+    $("loadline").textContent=Math.round(L.total).toLocaleString("en-IN")+" BTU/hr for "+s.area.toLocaleString("en-IN")+" sq ft · about "+Math.round(s.area/Math.max(L.tons,0.1))+" sq ft per ton";
+    const parts=[["Walls & roof",L.env,"var(--heat)"],["Guests",L.people,"var(--cool)"],["Lights & sound",L.lights,"var(--warn)"],["Cooking",L.cook,"var(--muted)"]].filter(p=>p[1]>0);
+    $("stack").innerHTML=parts.map(p=>`<div style="width:${(p[1]/L.total*100).toFixed(1)}%;background:${p[2]}" title="${p[0]}"></div>`).join("");
+    $("legend").innerHTML=parts.map(p=>`<span><i style="background:${p[2]}"></i>${p[0]} ${Math.round(p[1]/L.total*100)}%</span>`).join("");
+    const top=parts.slice().sort((a,b)=>b[1]-a[1])[0][0];
+    $("why").textContent = top==="Guests" ? "Most of the heat here comes from the crowd, so the load jumps when the hall fills up. Units should be running 2 hours before guests arrive." :
+      top==="Walls & roof" ? "Most of the heat comes in through the "+STRUCT[s.structure].n+". Shade, side curtains and a white roof cut this more cheaply than extra ACs." :
+      "Lighting and sound are a big share here. Ask the decorator for LED instead of halogen.";
+
+    const opts=["ess","rec","peak"].map(k=>buildOption(k,s,L));
+    $("opts").innerHTML=opts.map(o=>`
+      <button type="button" class="opt${o.key===choice?" sel":""}" data-opt="${o.key}" aria-pressed="${o.key===choice}">
+        <span class="tag">${o.tag}</span>
+        <h3>${o.name}</h3>
+        <span class="units">${o.n4?o.n4+" × 4T":""}${o.n4&&o.n2?" + ":""}${o.n2?o.n2+" × 2T":""}${s.coolers?" + "+s.coolers+" coolers":""}</span>
+        <span class="price">${inr(o.total)}</span>
+        <ul>
+          <li>Real output ${fmt(o.capacity)} t vs ${fmt(L.tons)} t heat</li>
+          ${o.spare?"<li>1 spare unit installed and ready</li>":""}
+          ${o.tech?"<li>Technician on site all event</li>":"<li>Technician on call, "+rates.replHrs+" hr replacement</li>"}
+        </ul>
+      </button>`).join("");
+    document.querySelectorAll("[data-opt]").forEach(b=>b.onclick=()=>{choice=b.dataset.opt;render();});
+    const sel=opts.find(o=>o.key===choice);
+    $("fleetwarn").innerHTML = sel.short>0 ? `<div class="warnbox">This option needs ${sel.short} more 2 ton units than your fleet has (${rates.f4} × 4T, ${rates.f2} × 2T in Settings). Either suggest Essential, add coolers for the entry and outer areas, or check dates with other bookings before you confirm.</div>` :
+      ((sel.n4+sel.n2) > (rates.f4+rates.f2)*0.6 ? `<div class="warnbox">This job takes ${sel.n4+sel.n2} of your ${rates.f4+rates.f2} units. Check the dates against other bookings before you confirm.</div>` : "");
+
+    $("lines").innerHTML="<tr><th>Item</th><th class=n>Qty</th><th class=n>Rate</th><th class=n>Amount</th></tr>"+
+      sel.lines.map(l=>`<tr><td>${l.d}</td><td class=n>${l.q}</td><td class=n>${inr(l.r)}${l.unit?"/"+l.unit:""}</td><td class=n>${inr(l.q*l.r)}</td></tr>`).join("")+
+      (rates.transport>0?"":`<tr><td>Transport, installation &amp; removal</td><td class=n></td><td class=n></td><td class=n>Included</td></tr>`)+
+      `<tr><td><b>Total</b></td><td></td><td></td><td class=n><b>${inr(sel.total)}</b></td></tr>`+
+      `<tr><td>Advance to confirm date (${rates.advance}%)</td><td></td><td></td><td class=n>${inr(sel.total*rates.advance/100)}</td></tr>`;
+
+    if(!quoteEdited) $("quote").value=quoteText(s,L,sel);
+  }
+
+  function quoteNo(){const d=new Date();return "BRZ-Q-"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");}
+
+  function quoteText(s,L,o){
+    const units=[o.n4?o.n4+" × 4 ton AC":"",o.n2?o.n2+" × 2 ton AC":"",s.coolers?s.coolers+" × air cooler":""].filter(Boolean).join(", ");
+    const lines=o.lines.map(l=>`• ${l.d}: ${l.q} × ${inr(l.r)}${l.unit?"/"+l.unit:""} = ${inr(l.q*l.r)}`).join("\n");
+    const adv=inr(o.total*rates.advance/100), bal=inr(o.total*(1-rates.advance/100));
+    const ph=rates.phone||"[your number]";
+    if(lang==="hi") return `*Breeze Cooling Solutions*
+Quote ${quoteNo()}
+
+Namaste ${s.client||"ji"},
+${s.eventName||"Aapke event"} ke liye cooling plan:
+
+Jagah: ${s.area.toLocaleString("en-IN")} sq ft ${STRUCT[s.structure].n}, ${s.guests} mehmaan
+Garmi ka load: lagbhag ${fmt(L.tons)} ton
+Hamara plan (*${o.name}*): ${units}
+Asli cooling: ${fmt(o.capacity)} ton
+
+${lines}
+• Transport, fitting aur wapsi: ${rates.transport>0?inr(rates.transport):"shaamil"}
+
+*Total: ${inr(o.total)}*
+Date pakki karne ke liye ${rates.advance}% advance: ${adv}
+Baaki ${bal}: installation ke din, mehmaan aane se pehle
+
+Hamari zimmedari:
+✓ Mehmaan aane se 2 ghante pehle cooling chalu aur test
+✓ Koi AC band hua to ${rates.replHrs} ghante mein badla jayega${o.tech?"\n✓ Poore event mein technician site par":""}${o.spare?"\n✓ 1 extra AC pehle se fit aur ready":""}
+✓ Free site visit, size naap kar
+
+Dates bhar rahi hain, ${rates.f4+rates.f2} AC hi hain. Confirm karne ke liye reply karein.
+${ph}`;
+    return `*Breeze Cooling Solutions*
+Quote ${quoteNo()}
+
+Dear ${s.client||"Sir/Madam"},
+Cooling plan for ${s.eventName||"your event"}:
+
+Site: ${s.area.toLocaleString("en-IN")} sq ft ${STRUCT[s.structure].n}, ${s.guests} guests
+Heat load: about ${fmt(L.tons)} tons
+Our plan (*${o.name}*): ${units}
+Real cooling delivered: ${fmt(o.capacity)} tons
+
+${lines}
+• Transport, installation & removal: ${rates.transport>0?inr(rates.transport):"included"}
+
+*Total: ${inr(o.total)}*
+Advance to lock your date (${rates.advance}%): ${adv}
+Balance ${bal}: on installation day, before guests arrive
+
+What we commit to:
+✓ Cooling running and tested 2 hours before guests arrive
+✓ Any unit that fails is replaced within ${rates.replHrs} hours${o.tech?"\n✓ Technician on site for the whole event":""}${o.spare?"\n✓ 1 spare AC installed and ready":""}
+✓ Free site visit to measure before we confirm
+
+We have ${rates.f4+rates.f2} units and dates go first-come. Reply to confirm.
+${ph}`;
+  }
+
+  let quoteEdited=false;
+  $("quote").addEventListener("input",()=>{quoteEdited=true;});
+  function changed(){quoteEdited=false;render();}
+  fields.forEach(f=>{$(f).addEventListener("input",changed);$(f).addEventListener("change",changed);});
+  document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{setInputs(PRESETS[b.dataset.preset]);changed();});
+
+  function setLang(l){lang=l;$("langEn").setAttribute("aria-pressed",l==="en");$("langHi").setAttribute("aria-pressed",l==="hi");quoteEdited=false;render();}
+  $("langEn").onclick=()=>setLang("en"); $("langHi").onclick=()=>setLang("hi");
+
+  function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,1800);}
+  $("copyQuote").onclick=()=>{const ta=$("quote");const v=ta.value;
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(()=>toast("Quote copied. Paste it in WhatsApp."),()=>{ta.select();toast("Text selected. Press Ctrl+C or long-press to copy.");});}
+    else{ta.select();toast("Text selected. Press Ctrl+C or long-press to copy.");}};
+
+  // Settings
+  function fillSettings(){document.querySelectorAll("[data-s]").forEach(el=>el.value=rates[el.id]);}
+  document.querySelectorAll("[data-s]").forEach(el=>el.addEventListener("input",()=>{rates[el.id]=el.type==="number"?(Number(el.value)||0):el.value;save("brz_demo_rates",rates);changed();}));
+  $("openSettings").onclick=()=>{fillSettings();$("settings").showModal();};
+  $("closeSettings").onclick=()=>$("settings").close();
+  $("resetRates").onclick=()=>{rates={...DEF_RATES};save("brz_demo_rates",rates);fillSettings();changed();};
+  $("openNotes").onclick=()=>$("notes").showModal();
+  $("closeNotes").onclick=()=>$("notes").close();
+
+  rates={...DEF_RATES,...load("brz_demo_rates",{})};
+  setInputs(load("brz_demo_site",PRESETS.wedding));
+  render();
+})();
+</script>
+
+</body></html>

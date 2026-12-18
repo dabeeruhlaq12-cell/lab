@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal at Kalpa Ridge</title>
+<meta name="claude:search" content="An interactive branching story set in a remote mountain observatory on a snowy night. You read short scenes and pick what to do next, searching for a missing astronomer and deciding what to do about a strange repeating radio signal, with seven different endings to find, ambient wind and signal sounds. A choose-your-own-adventure text game with an illustrated night scene that changes as you play.">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, cold, wonder-struck; short literary scenes
+IDEA: a night assistant's logbook at a high mountain observatory
+PICTURE: the ridge at night: dome, dish, hut, snow, and a signal pulsing from one star
+COLOUR and TYPE: deep violet-blue night, starlight white, ice-cyan signal; Spectral for story, Instrument Sans for controls
+LAYOUT: scene picture on top, story card and choices below, found endings last */
+:root{color-scheme:light dark;--bg:light-dark(#eceaf6,#0b0a1c);--card:light-dark(#fff,#15142e);--ink:light-dark(#1b1934,#ebe9ff);--mut:light-dark(#5d5a7c,#a5a2c8);--line:light-dark(#d9d6ec,#2a2850);--ice:light-dark(#007f9e,#7fe0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Spectral,Georgia,serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(16px,3vw,36px) 16px 60px}
+button{font:600 16px/1.3 "Instrument Sans",system-ui,sans-serif;cursor:pointer;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+
+<style>
+h1{font:600 clamp(32px,6vw,48px)/1.05 Spectral,serif;margin:0 0 4px;text-wrap:balance}
+.by{font:14px "Instrument Sans",sans-serif;color:var(--mut);margin:0 0 14px}
+.scene{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:16/8;background:#0b0a1c}
+@media(max-width:560px){.scene{aspect-ratio:4/3}}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.snow{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 70%,#fff,transparent),radial-gradient(2px 2px at 55% 35%,#fff,transparent),radial-gradient(1px 1px at 75% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 15%,#fff,transparent),radial-gradient(1px 1px at 45% 90%,#fff,transparent);background-size:220px 220px;opacity:0;transition:opacity 1s;animation:fall 6s linear infinite}
+.snow.s1{opacity:.5}.snow.s2{opacity:.9;animation-duration:3s}
+@keyframes fall{to{background-position:40px 220px}}
+.ring{fill:none;stroke:#7fe0ff;stroke-width:1.5;opacity:0;transform-origin:var(--o);animation:pulse 3.2s ease-out infinite}
+.ring:nth-of-type(2){animation-delay:1.06s}.ring:nth-of-type(3){animation-delay:2.13s}
+@keyframes pulse{0%{opacity:.9;transform:scale(.1)}100%{opacity:0;transform:scale(1)}}
+.win{transition:fill .8s}
+.lamp{transition:transform 1.2s ease-in-out}
+.clock{position:absolute;right:12px;top:10px;font:600 14px "Instrument Sans",sans-serif;color:#ebe9ff;background:rgba(11,10,28,.55);padding:2px 10px;border-radius:8px}
+</style>
+<h1>Signal at Kalpa Ridge</h1>
+<p class="by">An interactive story · seven endings · about 10 minutes · best with sound on</p>
+<div class="scene" aria-hidden="true">
+ <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07061a"/><stop offset=".7" stop-color="#1c1a4a"/><stop offset="1" stop-color="#2d2a66"/></linearGradient>
+  <linearGradient id="snowg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd2f0"/><stop offset="1" stop-color="#8d90c4"/></linearGradient></defs>
+  <rect width="800" height="400" fill="url(#sky)"/>
+  <g id="stars"></g>
+  <g id="sig" style="--o:610px 70px;display:none"><circle cx="610" cy="70" r="4" fill="#7fe0ff"/><circle class="ring" cx="610" cy="70" r="60"/><circle class="ring" cx="610" cy="70" r="60"/><circle class="ring" cx="610" cy="70" r="60"/></g>
+  <path d="M0 260 L90 180 L160 230 L260 120 L350 210 L430 150 L520 230 L620 140 L720 220 L800 170 V400 H0Z" fill="#3a3878"/>
+  <path d="M260 120 L290 150 L275 148 L262 162 L248 146 L235 150Z M620 140 L645 165 L630 160 L618 172 L606 160 L596 162Z" fill="#dfe1ff" opacity=".8"/>
+  <path d="M0 300 Q200 255 400 285 T800 275 V400 H0Z" fill="url(#snowg)"/>
+  <g transform="translate(120 248)"><rect x="0" y="12" width="46" height="26" fill="#4a4780"/><path d="M-4 14 L23 -2 L50 14Z" fill="#dfe1ff"/><rect id="hutw" class="win" x="18" y="20" width="10" height="9" fill="#2a2850"/></g>
+  <g transform="translate(330 196)"><rect x="0" y="40" width="110" height="60" fill="#55528f"/><path d="M0 42 A55 55 0 0 1 110 42Z" fill="#c9cbee"/><rect id="slit" x="48" y="-12" width="14" height="54" fill="#1c1a4a"/><rect id="w1" class="win" x="14" y="62" width="16" height="14" fill="#ffd27a"/><rect id="w2" class="win" x="80" y="62" width="16" height="14" fill="#ffd27a"/><rect x="47" y="72" width="16" height="28" fill="#2a2850"/></g>
+  <g transform="translate(560 214)"><path d="M30 70 L40 30 L50 70Z" fill="#55528f"/><path d="M0 20 Q40 60 80 20 Q40 38 0 20Z" fill="#dfe1ff" transform="rotate(-25 40 30)"/><line x1="40" y1="30" x2="58" y2="-2" stroke="#dfe1ff" stroke-width="2"/></g>
+  <g id="lamp" class="lamp"><circle r="16" fill="#ffd27a" opacity=".25"/><circle r="4" fill="#ffe4a8"/></g>
+ </svg>
+ <div class="snow" id="snow"></div>
+ <div class="clock" id="clock">11:40 pm</div>
+ <button class="sndb" id="sndb" aria-pressed="false">Sound off</button>
+</div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px);margin-top:16px}
+.where{font:600 13px "Instrument Sans",sans-serif;color:var(--ice);margin:0 0 6px}
+.text p{margin:0 0 12px;max-width:66ch}.text p:last-child{margin-bottom:0}
+.text .note{font-style:italic;border-left:3px solid var(--ice);padding-left:12px}
+.choices{display:grid;gap:8px;margin-top:18px}
+.choices button{text-align:left;padding:12px 16px}
+.choices button:hover{border-color:var(--ice)}
+.choices button::before{content:"→ ";color:var(--ice)}
+.inv{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;font:13px "Instrument Sans",sans-serif}
+.inv span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mut)}
+.end h2{font:600 30px/1.1 Spectral,serif;margin:0 0 10px}
+.path{font:14px/1.5 'Instrument Sans',sans-serif;color:var(--mut);border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+.sndb{position:absolute;left:12px;top:10px;font:600 13px 'Instrument Sans',sans-serif;min-height:32px;padding:0 10px;border-radius:8px;background:rgba(11,10,28,.55);color:#ebe9ff;border:1px solid rgba(235,233,255,.3)}
+.tag{display:inline-block;font:600 12px "Instrument Sans",sans-serif;background:var(--ice);color:var(--card);border-radius:6px;padding:1px 8px;margin-bottom:8px}
+</style>
+<div class="card" aria-live="polite">
+ <p class="where" id="where"></p>
+ <div class="text" id="text"></div>
+ <div class="choices" id="choices"></div>
+ <div class="inv" id="inv"></div>
+</div>
+
+<style>
+.found{margin-top:26px;font:15px "Instrument Sans",sans-serif}
+.found h3{font:600 20px Spectral,serif;margin:0 0 8px}
+.elist{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.elist div{border:1px dashed var(--line);border-radius:12px;padding:10px;color:var(--mut)}
+.elist div.got{border-style:solid;color:var(--ink)}
+.restart{margin-top:12px;padding:0 16px}
+</style>
+<section class="found">
+ <h3>Endings found</h3>
+ <div class="elist" id="elist"></div>
+ <button class="restart" id="restart">Start the night again</button>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P={dome:[385,282],dish:[600,292],hut:[143,292],shed:[470,300]};
+const N={
+start:{w:'Control room, 4,100 m',t:'11:40 pm',at:'dome',s:0,p:[
+ 'The generator hums under the floor. Outside, the Spiti valley is a black bowl with a lid of stars. You are the night assistant at Kalpa Ridge Observatory, and tonight you are alone, which is not how it was supposed to be.',
+ 'Dr Tenzin Dorje, the senior astronomer, has left a note taped to the main screen:',
+ '<span class="note">"Gone to check the dish feed. Back by midnight. Don\'t touch console B. — T."</span>',
+ 'Console B is the old receiver nobody uses. Its little green light is blinking.'],
+ c:[['Look at console B anyway','sig1'],['Go out and look for Tenzin','out1'],['Radio base camp first','radio0',{base:1}],['Make chai and wait for him','chai1']]},
+radio0:{w:'Radio desk',t:'11:50 pm',at:'dome',s:0,p:['The radio hisses, then a voice from base camp in Kaza: "Kalpa, go ahead."','You tell them Tenzin went to the dish and isn\'t back. A pause. "Copy. He called us at 11:20. Said console B was doing something strange and he wanted the dish aligned before it stopped."','"Storm front by one. Keep this channel open. We\'ll call back in twenty minutes."'],
+ c:[['So console B matters. Look at it.','sig1'],['Go after Tenzin now','out1'],['Wait for base camp to call back','chai2',{late:1}]]},
+chai1:{w:'Kitchen corner',t:'12:05 am',at:'dome',s:1,p:['The kettle takes forever at this altitude. While it fusses, the radio crackles. It\'s base camp in Kaza.','"Kalpa, storm front reaching you by one. Is Dr Dorje with you?"','Midnight has come and gone. He isn\'t back.'],
+ c:[['Tell base he\'s outside, then go after him','out1',{base:1}],['Say all is fine and wait a little longer','chai2',{late:1}]]},
+chai2:{w:'Control room',t:'1:10 am',at:'dome',s:2,dim:1,p:['The lights flicker, die, and come back weaker. Snow hisses against the dome. The chai has gone cold in your hands.','Console B is still blinking. Faster now, or maybe you\'re imagining it.'],
+ c:[['Grab the torch and go out','out1'],['Finally look at console B','sig1']]},
+sig1:{w:'Console B',t:'12:10 am',at:'dome',s:0,sig:1,p:['You wipe the dust off the screen. The receiver is pointed near the constellation Cygnus, and it\'s getting pulses. Not noise. Groups of pulses.','Two. Three. Five. Seven. Eleven. Thirteen. A pause. Then again from the start.','Prime numbers. Nature doesn\'t count in primes.'],
+ c:[['Hit record','sig2',{rec:1}],['Check the satellite catalogue first','sat'],['Tap the primes back on the old transmitter key','reply1',{sent:1}]]},
+sat:{w:'Console B',t:'12:20 am',at:'dome',s:0,sig:1,p:['Nothing in the catalogue sits at that position. You watch for ten minutes. The source drifts across the sky at exactly the rate the stars do: four minutes a day, the slow turn of the Earth.','A satellite wouldn\'t do that. A prank from the valley wouldn\'t do that. Whatever this is, it is out there, with the stars.'],
+ c:[['Hit record. Now.','sig2',{rec:1}],['Tap the primes back on the transmitter key','reply1',{sent:1}]]},
+reply1:{w:'Console B',t:'12:25 am',at:'dome',s:0,sig:1,p:['The transmitter isn\'t licensed for this, and you know it. You tap anyway: 17, 19, 23. The next primes in line.','Three minutes of silence. Your heartbeat is the loudest thing on the mountain.','Then the pulses come back, and they are your own numbers, repeated exactly. And after them, one more group, carefully spaced.','One. Nine. Nine. Eight.','Then nothing. The green light stops blinking.'],
+ c:[['Hit record, in case it comes back','sig2',{rec:1}],['Go find Tenzin. Right now.','out1']]},
+sig2:{w:'Console B',t:'12:40 am',at:'dome',s:1,sig:1,dim:1,p:['The recorder\'s red light comes on. Good. Then the room\'s lights sag to orange and the heater ticks off.','The generator is struggling. On the panel: fuel for about three hours. Not enough for everything.','And Tenzin still isn\'t back.'],
+ c:[['Go to the generator shed and choose where the power goes','gen'],['Leave it. Go find Tenzin.','out1']]},
+gen:{w:'Generator shed',t:'12:50 am',at:'shed',s:1,sig:1,dim:1,p:['The shed smells of diesel and cold iron. Two breakers. One feeds the heaters in the control room. The other feeds the dish motors and the recorder.','You can\'t run both until morning.'],
+ c:[['Keep the dish and recorder running','out1',{power:'dish'}],['Keep the heaters on. Tenzin will be freezing.','out1',{power:'heat'}]]},
+out1:{w:'The ridge',at:'dome',s:2,t:'1:00 am',p:[()=>F.late?'Snow has half-filled the footprints already. You\'re late, and the cold tells you so.':'The cold hits like a wall. Your torch finds footprints in the fresh snow.','One trail heads uphill toward the dish. A fainter, older one bends off toward the old army hut, the one nobody uses except Tenzin, who keeps his old notebooks there.'],
+ c:[['Follow the trail to the dish','dish'],['Check the army hut first','hut',{note:1}]]},
+hut:{w:'The army hut',at:'hut',s:2,t:'1:15 am',hutw:1,p:['Inside: a cot, a dead heater, shelves of logbooks going back decades. One lies open on the table, dated <b>14 March 1998</b>, in a younger version of Tenzin\'s handwriting:',
+ '<span class="note">"Console B. Repeating pulses, prime sequence, near Cygnus. Lasted 6 min. Nobody believed me. Called it interference. Never came back. If it ever comes back: RECORD FIRST. Ask questions later."</span>','You tuck the notebook into your jacket.'],
+ c:[['Run for the dish','dish',{late:1}]]},
+dish:{w:'Under the dish',at:'dish',s:2,t:()=>F.late?'1:40 am':'1:20 am',p:['Tenzin is at the base of the dish, wrench in hand, realigning the feed by hand.',()=>F.late?'His lips are blue. He\'s shaking hard and pretending he isn\'t.':'His fingers are clumsy with cold, but his eyes are bright.','"Console B," he says before you can speak. "Tell me it\'s blinking."',()=>F.rec?'"It is. I\'m recording."  He closes his eyes for a second, like a man hearing a song he lost.':F.sent?'You tell him what you sent, and what came back. He goes very quiet.':'"It\'s blinking," you say. "I didn\'t record it." He looks at you, then back at the dish.','"Twenty more minutes and this feed is aligned perfectly," he says.'],
+ c:[['Help him finish the alignment','inside',{align:1}],['Show him his 1998 notebook','memory',null,()=>F.note],['Get him inside, now','inside']]},
+memory:{w:'Under the dish',at:'dish',s:2,t:'1:50 am',p:['He takes the notebook with clumsy fingers and reads his own handwriting by torchlight.','"Twenty-eight years," he says. "Everyone told me it was a microwave oven in the canteen. I almost believed them."','He looks up at the dish, then at you. "Whatever happens tonight, you were here. That matters. Two witnesses are better than one."'],
+ c:[['Finish the alignment together','inside',{align:1}],['Get him inside, now','inside']]},
+inside:{end:1}
+};
+const E={
+contact:{n:'Two nights, 28 years apart',t:'Best ending',p:['By dawn the storm has passed and the recording is clean: forty minutes of primes, four times stronger after the alignment, sitting at the exact position from Tenzin\'s 1998 notebook.','Two detections, decades apart, same spot in the sky. That\'s not interference. That\'s a pattern.','Tenzin sends it to an observatory in Chile before breakfast. You both sit by the window with fresh chai and wait for their reply. Neither of you says the word out loud. You don\'t have to.']},
+almost:{n:'Interesting, unconfirmed',t:'Good ending',p:['The recording survives the night. But without the 1998 notebook or a clean alignment, it\'s one odd signal from one small observatory.','The paper gets polite replies: "intriguing", "worth monitoring". Tenzin isn\'t disappointed.','"Now we know where to look," he says. "Now we wait for it to come back."']},
+echo:{n:'The echo',t:'Strange ending',p:['You never hear the pulses again. Not that night, not that year.','But you sent a message, and something sent your own numbers back, followed by 1998, the year Tenzin first heard it.','You tell nobody except Tenzin. He stares at the date for a long time. "Then it remembers us," he says finally. "That\'s either the best news in history or the worst."']},
+cold:{n:'Long night',t:'Hard ending',p:['Tenzin spends two days in the clinic in Kaza with frostbitten fingers. He\'ll keep all of them, the doctor says, which counts as luck at 4,100 metres.','There\'s no usable recording. Whatever was on console B is gone.','"You came out for me," he says from the clinic bed. "The sky can wait. It\'s good at waiting."']},
+archive:{n:'The notebook',t:'Patient ending',p:['There\'s no recording of tonight. But on the drive back to Kaza, Tenzin keeps the 1998 notebook on his lap like something alive.','A week later he wires console B to record on its own, every night, forever. "It came twice," he says. "It will come again. This time the machine will be awake even if we are not."','Eleven months later, at 3:14 am, the recorder catches six minutes of primes. You are asleep. It doesn\'t matter.']},
+rescue:{n:'The search party',t:'Team ending',p:['Because base camp knew, they didn\'t wait for morning. Two snowmobiles reach the ridge at 2:30 am, headlights cutting through the storm.','Tenzin is cold but fine, wrapped in a foil blanket in the dome. Console B is dark by the time anyone thinks of it again.','"Next time," the rescue lead says, "you radio first, and you record second." Tenzin laughs until he coughs. "Record first," he corrects. "Always record first."']},
+quiet:{n:'Quiet night',t:'Calm ending',p:['Morning comes pale and clean. Console B is dark. There\'s nothing on the drive worth keeping.','Tenzin, wrapped in two blankets, raises his mug at you.','"The sky doesn\'t repeat itself for people who make chai," he says. Then, softer: "Sometimes it does. Keep watching."']}
+};
+const KEY='kalpaRidge.v1';
+let F,found={};try{found=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){found={}}
+const val=v=>typeof v==='function'?v():v;
+function endingKey(){if(F.sent)return'echo';if(!F.rec||F.power==='heat'){if(F.note)return'archive';if(F.base&&F.late)return'rescue';return F.late?'cold':'quiet'}return F.note&&F.align?'contact':'almost'}
+let AC=null,wind=null,on=false,pingT=null;
+function audioOn(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ if(!wind){const n=AC.sampleRate*2,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=(l+0.02*(Math.random()*2-1))/1.02;d[i]=l*3}
+  const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;const g=AC.createGain();g.gain.value=0;
+  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.15;lg.gain.value=250;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+  src.connect(lp);lp.connect(g);g.connect(AC.destination);src.start();wind=g}
+ setWind()}catch(e){}}
+function setWind(){if(!wind)return;const lvl=on?[.25,.45,.8][curS]||.3:0;wind.gain.setTargetAtTime(lvl,AC.currentTime,.8)}
+let curS=0;
+function ping(f){if(!on||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.26)}
+function primeLoop(){clearTimeout(pingT);if(!on||$('sig').style.display==='none')return;const P=[2,3,5,7];let seq=[];P.forEach(p=>{for(let i=0;i<p;i++)seq.push(i===p-1?600:180);seq.push(900)});let k=0;const step=()=>{if(!on||$('sig').style.display==='none')return;if(seq[k]===600||seq[k]===180)ping(1320);pingT=setTimeout(()=>{k=(k+1)%seq.length;step()},seq[k]);};step()}
+$('sndb').addEventListener('click',()=>{on=!on;$('sndb').textContent=on?'Sound on':'Sound off';$('sndb').setAttribute('aria-pressed',on);if(on){audioOn();primeLoop()}else{setWind();clearTimeout(pingT)}});
+function stars(){let s='';for(let i=0;i<140;i++){const x=Math.random()*800,y=Math.random()*230,r=Math.random()*1.3+.2;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(Math.random()*.6+.3).toFixed(2)}"/>`}$('stars').innerHTML=s}
+function scene(n){
+ if(n.sig)F.seen=1;
+ $('sig').style.display=F.seen&&!(F.sent&&n!==N.reply1)?'':'none';
+ $('snow').className='snow s'+(n.s||0);curS=n.s||0;setWind();primeLoop();
+ const dim=n.dim||F.rec;['w1','w2'].forEach(id=>$(id).style.fill=F.power==='heat'?'#ffd27a':dim?'#b5793a':'#ffd27a');
+ $('hutw').style.fill=n.hutw?'#ffd27a':'#2a2850';
+ const p=P[n.at||'dome'];$('lamp').style.transform=`translate(${p[0]}px,${p[1]}px)`;
+ if(n.t)$('clock').textContent=val(n.t);
+}
+function go(id){
+ const n=N[id];
+ if(n.end)return end();
+ scene(n);
+ $('where').textContent=n.w;
+ $('text').innerHTML=n.p.map(x=>`<p>${val(x)}</p>`).join('');
+ F.path=(F.path||[]);if(F.path.at(-1)!==n.w)F.path.push(n.w);
+ $('choices').innerHTML=n.c.map((c,i)=>c[3]&&!c[3]()?'':`<button data-i="${i}">${c[0]}</button>`).join('');
+ $('choices').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=n.c[+b.dataset.i];if(c[2])Object.assign(F,c[2]);go(c[1]);window.scrollTo({top:document.querySelector('.card').offsetTop-12,behavior:'smooth'})};
+ inv();
+}
+function inv(){const it=[];if(F.rec)it.push(F.power==='heat'?'Recording (cut short)':'Recording');if(F.note)it.push('1998 notebook');if(F.sent)it.push('Reply sent');if(F.base)it.push('Base camp knows');if(F.late)it.push('Running late');$('inv').innerHTML=it.map(x=>`<span>${x}</span>`).join('')}
+function end(){
+ const k=endingKey(),e=E[k];found[k]=1;try{localStorage.setItem(KEY,JSON.stringify(found))}catch(x){}
+ $('clock').textContent='6:10 am';$('snow').className='snow';$('lamp').style.transform=`translate(${P.dome[0]}px,${P.dome[1]}px)`;
+ $('where').textContent='Morning';
+ $('text').innerHTML=`<div class="end"><span class="tag">${e.t}</span><h2>${e.n}</h2>${e.p.map(x=>`<p>${x}</p>`).join('')}<p class="path"><b>Your night:</b> ${(F.path||[]).join(' → ')} → Morning</p></div>`;
+ const left=Object.keys(E).length-Object.keys(found).length;
+ $('choices').innerHTML=`<button data-r="1">${left?`Play again (${left} ending${left===1?'':'s'} left to find)`:'Play again'}</button>`;
+ $('choices').onclick=e=>{if(e.target.closest('button'))start()};
+ inv();list();
+}
+function list(){$('elist').innerHTML=Object.keys(E).map(k=>`<div class="${found[k]?'got':''}">${found[k]?`<b>${E[k].n}</b><br>${E[k].t}`:'Not found yet'}</div>`).join('')}
+function start(){F={};stars();list();go('start')}
+$('restart').addEventListener('click',start);
+start();
+window.__ks={go,get F(){return F},N};
+}
+</script>
+</body></html>

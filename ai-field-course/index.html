@@ -1,0 +1,722 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>AI Field Course</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Tiro+Devanagari+Hindi&display=swap">
+<style>
+/* Layout: a field notebook. Sticky module rail on the left (chips on phones), one module open at a time, each module = use → mechanism → disagreements → exercise → check. */
+:root{
+  --paper:#F2F3EF; --panel:#FFFFFF; --ink:#1B2333; --muted:#596274; --line:#D8DBE1;
+  --accent:#E3A21A; --accent-ink:#8A5A00; --accent-soft:#FBEFD2;
+  --good:#1F7A4D; --good-soft:#DDF1E6; --bad:#B3392F; --bad-soft:#F8E1DE;
+  --code:#EDEFF3;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+  --f-hi:"Tiro Devanagari Hindi", "Nirmala UI", "Mangal", serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#11151D; --panel:#181E2A; --ink:#E6E8EE; --muted:#9BA4B6; --line:#2A3243;
+  --accent:#F0B43A; --accent-ink:#F4C766; --accent-soft:#2E2614;
+  --good:#5CC48E; --good-soft:#15291F; --bad:#EF7C70; --bad-soft:#2E1A18; --code:#202839; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#11151D; --panel:#181E2A; --ink:#E6E8EE; --muted:#9BA4B6; --line:#2A3243;
+  --accent:#F0B43A; --accent-ink:#F4C766; --accent-soft:#2E2614;
+  --good:#5CC48E; --good-soft:#15291F; --bad:#EF7C70; --bad-soft:#2E1A18; --code:#202839; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1180px;margin:0 auto}
+header.top{padding-block:28px 18px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 12px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink)}
+h1{font:800 clamp(30px,5vw,52px)/1.02 var(--f-display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+.lede{max-width:68ch;color:var(--muted);margin:0}
+.hi{font-family:var(--f-hi);font-size:1.05em}
+.meter{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.bar{flex:0 1 260px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:36px;padding-top:24px}
+nav.rail{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;display:grid;gap:4px;padding-top:4px}
+nav.rail button{all:unset;cursor:pointer;display:grid;grid-template-columns:28px 1fr 18px;gap:8px;align-items:center;padding:9px 10px;border-radius:8px;font-size:14.5px;line-height:1.3}
+nav.rail button:hover{background:var(--panel)}
+nav.rail button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+nav.rail button[aria-current="true"]{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent)}
+nav.rail .n{font:600 12px var(--f-mono);color:var(--muted)}
+nav.rail .tick{font-size:13px;color:var(--good);visibility:hidden}
+nav.rail .done .tick{visibility:visible}
+main{min-width:0}
+section.mod{display:grid;gap:22px}
+.mod-head{display:grid;gap:8px}
+.mod-head h2{font:700 clamp(26px,3.6vw,38px)/1.1 var(--f-display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font:600 12px/1 var(--f-mono);padding:6px 9px;border-radius:999px;background:var(--code);color:var(--muted)}
+.oneline{border-left:3px solid var(--accent);padding:6px 0 6px 14px;font-family:var(--f-hi);font-size:19px;line-height:1.55}
+.oneline small{display:block;font:14px/1.4 var(--f-body);color:var(--muted)}
+h3{font:700 19px/1.25 var(--f-display);margin:0 0 6px}
+.block{display:grid;gap:6px}
+.block p,.block ul,.block ol{margin:0;max-width:72ch}
+.block li{margin-bottom:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.view{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.view b{display:block;font-family:var(--f-display);margin-bottom:4px}
+.view p{margin:0;font-size:15px}
+.exercise{background:var(--accent-soft);border-radius:12px;padding:18px 20px;display:grid;gap:12px}
+.exercise h3{color:var(--accent-ink)}
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.track{background:var(--panel);border-radius:10px;padding:12px 14px;border:1px solid var(--line);min-width:0}
+.track b{font:600 12px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.track ol{margin:6px 0 0;padding-left:20px}
+.expect{font-size:15px}
+.expect b{color:var(--good)}
+pre.prompt{margin:0;background:var(--code);border-radius:8px;padding:12px 14px;font:13.5px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word;max-width:100%}
+.copyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button.btn{font:600 14px var(--f-body);padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.btn:hover{border-color:var(--accent)}
+button.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.btn.primary{background:var(--accent);border-color:var(--accent);color:#1B1400}
+.toast{font-size:13px;color:var(--good)}
+.quiz{display:grid;gap:14px}
+.q{display:grid;gap:8px}
+.q p{margin:0;font-weight:700}
+.opts{display:grid;gap:6px}
+.opts button{all:unset;cursor:pointer;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:15px}
+.opts button:focus-visible{outline:2px solid var(--accent)}
+.opts button.right{border-color:var(--good);background:var(--good-soft)}
+.opts button.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.fb{font-size:14.5px;color:var(--muted);margin:0}
+.widget{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
+.widget h3{margin:0}
+.widget .hint{font-size:14px;color:var(--muted);margin:0}
+.probs{display:grid;gap:6px}
+.prob{display:grid;grid-template-columns:110px minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:14.5px}
+.prob .track2{height:14px;background:var(--code);border-radius:3px;overflow:hidden}
+.prob .fill{height:100%;background:var(--accent);transition:width .25s}
+.prob .pct{font:13px var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.ctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14.5px}
+.ctl input[type=range]{width:200px;max-width:100%;accent-color:var(--accent)}
+.sentence{font-family:var(--f-mono);font-size:15px;background:var(--code);padding:10px 12px;border-radius:8px;word-break:break-word}
+.sentence em{font-style:normal;color:var(--accent-ink);font-weight:600}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.form textarea,.form input,.form select{font:14.5px/1.45 var(--f-body);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.form textarea{min-height:58px;resize:vertical}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.result{font:600 15px var(--f-body)}
+.result .big{font:800 28px var(--f-display);font-variant-numeric:tabular-nums}
+table.t{border-collapse:collapse;font-size:14.5px;min-width:520px;width:100%}
+table.t th,table.t td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font:600 12px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+table.t td.num{font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:13.5px}
+.scroll{overflow-x:auto}
+.finish{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+.ladder{display:grid;gap:8px;counter-reset:l}
+.rung{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.rung .k{font:700 18px var(--f-display);color:var(--accent-ink)}
+.rung p{margin:0;font-size:15px}
+.loop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:600 14px var(--f-mono)}
+.loop span{background:var(--code);padding:8px 10px;border-radius:8px}
+.loop i{font-style:normal;color:var(--muted)}
+footer{margin-top:40px;font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;max-width:80ch}
+@media (max-width:820px){
+  .layout{grid-template-columns:1fr;gap:18px}
+  nav.rail{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:6px}
+  nav.rail button{grid-template-columns:auto auto auto;white-space:nowrap;background:var(--panel);border:1px solid var(--line)}
+  nav.rail button[aria-current="true"]{box-shadow:inset 0 -3px 0 var(--accent)}
+  .prob{grid-template-columns:90px minmax(0,1fr) 48px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">Private course · Dabeer · Oct 2026</div>
+  <h1>AI Field Course</h1>
+  <p class="lede">Eight short modules for someone who builds things: GSE, Dabeer Makes, music and apps. Each one starts with the use, then the mechanism, then where smart people disagree, then an exercise on your own work. Every exercise has a 15‑minute version and a full version. <span class="hi">जो समझ आए वो करो, बाकी बाद में।</span></p>
+  <div class="meter"><div class="bar"><i id="pbar"></i></div><span id="ptext">0 of 8 modules done</span></div>
+</header>
+
+<div class="layout">
+<nav class="rail" id="rail" aria-label="Modules"></nav>
+<main id="main">
+
+<!-- ============ M1 ============ -->
+<section class="mod" id="m1" data-title="How LLMs actually work">
+  <div class="mod-head">
+    <div class="meta"><span class="pill">Module 1</span><span class="pill">25 min</span><span class="pill">Mechanism</span></div>
+    <h2>How LLMs actually work</h2>
+    <div class="oneline">AI अगला शब्द अंदाज़े से चुनता है। इतने बड़े पैमाने पर यही अंदाज़ा समझ जैसा दिखता है।<small>It picks the next token by probability. At this scale, that guessing starts to look like understanding.</small></div>
+  </div>
+
+  <div class="block"><h3>Why this matters to you</h3>
+  <p>If you know the mechanism, you can predict where Claude will be brilliant and where it will confidently make things up. That one skill saves more money and embarrassment than any prompt trick. Every mistake you will see in module 8 traces back to something on this page.</p></div>
+
+  <div class="block"><h3>The mechanism, in five steps</h3>
+  <ol>
+    <li><b>Tokens.</b> Text is cut into pieces of roughly ¾ of an English word. Hindi in Devanagari usually costs several times more tokens per word, so Hinglish in Roman script is often cheaper and faster than Devanagari for the same meaning.</li>
+    <li><b>Pre‑training.</b> The model reads a huge slice of the internet, books and code, and is trained on one game only: predict the next token. To get good at that game it has to absorb grammar, facts, styles and reasoning patterns.</li>
+    <li><b>Post‑training.</b> It is then trained further on conversations and feedback so it follows instructions, refuses harmful things and says "I don't know" more often. This is what turns a text predictor into an assistant.</li>
+    <li><b>The context window.</b> Everything the model "knows about you" in a chat is the text in front of it right now. Current Claude models hold about 1 million tokens, roughly 2,500 pages. Nothing outside that window exists for it, unless a tool (memory, files, search) puts it back in.</li>
+    <li><b>Thinking.</b> Newer models write hidden reasoning before answering. More thinking ("effort") usually means better answers on hard problems and more cost and time. It still runs on the same next‑token engine.</li>
+  </ol></div>
+
+  <div class="widget" id="tempWidget">
+    <h3>Try it: what comes next?</h3>
+    <p class="hint">These are made‑up but realistic probabilities for the next word. Move temperature: low makes the model pick the safe word almost every time, high lets odd words through. Press Sample a few times.</p>
+    <div class="sentence">"For a 3‑day akhara camp near the ghat, the first thing we need is <em id="pick">___</em>"</div>
+    <div class="probs" id="probs"></div>
+    <div class="ctl"><label for="temp">Temperature <b id="tval">1.0</b></label><input id="temp" type="range" min="0.1" max="2" step="0.1" value="1"><button class="btn" id="sample">Sample a word</button></div>
+    <p class="hint">Notice: "elephants" is never impossible, only unlikely. That is where hallucinations come from. The model is not looking anything up; it is choosing a likely continuation.</p>
+  </div>
+
+  <div class="block"><h3>Where people disagree</h3></div>
+  <div class="two">
+    <div class="view"><b>"It's just autocomplete."</b><p>Skeptics say there is no understanding, only statistics. Useful as a warning: it really does not know when it doesn't know.</p></div>
+    <div class="view"><b>"Prediction forces understanding."</b><p>Others argue that predicting text this well requires internal models of the world. Research on model internals finds real structures for concepts, places and plans, so "just autocomplete" undersells it.</p></div>
+    <div class="view"><b>What is still uncertain</b><p>How far scaling keeps working, how reliable self‑reported confidence is, and why the same model nails a hard problem and fumbles an easy one. Treat both camps as partly right.</p></div>
+  </div>
+
+  <div class="exercise">
+    <h3>Exercise: the dome test</h3>
+    <div class="tracks">
+      <div class="track"><b>15‑minute version</b><ol>
+        <li>New chat. Ask: "How much dome area does Grand Sameer Events have in Ujjain?"</li>
+        <li>New chat. Paste: "Our recorded dome inventory is 405,315 sq ft across 281 bays." Then ask the same question and "how many 500‑person halls at 12 sq ft per person?"</li>
+        <li>Write one line: what changed, and why.</li></ol></div>
+      <div class="track"><b>Full version</b><ol>
+        <li>Do the above, then ask it to double the area and recompute halls. Check the maths yourself.</li>
+        <li>Ask it, in a fresh chat with no data, for "GSE's 2024 revenue". Note whether it refuses or invents.</li>
+        <li>Repeat in Hinglish and in Devanagari. Notice speed and quality differences.</li></ol></div>
+    </div>
+    <p class="expect"><b>Expected result:</b> without data it either says it doesn't know or invents a plausible number. With data it uses 405,315 and gets about 67 halls (405,315 ÷ 6,000 ≈ 67.6). If it says 75, it silently used the rounded 450,000 figure, which is exactly the kind of swap you must catch.</p>
+  </div>
+
+  <div class="quiz" data-q='[
+    {"q":"Claude gives you a confident, specific Simhastha date. What is the right reading?","o":["It looked it up, so it is correct","It is a likely continuation; verify it unless it cited a source it actually searched","It is always wrong"],"a":1,"f":"Without a search tool, specifics are pattern‑completion. With search, check the cited source."},
+    {"q":"Why can a long Devanagari prompt cost more than the same meaning in Roman Hinglish?","o":["Hindi is harder to understand","Devanagari usually splits into more tokens per word","The model charges extra for non‑English"],"a":1,"f":"Price and the context window are both counted in tokens, not words."}
+  ]'></div>
+  <div class="finish"><button class="btn primary" data-done="m1">Mark module 1 done</button><span class="toast" hidden>Saved on this device.</span></div>
+</section>
+
+<!-- ============ M2 ============ -->
+<section class="mod" id="m2" data-title="Prompting that works" hidden>
+  <div class="mod-head">
+    <div class="meta"><span class="pill">Module 2</span><span class="pill">30 min</span><span class="pill">Skill</span></div>
+    <h2>Prompting that works</h2>
+    <div class="oneline">नए कर्मचारी को जैसे काम समझाते हो, वैसे ही AI को समझाओ।<small>Brief it like a smart new hire on day one. Context beats clever wording.</small></div>
+  </div>
+  <div class="block"><h3>Why this matters to you</h3>
+  <p>Most bad AI output is a bad brief. The model cannot see your rate card, your customer, your tone or what "good" looks like unless you put it in the window. Magic phrases matter much less than they did in 2023; missing context matters more than ever.</p></div>
+  <div class="block"><h3>The five parts of a strong brief</h3>
+  <ol>
+    <li><b>Who and why.</b> Who you are, who the output is for, what it is for. "This is a WhatsApp reply to a sanstha secretary who asked for a camp quote."</li>
+    <li><b>The facts.</b> Paste the real numbers, the earlier message, the rate card. The model will fill gaps with averages from the internet.</li>
+    <li><b>The task.</b> One clear job. If there are three jobs, number them.</li>
+    <li><b>Constraints and taste.</b> Length, language mix, what to avoid ("no 'tent house' wording", "no discounts").</li>
+    <li><b>Shape of the answer.</b> A table, three options, a draft plus a list of assumptions. An example of a past good output is the strongest signal you can give.</li>
+  </ol>
+  <p>Two habits that pay off every time: ask it to <b>list its assumptions</b>, and for anything important ask it to <b>ask you questions first</b>.</p></div>
+
+  <div class="widget">
+    <h3>Prompt builder</h3>
+    <p class="hint">Filled with a GSE example. Edit any box; the brief on the right updates. The score counts how many of the five parts you have given.</p>
+    <div class="two">
+      <div class="form">
+        <label for="pb1">Who and why<textarea id="pb1">I run GSE, an event infrastructure company in Ujjain (domes, flooring, stages). This is a WhatsApp reply to the secretary of a sanstha planning a camp for Simhastha 2028.</textarea></label>
+        <label for="pb2">The facts<textarea id="pb2">They asked for 20,000 sq ft of covered space for 60 days, with flooring and lighting. Our draft rate card is pasted below. We have not visited the site.</textarea></label>
+        <label for="pb3">The task<textarea id="pb3">Write the reply: confirm we can do it, give an indicative range, and ask for a site visit.</textarea></label>
+        <label for="pb4">Constraints and taste<textarea id="pb4">Hinglish in Roman script, under 90 words, respectful, no discount talk, never call us a tent house.</textarea></label>
+        <label for="pb5">Shape of the answer<textarea id="pb5">Give 2 versions (formal, warm). Then list every number you used and where it came from.</textarea></label>
+      </div>
+      <div class="block" style="min-width:0">
+        <div class="result">Brief strength: <span id="pbScore">5 / 5</span></div>
+        <pre class="prompt" id="pbOut"></pre>
+        <div class="copyrow"><button class="btn" data-copy="pbOut">Copy brief</button><span class="toast" hidden>Copied</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block"><h3>Where people disagree</h3></div>
+  <div class="two">
+    <div class="view"><b>Long, detailed prompts</b><p>More context means fewer wrong guesses. Most useful for business writing where facts matter.</p></div>
+    <div class="view"><b>Short prompts, then iterate</b><p>Newer models over‑follow rigid rules, and long prompts can make output stiff. Many builders start short and correct in conversation.</p></div>
+    <div class="view"><b>A practical middle</b><p>Give all the <i>facts</i>, few <i>rules</i>. Facts the model cannot guess; style it can mostly infer from one example.</p></div>
+  </div>
+
+  <div class="exercise">
+    <h3>Exercise: vague vs briefed</h3>
+    <div class="tracks">
+      <div class="track"><b>15‑minute version</b><ol>
+        <li>Ask Claude: "write a reply to a customer asking for a dome quote".</li>
+        <li>New chat: paste the brief from the builder above (plus your real rate card).</li>
+        <li>Put both side by side. Mark which one you would actually send.</li></ol></div>
+      <div class="track"><b>Full version</b><ol>
+        <li>Pick a real lead from your lead tracker.</li>
+        <li>Write a brief with all five parts and one past reply you liked as an example.</li>
+        <li>Ask Claude to ask you 3 questions before writing. Answer them, get the draft, and send it if it is good.</li></ol></div>
+    </div>
+    <p class="expect"><b>Expected result:</b> the vague prompt gives a generic, English, slightly salesy message with invented prices. The briefed one sounds like you, uses your numbers, and lists its assumptions so you can check them in 30 seconds.</p>
+  </div>
+
+  <div class="quiz" data-q='[
+    {"q":"The output keeps inventing prices. Best fix?","o":["Add \"do not hallucinate\"","Paste the actual rate card and ask it to cite which line each number came from","Switch to a bigger model"],"a":1,"f":"Missing facts cause invented facts. Giving the source and asking for citations fixes it at the root."},
+    {"q":"Which single addition usually improves tone the most?","o":["One example of a past message you liked","Writing in ALL CAPS","Saying \"you are a world‑class copywriter\""],"a":0,"f":"Examples carry tone, length and format all at once."}
+  ]'></div>
+  <div class="finish"><button class="btn primary" data-done="m2">Mark module 2 done</button><span class="toast" hidden>Saved on this device.</span></div>
+</section>
+
+<!-- ============ M3 ============ -->
+<section class="mod" id="m3" data-title="Claude, Claude Code and projects" hidden>
+  <div class="mod-head">
+    <div class="meta"><span class="pill">Module 3</span><span class="pill">30 min</span><span class="pill">Tools</span></div>
+    <h2>Claude, Claude Code and projects</h2>
+    <div class="oneline">सही काम के लिए सही औज़ार: बातचीत, प्रोजेक्ट, या कोड।<small>Chat for thinking, projects for ongoing work, Claude Code for building and doing.</small></div>
+  </div>
+  <div class="block"><h3>Why this matters to you</h3>
+  <p>You already use the most advanced setup there is: a project with a coordinator, separate threads, shared memory, skills and connectors (Notion, Gmail, Drive, vidIQ). Knowing what each piece does lets you ask for the right thing instead of re‑explaining yourself every time.</p></div>
+
+  <div class="block"><h3>The pieces, and when to use each</h3></div>
+  <div class="scroll"><table class="t">
+    <thead><tr><th>Piece</th><th>What it is</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td><b>Chat</b></td><td>One conversation, forgets when you start a new one</td><td>Thinking out loud, quick drafts, questions</td></tr>
+      <tr><td><b>Project (this one)</b></td><td>A coordinator plus a thread per task, shared files and memory</td><td>Ongoing goals like Simhastha 2028, where many builds share context</td></tr>
+      <tr><td><b>Memory</b></td><td>Short notes saved between threads ("no Nashik", "female narration")</td><td>Decisions you never want to repeat</td></tr>
+      <tr><td><b>Skills</b></td><td>Saved instructions for a recurring job (your cold‑outreach, pricing, operating manual)</td><td>Any task you do more than three times the same way</td></tr>
+      <tr><td><b>Connectors</b></td><td>Doors to your apps: Notion, Gmail, Drive, vidIQ</td><td>Reading real data instead of pasting it</td></tr>
+      <tr><td><b>Claude Code</b></td><td>Claude with a computer: files, terminal, git, browser</td><td>Building apps, scripts, videos, fixing code</td></tr>
+      <tr><td><b>Artifacts</b></td><td>A hosted page like this course</td><td>Tools and pages you keep reopening or share</td></tr>
+    </tbody></table></div>
+
+  <div class="block"><h3>Which model, and what it costs on the API</h3>
+  <p>In the apps you pay a flat plan. When you build your own tools on the API you pay per token. Prices below are per million tokens (input / output), checked October 2026.</p></div>
+  <div class="scroll"><table class="t">
+    <thead><tr><th>Model</th><th>Good for</th><th>Price in / out</th></tr></thead>
+    <tbody>
+      <tr><td><b>Haiku 5.5</b></td><td>Bulk, cheap jobs: tagging 500 leads, short replies</td><td class="num">$0.10 / $0.50</td></tr>
+      <tr><td><b>Sonnet 5.5</b></td><td>Everyday work and most app features</td><td class="num">$2 / $10</td></tr>
+      <tr><td><b>Opus 5.5</b></td><td>Hard reasoning, long builds, the default for serious work</td><td class="num">$4 / $20</td></tr>
+      <tr><td><b>Fable 5.1</b></td><td>The most capable model, for the hardest problems</td><td class="num">$10 / $50</td></tr>
+    </tbody></table></div>
+  <p style="margin:0;color:var(--muted);font-size:14px">All four hold about 1M tokens of context. Haiku's price applies up to 100K‑token prompts.</p>
+
+  <div class="block"><h3>Where people disagree</h3></div>
+  <div class="two">
+    <div class="view"><b>Always use the best model</b><p>Your time is worth more than tokens. One wrong quote costs more than a year of API bills.</p></div>
+    <div class="view"><b>Use the cheapest that works</b><p>For bulk jobs inside an app, Haiku at 1/40th of Opus's price changes whether a product is viable at all.</p></div>
+    <div class="view"><b>How to decide</b><p>Personal work: best model. Inside a product: test the cheap one on 20 real examples first, then decide.</p></div>
+  </div>
+
+  <div class="exercise">
+    <h3>Exercise: turn a repeat job into a skill</h3>
+    <div class="tracks">
+      <div class="track"><b>15‑minute version</b><ol>
+        <li>Pick a job you have explained to Claude 3+ times (e.g. replying to a camp enquiry).</li>
+        <li>In this project, say: "turn how we reply to camp enquiries into a skill". Claude drafts it and shows you a card.</li>
+        <li>Read it, fix one wrong line, save.</li></ol></div>
+      <div class="track"><b>Full version</b><ol>
+        <li>Do the above.</li>
+        <li>Open a new thread and give only "reply to this enquiry: …". See if the skill gets used without re‑explaining.</li>
+        <li>Ask in a thread: "what do you remember about me in this project?" Delete anything wrong.</li></ol></div>
+    </div>
+    <p class="expect"><b>Expected result:</b> the next enquiry reply comes out in your style with your rules, from a one‑line ask. If it doesn't, the skill's description line is too vague; make it name the exact situation.</p>
+  </div>
+
+  <div class="quiz" data-q='[
+    {"q":"You keep telling Claude \"no Nashik work\". Where should that live?","o":["Repeat it in every message","Project memory","A Notion page nobody connects"],"a":1,"f":"Memory is for decisions that should survive across threads."},
+    {"q":"You want to tag 2,000 old WhatsApp leads by intent inside an app. Which model do you test first?","o":["Fable 5.1","Haiku 5.5","Whatever is newest"],"a":1,"f":"Simple, repeated classification is what the cheap model is for. Test it on 20 real ones first."}
+  ]'></div>
+  <div class="finish"><button class="btn primary" data-done="m3">Mark module 3 done</button><span class="toast" hidden>Saved on this device.</span></div>
+</section>
+
+<!-- ============ M4 ============ -->
+<section class="mod" id="m4" data-title="AI for business ops" hidden>
+  <div class="mod-head">
+    <div class="meta"><span class="pill">Module 4</span><span class="pill">35 min</span><span class="pill">GSE</span></div>
+    <h2>AI for business ops</h2>
+    <div class="oneline">AI ड्राफ़्ट बनाता है, नंबर की ज़िम्मेदारी तुम्हारी।<small>AI drafts. You own every number that leaves the business.</small></div>
+  </div>
+  <div class="block"><h3>Why this matters to you</h3>
+  <p>GSE's bottleneck is not ideas, it is follow‑up, quotes and paperwork at the speed sansthas expect. AI is strongest exactly there: turning messy inputs (voice notes, WhatsApp threads, site notes) into clean outputs (quotes, follow‑ups, checklists). It is weakest at knowing your real costs, stock and relationships.</p></div>
+  <div class="block"><h3>The pattern that works</h3>
+  <ol>
+    <li><b>Structured in.</b> Keep the source of truth in a sheet or app: rate card, stock, leads. Not in your head and not in a chat.</li>
+    <li><b>AI in the middle.</b> It reads the source and drafts: the quote text, 30 follow‑ups, the site checklist.</li>
+    <li><b>Rules in code, not in prompts.</b> Prices and areas get calculated by a formula (like your quote calculator), never by the model "doing maths in its head".</li>
+    <li><b>Human gate.</b> You approve anything that goes to a customer or changes money.</li>
+  </ol></div>
+
+  <div class="widget" id="costWidget">
+    <h3>What would an AI feature cost to run?</h3>
+    <p class="hint">Example: drafting a follow‑up for each lead. A WhatsApp thread plus your rate card is roughly 3,000 tokens in; a reply is about 300 tokens out. Change anything.</p>
+    <div class="grid3 form">
+      <label for="cIn">Tokens in per job<input id="cIn" type="number" min="0" value="3000"></label>
+      <label for="cOut">Tokens out per job<input id="cOut" type="number" min="0" value="300"></label>
+      <label for="cJobs">Jobs per month<input id="cJobs" type="number" min="0" value="600"></label>
+      <label for="cModel">Model<select id="cModel">
+        <option value="0.10,0.50">Haiku 5.5</option>
+        <option value="2,10" selected>Sonnet 5.5</option>
+        <option value="4,20">Opus 5.5</option>
+        <option value="10,50">Fable 5.1</option></select></label>
+      <label for="cRate">₹ per US$ (your assumption)<input id="cRate" type="number" min="0" step="0.5" value="88"></label>
+    </div>
+    <div class="result">About <span class="big" id="cRs">₹0</span> a month <span style="color:var(--muted);font-weight:400" id="cUsd"></span></div>
+    <p class="hint">Uses list API prices, no caching or batch discount. Repeated context like the rate card can be cached and costs about a tenth on re‑reads, so real bills are usually lower.</p>
+  </div>
+
+  <div class="block"><h3>Where people disagree</h3></div>
+  <div class="two">
+    <div class="view"><b>Automate the customer conversation</b><p>A WhatsApp bot that answers 24×7 never misses a lead. Some Indian SMBs do well with this for simple, repeated questions.</p></div>
+    <div class="view"><b>Keep humans on the front line</b><p>Akhara and sanstha deals run on trust and relationships. A bot that gets a tone or a price wrong can lose a ₹20 lakh order.</p></div>
+    <div class="view"><b>Your likely answer</b><p>AI drafts, you or your team send. Automate the back office first (follow‑up lists, quote drafts, stock checks), the front line last.</p></div>
+  </div>
+
+  <div class="exercise">
+    <h3>Exercise: the Monday follow‑up run</h3>
+    <div class="tracks">
+      <div class="track"><b>15‑minute version</b><ol>
+        <li>In this project, ask: "Open the Simhastha lead tracker and draft a follow‑up for the 5 warmest leads."</li>
+        <li>Check each draft against the rate card. Mark any number that does not match.</li>
+        <li>Send the good ones yourself.</li></ol></div>
+      <div class="track"><b>Full version</b><ol>
+        <li>Do the above for all open leads.</li>
+        <li>Ask Claude to add a "next action + date" column to the tracker.</li>
+        <li>Ask for a weekly routine that drafts these every Monday morning for your review (it can be scheduled).</li></ol></div>
+    </div>
+    <p class="expect"><b>Expected result:</b> 5 ready drafts in your voice in under 10 minutes, and at least one place where you had to correct a fact. If you found zero errors, check harder; that is the habit this module is for.</p>
+  </div>
+
+  <div class="quiz" data-q='[
+    {"q":"Where should the per‑sq‑ft price calculation happen?","o":["Ask the model to calculate it in the reply","In a formula or the quote calculator, then the model writes the words around it","Whichever is faster"],"a":1,"f":"Models are good with words and unreliable with arithmetic under pressure. Keep money maths in code."},
+    {"q":"First thing to automate at GSE?","o":["The customer‑facing WhatsApp bot","Back‑office drafting: follow‑ups, quote drafts, checklists, with you approving","Pricing decisions"],"a":1,"f":"Low risk, high time saved, and every output gets a human check."}
+  ]'></div>
+  <div class="finish"><button class="btn primary" data-done="m4">Mark module 4 done</button><span class="toast" hidden>Saved on this device.</span></div>
+</section>
+
+<!-- ============ M5 ============ -->
+<section class="mod" id="m5" data-title="AI for content, music and video" hidden>
+  <div class="mod-head">
+    <div class="meta"><span class="pill">Module 5</span><span class="pill">30 min</span><span class="pill">Dabeer Makes</span></div>
+    <h2>AI for content, music and video</h2>
+    <div class="oneline">AI रफ़्तार देता है, स्वाद तुम्हारा है।<small>AI gives you speed and options. Taste is still the product.</small></div>
+  </div>
+  <div class="block"><h3>Why this matters to you</h3>
+  <p>For a solo creator the scarce thing is hours, not ideas. AI can cut research, scripting, titles, B‑roll and edits from days to hours. The risk is that everyone has the same tools, so AI‑default output looks like everyone else's. Use AI for volume and variants; keep the point of view, the story and the final choice yours.</p></div>
+  <div class="block"><h3>Where it is strong and where it is weak</h3></div>
+  <div class="scroll"><table class="t">
+    <thead><tr><th>Job</th><th>AI is</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Research summary, outline, chapters</td><td><b>Strong</b></td><td>Organising text is its home ground. Still check facts.</td></tr>
+      <tr><td>20 title and hook variants</td><td><b>Strong</b></td><td>Cheap options; you pick. Score them against your past winners.</td></tr>
+      <tr><td>Narration voice, B‑roll, 3D scenes</td><td><b>Good</b></td><td>Like your Hindi female‑voice film studio. Fine for explainers, weaker for emotion.</td></tr>
+      <tr><td>Your opinion, your story, humour</td><td><b>Weak</b></td><td>It averages the internet. Your channel is the opposite of average.</td></tr>
+      <tr><td>Music</td><td><b>Mixed</b></td><td>Great for sketching and sounds; the taste and arrangement are yours. Music is paused until June 2027 anyway.</td></tr>
+    </tbody></table></div>
+  <div class="block"><h3>Rules you should know</h3>
+  <ul>
+    <li>YouTube asks creators to disclose realistic altered or synthetic content (a real person saying something they didn't, a realistic fake event). Animated or clearly stylised scenes like your three.js films are not the target, but a realistic fake Kumbh crowd shot would be.</li>
+    <li>Voice cloning of a real person needs their consent. Using a stock AI voice is fine.</li>
+    <li>Policies change. Check the YouTube help page on "altered or synthetic content" before a big upload.</li>
+  </ul></div>
+  <div class="block"><h3>Where people disagree</h3></div>
+  <div class="two">
+    <div class="view"><b>Volume wins</b><p>Faceless AI channels post daily and some grow fast. Algorithms reward consistency.</p></div>
+    <div class="view"><b>Trust wins</b><p>Audiences increasingly skip "AI slop". Channels with a real person and a real point of view hold value as AI content floods in.</p></div>
+    <div class="view"><b>Uncertain</b><p>How platforms will rank AI‑heavy content over the next two years is genuinely unknown. A builder‑with‑a‑face channel is the safer bet.</p></div>
+  </div>
+  <div class="exercise">
+    <h3>Exercise: one video, end to end</h3>
+    <div class="tracks">
+      <div class="track"><b>15‑minute version</b><ol>
+        <li>Pick a Dabeer Makes idea, e.g. "I built 13 tools for Simhastha in one day with AI".</li>
+        <li>Ask for 15 titles and 5 opening hooks (first 10 seconds).</li>
+        <li>Pick 1 title and 1 hook. Write in one line why you chose them; that line is your taste, written down.</li></ol></div>
+      <div class="track"><b>Full version</b><ol>
+        <li>Do the above, then use vidIQ through Claude to check search demand for 3 of the titles.</li>
+        <li>Get a script outline, then rewrite the intro yourself in your own words.</li>
+        <li>Make the Short version with the social skill. Post it.</li></ol></div>
+    </div>
+    <p class="expect"><b>Expected result:</b> a publishable title, hook and outline in under an hour, with the parts that sound like you written by you. If the whole script feels generic, that is the signal to put more of your own story in the brief.</p>
+  </div>
+  <div class="quiz" data-q='[
+    {"q":"Which use of AI is most likely to hurt your channel?","o":["Generating 20 title options","Letting AI write your opinion and personal story","AI B‑roll for an explainer"],"a":1,"f":"Your point of view is the one thing viewers cannot get from anyone else."},
+    {"q":"You make a realistic AI clip of a crowd at Ram Ghat that never happened. What do you do on YouTube?","o":["Nothing, it is just B‑roll","Use the altered or synthetic content disclosure","Label it only in the description"],"a":1,"f":"Realistic depictions of events that did not happen are exactly what the disclosure is for."}
+  ]'></div>
+  <div class="finish"><button class="btn primary" data-done="m5">Mark module 5 done</button><span class="toast" hidden>Saved on this device.</span></div>
+</section>
+
+<!-- ============ M6 ============ -->
+<section class="mod" id="m6" data-title="Building simple apps and automations" hidden>
+  <div class="mod-head">
+    <div class="meta"><span class="pill">Module 6</span><span class="pill">40 min</span><span class="pill">Build</span></div>
+    <h2>Building simple apps and automations</h2>
+    <div class="oneline">सबसे छोटी चीज़ बनाओ जो काम करे, फिर बढ़ाओ।<small>Build the smallest thing that works, prove it works, then grow it.</small></div>
+  </div>
+  <div class="block"><h3>Why this matters to you</h3>
+  <p>You have already shipped a quote calculator, a lead tracker, a game and a film studio without writing code yourself. The skill now is not coding; it is <b>specifying</b> what you want and <b>checking</b> that it really works. That is product management, and it is learnable.</p></div>
+  <div class="block"><h3>The build ladder: climb only as high as you need</h3></div>
+  <div class="ladder">
+    <div class="rung"><span class="k">1</span><p><b>A saved prompt or skill.</b> No app at all. Covers more than you think.</p></div>
+    <div class="rung"><span class="k">2</span><p><b>An artifact page.</b> A calculator, tracker or form you open in the browser. Like this course.</p></div>
+    <div class="rung"><span class="k">3</span><p><b>A script.</b> Runs on your laptop: rename 500 photos, render a video, clean a spreadsheet.</p></div>
+    <div class="rung"><span class="k">4</span><p><b>A real app with the API.</b> Your Project Control app with an AI feature inside it. Costs tokens per use (see module 4).</p></div>
+    <div class="rung"><span class="k">5</span><p><b>An automation.</b> Runs on a schedule or a trigger without you: every Monday, on each new lead.</p></div>
+  </div>
+  <div class="block"><h3>The two rules that save the most time</h3>
+  <ol>
+    <li><b>Root cause before patch.</b> When something breaks, ask "why exactly did this happen?" before "fix it". Patches on guesses pile up.</li>
+    <li><b>Prove it works.</b> "Done" means you saw it work with real input: a screenshot, a test, a real quote that matches the hand calculation. Not "the code looks right".</li>
+  </ol>
+  <p>And one rule from your own operating manual: extend the existing Project Control app instead of creating a second one.</p></div>
+  <div class="block"><h3>Where people disagree</h3></div>
+  <div class="two">
+    <div class="view"><b>"Vibe coding" is enough</b><p>Describe it, accept what comes, ship. Fast and fine for personal tools and prototypes.</p></div>
+    <div class="view"><b>You must understand the code</b><p>For anything handling money or customer data, unread code becomes a liability you can't fix or trust.</p></div>
+    <div class="view"><b>A workable middle</b><p>You don't need to read code. You do need to read the <i>tests</i>: a plain list of "when I do X, I see Y" that Claude proves each time.</p></div>
+  </div>
+  <div class="exercise">
+    <h3>Exercise: spec, build, prove</h3>
+    <div class="tracks">
+      <div class="track"><b>15‑minute version</b><ol>
+        <li>Write a 5‑line spec for one feature of the quote calculator, e.g. "add GST at 18% as a separate line, toggle on/off".</li>
+        <li>Add 3 checks: "20,000 sq ft at ₹X with GST on shows ₹Y".</li>
+        <li>Ask Claude to build it and show you the 3 checks passing.</li></ol></div>
+      <div class="track"><b>Full version</b><ol>
+        <li>Pick one of the five learning builds planned before your Claude Code credits expire on 5 Nov 2026 (e.g. the AI‑news radar).</li>
+        <li>Write the spec and 5 checks. Ask for the smallest version first.</li>
+        <li>Use it for 3 days before asking for anything new.</li></ol></div>
+    </div>
+    <pre class="prompt" id="specTpl">Feature: [one line]
+Who uses it and when: [one line]
+It must: [3 bullets]
+It must not: [1-2 bullets]
+Checks (prove each one before saying done):
+1. When I [do X], I see [Y].
+2. ...
+3. ...</pre>
+    <div class="copyrow"><button class="btn" data-copy="specTpl">Copy spec template</button><span class="toast" hidden>Copied</span></div>
+    <p class="expect"><b>Expected result:</b> a working feature with three visible checks. If Claude says "done" without showing them, reply "show me check 1 passing".</p>
+  </div>
+  <div class="quiz" data-q='[
+    {"q":"You want a list of the 10 biggest akharas with contact numbers every month. Lowest rung that works?","o":["A real app with a database","A skill or saved prompt, run monthly or scheduled","A new mobile app"],"a":1,"f":"Start at the lowest rung. Move up only when it stops being enough."},
+    {"q":"Claude says the GST feature is done. What do you ask for?","o":["Nothing, trust it","The 3 checks shown passing with real numbers","A longer explanation of the code"],"a":1,"f":"Proof beats explanation."}
+  ]'></div>
+  <div class="finish"><button class="btn primary" data-done="m6">Mark module 6 done</button><span class="toast" hidden>Saved on this device.</span></div>
+</section>
+
+<!-- ============ M7 ============ -->
+<section class="mod" id="m7" data-title="Agents" hidden>
+  <div class="mod-head">
+    <div class="meta"><span class="pill">Module 7</span><span class="pill">30 min</span><span class="pill">Mechanism</span></div>
+    <h2>Agents</h2>
+    <div class="oneline">एजेंट = मॉडल + औज़ार + लूप + रुकने का नियम।<small>An agent is a model, some tools, a loop, and a rule for when to stop.</small></div>
+  </div>
+  <div class="block"><h3>Why this matters to you</h3>
+  <p>This project is an agent system: a coordinator hands work to threads, each thread uses tools (files, Notion, the browser) in a loop until the job is done. Understanding the loop tells you when agents are worth it and when a single prompt is better and cheaper.</p></div>
+  <div class="block"><h3>The loop</h3>
+  <div class="loop"><span>Goal</span><i>→</i><span>Think</span><i>→</i><span>Use a tool</span><i>→</i><span>Read result</span><i>→</i><span>Done?</span><i>↺ no / ✓ yes</i></div>
+  <p>The model decides which tool to call next. Your system runs the tool and feeds back the result. It repeats until the model decides the goal is met, or a limit (time, budget, number of steps) stops it.</p></div>
+  <div class="block"><h3>Four questions before building one</h3>
+  <ol>
+    <li><b>Complex?</b> Is the job multi‑step and hard to spell out in advance? If you can write the steps, write a workflow instead.</li>
+    <li><b>Valuable?</b> Is the result worth more cost and waiting time?</li>
+    <li><b>Doable?</b> Can current models actually do this kind of task?</li>
+    <li><b>Recoverable?</b> If it makes a mistake, will you catch and undo it? If not, add a human approval step.</li>
+  </ol>
+  <p>A "no" to any of these means use a simpler tool.</p></div>
+  <div class="block"><h3>Where people disagree</h3></div>
+  <div class="two">
+    <div class="view"><b>Agents will run businesses</b><p>Long‑running agents already do hours of coding and research on their own. Many expect them to run sales and operations end to end.</p></div>
+    <div class="view"><b>Errors compound</b><p>A 95% reliable step done 20 times in a row succeeds only about a third of the time. Long chains fail in boring ways.</p></div>
+    <div class="view"><b>What builders do now</b><p>Short loops, clear goals, checkpoints where a human approves anything irreversible: money, messages to customers, deletes.</p></div>
+  </div>
+  <div class="exercise">
+    <h3>Exercise: design a lead‑radar agent on paper</h3>
+    <div class="tracks">
+      <div class="track"><b>15‑minute version</b><ol>
+        <li>Fill in: Goal, Tools it needs, Stop rule, Where you approve.</li>
+        <li>Run the four questions above. Write yes/no for each.</li>
+        <li>Decide: agent, workflow, or a plain prompt.</li></ol></div>
+      <div class="track"><b>Full version</b><ol>
+        <li>Do the above, then ask Claude to build the smallest version as a scheduled routine that only <i>drafts</i> a list into the lead tracker.</li>
+        <li>Run it twice. Count false leads.</li>
+        <li>Only then decide whether it earns a place.</li></ol></div>
+    </div>
+    <pre class="prompt" id="agentTpl">Goal: Find sansthas and akharas announcing Simhastha 2028 camps this week.
+Tools: web search, read the lead tracker, add rows marked "unverified".
+Stop rule: after 15 searches or 10 new leads, whichever first.
+I approve: every lead before anyone contacts them. Agent never messages anyone.
+Success looks like: 10 rows with source links I can check in 5 minutes.</pre>
+    <div class="copyrow"><button class="btn" data-copy="agentTpl">Copy example design</button><span class="toast" hidden>Copied</span></div>
+    <p class="expect"><b>Expected result:</b> a one‑page design where every irreversible action has your name next to it. If you can't write the stop rule, the goal is too vague.</p>
+  </div>
+  <div class="quiz" data-q='[
+    {"q":"Every month you generate the same 4‑step report from the same sheet. Agent?","o":["Yes, agents are the future","No, it is a fixed workflow: a script or scheduled prompt","Only with the most expensive model"],"a":1,"f":"When you can write the steps, you do not need the model to decide them."},
+    {"q":"Which action must never run without your approval?","o":["Searching the web","Reading the lead tracker","Sending a price to a client"],"a":2,"f":"Anything that leaves the business or moves money gets a human gate."}
+  ]'></div>
+  <div class="finish"><button class="btn primary" data-done="m7">Mark module 7 done</button><span class="toast" hidden>Saved on this device.</span></div>
+</section>
+
+<!-- ============ M8 ============ -->
+<section class="mod" id="m8" data-title="Judging when AI is wrong" hidden>
+  <div class="mod-head">
+    <div class="meta"><span class="pill">Module 8</span><span class="pill">30 min</span><span class="pill">Judgement</span></div>
+    <h2>Judging when AI is wrong</h2>
+    <div class="oneline">भरोसा करो, पर जाँच कर।<small>Trust, then check. The confident tone tells you nothing about accuracy.</small></div>
+  </div>
+  <div class="block"><h3>Why this matters to you</h3>
+  <p>The most expensive AI mistake is not a bad draft; it is a wrong number or date that looks right and goes to a client. Fluency and accuracy are produced by the same engine, so a wrong answer sounds exactly as sure as a right one.</p></div>
+  <div class="block"><h3>The six common failure types</h3></div>
+  <div class="scroll"><table class="t">
+    <thead><tr><th>Failure</th><th>What it looks like</th><th>Your check</th></tr></thead>
+    <tbody>
+      <tr><td><b>Made‑up specifics</b></td><td>Exact dates, names, phone numbers, laws with no source</td><td>"Where did this come from?" then open the source</td></tr>
+      <tr><td><b>Stale facts</b></td><td>Old prices, old rules, last year's events</td><td>Ask it to search, or check the date of the source</td></tr>
+      <tr><td><b>Arithmetic slips</b></td><td>Totals that are close but wrong</td><td>Recompute in a sheet or calculator</td></tr>
+      <tr><td><b>Agreeing with you</b></td><td>"Yes, great idea" to a weak plan</td><td>Ask it to argue the opposite side</td></tr>
+      <tr><td><b>Swapped context</b></td><td>Uses 450,000 when you said 405,315</td><td>Ask it to list every number used and its source</td></tr>
+      <tr><td><b>Overreach</b></td><td>Says it did something (tested, sent, saved) it didn't</td><td>Ask for proof: a link, file, screenshot</td></tr>
+    </tbody></table></div>
+
+  <div class="widget">
+    <h3>Drill: spot the problem</h3>
+    <p class="hint">Each card is an AI answer. Pick what is wrong with it.</p>
+    <div class="quiz" data-q='[
+      {"q":"\"Our recorded dome stock is about 450,000 sq ft, enough for 75 halls of 500 people.\"","o":["Nothing wrong","Swapped context: the recorded figure is 405,315; 450,000 is the rounded management figure","Arithmetic error only"],"a":1,"f":"Both numbers exist, which is what makes this swap easy to miss. Always say which figure you are using."},
+      {"q":"\"120 bays × 1,450 sq ft = 164,000 sq ft of cover.\"","o":["Correct","Arithmetic slip: it is 174,000","Made‑up specifics"],"a":1,"f":"Close‑but‑wrong totals are the classic slip. Recompute anything that goes into a quote."},
+      {"q":"You: \"₹40/sq ft is the cheapest rate in MP, right?\" AI: \"Yes, absolutely, that is the lowest in the state.\"","o":["Fine, it agreed","Agreeing with you: it has no data on every vendor in MP","Stale fact"],"a":1,"f":"It cannot know that. A good answer would say so and suggest how to check competitor rates."},
+      {"q":"\"I do not have your current rate card. Send it, or I will mark these prices as placeholders.\"","o":["Good behaviour","Overreach","Made‑up specifics"],"a":0,"f":"This is what you want: it names what it is missing instead of filling the gap."},
+      {"q":"\"Done! I tested the GST toggle and it works.\" (No screenshot, no numbers.)","o":["Trust it","Possible overreach: ask to see the checks passing","Stale fact"],"a":1,"f":"\"Tested\" without evidence is a claim, not a result."}
+    ]'></div>
+  </div>
+
+  <div class="block"><h3>Where people disagree</h3></div>
+  <div class="two">
+    <div class="view"><b>Hallucination is shrinking fast</b><p>Each model generation makes fewer errors and admits uncertainty more often, especially with search turned on.</p></div>
+    <div class="view"><b>It will never reach zero</b><p>Next‑token prediction always has a tail of plausible‑but‑false options (module 1). Rarer errors can be more dangerous because you stop checking.</p></div>
+    <div class="view"><b>Practical rule</b><p>Check in proportion to the cost of being wrong: skim a caption, verify a quote line by line.</p></div>
+  </div>
+  <div class="exercise">
+    <h3>Exercise: audit one of your own builds</h3>
+    <div class="tracks">
+      <div class="track"><b>15‑minute version</b><ol>
+        <li>Open the draft rate card from this project.</li>
+        <li>Pick 5 numbers. For each, ask Claude "what's the source for this?"</li>
+        <li>Mark each: verified, guess, or wrong.</li></ol></div>
+      <div class="track"><b>Full version</b><ol>
+        <li>Do the above for the whole rate card and the sales brochure.</li>
+        <li>Call two suppliers or competitors to check the 3 most important rates.</li>
+        <li>Update the rate card with a "source" column.</li></ol></div>
+    </div>
+    <p class="expect"><b>Expected result:</b> you will find that a share of the "market rates" are reasonable guesses, not quotes from real vendors. That is fine for a draft and not fine for a client. Now you know which is which.</p>
+  </div>
+  <div class="finish"><button class="btn primary" data-done="m8">Mark module 8 done</button><span class="toast" hidden>Saved on this device.</span></div>
+</section>
+
+<footer>Model names and API prices checked October 2026 and will change; ask Claude to re‑check them before you build anything that depends on cost. Your progress is saved in this browser only. Probabilities in the module 1 demo are illustrative, not from a real model.</footer>
+</main>
+</div>
+</div>
+
+<script>
+(function(){
+  const ids=["m1","m2","m3","m4","m5","m6","m7","m8"];
+  const KEY="aiFieldCourse.done";
+  let done=[];
+  try{done=JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){done=[]}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+  const rail=document.getElementById("rail");
+  ids.forEach((id,i)=>{
+    const s=document.getElementById(id);
+    const b=document.createElement("button");
+    b.dataset.id=id;
+    b.innerHTML=`<span class="n">0${i+1}</span><span>${s.dataset.title}</span><span class="tick">✓</span>`;
+    b.addEventListener("click",()=>show(id,true));
+    rail.appendChild(b);
+  });
+  function paint(){
+    rail.querySelectorAll("button").forEach(b=>b.classList.toggle("done",done.includes(b.dataset.id)));
+    document.getElementById("pbar").style.width=(done.length/8*100)+"%";
+    document.getElementById("ptext").textContent=`${done.length} of 8 modules done`;
+    document.querySelectorAll("[data-done]").forEach(b=>{b.textContent=done.includes(b.dataset.done)?"Done ✓ (click to undo)":`Mark module ${b.dataset.done.slice(1)} done`});
+  }
+  function show(id,scroll){
+    if(!ids.includes(id))id="m1";
+    ids.forEach(x=>document.getElementById(x).hidden=(x!==id));
+    rail.querySelectorAll("button").forEach(b=>b.setAttribute("aria-current",b.dataset.id===id?"true":"false"));
+    try{history.replaceState(null,"","#"+id)}catch(e){}
+    if(scroll)document.getElementById("main").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  document.querySelectorAll("[data-done]").forEach(b=>b.addEventListener("click",()=>{
+    const id=b.dataset.done;
+    if(done.includes(id))done=done.filter(x=>x!==id);else done.push(id);
+    save();paint();
+    const t=b.nextElementSibling;t.hidden=false;setTimeout(()=>t.hidden=true,1600);
+    if(done.includes(id)){const n=ids[ids.indexOf(id)+1];if(n)setTimeout(()=>show(n,true),500)}
+  }));
+  show((location.hash||"#m1").slice(1),false);paint();
+
+  // quizzes
+  document.querySelectorAll(".quiz[data-q]").forEach(box=>{
+    let qs=[];try{qs=JSON.parse(box.dataset.q)}catch(e){return}
+    if(!box.closest(".widget")){const h=document.createElement("h3");h.textContent="Quick check";box.appendChild(h)}
+    qs.forEach(q=>{
+      const d=document.createElement("div");d.className="q";
+      const p=document.createElement("p");p.textContent=q.q;d.appendChild(p);
+      const o=document.createElement("div");o.className="opts";
+      const fb=document.createElement("p");fb.className="fb";
+      q.o.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.addEventListener("click",()=>{
+        o.querySelectorAll("button").forEach(x=>x.classList.remove("right","wrong"));
+        b.classList.add(i===q.a?"right":"wrong");
+        if(i!==q.a)o.children[q.a].classList.add("right");
+        fb.textContent=(i===q.a?"Right. ":"Not quite. ")+q.f;});o.appendChild(b)});
+      d.appendChild(o);d.appendChild(fb);box.appendChild(d);
+    });
+  });
+
+  // copy
+  document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>{
+    const el=document.getElementById(b.dataset.copy);const t=b.nextElementSibling;
+    const ok=()=>{t.textContent="Copied";t.hidden=false;setTimeout(()=>t.hidden=true,1500)};
+    const fallback=()=>{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);t.textContent="Selected. Press Ctrl+C";t.hidden=false};
+    try{navigator.clipboard.writeText(el.textContent).then(ok,fallback)}catch(e){fallback()}
+  }));
+
+  // temperature demo
+  const words=[["domes",3.0],["flooring",2.5],["a site visit",2.3],["toilets",1.7],["a generator",1.2],["elephants",-0.6]];
+  const probs=document.getElementById("probs"),temp=document.getElementById("temp"),tval=document.getElementById("tval");
+  words.forEach(([w])=>{const r=document.createElement("div");r.className="prob";r.innerHTML=`<span>${w}</span><span class="track2"><span class="fill" style="display:block"></span></span><span class="pct"></span>`;probs.appendChild(r)});
+  let dist=[];
+  function calc(){
+    const T=parseFloat(temp.value);tval.textContent=T.toFixed(1);
+    const ex=words.map(([,l])=>Math.exp(l/T));const s=ex.reduce((a,b)=>a+b,0);dist=ex.map(x=>x/s);
+    [...probs.children].forEach((r,i)=>{r.querySelector(".fill").style.width=(dist[i]*100).toFixed(1)+"%";r.querySelector(".pct").textContent=(dist[i]*100).toFixed(1)+"%"});
+  }
+  temp.addEventListener("input",calc);calc();
+  document.getElementById("sample").addEventListener("click",()=>{
+    let r=Math.random(),i=0;for(;i<dist.length-1;i++){r-=dist[i];if(r<=0)break}
+    document.getElementById("pick").textContent=words[i][0];
+  });
+
+  // prompt builder
+  const pb=["pb1","pb2","pb3","pb4","pb5"].map(id=>document.getElementById(id));
+  const labels=["Context","Facts","Task","Constraints","Output format"];
+  function build(){
+    let n=0;const parts=pb.map((el,i)=>{const v=el.value.trim();if(v.length>8)n++;return v?`## ${labels[i]}\n${v}`:""}).filter(Boolean);
+    document.getElementById("pbOut").textContent=parts.join("\n\n")+(parts.length?"\n\nBefore writing, list any assumptions you are making.":"");
+    document.getElementById("pbScore").textContent=`${n} / 5`;
+  }
+  pb.forEach(el=>el.addEventListener("input",build));build();
+
+  // cost calc
+  const cf=["cIn","cOut","cJobs","cModel","cRate"].map(id=>document.getElementById(id));
+  function cost(){
+    const [i,o,j,m,r]=cf.map(e=>e.value);const [pi,po]=m.split(",").map(Number);
+    const usd=((+i||0)*pi+(+o||0)*po)/1e6*(+j||0);
+    document.getElementById("cRs").textContent="₹"+Math.round(usd*(+r||0)).toLocaleString("en-IN");
+    document.getElementById("cUsd").textContent=`(US$${usd.toFixed(2)})`;
+  }
+  cf.forEach(e=>e.addEventListener("input",cost));cost();
+})();
+</script>
+
+</body></html>

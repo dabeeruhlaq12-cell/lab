@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beat Lab</title>
+<meta name="claude:search" content="A browser drum machine and 16-step beat sequencer. You tap pads on a grid to program kick, snare, clap, hi-hats, tom, rim, tabla and dhol, set tempo and swing or tap it, load genre presets like boom bap, house, bhangra and lo-fi, finger-drum on live pads, adjust a mixer and share beats as a code, with sounds synthesized live. Like a groovebox or beat maker app.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, tactile, studio-at-night but warm
+IDEA: a rubber-pad groovebox sitting on a teal desk
+PICTURE: the pad grid itself, glowing column by column as the loop plays
+COLOUR and TYPE: deep teal body, coral lit pads, cream panel text, mustard playhead; one grotesque family
+LAYOUT: transport bar, grid with track names, presets row, how-to */
+:root{color-scheme:light dark;--bg:light-dark(#e7efec,#081c1c);--body:#0f3d3e;--body2:#0b3031;--pad:#185253;--padon:#ff6f59;--acc:#f2c14e;--txt:#f3efe4;--mut:#9fc2bd;--ink:light-dark(#0f2a2a,#e7efec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(14px,3vw,36px) 12px 50px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+
+<style>
+h1{font-weight:800;font-size:clamp(34px,6vw,50px);line-height:1.05;margin:0 0 4px}
+.lede{margin:0 0 16px;max-width:60ch}
+.box{background:var(--body);color:var(--txt);border-radius:22px;padding:clamp(12px,2.4vw,22px);box-shadow:inset 0 -6px 0 var(--body2),0 12px 30px rgba(8,28,28,.25)}
+.trans{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
+.play{background:var(--padon);color:#2a0e08;font-weight:800;min-width:110px;padding:0 18px;font-size:18px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
+.play[aria-pressed=true]{background:var(--acc)}
+.knob{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.knob b{color:var(--txt);font-size:18px;min-width:3ch;font-variant-numeric:tabular-nums}
+.knob input{accent-color:var(--padon);width:120px}
+.tb{background:var(--pad);padding:0 14px;font-size:14px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+</style>
+<h1>Beat Lab</h1>
+<p class="lede">Tap the pads to build a loop, then press Play. Every sound is synthesized live in your browser, including tabla and dhol. Play live on the pads, mix the levels, and share your beat as a code.</p>
+<div class="box">
+ <div class="trans">
+  <button class="play" id="play" aria-pressed="false">Play</button>
+  <label class="knob">Tempo <input type="range" id="bpm" min="60" max="180" value="92"><b id="bpmv">92</b></label>
+  <label class="knob">Swing <input type="range" id="swing" min="0" max="60" value="12"><b id="swv">12%</b></label>
+  <button class="tb" id="rand">Surprise me</button>
+  <button class="tb" id="clear">Clear</button>
+  <button class="tb" id="tap">Tap tempo</button>
+ </div>
+
+<style>
+.half{display:none;gap:6px;margin-bottom:10px}.half button{background:var(--pad);padding:0 14px;font-size:14px}.half button[aria-pressed=true]{background:var(--acc);color:#2a1d00}
+@media(max-width:640px){.half{display:flex}}
+.grid{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:center}
+.lab{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
+.lab button{min-height:32px;width:32px;padding:0;border-radius:8px;background:var(--pad);color:var(--mut);font-size:12px;flex:none}
+.lab button[aria-pressed=true]{background:#3b1e19;color:var(--padon)}
+.lab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px}
+@media(max-width:640px){.steps{grid-template-columns:repeat(8,minmax(0,1fr))}.steps .s.hid{display:none}}
+.s{aspect-ratio:1;min-height:30px;border-radius:9px;background:var(--pad);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);padding:0;transition:background .08s,transform .08s}
+.s:nth-child(4n+1){background:#1d6061}
+.s.on{background:var(--padon);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 12px rgba(255,111,89,.45)}
+.s.cur{outline:2px solid var(--acc);outline-offset:-2px}
+.s.on.cur{transform:scale(.92)}
+.marks{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;margin-top:4px}
+.dots{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px}.dots i{height:6px;border-radius:3px;background:var(--body2)}.dots i.cur{background:var(--acc)}
+@media(max-width:640px){.dots{grid-template-columns:repeat(8,minmax(0,1fr))}.dots i.hid{display:none}}
+</style>
+ <div class="half" id="half" role="group" aria-label="Which steps to show"><button data-h="0" aria-pressed="true">Steps 1–8</button><button data-h="1" aria-pressed="false">Steps 9–16</button></div>
+ <div class="grid" id="grid"></div>
+ <div class="marks"><span></span><div class="dots" id="dots"></div></div>
+</div>
+
+<style>
+h2{font-size:24px;margin:28px 0 10px;font-weight:800}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{background:var(--body);color:var(--txt);padding:0 16px;box-shadow:inset 0 -3px 0 var(--body2)}
+.presets button[aria-pressed=true]{background:var(--padon);color:#2a0e08}
+.slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;font-size:14px}
+.slots button{background:transparent;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:0 12px;font-size:14px}
+.tips{columns:2 260px;gap:28px;margin:0;padding-left:18px}.tips li{margin-bottom:8px;break-inside:avoid}
+.note{font-size:14px;opacity:.8}
+</style>
+<style>
+.live{margin-top:22px}
+.lhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lhead h2{margin:0}
+.rec{background:var(--body);color:var(--txt);padding:0 14px}.rec[aria-pressed=true]{background:#c2402e;color:#fff}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px;touch-action:manipulation}
+.pad{aspect-ratio:1.4;border-radius:18px;background:var(--body);color:var(--txt);font-weight:800;font-size:17px;display:grid;place-content:center;gap:2px;box-shadow:inset 0 -6px 0 var(--body2);user-select:none;-webkit-user-select:none}
+.pad small{font-weight:500;color:var(--mut);font-size:12px}
+@media(max-width:480px){.pad{aspect-ratio:1.15;font-size:16px}}
+.pad.hit{background:var(--padon);color:#2a0e08;transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 18px;margin-top:10px}
+.mix label{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.5em;align-items:center;gap:8px;font-size:15px}
+.mix input{accent-color:var(--padon)}
+details.box2{margin-top:22px;background:var(--body);color:var(--txt);border-radius:18px;padding:12px 16px}
+details.box2 summary{cursor:pointer;font-weight:800;font-size:18px;min-height:32px}
+.share{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.share input{flex:1 1 220px;min-height:44px;border-radius:10px;border:0;padding:0 12px;background:var(--body2);color:var(--txt);font-size:15px}
+.share button{background:var(--pad);color:var(--txt);padding:0 14px}
+.smsg{font-size:14px;color:var(--mut);margin:6px 0 0}
+</style>
+<section class="live">
+ <div class="lhead"><h2>Play it live</h2><button class="rec" id="rec" aria-pressed="false">Record into the loop</button></div>
+ <p class="note" style="margin:6px 0 0">Tap the pads or use keys 1 to 8. Turn on recording while the loop plays and your hits are written into the grid.</p>
+ <div class="pads" id="pads"></div>
+</section>
+<details class="box2"><summary>Mixer</summary><div class="mix" id="mix"></div></details>
+<details class="box2"><summary>Share or load a beat</summary>
+ <p class="smsg" style="color:var(--mut)">Copy the code to send this beat to a friend. Paste a code to load theirs.</p>
+ <div class="share"><input id="code" aria-label="Beat code"><button id="copy">Copy code</button><button id="loadc">Load code</button></div><p class="smsg" id="smsg"></p></details>
+<h2>Start from a style</h2>
+<div class="presets" id="presets"></div>
+<div class="slots" id="slots"></div>
+<h2>Tips</h2>
+<ul class="tips">
+ <li>Tap a track name to hear that sound on its own.</li>
+ <li>M mutes a track without losing its pattern.</li>
+ <li>Swing delays every second 16th note, which gives hip-hop and lo-fi their lazy bounce.</li>
+ <li>Bhangra lives around 95–110 BPM: dhol on the off-beats, tabla filling the gaps.</li>
+ <li>Your pattern is saved in this browser, and you can keep three in the slots above.</li>
+ <li>On a phone, switch between steps 1–8 and 9–16 with the buttons above the grid.</li>
+</ul>
+<p class="note">If you hear nothing, check that your phone isn't on silent: browsers follow the ring switch.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TR=[
+ {k:'kick',n:'Kick'},{k:'snare',n:'Snare'},{k:'clap',n:'Clap'},{k:'chh',n:'Hat'},
+ {k:'ohh',n:'Open hat'},{k:'tom',n:'Tom'},{k:'tabla',n:'Tabla'},{k:'dhol',n:'Dhol'}];
+const P={
+ 'Boom bap':{bpm:90,sw:22,p:{kick:'x.........x.x...',snare:'....x.......x...',clap:'................',chh:'x.x.x.x.x.x.x.x.',ohh:'..............x.',tom:'................',tabla:'................',dhol:'................'}},
+ 'House':{bpm:124,sw:0,p:{kick:'x...x...x...x...',snare:'................',clap:'....x.......x...',chh:'..x...x...x...x.',ohh:'..x...x...x...x.',tom:'................',tabla:'................',dhol:'................'}},
+ 'Bhangra':{bpm:104,sw:10,p:{kick:'x.....x.x.......',snare:'....x.......x...',clap:'................',chh:'x.x.x.x.x.x.x.x.',ohh:'................',tom:'................',tabla:'..x..x....x..x.x',dhol:'x..x..x.x..x..x.'}},
+ 'Lo-fi':{bpm:78,sw:30,p:{kick:'x......x..x.....',snare:'....x.......x...',clap:'................',chh:'x.xxx.x.x.xxx.x.',ohh:'................',tom:'...........x....',tabla:'................',dhol:'................'}},
+ 'Trap':{bpm:140,sw:0,p:{kick:'x......x..x.....',snare:'........x.......',clap:'........x.......',chh:'x.x.xxx.x.x.xxxx',ohh:'................',tom:'..............x.',tabla:'................',dhol:'................'}},
+ 'Tabla groove':{bpm:96,sw:16,p:{kick:'x.......x.......',snare:'................',clap:'....x.......x...',chh:'................',ohh:'................',tom:'................',tabla:'x.xx.x.xx.x.xx.x',dhol:'................'}}};
+const KEY='beatlab.v1';
+let st={bpm:92,sw:12,g:{},m:{},v:{},slots:[null,null,null],preset:'Bhangra'};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.g)st=Object.assign(st,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+function load(name){const p=P[name];st.bpm=p.bpm;st.sw=p.sw;st.preset=name;TR.forEach(t=>st.g[t.k]=[...p.p[t.k]].map(c=>c==='x'));save();sync()}
+if(!Object.keys(st.g).length)load('Bhangra');
+TR.forEach(t=>{if(!st.g[t.k])st.g[t.k]=Array(16).fill(false)});if(!st.v)st.v={};
+let half=0;
+function buildGrid(){
+ $('grid').innerHTML=TR.map(t=>`<div class="row"><div class="lab"><button data-mute="${t.k}" aria-pressed="${!!st.m[t.k]}" aria-label="Mute ${t.n}">M</button><span data-aud="${t.k}">${t.n}</span></div><div class="steps">${[...Array(16)].map((_,i)=>`<button class="s" data-t="${t.k}" data-i="${i}" aria-label="${t.n} step ${i+1}"></button>`).join('')}</div></div>`).join('');
+ $('dots').innerHTML=[...Array(16)].map(()=>'<i></i>').join('');
+}
+function sync(){
+ document.querySelectorAll('.s').forEach(b=>{const on=st.g[b.dataset.t][+b.dataset.i];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.classList.toggle('hid',(+b.dataset.i<8)!==(half===0))});
+ document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('hid',(i<8)!==(half===0)));
+ document.querySelectorAll('[data-mute]').forEach(b=>b.setAttribute('aria-pressed',!!st.m[b.dataset.mute]));
+ $('bpm').value=st.bpm;$('bpmv').textContent=st.bpm;$('swing').value=st.sw;$('swv').textContent=st.sw+'%';
+ document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===st.preset));
+ $('slots').innerHTML='Your slots: '+st.slots.map((s,i)=>s?`<button data-load="${i}">Load ${i+1}</button><button data-save="${i}">Save over ${i+1}</button>`:`<button data-save="${i}">Save to slot ${i+1}</button>`).join('');
+}
+// ---- audio
+let ac=null,master=null,noiseBuf=null;
+function init(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=4;const g=ac.createGain();g.gain.value=.9;master.connect(g);g.connect(ac.destination);
+ const n=ac.sampleRate;noiseBuf=ac.createBuffer(1,n,n);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
+function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+function osc(type,f1,f2,t,dur,peak,dest){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,.003,peak,dur);o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+dur+.05)}
+function nz(t,dur,peak,type,f,q,dest){const s=ac.createBufferSource();s.buffer=noiseBuf;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=ac.createGain();env(g,t,.002,peak,dur);s.connect(fl);fl.connect(g);g.connect(dest||master);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+const SND={
+ kick:(t,d)=>{osc('sine',150,42,t,.42,1,d);osc('triangle',400,60,t,.03,.35,d)},
+ snare:(t,d)=>{nz(t,.18,.6,'highpass',1200,0,d);osc('triangle',190,150,t,.12,.4,d)},
+ clap:(t,d)=>{[0,.012,.026].forEach(x=>nz(t+x,.03,.6,'bandpass',1300,1.2,d));nz(t+.04,.16,.45,'bandpass',1200,1,d)},
+ chh:(t,d)=>nz(t,.045,.32,'highpass',7500,0,d),
+ ohh:(t,d)=>nz(t,.28,.28,'highpass',6800,0,d),
+ tom:(t,d)=>osc('sine',220,110,t,.3,.7,d),
+ tabla:(t,d)=>{osc('sine',520,470,t,.22,.5,d);osc('sine',1040,940,t,.08,.12,d);nz(t,.03,.25,'bandpass',2500,3,d)},
+ dhol:(t,d)=>{osc('sine',110,70,t,.35,.9,d);nz(t,.06,.35,'bandpass',900,1.5,d);osc('triangle',240,160,t,.06,.3,d)}};
+const TG={};
+function tg(k){if(!TG[k]){TG[k]=ac.createGain();TG[k].connect(master)}TG[k].gain.value=(st.v[k]??80)/80;return TG[k]}
+function hit(k,t){try{SND[k](t,tg(k))}catch(e){}}
+// ---- scheduler
+let playing=false,step=0,next=0,timer=null;const LA=.12;
+function sched(){const spb=60/st.bpm/4;while(next<ac.currentTime+LA){const sw=step%2?spb*st.sw/100*.66:0;const t=next+sw;TR.forEach(tr=>{if(st.g[tr.k][step]&&!st.m[tr.k])hit(tr.k,t)});const s=step,delay=Math.max(0,(t-ac.currentTime)*1000);setTimeout(()=>show(s),delay);next+=spb;step=(step+1)%16}timer=setTimeout(sched,25)}
+let curStep=0;
+function show(s){curStep=s;if(!playing)return;document.querySelectorAll('.s.cur').forEach(b=>b.classList.remove('cur'));document.querySelectorAll(`.s[data-i="${s}"]`).forEach(b=>b.classList.add('cur'));document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('cur',i===s));
+ if(window.innerWidth<=640&&((s<8)!==(half===0))){half=s<8?0:1;setHalf()}}
+function toggle(){init();if(ac.state==='suspended')ac.resume();playing=!playing;$('play').setAttribute('aria-pressed',playing);$('play').textContent=playing?'Stop':'Play';
+ if(playing){step=0;next=ac.currentTime+.06;sched()}else{clearTimeout(timer);document.querySelectorAll('.cur').forEach(b=>b.classList.remove('cur'))}}
+function setHalf(){document.querySelectorAll('#half button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===half));sync()}
+// ---- events
+buildGrid();
+$('presets').innerHTML=Object.keys(P).map(n=>`<button data-p="${n}">${n}</button>`).join('');
+sync();
+$('play').onclick=toggle;
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.s');if(b){const a=st.g[b.dataset.t],i=+b.dataset.i;a[i]=!a[i];st.preset=null;save();sync();if(a[i]){init();if(ac.state==='suspended')ac.resume();if(!playing)hit(b.dataset.t,ac.currentTime+.01)}return}
+ const m=e.target.closest('[data-mute]');if(m){st.m[m.dataset.mute]=!st.m[m.dataset.mute];save();sync();return}
+ const a=e.target.closest('[data-aud]');if(a){init();if(ac.state==='suspended')ac.resume();hit(a.dataset.aud,ac.currentTime+.01)}});
+$('bpm').oninput=e=>{st.bpm=+e.target.value;$('bpmv').textContent=st.bpm;save()};
+$('swing').oninput=e=>{st.sw=+e.target.value;$('swv').textContent=st.sw+'%';save()};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b)load(b.dataset.p)};
+$('clear').onclick=()=>{TR.forEach(t=>st.g[t.k]=Array(16).fill(false));st.preset=null;save();sync()};
+$('rand').onclick=()=>{const d={kick:[.9,.1,.2,.1,.2,.1,.5,.1,.6,.1,.3,.2,.2,.1,.4,.1],snare:[0,0,0,0,.95,0,0,.1,0,0,0,0,.95,0,.15,.1],clap:[0,0,0,0,.3,0,0,0,0,0,0,0,.3,0,0,0],chh:Array(16).fill(0).map((_,i)=>i%2?.45:.85),ohh:Array(16).fill(0).map((_,i)=>i%4===2?.3:0),tom:Array(16).fill(.06),tabla:Array(16).fill(.28),dhol:Array(16).fill(0).map((_,i)=>i%3===0?.45:.08)};
+ TR.forEach(t=>st.g[t.k]=d[t.k].map(p=>Math.random()<p));st.bpm=80+Math.floor(Math.random()*50);st.sw=Math.floor(Math.random()*35);st.preset=null;save();sync()};
+$('half').onclick=e=>{const b=e.target.closest('button');if(b){half=+b.dataset.h;setHalf()}};
+$('slots').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.save!=null){st.slots[+b.dataset.save]={bpm:st.bpm,sw:st.sw,g:JSON.parse(JSON.stringify(st.g))};save();sync()}else{const s=st.slots[+b.dataset.load];st.bpm=s.bpm;st.sw=s.sw;st.g=JSON.parse(JSON.stringify(s.g));st.preset=null;save();sync()}};
+// live pads
+const KEYS=['1','2','3','4','5','6','7','8'];
+$('pads').innerHTML=TR.map((t,i)=>`<button class="pad" data-k="${t.k}">${t.k==='ohh'?'Open':t.n}<small>key ${i+1}</small></button>`).join('');
+let rec=false;
+function live(k){init();if(ac.state==='suspended')ac.resume();hit(k,ac.currentTime+.005);const p=document.querySelector(`.pad[data-k="${k}"]`);if(p){p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),110)}
+ if(rec&&playing){const spb=60/st.bpm/4;const s=(curStep+((ac.currentTime-(next-spb))>spb/2?1:0))%16;st.g[k][s]=true;st.preset=null;save();sync()}}
+$('pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(b){e.preventDefault();live(b.dataset.k)}});
+$('pads').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.pad')){e.preventDefault();live(e.target.closest('.pad').dataset.k)}});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const i=KEYS.indexOf(e.key);if(i>=0&&!e.repeat)live(TR[i].k)});
+$('rec').onclick=()=>{rec=!rec;$('rec').setAttribute('aria-pressed',rec);$('rec').textContent=rec?'Recording':'Record into the loop';if(rec&&!playing)toggle()};
+// mixer
+$('mix').innerHTML=TR.map(t=>`<label>${t.n}<input type="range" min="0" max="120" value="${st.v[t.k]??80}" data-v="${t.k}" aria-label="${t.n} volume"><b data-vv="${t.k}">${st.v[t.k]??80}</b></label>`).join('');
+$('mix').oninput=e=>{const k=e.target.dataset.v;if(!k)return;st.v[k]=+e.target.value;document.querySelector(`[data-vv="${k}"]`).textContent=st.v[k];if(TG[k])TG[k].gain.value=st.v[k]/80;save()};
+// tap tempo
+let taps=[];$('tap').onclick=()=>{const n=performance.now();taps=taps.filter(x=>n-x<2500);taps.push(n);if(taps.length>=2){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);st.bpm=Math.max(60,Math.min(180,Math.round(60000/d)));save();sync()}};
+// share
+function enc(){return 'BL1.'+st.bpm+'.'+st.sw+'.'+TR.map(t=>parseInt(st.g[t.k].map(b=>b?1:0).join(''),2).toString(16).padStart(4,'0')).join('')}
+function dec(c){const m=String(c).trim().match(/^BL1\.(\d{2,3})\.(\d{1,2})\.([0-9a-f]{32})$/i);if(!m)return false;st.bpm=Math.max(60,Math.min(180,+m[1]));st.sw=Math.min(60,+m[2]);TR.forEach((t,i)=>{const n=parseInt(m[3].slice(i*4,i*4+4),16);st.g[t.k]=[...n.toString(2).padStart(16,'0')].map(x=>x==='1')});st.preset=null;save();sync();return true}
+document.querySelectorAll('details.box2')[1].addEventListener('toggle',()=>{$('code').value=enc()});
+$('copy').onclick=async()=>{$('code').value=enc();try{await navigator.clipboard.writeText($('code').value);$('smsg').textContent='Copied. Paste it anywhere to share.'}catch(e){$('code').select();$('smsg').textContent='Copy was blocked here. The code is selected, so copy it by hand.'}};
+$('loadc').onclick=()=>{$('smsg').textContent=dec($('code').value)?'Beat loaded. Press Play.':'That code doesn\'t look right. It should start with BL1.'};
+window.__bl={get st(){return st},toggle,enc,dec};
+}
+</script>
+</body></html>

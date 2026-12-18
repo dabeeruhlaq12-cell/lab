@@ -1,0 +1,766 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>RC & LCR Copper Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout: a night-time lab bench. 3D bench + control rack on top, oscilloscope strip below, then the notebook (concepts) and the viva (quiz). */
+:root{
+  --ink:#0a111f; --bench:#0f1829; --panel:#131e33; --line:#24324e; --line2:#31425f;
+  --fg:#e8edf6; --muted:#93a0b8; --dim:#66738c;
+  --copper:#e08a4f; --copper2:#f3b07c;
+  --cur:#5fd4ff; --charge:#ff7f62; --mag:#ae8dff; --heat:#ffbe55; --ok:#62e0a3;
+  --f-display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-math:"STIX Two Text", "Cambria Math", "Times New Roman", serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--ink);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 60px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.top h1{font-size:clamp(28px,5vw,46px);font-weight:800;line-height:1.02}
+.top h1 em{font-style:normal;color:var(--copper)}
+.top p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--copper2)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.tab{flex:0 0 auto;display:flex;gap:10px;align-items:center;background:var(--bench);border:1px solid var(--line);color:var(--muted);
+  padding:9px 14px 9px 10px;border-radius:999px;font:500 14px var(--f-body);cursor:pointer;transition:.2s}
+.tab .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--f-mono);background:var(--line);color:var(--fg)}
+.tab:hover{color:var(--fg);border-color:var(--line2)}
+.tab[aria-selected="true"]{color:var(--fg);border-color:var(--copper);background:#1b1f2b}
+.tab[aria-selected="true"] .n{background:var(--copper);color:#1a0f07}
+.tab .done{color:var(--ok);font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cur);outline-offset:2px}
+
+.lab{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
+@media (max-width:920px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 20%,#15223a 0%,#0b1322 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:16/11;max-width:100%;min-height:300px}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{font:600 12px var(--f-mono);background:rgba(10,17,31,.78);border:1px solid var(--line2);padding:5px 9px;border-radius:7px;color:var(--fg);font-variant-numeric:tabular-nums}
+.chip.live{color:var(--ok)} .chip.paused{color:var(--heat)}
+.hint3d{position:absolute;right:12px;bottom:10px;font:12px var(--f-mono);color:var(--dim);pointer-events:none}
+.lbl{position:absolute;transform:translate(-50%,-100%);font:600 11.5px var(--f-mono);color:var(--fg);background:rgba(10,17,31,.72);border:1px solid var(--line2);
+  padding:3px 7px;border-radius:6px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.lbl b{color:var(--copper2);font-weight:600}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+
+.rack{background:var(--bench);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.rack h2{font-size:22px;font-weight:700}
+.rack .sub{color:var(--muted);margin:2px 0 0;font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--panel);border:1px solid var(--line2);color:var(--fg);font:600 13.5px var(--f-body);padding:9px 14px;border-radius:9px;cursor:pointer}
+.btn:hover{border-color:var(--copper)}
+.btn.primary{background:var(--copper);border-color:var(--copper);color:#1c0f05}
+.btn.primary:hover{background:var(--copper2)}
+select.btn{padding-right:10px}
+.ctls{display:flex;flex-direction:column;gap:12px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--muted)}
+.ctl output{font:600 13px var(--f-mono);color:var(--fg);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--copper);margin:6px 0 0}
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.reads div{background:var(--panel);padding:8px 10px;min-width:0}
+.reads span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.reads strong{display:block;font:600 14px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){.reads{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mission{border:1px dashed var(--line2);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.mission .eyebrow{color:var(--heat)}
+.mission p{margin:0;font-size:14px}
+.mission .hint{color:var(--dim);font-size:13px}
+.mission.solved{border-style:solid;border-color:var(--ok);background:rgba(98,224,163,.07)}
+.mission .status{font:600 12px var(--f-mono);color:var(--dim)}
+.mission.solved .status{color:var(--ok)}
+
+.scope{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
+@media (max-width:920px){.scope{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bench);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.card h3{font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.legend{display:flex;gap:12px;font:500 12px var(--f-mono);color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.cv{width:100%;display:block;margin-top:10px}
+#graph{height:260px} #aux{height:260px}
+
+.notebook{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:920px){.notebook{grid-template-columns:minmax(0,1fr)}}
+.notebook .card{padding:20px 22px}
+.notebook h3{font-size:20px;margin-bottom:8px}
+.notebook p{margin:0 0 12px;max-width:66ch}
+.notebook ul{margin:0 0 12px;padding-left:18px} .notebook li{margin-bottom:6px}
+.m{font-family:var(--f-math);font-size:1.08em}
+.eq{font-family:var(--f-math);font-size:19px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 10px;overflow-x:auto;white-space:nowrap}
+.eq small{font-family:var(--f-body);font-size:12px;color:var(--dim);margin-left:10px}
+.tbl{overflow-x:auto;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+td{font-variant-numeric:tabular-nums}
+.trap{border-left:3px solid var(--charge);padding:8px 12px;background:rgba(255,127,98,.06);border-radius:0 8px 8px 0;margin:0 0 10px;font-size:14px}
+.trap b{color:var(--charge)}
+.funda{border-left:3px solid var(--ok);padding:8px 12px;background:rgba(98,224,163,.06);border-radius:0 8px 8px 0;margin:0 0 10px;font-size:14px}
+.funda b{color:var(--ok)}
+
+.viva .card{padding:20px 22px}
+.viva-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.viva-head h2{font-size:28px;font-weight:800}
+.score{font:600 14px var(--f-mono);color:var(--copper2)}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.qs{grid-template-columns:minmax(0,1fr)}}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.q .qt{font-size:14.5px}
+.q .qn{font:600 11px var(--f-mono);color:var(--dim);letter-spacing:.1em}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{text-align:left;background:var(--bench);border:1px solid var(--line2);color:var(--fg);padding:8px 10px;border-radius:8px;font:14px var(--f-math);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--copper)}
+.opt.right{border-color:var(--ok);background:rgba(98,224,163,.12)}
+.opt.wrong{border-color:var(--charge);background:rgba(255,127,98,.1)}
+.opt:disabled{cursor:default}
+.why{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.why b{color:var(--fg)}
+footer{color:var(--dim);font-size:13px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">JEE Physics · Electromagnetic Induction &amp; AC</div>
+      <h1>The <em>Copper</em> Lab</h1>
+      <p>Five experiments on one bench. Watch charge pile up on plates, current rush through wires, and energy bounce between a capacitor and a coil. Drag the bench to look around, then tune the knobs.</p>
+    </div>
+    <div class="legend" aria-label="Colour key">
+      <span><i style="background:var(--cur)"></i>current</span>
+      <span><i style="background:var(--charge)"></i>charge / E-field</span>
+      <span><i style="background:var(--mag)"></i>B-field</span>
+      <span><i style="background:var(--heat)"></i>heat</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+
+  <section class="lab">
+    <div class="stage" id="stage">
+      <canvas id="three" aria-label="3D circuit model"></canvas>
+      <div class="hud"><span class="chip" id="hudMode">RC</span><span class="chip" id="hudT">t = 0</span><span class="chip live" id="hudState">running</span></div>
+      <div class="hint3d">drag to orbit · scroll/pinch to zoom</div>
+    </div>
+    <aside class="rack">
+      <div>
+        <div class="eyebrow" id="rackEyebrow">Experiment 1</div>
+        <h2 id="rackTitle">RC Charging</h2>
+        <p class="sub" id="rackSub"></p>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="bPlay" type="button">Pause</button>
+        <button class="btn" id="bReset" type="button">Reset &amp; replay</button>
+        <select class="btn" id="bSpeed" aria-label="Playback speed"><option value="0.5">0.5× slow-mo</option><option value="1" selected>1× speed</option><option value="2">2× fast</option></select>
+      </div>
+      <div class="ctls" id="ctls"></div>
+      <div class="reads" id="reads"></div>
+      <div class="mission" id="mission">
+        <div class="eyebrow">Mission</div>
+        <p id="mText"></p>
+        <p class="hint" id="mHint"></p>
+        <div class="status" id="mStatus">not solved yet</div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="scope">
+    <div class="card">
+      <h3><span id="gTitle">Oscilloscope</span><span class="legend" id="gLegend"></span></h3>
+      <canvas class="cv" id="graph"></canvas>
+    </div>
+    <div class="card">
+      <h3><span id="aTitle">Energy ledger</span></h3>
+      <canvas class="cv" id="aux"></canvas>
+    </div>
+  </section>
+
+  <section class="notebook" id="notebook"></section>
+
+  <section class="viva">
+    <div class="card">
+      <div class="viva-head">
+        <div><div class="eyebrow">Viva voce</div><h2>Ten JEE-style questions</h2></div>
+        <div class="score" id="score">0 / 0 answered</div>
+      </div>
+      <div class="qs" id="qs"></div>
+    </div>
+  </section>
+  <footer>Simulated with exact solutions (RC, LC, AC) and RK4 integration (damped LCR). Time is slowed down so you can see milliseconds; the clock shows real circuit time.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const UNIT={'kΩ':1e3,'Ω':1,'μF':1e-6,'mH':1e-3,'V':1,'Hz':1};
+const TAU2=Math.PI*2;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL={cur:css('--cur'),charge:css('--charge'),mag:css('--mag'),heat:css('--heat'),copper:css('--copper'),copper2:css('--copper2'),fg:css('--fg'),muted:css('--muted'),dim:css('--dim'),line:css('--line'),line2:css('--line2'),ok:css('--ok'),panel:css('--panel')};
+
+/* ---------- formatting ---------- */
+function si(v,u,d=3){
+  if(!isFinite(v))return '∞ '+u;
+  const a=Math.abs(v);
+  const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'μ'],[1e-9,'n']];
+  if(a===0)return '0 '+u;
+  for(const [m,p] of P){ if(a>=m*0.9995){ return trim((v/m).toPrecision(d))+' '+p+u; } }
+  return trim((v/1e-9).toPrecision(d))+' n'+u;
+}
+function trim(s){ if(s.includes('e'))return s; return s.includes('.')?s.replace(/\.?0+$/,''):s; }
+
+/* ---------- experiments ---------- */
+const MODES={
+ rcc:{n:1,name:'RC Charging',sub:'A battery fills an empty capacitor through a resistor.',comps:{src:'bat',R:1,L:0,C:1},
+  params:[{k:'R',label:'Resistance R',min:1,max:10,step:0.5,val:5,unit:'kΩ'},{k:'C',label:'Capacitance C',min:10,max:100,step:5,val:50,unit:'μF'},{k:'E',label:'Battery EMF E',min:2,max:12,step:1,val:10,unit:'V'}],
+  mission:{text:'Set the time constant τ to exactly 0.50 s.',hint:'τ = RC, and kΩ × μF gives milliseconds. More than one pair works.',check:()=>Math.abs(D.tau-0.5)<0.004}},
+ rcd:{n:2,name:'RC Discharging',sub:'A charged capacitor empties itself through a resistor. No battery.',comps:{src:null,R:1,L:0,C:1},
+  params:[{k:'R',label:'Resistance R',min:1,max:10,step:0.5,val:4,unit:'kΩ'},{k:'C',label:'Capacitance C',min:10,max:100,step:5,val:50,unit:'μF'},{k:'V0',label:'Initial voltage V₀',min:2,max:12,step:1,val:10,unit:'V'}],
+  mission:{text:'Pause the experiment at the half-life, when exactly half the charge is left.',hint:'Watch the q-trace. t½ = τ ln 2 ≈ 0.693τ. Use 0.5× slow-mo.',check:()=>!running&&S.t>0&&Math.abs(S.q/D.Q0-0.5)<0.025}},
+ lc:{n:3,name:'LC Oscillator',sub:'A charged capacitor meets a coil. Energy sloshes back and forth forever.',comps:{src:null,R:0,L:1,C:1},
+  params:[{k:'L',label:'Inductance L',min:10,max:200,step:5,val:100,unit:'mH'},{k:'C',label:'Capacitance C',min:10,max:100,step:5,val:50,unit:'μF'},{k:'V0',label:'Initial voltage V₀',min:2,max:12,step:1,val:10,unit:'V'}],
+  mission:{text:'Tune the circuit to oscillate with period T = 20 ms (±0.3 ms).',hint:'T = 2π√(LC). You need LC ≈ 1.0 × 10⁻⁵ s².',check:()=>Math.abs(D.T-0.02)<0.0003}},
+ lcr:{n:4,name:'Damped LCR',sub:'Same oscillator, now with a resistor stealing energy as heat.',comps:{src:null,R:1,L:1,C:1},
+  params:[{k:'R',label:'Resistance R',min:0,max:300,step:1,val:25,unit:'Ω'},{k:'L',label:'Inductance L',min:10,max:200,step:5,val:100,unit:'mH'},{k:'C',label:'Capacitance C',min:10,max:100,step:5,val:50,unit:'μF'},{k:'V0',label:'Initial voltage V₀',min:2,max:12,step:1,val:10,unit:'V'}],
+  mission:{text:'Make the circuit critically damped: it should return to zero fastest without oscillating.',hint:'R_crit = 2√(L/C). Watch the regime readout.',check:()=>Math.abs(D.R/D.Rc-1)<0.02}},
+ ac:{n:5,name:'Series LCR with AC',sub:'An AC source drives R, L and C. Find the frequency the circuit loves.',comps:{src:'ac',R:1,L:1,C:1},
+  params:[{k:'f',label:'Source frequency f',min:5,max:200,step:1,val:40,unit:'Hz'},{k:'R',label:'Resistance R',min:10,max:200,step:5,val:40,unit:'Ω'},{k:'L',label:'Inductance L',min:10,max:200,step:5,val:100,unit:'mH'},{k:'C',label:'Capacitance C',min:10,max:100,step:5,val:50,unit:'μF'}],
+  mission:{text:'Hit resonance: make the current maximum and the power factor equal to 1.',hint:'f₀ = 1/(2π√(LC)). Slide f until X_L = X_C.',check:()=>Math.abs(D.f/D.f0-1)<0.015}}
+};
+const ORDER=['rcc','rcd','lc','lcr','ac'];
+let mode='rcc', P={}, D={}, S={}, hist=[], running=false, speed=1, solved={}, autoTimer=null;
+try{ solved=JSON.parse(localStorage.getItem('copperlab_solved')||'{}')||{}; }catch(e){ solved={}; }
+const vals={}; ORDER.forEach(m=>{vals[m]={};MODES[m].params.forEach(p=>vals[m][p.k]=p.val);});
+
+/* ---------- derived quantities ---------- */
+function derive(){
+  const M=MODES[mode]; P={};
+  M.params.forEach(p=>P[p.k]=vals[mode][p.k]*UNIT[p.unit]);
+  D={...P};
+  if(mode==='rcc'){D.tau=P.R*P.C;D.Qf=P.C*P.E;D.I0=P.E/P.R;D.W=6*D.tau;D.qref=D.Qf;D.iref=D.I0;D.rate=D.W/9;}
+  if(mode==='rcd'){D.tau=P.R*P.C;D.Q0=P.C*P.V0;D.I0=D.Q0/D.tau;D.W=6*D.tau;D.qref=D.Q0;D.iref=D.I0;D.rate=D.W/9;}
+  if(mode==='lc'){D.w=1/Math.sqrt(P.L*P.C);D.T=TAU2/D.w;D.Q0=P.C*P.V0;D.qref=D.Q0;D.iref=D.Q0*D.w;D.W=3*D.T;D.rate=D.T/3.6;}
+  if(mode==='lcr'){
+    D.w0=1/Math.sqrt(P.L*P.C);D.T0=TAU2/D.w0;D.a=P.R/(2*P.L);D.Rc=2*Math.sqrt(P.L/P.C);D.Q0=P.C*P.V0;D.qref=D.Q0;
+    const r=P.R/D.Rc;
+    D.regime=r<0.98?'under-damped':(r<=1.02?'critically damped':'over-damped');
+    D.wd=D.a<D.w0?Math.sqrt(D.w0*D.w0-D.a*D.a):0;
+    D.Qf=P.R>0?Math.sqrt(P.L/P.C)/P.R:Infinity;
+    let W;
+    if(D.a<D.w0*0.98){ W=D.a>0?Math.min(6*D.T0,Math.max(2.5*D.T0,5/D.a)):6*D.T0; }
+    else { const s=D.a>D.w0?D.a-Math.sqrt(D.a*D.a-D.w0*D.w0):D.a; W=Math.max(2.5*D.T0,7/s); }
+    D.W=W;D.rate=W/11;D.h=0.02*Math.min(D.T0,1/(D.a+D.w0));
+    // pre-run to find peak current for scaling
+    let q=D.Q0,i=0,mx=1e-12,t=0;const n=Math.min(200000,Math.ceil(W/D.h));const h=W/n;
+    for(let k=0;k<n;k++){[q,i]=rk4(q,i,h);mx=Math.max(mx,Math.abs(i));t+=h;}
+    D.iref=mx;
+  }
+  if(mode==='ac'){
+    D.V0=20;D.w=TAU2*P.f;D.XL=D.w*P.L;D.XC=1/(D.w*P.C);D.Z=Math.hypot(P.R,D.XL-D.XC);D.I0=D.V0/D.Z;
+    D.phi=Math.atan2(D.XL-D.XC,P.R);D.f0=1/(TAU2*Math.sqrt(P.L*P.C));D.Qf=Math.sqrt(P.L/P.C)/P.R;D.iref=D.V0/P.R;
+    D.qref=D.iref/D.w; D.pf=Math.cos(D.phi); D.Pavg=0.5*D.V0*D.I0*D.pf;
+  }
+}
+function rk4(q,i,h){
+  const f=(q,i)=>-(P.R*i+q/P.C)/P.L;
+  const k1q=i,k1i=f(q,i);
+  const k2q=i+0.5*h*k1i,k2i=f(q+0.5*h*k1q,i+0.5*h*k1i);
+  const k3q=i+0.5*h*k2i,k3i=f(q+0.5*h*k2q,i+0.5*h*k2i);
+  const k4q=i+h*k3i,k4i=f(q+h*k3q,i+h*k3i);
+  return [q+h/6*(k1q+2*k2q+2*k3q+k4q), i+h/6*(k1i+2*k2i+2*k3i+k4i)];
+}
+
+/* ---------- state ---------- */
+function resetState(){
+  S={t:0,q:0,i:0,heat:0,theta:0,done:false};
+  if(mode==='rcd'||mode==='lc'||mode==='lcr'){S.q=D.Q0;}
+  hist=[];
+  evaluate();
+  hist.push({t:0,a:S.q/D.qref,b:S.i/D.iref});
+}
+function evaluate(){
+  if(mode==='rcc'){const e=Math.exp(-S.t/D.tau);S.q=D.Qf*(1-e);S.i=D.I0*e;S.heat=0.5*P.C*P.E*P.E*(1-e*e);}
+  else if(mode==='rcd'){const e=Math.exp(-S.t/D.tau);S.q=D.Q0*e;S.i=-D.I0*e;S.heat=0.5*P.C*P.V0*P.V0*(1-e*e);}
+  else if(mode==='lc'){S.q=D.Q0*Math.cos(D.w*S.t);S.i=-D.Q0*D.w*Math.sin(D.w*S.t);}
+  else if(mode==='ac'){S.i=D.I0*Math.sin(S.theta-D.phi);S.q=-(D.I0/D.w)*Math.cos(S.theta-D.phi);S.v=D.V0*Math.sin(S.theta);}
+}
+function advance(dt){
+  if(mode==='ac'){S.theta+=dt*speed*TAU2/2.6;S.t=S.theta/D.w;evaluate();return;}
+  let dts=dt*speed*D.rate;
+  if(mode==='lcr'){
+    if(S.t>=D.W){S.done=true;return;}
+    dts=Math.min(dts,D.W-S.t);
+    const n=Math.max(1,Math.ceil(dts/D.h)),h=dts/n;
+    for(let k=0;k<n;k++){const i0=S.i;[S.q,S.i]=rk4(S.q,S.i,h);S.heat+=P.R*0.5*(i0*i0+S.i*S.i)*h;}
+    S.t+=dts;
+  } else if(mode==='lc'){ S.t+=dts; evaluate(); }
+  else { if(S.t>=D.W){S.done=true;return;} S.t=Math.min(D.W,S.t+dts); evaluate(); }
+  hist.push({t:S.t,a:S.q/D.qref,b:S.i/D.iref});
+  if(mode==='lc'){while(hist.length&&hist[0].t<S.t-D.W-D.T*0.05)hist.shift();}
+}
+
+/* ---------- UI build ---------- */
+function buildTabs(){
+  const t=$('#tabs');t.innerHTML='';
+  ORDER.forEach(k=>{
+    const b=document.createElement('button');b.className='tab';b.type='button';b.setAttribute('role','tab');b.id='tab_'+k;
+    b.setAttribute('aria-selected',k===mode);
+    b.innerHTML=`<span class="n">${MODES[k].n}</span>${MODES[k].name}${solved[k]?' <span class="done" aria-label="mission solved">✓</span>':''}`;
+    b.onclick=()=>setMode(k);t.appendChild(b);
+  });
+}
+function buildControls(){
+  const M=MODES[mode],c=$('#ctls');c.innerHTML='';
+  M.params.forEach(p=>{
+    const id=`p_${mode}_${p.k}`;
+    const d=document.createElement('div');d.className='ctl';
+    d.innerHTML=`<label for="${id}"><span>${p.label}</span><output id="o_${id}">${vals[mode][p.k]} ${p.unit}</output></label>
+      <input type="range" id="${id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${vals[mode][p.k]}">`;
+    c.appendChild(d);
+    const inp=d.querySelector('input');
+    inp.addEventListener('input',()=>{
+      vals[mode][p.k]=parseFloat(inp.value);$('#o_'+id).textContent=inp.value+' '+p.unit;
+      derive();
+      if(mode==='ac'){updateResistorBands();evaluate();}
+      else{ softReset(); }
+      updateLabels(true);
+    });
+  });
+}
+function softReset(){
+  updateResistorBands(); resetState(); running=false; switchTarget=0; setPlay();
+  clearTimeout(autoTimer); autoTimer=setTimeout(play,450);
+}
+function setMode(k){
+  mode=k; const M=MODES[k];
+  buildTabs(); derive(); buildControls();
+  $('#rackEyebrow').textContent='Experiment '+M.n+' of 5';$('#rackTitle').textContent=M.name;$('#rackSub').textContent=M.sub;
+  $('#hudMode').textContent=M.name;
+  $('#mText').textContent=M.mission.text;$('#mHint').textContent=M.mission.hint;
+  buildCircuit(); renderNotebook();
+  $('#gTitle').textContent=k==='ac'?'Oscilloscope · source voltage vs current':'Oscilloscope · charge and current vs time';
+  $('#gLegend').innerHTML=k==='ac'?`<span><i style="background:${COL.copper2}"></i>v(t)</span><span><i style="background:${COL.cur}"></i>i(t)</span>`
+    :`<span><i style="background:${COL.charge}"></i>q / q<sub>max</sub></span><span><i style="background:${COL.cur}"></i>i / i<sub>max</sub></span>`;
+  $('#aTitle').textContent=k==='ac'?'Resonance curve & phasors':'Energy ledger';
+  resetState(); running=false; switchTarget=0; switchAngle=0.75; setPlay();
+  clearTimeout(autoTimer); autoTimer=setTimeout(play,700);
+  sizeCanvases();
+}
+function play(){running=true;switchTarget=1;if(S.done&&mode!=='lc'&&mode!=='ac'){resetState();}setPlay();}
+function pause(){running=false;setPlay();}
+function setPlay(){$('#bPlay').textContent=running?'Pause':'Play';const st=$('#hudState');
+  st.textContent=running?(S.done?'settled':'running'):(S.t>0?'paused':'switch open');st.className='chip '+(running?'live':'paused');}
+$('#bPlay').onclick=()=>{clearTimeout(autoTimer);running?pause():play();};
+$('#bReset').onclick=()=>{clearTimeout(autoTimer);resetState();running=false;switchTarget=0;setPlay();autoTimer=setTimeout(play,500);};
+$('#bSpeed').onchange=e=>{speed=parseFloat(e.target.value);};
+
+/* ---------- 3D ---------- */
+let renderer=null,scene,camera,controls,circuit,parts={},particles=[],switchTarget=0,switchAngle=0.75,glOK=false;
+const stage=$('#stage');
+const PATH=[[-4,-2.5],[4,-2.5],[4,2.5],[-4,2.5]];const PER=26;const Y=0.18;
+function pathPos(s){
+  s=((s%1)+1)%1; let d=s*PER;
+  for(let k=0;k<4;k++){const a=PATH[k],b=PATH[(k+1)%4];const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(d<=len){const u=d/len;return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,k];} d-=len;}
+  return [PATH[0][0],PATH[0][1],0];
+}
+function initThree(){
+  if(typeof THREE==='undefined'){return false;}
+  try{
+    renderer=new THREE.WebGLRenderer({canvas:$('#three'),antialias:true});
+  }catch(e){return false;}
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1322);scene.fog=new THREE.Fog(0x0b1322,18,34);
+  camera=new THREE.PerspectiveCamera(42,1.45,0.1,100);camera.position.set(0.6,8.2,10.2);
+  if(THREE.OrbitControls){controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=0.08;
+    controls.maxPolarAngle=1.38;controls.minDistance=6;controls.maxDistance=20;controls.target.set(0,0,0);controls.enablePan=false;}
+  camera.lookAt(0,0,0);
+  scene.add(new THREE.HemisphereLight(0xbcd3ff,0x1a1208,0.55));
+  const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(5,10,6);scene.add(dl);
+  const dl2=new THREE.DirectionalLight(0x88aaff,0.35);dl2.position.set(-6,4,-6);scene.add(dl2);
+  // bench
+  const board=new THREE.Mesh(new THREE.BoxGeometry(11.5,0.2,8),new THREE.MeshStandardMaterial({color:0x13203a,roughness:0.85,metalness:0.1}));
+  board.position.y=-0.12;scene.add(board);
+  const grid=new THREE.GridHelper(11,22,0x2a3b5c,0x1b2842);grid.position.y=-0.015;scene.add(grid);
+  // holes at corners for flavour
+  circuit=new THREE.Group();scene.add(circuit);
+  // particles
+  const pg=new THREE.SphereGeometry(0.075,12,10),hg=new THREE.SphereGeometry(0.16,12,10);
+  const pm=new THREE.MeshBasicMaterial({color:new THREE.Color(COL.cur)});
+  const hm=new THREE.MeshBasicMaterial({color:new THREE.Color(COL.cur),transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false});
+  for(let k=0;k<52;k++){const g=new THREE.Group();g.add(new THREE.Mesh(pg,pm));g.add(new THREE.Mesh(hg,hm));g.userData.s=k/52;scene.add(g);particles.push(g);}
+  new ResizeObserver(resize3D).observe(stage);resize3D();
+  return true;
+}
+function resize3D(){ if(!renderer)return; const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h;
+  camera.position.setLength(w<520?13.6:12.6); camera.updateProjectionMatrix(); }
+function mat(c,o={}){return new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(c),roughness:0.45,metalness:0.2},o));}
+function cyl(r,len,m,axis){const g=new THREE.CylinderGeometry(r,r,len,24);const me=new THREE.Mesh(g,m);if(axis==='x')me.rotation.z=Math.PI/2;if(axis==='z')me.rotation.x=Math.PI/2;return me;}
+function wire(x1,z1,x2,z2){const len=Math.hypot(x2-x1,z2-z1);const m=cyl(0.05,len,parts.copper,x1===x2?'z':'x');m.position.set((x1+x2)/2,Y,(z1+z2)/2);circuit.add(m);}
+const BAND=['#111111','#7a4a24','#d63a2a','#f08a24','#f2d33b','#2fae5a','#2f6fe0','#8a4fd0','#8a8f99','#f2f2f2'];
+function bandColors(R){
+  if(R<0.5)return ['#111111'];
+  let e=Math.floor(Math.log10(R))-1; let d=Math.round(R/Math.pow(10,e)); if(d>=100){d=Math.round(d/10);e++;}
+  const d1=Math.floor(d/10),d2=d%10;
+  const mult=e>=0?BAND[e]:(e===-1?'#c9a43a':'#b8bcc4');
+  return [BAND[d1],BAND[d2],mult,'#c9a43a'];
+}
+function buildCircuit(){
+  if(!glOK)return;
+  while(circuit.children.length)circuit.remove(circuit.children[0]);
+  parts={copper:mat(COL.copper,{metalness:0.85,roughness:0.3})};
+  const C=MODES[mode].comps;
+  // corners
+  PATH.forEach(p=>{const s=new THREE.Mesh(new THREE.SphereGeometry(0.09,14,12),parts.copper);s.position.set(p[0],Y,p[1]);circuit.add(s);});
+  wire(-4,-2.5,4,-2.5);wire(4,2.5,-4,2.5);wire(-4,2.5,-4,-2.5);
+  wire(4,-2.5,4,-0.3);wire(4,0.3,4,2.5);
+  // capacitor
+  const pg=new THREE.BoxGeometry(1.35,1.3,0.07);
+  parts.plateA=new THREE.Mesh(pg,mat('#c9ced8',{metalness:0.7,roughness:0.3,emissive:new THREE.Color(0)}));parts.plateA.position.set(4,Y+0.28,-0.28);
+  parts.plateB=new THREE.Mesh(pg,mat('#c9ced8',{metalness:0.7,roughness:0.3,emissive:new THREE.Color(0)}));parts.plateB.position.set(4,Y+0.28,0.28);
+  circuit.add(parts.plateA,parts.plateB);
+  parts.efield=[];const em=new THREE.MeshBasicMaterial({color:new THREE.Color(COL.charge),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  parts.emat=em;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=cyl(0.022,0.5,em,'z');l.position.set(4+a*0.42,Y+0.28+b*0.4,0);circuit.add(l);}
+  // resistor
+  if(C.R){
+    const body=cyl(0.21,1.3,mat('#cdb68f',{roughness:0.6,emissive:new THREE.Color(COL.heat),emissiveIntensity:0}),'x');body.position.set(-1.6,Y,-2.5);circuit.add(body);parts.rbody=body;
+    parts.bands=[];for(let k=0;k<4;k++){const b=cyl(0.215,0.09,mat('#111'),'x');b.position.set(-2.05+k*0.25+(k===3?0.18:0),Y,-2.5);circuit.add(b);parts.bands.push(b);}
+    parts.hlight=new THREE.PointLight(new THREE.Color(COL.heat),0,4);parts.hlight.position.set(-1.6,0.9,-2.5);circuit.add(parts.hlight);
+    updateResistorBands();
+  }
+  // inductor
+  if(C.L){
+    class Helix extends THREE.Curve{getPoint(t,tg=new THREE.Vector3()){return tg.set(0.75+1.9*t,Y+0.36*Math.cos(TAU2*10*t),-2.5+0.36*Math.sin(TAU2*10*t));}}
+    const coil=new THREE.Mesh(new THREE.TubeGeometry(new Helix(),600,0.05,8,false),parts.copper);circuit.add(coil);
+    parts.bmat=new THREE.MeshBasicMaterial({color:new THREE.Color(COL.mag),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+    const core=cyl(0.3,1.95,parts.bmat,'x');core.position.set(1.7,Y,-2.5);circuit.add(core);
+    parts.loops=[];
+    for(let k=0;k<3;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(1.25+k*0.3,0.018,8,64,Math.PI*2),parts.bmat);
+      t.scale.set(1.3+k*0.15,0.55+k*0.1,1);t.position.set(1.7,Y,-2.5);circuit.add(t);parts.loops.push(t);}
+  }
+  // source
+  if(C.src==='bat'){
+    const b=cyl(0.33,1.15,mat('#2b3242',{metalness:0.5}),'z');b.position.set(-4,Y+0.05,0);circuit.add(b);
+    const band=cyl(0.335,0.45,mat(COL.copper,{metalness:0.6,roughness:0.35}),'z');band.position.set(-4,Y+0.05,-0.33);circuit.add(band);
+    const cap=cyl(0.12,0.16,mat('#d9dde5',{metalness:0.9}),'z');cap.position.set(-4,Y+0.05,-0.65);circuit.add(cap);
+  } else if(C.src==='ac'){
+    const d=cyl(0.62,0.26,mat('#2b3242',{metalness:0.5}),'x');d.position.set(-4,Y+0.25,0);circuit.add(d);
+    const pts=[];for(let k=0;k<=60;k++){const u=k/60;pts.push(new THREE.Vector3(-4.14,Y+0.25+0.2*Math.sin(TAU2*u),-0.38+0.76*u));}
+    const sm=new THREE.MeshBasicMaterial({color:new THREE.Color(COL.cur)});
+    circuit.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,0.03,6,false),sm));
+    const pts2=pts.map(p=>new THREE.Vector3(-3.86,p.y,p.z));circuit.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2),80,0.03,6,false),sm));
+  }
+  // switch
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.12,0.4),mat('#2b3242'));base.position.set(0,0.06,2.5);circuit.add(base);
+  parts.pivot=new THREE.Group();parts.pivot.position.set(-0.45,Y+0.06,2.5);
+  const lev=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.06,0.12),mat('#d9dde5',{metalness:0.9,roughness:0.2}));lev.position.x=0.47;parts.pivot.add(lev);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.09,12,10),mat(COL.charge));knob.position.x=0.95;parts.pivot.add(knob);
+  circuit.add(parts.pivot);
+  buildLabels();
+}
+function updateResistorBands(){ if(!glOK||!parts.bands)return; const cols=bandColors(P.R||vals[mode].R*UNIT[MODES[mode].params.find(p=>p.k==='R').unit]);
+  parts.bands.forEach((b,k)=>{b.visible=k<cols.length;if(cols[k])b.material.color.set(cols[k]);}); }
+
+/* labels */
+let labels=[];
+function buildLabels(){
+  stage.querySelectorAll('.lbl').forEach(e=>e.remove());labels=[];
+  const C=MODES[mode].comps;
+  const add=(key,pos)=>{const d=document.createElement('div');d.className='lbl';stage.appendChild(d);labels.push({key,pos:new THREE.Vector3(...pos),el:d});};
+  if(C.src)add('src',[-4.9,1.0,0]);
+  if(C.R)add('R',[-1.6,0.85,-2.6]);
+  if(C.L)add('L',[1.7,1.05,-2.6]);
+  add('C',[4.6,1.35,0]);
+  add('S',[0,0.75,2.9]);
+  updateLabels(true);
+}
+function updateLabels(text){
+  if(!glOK)return;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  labels.forEach(L=>{
+    if(text){
+      let t='';
+      if(L.key==='src')t=mode==='ac'?`AC <b>${D.V0} V</b> peak`:`E <b>${vals.rcc.E} V</b>`;
+      if(L.key==='R')t=`R <b>${si(P.R,'Ω')}</b>`;
+      if(L.key==='L')t=`L <b>${si(P.L,'H')}</b>`;
+      if(L.key==='C')t=`C <b>${si(P.C,'F')}</b>`;
+      if(L.key==='S')t='switch';
+      L.el.innerHTML=t;
+    }
+    const v=L.pos.clone().project(camera);
+    L.el.style.left=((v.x+1)/2*w)+'px';L.el.style.top=((1-v.y)/2*h)+'px';
+    L.el.style.display=(v.z>1)?'none':'';
+  });
+}
+function update3D(dt){
+  if(!glOK)return;
+  const qn=D.qref?S.q/D.qref:0, inn=D.iref?S.i/D.iref:0;
+  // switch
+  const target=switchTarget?0:0.75; switchAngle+=(target-switchAngle)*Math.min(1,dt*10); parts.pivot.rotation.z=switchAngle;
+  const closed=switchAngle<0.05;
+  // particles
+  const v=running&&closed?0.3*inn:0;
+  const show=(mode==='rcc'||mode==='ac')?true:true;
+  particles.forEach(p=>{p.userData.s+=dt*v*speed;const [x,z,k]=pathPos(p.userData.s);p.position.set(x,Y,z);
+    const inGap=(k===1&&Math.abs(z)<0.32); p.visible=show&&!inGap; const sc=0.55+0.6*Math.min(1,Math.abs(inn)); p.scale.setScalar(sc);});
+  // capacitor
+  const a=Math.min(1,Math.abs(qn));
+  const pos=new THREE.Color(COL.charge),neg=new THREE.Color('#5c86ff');
+  parts.plateA.material.emissive.copy(qn>=0?pos:neg).multiplyScalar(a*0.9);
+  parts.plateB.material.emissive.copy(qn>=0?neg:pos).multiplyScalar(a*0.9);
+  parts.emat.opacity=0.85*a;
+  if(parts.rbody){const p=Math.min(1,inn*inn);parts.rbody.material.emissiveIntensity=0.9*p;parts.hlight.intensity=2.2*p;}
+  if(parts.bmat){parts.bmat.opacity=0.55*Math.min(1,Math.abs(inn));parts.loops.forEach((l,k)=>l.rotation.x+=dt*0.0);}
+  if(controls)controls.update();
+  renderer.render(scene,camera);
+  updateLabels(false);
+}
+
+/* ---------- 2D canvases ---------- */
+const gC=$('#graph'),aC=$('#aux');
+function sizeCanvases(){[gC,aC].forEach(c=>{const r=c.getBoundingClientRect();const dpr=Math.min(2,window.devicePixelRatio||1);
+  if(mode==='ac'&&c===aC){c.style.height=(r.width<520?420:260)+'px';}else if(c===aC)c.style.height='260px';
+  const r2=c.getBoundingClientRect();c.width=Math.round(r2.width*dpr);c.height=Math.round(r2.height*dpr);c._dpr=dpr;});}
+new ResizeObserver(sizeCanvases).observe($('.scope'));
+function ctxOf(c){const x=c.getContext('2d');x.setTransform(c._dpr||1,0,0,c._dpr||1,0,0);return x;}
+function text(x,str,px,py,col,font,align){x.fillStyle=col;x.font=font||'11px "JetBrains Mono", monospace';x.textAlign=align||'left';x.fillText(str,px,py);}
+function drawGraph(){
+  const c=gC,x=ctxOf(c),W=c.width/c._dpr,H=c.height/c._dpr;x.clearRect(0,0,W,H);
+  const L=46,R=12,T=10,B=28,pw=W-L-R,ph=H-T-B;
+  if(mode==='ac'){drawAcWave(x,L,T,pw,ph);return;}
+  const xmin=mode==='lc'?Math.max(0,S.t-D.W):0,xmax=xmin+D.W;
+  const ylo=mode==='rcc'?0:-1.12,yhi=mode==='rcc'?1.08:1.12;
+  const X=t=>L+(t-xmin)/(xmax-xmin)*pw, Yv=v=>T+(yhi-v)/(yhi-ylo)*ph;
+  // grid
+  x.strokeStyle=COL.line;x.lineWidth=1;
+  const ys=mode==='rcc'?[0,0.25,0.5,0.75,1]:[-1,-0.5,0,0.5,1];
+  ys.forEach(v=>{x.beginPath();x.moveTo(L,Yv(v));x.lineTo(L+pw,Yv(v));x.stroke();text(x,v.toFixed(2).replace(/\.?0+$/,'')||'0',L-6,Yv(v)+4,COL.dim,null,'right');});
+  const useMs=D.W<2, f=useMs?1000:1, u=useMs?'ms':'s';
+  const step=niceStep((xmax-xmin)*f/5);
+  for(let v=Math.ceil(xmin*f/step)*step;v<=xmax*f+1e-9;v+=step){const px=X(v/f);x.beginPath();x.moveTo(px,T);x.lineTo(px,T+ph);x.stroke();text(x,trim(v.toFixed(3)),px,T+ph+16,COL.dim,null,'center');}
+  text(x,'t ('+u+')',L+pw,T+ph+16+0,COL.muted,null,'right');
+  // tau markers
+  if(mode==='rcc'||mode==='rcd'){
+    x.setLineDash([4,4]);x.strokeStyle=COL.copper;x.globalAlpha=0.6;
+    for(let k=1;k<=5;k++){const px=X(k*D.tau);x.beginPath();x.moveTo(px,T);x.lineTo(px,T+ph);x.stroke();}
+    const lvl=mode==='rcc'?1-Math.exp(-1):Math.exp(-1);x.strokeStyle=COL.charge;x.beginPath();x.moveTo(L,Yv(lvl));x.lineTo(L+pw,Yv(lvl));x.stroke();
+    if(mode==='rcd'){x.strokeStyle=COL.ok;x.beginPath();x.moveTo(X(D.tau*Math.LN2),T);x.lineTo(X(D.tau*Math.LN2),T+ph);x.stroke();}
+    x.setLineDash([]);x.globalAlpha=1;
+    for(let k=1;k<=5;k++)text(x,k===1?'τ':k+'τ',X(k*D.tau)+3,T+11,COL.copper2);
+    text(x,(mode==='rcc'?'63.2%':'36.8%'),L+4,Yv(lvl)-4,COL.charge);
+    if(mode==='rcd')text(x,'t½',X(D.tau*Math.LN2)+3,T+24,COL.ok);
+  }
+  if(mode==='lcr'&&D.a<D.w0){x.setLineDash([4,4]);x.strokeStyle=COL.charge;x.globalAlpha=0.5;
+    [1,-1].forEach(sg=>{x.beginPath();for(let k=0;k<=120;k++){const t=D.W*k/120;const v=sg*Math.exp(-D.a*t);k?x.lineTo(X(t),Yv(v)):x.moveTo(X(t),Yv(v));}x.stroke();});
+    x.setLineDash([]);x.globalAlpha=1;text(x,'envelope e^(−Rt/2L)',L+pw-4,T+12,COL.charge,null,'right');}
+  if(ylo<0){x.strokeStyle=COL.line2;x.beginPath();x.moveTo(L,Yv(0));x.lineTo(L+pw,Yv(0));x.stroke();}
+  // traces
+  const tr=(key,col)=>{x.strokeStyle=col;x.lineWidth=2.2;x.beginPath();let st=false;hist.forEach(h=>{if(h.t<xmin)return;const px=X(h.t),py=Yv(h[key]);st?x.lineTo(px,py):x.moveTo(px,py);st=true;});x.stroke();
+    if(hist.length){const h=hist[hist.length-1];x.fillStyle=col;x.beginPath();x.arc(X(h.t),Yv(h[key]),4,0,TAU2);x.fill();}};
+  tr('b',COL.cur);tr('a',COL.charge);
+}
+function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r)));const n=r/p;return (n<1.5?1:n<3.5?2:n<7.5?5:10)*p;}
+function drawAcWave(x,L,T,pw,ph){
+  const th=S.theta, x0=th-4*Math.PI;
+  const X=a=>L+(a-x0)/(4*Math.PI)*pw, Yv=v=>T+(1.15-v)/2.3*ph;
+  x.strokeStyle=COL.line;x.lineWidth=1;
+  [-1,-0.5,0,0.5,1].forEach(v=>{x.beginPath();x.moveTo(L,Yv(v));x.lineTo(L+pw,Yv(v));x.stroke();});
+  for(let k=Math.ceil(x0/(Math.PI/2));k*Math.PI/2<=th;k++){const px=X(k*Math.PI/2);x.beginPath();x.moveTo(px,T);x.lineTo(px,T+ph);x.stroke();}
+  text(x,'ωt →',L+pw,T+ph+16,COL.muted,null,'right');
+  text(x,'1',L-6,Yv(1)+4,COL.dim,null,'right');text(x,'0',L-6,Yv(0)+4,COL.dim,null,'right');text(x,'−1',L-6,Yv(-1)+4,COL.dim,null,'right');
+  const amp=D.I0/D.iref;
+  const wave=(fn,col)=>{x.strokeStyle=col;x.lineWidth=2.2;x.beginPath();for(let k=0;k<=300;k++){const a=x0+4*Math.PI*k/300;const v=fn(a);k?x.lineTo(X(a),Yv(v)):x.moveTo(X(a),Yv(v));}x.stroke();};
+  wave(a=>Math.sin(a),COL.copper2);wave(a=>amp*Math.sin(a-D.phi),COL.cur);
+  const phd=D.phi*180/Math.PI;
+  text(x,`φ = ${phd.toFixed(1)}° · current ${Math.abs(phd)<1?'in phase with':(phd>0?'lags':'leads')} voltage · amplitude ${(amp*100).toFixed(0)}% of max`,L+4,T+ph+16,COL.fg,'11px "JetBrains Mono", monospace');
+}
+function drawAux(){
+  const c=aC,x=ctxOf(c),W=c.width/c._dpr,H=c.height/c._dpr;x.clearRect(0,0,W,H);
+  if(mode==='ac'){ if(W>=520){drawRes(x,0,0,W*0.58,H);drawPhasor(x,W*0.58,0,W*0.42,H);} else {drawRes(x,0,0,W,H*0.55);drawPhasor(x,0,H*0.55,W,H*0.45);} return; }
+  let bars=[],note='',Uref;
+  if(mode==='rcc'){Uref=P.C*P.E*P.E;const st=S.q*S.q/(2*P.C);bars=[['Battery work  E·q',P.E*S.q,COL.copper2],['Stored in C  q²/2C',st,COL.charge],['Burnt in R  ∫i²R dt',S.heat,COL.heat]];note='Stored : Heat = 1 : 1, whatever R you pick.';}
+  if(mode==='rcd'){Uref=0.5*P.C*P.V0*P.V0;bars=[['Left in C',S.q*S.q/(2*P.C),COL.charge],['Burnt in R',S.heat,COL.heat],['Total',S.q*S.q/(2*P.C)+S.heat,COL.fg]];note='Every joule stored ends up as heat in R.';}
+  if(mode==='lc'){Uref=0.5*P.C*P.V0*P.V0;const ue=S.q*S.q/(2*P.C),ub=0.5*P.L*S.i*S.i;bars=[['Electric  q²/2C',ue,COL.charge],['Magnetic  ½Li²',ub,COL.mag],['Total',ue+ub,COL.fg]];note='Total never changes. Energy just changes address.';}
+  if(mode==='lcr'){Uref=0.5*P.C*P.V0*P.V0;const ue=S.q*S.q/(2*P.C),ub=0.5*P.L*S.i*S.i;bars=[['Electric  q²/2C',ue,COL.charge],['Magnetic  ½Li²',ub,COL.mag],['Heat in R',S.heat,COL.heat],['Total (C + L)',ue+ub,COL.fg]];note='Oscillation energy leaks out as heat.';}
+  const top=14,rowH=Math.min(48,(H-top-34)/bars.length),bw=W-24;
+  bars.forEach((b,k)=>{const y=top+k*rowH;text(x,b[0],12,y+12,COL.muted,'12px "IBM Plex Sans", sans-serif');text(x,si(b[1],'J'),W-12,y+12,COL.fg,'600 12px "JetBrains Mono", monospace','right');
+    x.fillStyle=COL.panel;x.fillRect(12,y+18,bw,12);x.fillStyle=b[2];x.fillRect(12,y+18,Math.max(0,Math.min(1,b[1]/Uref))*bw,12);});
+  text(x,note,12,H-12,COL.ok,'italic 13px "STIX Two Text", serif');
+}
+function drawRes(x,ox,oy,W,H){
+  const L=ox+40,T=oy+16,pw=W-56,ph=H-46;const fmin=5,fmax=200;
+  const I=f=>{const w=TAU2*f;return D.V0/Math.hypot(P.R,w*P.L-1/(w*P.C));};
+  const Imax=D.V0/P.R;
+  const X=f=>L+(f-fmin)/(fmax-fmin)*pw,Yv=v=>T+ph-(v/Imax)*ph*0.95;
+  x.strokeStyle=COL.line;x.lineWidth=1;[0,50,100,150,200].forEach(f=>{if(f<fmin)f=fmin;x.beginPath();x.moveTo(X(f),T);x.lineTo(X(f),T+ph);x.stroke();text(x,String(f===5?0:f),X(f),T+ph+14,COL.dim,null,'center');});
+  text(x,'f (Hz)',L+pw,T+ph+26,COL.muted,null,'right');text(x,'I₀',ox+8,T+10,COL.muted);
+  // half power band
+  const h=Imax/Math.SQRT2;x.setLineDash([3,4]);x.strokeStyle=COL.dim;x.beginPath();x.moveTo(L,Yv(h));x.lineTo(L+pw,Yv(h));x.stroke();
+  x.strokeStyle=COL.ok;x.beginPath();x.moveTo(X(D.f0),T);x.lineTo(X(D.f0),T+ph);x.stroke();x.setLineDash([]);
+  text(x,'f₀ '+D.f0.toFixed(1)+' Hz',Math.min(X(D.f0)+4,L+pw-70),T+10,COL.ok);
+  text(x,'I₀/√2',L+pw,Yv(h)-4,COL.dim,null,'right');
+  x.strokeStyle=COL.cur;x.lineWidth=2.2;x.beginPath();for(let k=0;k<=300;k++){const f=fmin+(fmax-fmin)*k/300;k?x.lineTo(X(f),Yv(I(f))):x.moveTo(X(f),Yv(I(f)));}x.stroke();
+  x.fillStyle=COL.copper2;x.beginPath();x.arc(X(P.f),Yv(I(P.f)),5,0,TAU2);x.fill();
+}
+function drawPhasor(x,ox,oy,W,H){
+  const cx=ox+W*0.38,cy=oy+H*0.52;
+  const VR=D.I0*P.R,VL=D.I0*D.XL,VC=D.I0*D.XC;
+  const m=Math.max(VR,VL,VC,D.V0),sc=Math.min(W*0.5,H*0.42)/m;
+  const rot=S.theta-D.phi;// I phasor angle
+  const arrow=(len,ang,col,lab)=>{const ex=cx+len*sc*Math.cos(ang),ey=cy-len*sc*Math.sin(ang);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=2.4;
+    x.beginPath();x.moveTo(cx,cy);x.lineTo(ex,ey);x.stroke();const a=Math.atan2(cy-ey,ex-cx);x.beginPath();x.moveTo(ex,ey);
+    x.lineTo(ex-9*Math.cos(a-0.4),ey+9*Math.sin(a-0.4));x.lineTo(ex-9*Math.cos(a+0.4),ey+9*Math.sin(a+0.4));x.closePath();x.fill();
+    text(x,lab,ex+6*Math.cos(ang),ey-6*Math.sin(ang)+4,col,'600 11px "JetBrains Mono", monospace',Math.cos(ang)<-0.2?'right':'left');};
+  x.strokeStyle=COL.line;x.beginPath();x.arc(cx,cy,D.V0*sc,0,TAU2);x.stroke();
+  arrow(VR,rot,COL.heat,'V_R');arrow(VL,rot+Math.PI/2,COL.mag,'V_L');arrow(VC,rot-Math.PI/2,COL.charge,'V_C');arrow(D.V0,S.theta,COL.copper2,'V');
+  text(x,'Phasors spin at ω',ox+12,oy+16,COL.muted,'12px "IBM Plex Sans", sans-serif');
+  text(x,'V_L = '+si(VL,'V')+' · V_C = '+si(VC,'V'),ox+12,oy+H-10,COL.fg,'11px "JetBrains Mono", monospace');
+}
+
+/* ---------- readouts ---------- */
+function readouts(){
+  let r=[];
+  if(mode==='rcc')r=[['τ = RC',si(D.tau,'s')],['charge q',si(S.q,'C')],['current i',si(S.i,'A')],['V across C',si(S.q/P.C,'V')],['V across R',si(S.i*P.R,'V')],['charged',(S.q/D.Qf*100).toFixed(1)+'%']];
+  if(mode==='rcd')r=[['τ = RC',si(D.tau,'s')],['half-life',si(D.tau*Math.LN2,'s')],['charge q',si(S.q,'C')],['current i',si(S.i,'A')],['V across C',si(S.q/P.C,'V')],['remaining',(S.q/D.Q0*100).toFixed(1)+'%']];
+  if(mode==='lc')r=[['ω = 1/√LC',si(D.w,'rad/s')],['frequency',si(D.w/TAU2,'Hz')],['period T',si(D.T,'s')],['I_max = Q₀ω',si(D.iref,'A')],['charge q',si(S.q,'C')],['current i',si(S.i,'A')]];
+  if(mode==='lcr')r=[['regime',D.regime],['R_crit',si(D.Rc,'Ω')],['ω₀',si(D.w0,'rad/s')],['α = R/2L',si(D.a,'/s')],["ω' damped",D.wd?si(D.wd,'rad/s'):'none'],['Q factor',isFinite(D.Qf)?D.Qf.toFixed(2):'∞']];
+  if(mode==='ac')r=[['f₀ resonance',si(D.f0,'Hz')],['X_L = ωL',si(D.XL,'Ω')],['X_C = 1/ωC',si(D.XC,'Ω')],['Z',si(D.Z,'Ω')],['I_rms',si(D.I0/Math.SQRT2,'A')],['phase φ',(D.phi*180/Math.PI).toFixed(1)+'°'],['power factor',D.pf.toFixed(3)],['P_avg',si(D.Pavg,'W')],['Q factor',D.Qf.toFixed(2)]];
+  $('#reads').innerHTML=r.map(a=>`<div><span>${a[0]}</span><strong>${a[1]}</strong></div>`).join('');
+}
+function checkMission(){
+  const ok=MODES[mode].mission.check();const m=$('#mission');
+  m.classList.toggle('solved',ok);$('#mStatus').textContent=ok?'✓ Solved. Shabaash!':(solved[mode]?'solved before · try again for fun':'not solved yet');
+  if(ok&&!solved[mode]){solved[mode]=true;try{localStorage.setItem('copperlab_solved',JSON.stringify(solved));}catch(e){}buildTabs();}
+}
+
+/* ---------- notebook ---------- */
+const NB={
+rcc:`<div class="card"><div class="eyebrow">What's happening</div><h3>Why current starts big and dies</h3>
+<p>Close the switch. The capacitor is empty, so it puts up no fight. All of <span class="m">E</span> sits across the resistor and the current jumps straight to <span class="m">E/R</span>. Watch the cyan particles sprint.</p>
+<p>Charge piles up on the plates (glowing red and blue). Plate voltage <span class="m">q/C</span> rises and pushes back against the battery. Less voltage left for R means less current. Particles slow, plates fill, and the current fades exponentially.</p>
+<div class="eq">q(t) = CE (1 − e<sup>−t/RC</sup>)</div>
+<div class="eq">i(t) = (E/R) e<sup>−t/RC</sup> <small>τ = RC (Ω × F = seconds)</small></div>
+<div class="tbl"><table><tr><th>time</th><th>τ</th><th>2τ</th><th>3τ</th><th>4τ</th><th>5τ</th></tr>
+<tr><td>% charged</td><td>63.2</td><td>86.5</td><td>95.0</td><td>98.2</td><td>99.3</td></tr></table></div>
+</div>
+<div class="card"><div class="eyebrow">Yaad rakhna</div><h3>Funda &amp; traps</h3>
+<div class="funda"><b>Half the energy is always lost.</b> Battery does work <span class="m">QE = CE²</span>. Capacitor keeps <span class="m">½CE²</span>. The other <span class="m">½CE²</span> heats R. Change R and only the speed changes, never the split. Check the energy ledger.</div>
+<div class="trap"><b>t = 0:</b> uncharged capacitor acts like a plain wire (short). <b>t → ∞:</b> it acts like a break (open). Most circuit questions are solved with just these two pictures.</div>
+<div class="trap"><b>Messy circuits:</b> τ = R<sub>eq</sub>C, where R<sub>eq</sub> is the resistance seen from the capacitor's terminals with the battery replaced by a wire.</div>
+<div class="trap"><b>Time to reach a fraction f:</b> t = τ ln(1/(1−f)). 99% takes τ ln 100 ≈ 4.6τ.</div></div>`,
+rcd:`<div class="card"><div class="eyebrow">What's happening</div><h3>The capacitor becomes the battery</h3>
+<p>Plates start fully charged. The switch closes and the capacitor pushes charge back round the loop, the opposite way to charging. Notice the particles running backwards: that negative current is the capacitor emptying.</p>
+<p>As charge leaves, the voltage <span class="m">q/C</span> drops, so the push drops, so the current drops. Same exponential family as charging, just upside down.</p>
+<div class="eq">q(t) = Q₀ e<sup>−t/RC</sup></div>
+<div class="eq">i(t) = −(Q₀/RC) e<sup>−t/RC</sup> <small>after 1τ, 36.8% is left</small></div>
+<div class="eq">t<sub>½</sub> = τ ln 2 ≈ 0.693 τ <small>same idea as radioactive half-life</small></div>
+</div>
+<div class="card"><div class="eyebrow">Yaad rakhna</div><h3>Funda &amp; traps</h3>
+<div class="funda"><b>Exponential = constant fraction per time.</b> In every τ the charge shrinks to 36.8% of whatever it was. In every half-life it halves, whether you start at 10 V or 2 V.</div>
+<div class="trap"><b>Energy decays twice as fast.</b> <span class="m">U ∝ q²</span>, so <span class="m">U = U₀ e<sup>−2t/RC</sup></span>. Energy halves in <span class="m">(τ ln 2)/2</span>, not τ ln 2. Classic JEE trap.</div>
+<div class="trap"><b>Current direction flips</b> compared to charging. Sign questions love this.</div>
+<div class="trap"><b>Total heat</b> in R during full discharge = <span class="m">Q₀²/2C</span>, again independent of R.</div></div>`,
+lc:`<div class="card"><div class="eyebrow">What's happening</div><h3>A spring made of electricity</h3>
+<p>The charged capacitor starts discharging through the coil. The coil hates change in current, so the current builds up slowly (violet B-field grows). When the capacitor is empty, the current is maximum and all the energy sits in the magnetic field.</p>
+<p>The coil now refuses to let the current stop. It keeps pushing charge, filling the capacitor the other way round (plate colours swap). Then the whole story runs backwards. No resistor, so it never ends.</p>
+<div class="eq">L d²q/dt² + q/C = 0</div>
+<div class="eq">q = Q₀ cos ωt, &nbsp; i = −Q₀ω sin ωt <small>ω = 1/√(LC)</small></div>
+<div class="tbl"><table><tr><th>Spring–mass</th><th>LC circuit</th></tr>
+<tr><td>displacement x</td><td>charge q</td></tr><tr><td>velocity v</td><td>current i</td></tr>
+<tr><td>mass m</td><td>inductance L</td></tr><tr><td>stiffness k</td><td>1/C</td></tr>
+<tr><td>½kx² (spring PE)</td><td>q²/2C (electric)</td></tr><tr><td>½mv² (KE)</td><td>½Li² (magnetic)</td></tr></table></div>
+</div>
+<div class="card"><div class="eyebrow">Yaad rakhna</div><h3>Funda &amp; traps</h3>
+<div class="funda"><b>Energy conservation is your shortcut.</b> <span class="m">Q₀²/2C = ½LI<sub>max</sub>² ⇒ I<sub>max</sub> = Q₀/√(LC)</span>. Use the ledger: the two bars swap, the total stays put.</div>
+<div class="trap"><b>Energy oscillates at 2ω.</b> Electric energy peaks twice per cycle, so energy period is T/2.</div>
+<div class="trap"><b>Equal sharing</b> first happens at t = T/8, when q = Q₀/√2.</div>
+<div class="trap"><b>Current and charge are 90° apart.</b> q is max when i = 0 and vice versa.</div></div>`,
+lcr:`<div class="card"><div class="eyebrow">What's happening</div><h3>Friction for electrons</h3>
+<p>Add a resistor to the LC loop. Each swing, the current heats R (watch it glow amber), so the oscillation shrinks inside an exponential envelope.</p>
+<p>Push R higher and something interesting happens. At one special value, the circuit stops oscillating and slides back to zero as fast as possible. Go higher still and it crawls back slowly. Car shock absorbers are designed to sit right at that special value.</p>
+<div class="eq">L d²q/dt² + R dq/dt + q/C = 0</div>
+<div class="eq">q = Q₀ e<sup>−Rt/2L</sup> cos(ω′t + φ) <small>ω′ = √(1/LC − R²/4L²)</small></div>
+<div class="tbl"><table><tr><th>Condition</th><th>Regime</th><th>What you see</th></tr>
+<tr><td>R &lt; 2√(L/C)</td><td>under-damped</td><td>decaying oscillation</td></tr>
+<tr><td>R = 2√(L/C)</td><td>critical</td><td>fastest return, no overshoot</td></tr>
+<tr><td>R &gt; 2√(L/C)</td><td>over-damped</td><td>slow creep, no oscillation</td></tr></table></div>
+</div>
+<div class="card"><div class="eyebrow">Yaad rakhna</div><h3>Funda &amp; traps</h3>
+<div class="funda"><b>Amplitude decays as e<sup>−Rt/2L</sup>, energy as e<sup>−Rt/L</sup>.</b> Same factor-of-2 story as RC discharge.</div>
+<div class="trap"><b>Damped frequency ω′ is less than ω₀.</b> Friction slows each swing slightly.</div>
+<div class="trap"><b>Quality factor</b> Q = (1/R)√(L/C). High Q means many swings before it dies.</div>
+<div class="trap"><b>Over-damped is not "faster".</b> More resistance beyond critical makes it return more slowly.</div></div>`,
+ac:`<div class="card"><div class="eyebrow">What's happening</div><h3>Every circuit has a favourite frequency</h3>
+<p>The AC source shakes the circuit at frequency f. The inductor resists fast changes (<span class="m">X<sub>L</sub> = ωL</span> grows with f). The capacitor resists slow changes (<span class="m">X<sub>C</sub> = 1/ωC</span> shrinks with f). Their effects point in opposite directions on the phasor diagram, so they cancel each other.</p>
+<p>At one frequency they cancel completely. Only R is left, the current is biggest, and voltage and current move together. That is resonance, and it is exactly how a radio picks one station out of hundreds.</p>
+<div class="eq">Z = √(R² + (X<sub>L</sub> − X<sub>C</sub>)²), &nbsp; tan φ = (X<sub>L</sub> − X<sub>C</sub>)/R</div>
+<div class="eq">ω₀ = 1/√(LC), &nbsp; Z<sub>min</sub> = R, &nbsp; cos φ = 1</div>
+<div class="eq">P<sub>avg</sub> = V<sub>rms</sub> I<sub>rms</sub> cos φ <small>V<sub>rms</sub> = V₀/√2</small></div>
+<div class="eq">Q = ω₀L/R = ω₀/Δω, &nbsp; Δω = R/L <small>Δω = bandwidth between half-power points</small></div>
+</div>
+<div class="card"><div class="eyebrow">Yaad rakhna</div><h3>Funda &amp; traps</h3>
+<div class="funda"><b>Below f₀ the circuit is capacitive</b> (current leads). <b>Above f₀ it is inductive</b> (current lags). Slide f across f₀ and watch φ change sign.</div>
+<div class="trap"><b>V<sub>L</sub> and V<sub>C</sub> can be bigger than the source.</b> At resonance each equals Q × V. They are 180° apart, so they cancel. Watch the phasor readout at resonance.</div>
+<div class="trap"><b>Voltages don't add like numbers.</b> V ≠ V<sub>R</sub> + V<sub>L</sub> + V<sub>C</sub>. Add them as vectors: V² = V<sub>R</sub>² + (V<sub>L</sub> − V<sub>C</sub>)².</div>
+<div class="trap"><b>Pure L or pure C draws zero average power</b> (cos 90° = 0). Only R consumes power.</div></div>`
+};
+function renderNotebook(){$('#notebook').innerHTML=NB[mode];}
+
+/* ---------- quiz ---------- */
+const QZ=[
+ {q:'A capacitor charges through a resistor from a battery. Roughly how long until it reaches 99% of its final charge?',o:['τ','2.3τ','4.6τ','10τ'],a:2,w:'1 − e<sup>−t/τ</sup> = 0.99 ⇒ t = τ ln 100 ≈ 4.6τ.'},
+ {q:'A capacitor C is charged from 0 to full by a battery E through resistance R. Heat produced in R is:',o:['CE²','½CE²','¼CE²','depends on R'],a:1,w:'Battery work CE², stored ½CE², so heat = ½CE². R only changes how fast.'},
+ {q:'Immediately after closing the switch, an uncharged capacitor in a DC circuit behaves like:',o:['an open circuit','a short circuit','a resistor of value R','an inductor'],a:1,w:'q = 0, so V<sub>C</sub> = 0. No voltage across it, exactly like a wire. In steady state it is an open circuit.'},
+ {q:'A capacitor discharges through R. The stored energy falls to half its initial value at time:',o:['τ ln 2','2τ ln 2','(τ ln 2)/2','τ'],a:2,w:'U ∝ q² ∝ e<sup>−2t/τ</sup>. Set e<sup>−2t/τ</sup> = ½ ⇒ t = (τ ln 2)/2.'},
+ {q:'A capacitor with charge Q₀ is connected across an inductor L. The maximum current is:',o:['Q₀√(LC)','Q₀/√(LC)','Q₀/LC','Q₀√(L/C)'],a:1,w:'Q₀²/2C = ½LI² ⇒ I = Q₀/√(LC) = Q₀ω.'},
+ {q:'In an ideal LC oscillator, energy is first shared equally between C and L at:',o:['T/4','T/8','T/2','T/6'],a:1,w:'Equal sharing needs q = Q₀/√2, so cos ωt = 1/√2 ⇒ ωt = π/4 ⇒ t = T/8.'},
+ {q:'For L = 40 mH and C = 10 μF, the resistance for critical damping is about:',o:['63 Ω','126 Ω','32 Ω','200 Ω'],a:1,w:'R = 2√(L/C) = 2√(0.04/10⁻⁵) = 2√4000 ≈ 126 Ω.'},
+ {q:'A series LCR circuit is driven above its resonant frequency. The circuit is:',o:['resistive','capacitive','inductive','purely reactive'],a:2,w:'Above f₀, X<sub>L</sub> > X<sub>C</sub>. Net reactance is inductive and current lags voltage.'},
+ {q:'Series LCR at resonance: R = 10 Ω, L = 0.1 H, C = 10 μF, source 20 V rms. Voltage across L is:',o:['20 V','100 V','200 V','2 V'],a:2,w:'Q = (1/R)√(L/C) = (1/10)(100) = 10. V<sub>L</sub> = Q × V = 200 V. It is cancelled by an equal V<sub>C</sub>.'},
+ {q:'For a series LCR circuit, the bandwidth Δω between the half-power points is:',o:['R/L','L/R','1/√(LC)','R/2L'],a:0,w:'Δω = R/L, and Q = ω₀/Δω. Lower R gives a sharper peak (see the resonance curve).'}
+];
+let answered=0,correct=0;
+function buildQuiz(){
+  const box=$('#qs');box.innerHTML='';
+  QZ.forEach((z,k)=>{
+    const d=document.createElement('div');d.className='q';
+    d.innerHTML=`<div class="qn">Q${k+1}</div><div class="qt">${z.q}</div><div class="opts">${z.o.map((o,j)=>`<button class="opt" type="button" id="q${k}o${j}">${o}</button>`).join('')}</div><div class="why" hidden></div>`;
+    box.appendChild(d);
+    d.querySelectorAll('.opt').forEach((b,j)=>b.onclick=()=>{
+      d.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true;if(i===z.a)x.classList.add('right');});
+      if(j!==z.a)b.classList.add('wrong');else correct++;
+      answered++;const w=d.querySelector('.why');w.hidden=false;w.innerHTML=(j===z.a?'<b>Correct.</b> ':'<b>Not quite.</b> ')+z.w;
+      $('#score').textContent=`${correct} / ${answered} correct`+(answered===QZ.length?(correct>=8?' · JEE-ready':' · replay the experiments and try again'):'');
+    });
+  });
+}
+
+/* ---------- loop ---------- */
+let last=performance.now(),fr=0;
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  const closed=switchAngle<0.05||!glOK;
+  if(running&&closed)advance(dt);
+  if(!glOK){switchAngle+=((switchTarget?0:0.75)-switchAngle)*Math.min(1,dt*10);}
+  update3D(dt);
+  drawGraph();drawAux();
+  const tt=mode==='ac'?'f = '+P.f+' Hz':'t = '+si(S.t,'s');$('#hudT').textContent=tt;
+  if(fr++%5===0){readouts();checkMission();if(S.done&&running)setPlay();}
+  requestAnimationFrame(frame);
+}
+glOK=initThree();
+if(!glOK){stage.insertAdjacentHTML('beforeend','<div class="nogl">3D view needs WebGL, which this browser blocked. The oscilloscope, energy ledger and controls below still work.</div>');}
+buildQuiz();setMode('rcc');requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

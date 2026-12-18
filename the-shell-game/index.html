@@ -1,0 +1,640 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Shell Game</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout: a dark glass cabinet. 3D cutaway + control rack, then two instrument cards (graph + potential map), then notebook and viva. */
+:root{
+  --ink:#0c0d18; --bench:#121425; --panel:#181b30; --line:#262a46; --line2:#363b5e;
+  --fg:#eceef8; --muted:#9ba1bf; --dim:#6b7194;
+  --silver:#cfd5e6; --pos:#ff6f6f; --neg:#69b7ff; --field:#f5c451; --gauss:#5ee6c0; --wire:#e39a5c;
+  --f-display:"Unbounded", "Avenir Next", system-ui, sans-serif;
+  --f-body:"Figtree", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --f-math:"STIX Two Text", "Cambria Math", "Times New Roman", serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--ink);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 60px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.top h1{font-size:clamp(26px,4.6vw,44px);font-weight:800;line-height:1.05}
+.top h1 span{color:var(--field)}
+.top p{margin:8px 0 0;color:var(--muted);max-width:62ch}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--field)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font:500 12px var(--f-mono);color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tab{flex:0 0 auto;display:flex;gap:10px;align-items:center;background:var(--bench);border:1px solid var(--line);color:var(--muted);
+  padding:9px 15px 9px 10px;border-radius:999px;font:600 14px var(--f-body);cursor:pointer}
+.tab .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--f-mono);background:var(--line);color:var(--fg)}
+.tab:hover{color:var(--fg);border-color:var(--line2)}
+.tab[aria-selected="true"]{color:var(--fg);border-color:var(--field);background:#1d1c2a}
+.tab[aria-selected="true"] .n{background:var(--field);color:#231a03}
+.tab .done{color:var(--gauss)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gauss);outline-offset:2px}
+
+.lab{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media (max-width:940px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:radial-gradient(110% 90% at 50% 30%,#1a1c36 0%,#0c0d18 75%);border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:16/12;max-width:100%;min-height:320px}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{font:600 12px var(--f-mono);background:rgba(12,13,24,.78);border:1px solid var(--line2);padding:5px 9px;border-radius:7px;font-variant-numeric:tabular-nums}
+.hint3d{position:absolute;right:12px;bottom:10px;font:12px var(--f-mono);color:var(--dim);pointer-events:none}
+.lbl{position:absolute;transform:translate(-50%,-100%);font:600 11.5px var(--f-mono);background:rgba(12,13,24,.76);border:1px solid var(--line2);
+  padding:3px 7px;border-radius:6px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.lbl .p{color:var(--pos)} .lbl .m{color:var(--neg)} .lbl .z{color:var(--muted)}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+.spark-banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);font:700 13px var(--f-display);color:#1a1405;background:var(--field);padding:6px 12px;border-radius:8px}
+
+.rack{background:var(--bench);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.rack h2{font-size:20px;font-weight:700}
+.rack .sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--panel);border:1px solid var(--line2);color:var(--fg);font:600 13px var(--f-body);padding:8px 12px;border-radius:9px;cursor:pointer}
+.btn:hover{border-color:var(--field)}
+.btn.primary{background:var(--field);border-color:var(--field);color:#231a03}
+.btn.on{border-color:var(--gauss);color:var(--gauss)}
+.presets .btn{font-size:12.5px;padding:6px 10px}
+.group{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.group h4{margin:0;font:600 11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--muted)}
+.ctl output{font:600 13px var(--f-mono);color:var(--fg);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--field);margin:5px 0 0}
+.toggles{display:flex;gap:6px;flex-wrap:wrap}
+.tg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:5px 9px;cursor:pointer}
+.tg input{accent-color:var(--gauss);margin:0}
+.seg{display:flex;gap:4px}
+.seg button{flex:1}
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.reads div{background:var(--panel);padding:8px 10px;min-width:0}
+.reads span{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+.reads strong{display:block;font:600 13.5px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){.reads{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mission{border:1px dashed var(--line2);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.mission .eyebrow{color:var(--gauss)}
+.mission p{margin:0;font-size:14px}
+.mission .hint{color:var(--dim);font-size:13px}
+.mission.solved{border-style:solid;border-color:var(--gauss);background:rgba(94,230,192,.07)}
+.mission .status{font:600 12px var(--f-mono);color:var(--dim)}
+.mission.solved .status{color:var(--gauss)}
+
+.inst{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media (max-width:940px){.inst{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bench);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.card h3{font-size:14px;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.card h3 small{font:500 12px var(--f-mono);color:var(--muted)}
+.cv{width:100%;display:block;margin-top:10px}
+#graph{height:280px}
+#map{width:100%;max-width:340px;aspect-ratio:1/1;margin-inline:auto}
+
+.notebook{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:940px){.notebook{grid-template-columns:minmax(0,1fr)}}
+.notebook .card{padding:20px 22px}
+.notebook h3{font-size:18px;margin-bottom:10px}
+.notebook p{margin:0 0 12px;max-width:66ch}
+.mth{font-family:var(--f-math);font-size:1.08em}
+.eq{font-family:var(--f-math);font-size:18.5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 10px;overflow-x:auto;white-space:nowrap}
+.eq small{font-family:var(--f-body);font-size:12px;color:var(--dim);margin-left:10px}
+.funda,.trap{padding:8px 12px;border-radius:0 8px 8px 0;margin:0 0 10px;font-size:14px}
+.funda{border-left:3px solid var(--gauss);background:rgba(94,230,192,.06)} .funda b{color:var(--gauss)}
+.trap{border-left:3px solid var(--pos);background:rgba(255,111,111,.06)} .trap b{color:var(--pos)}
+ol.steps{margin:0 0 12px;padding-left:20px} ol.steps li{margin-bottom:6px}
+
+.viva .card{padding:20px 22px}
+.viva-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.viva-head h2{font-size:24px;font-weight:800}
+.score{font:600 14px var(--f-mono);color:var(--field)}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.qs{grid-template-columns:minmax(0,1fr)}}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.q .qn{font:600 11px var(--f-mono);color:var(--dim);letter-spacing:.1em}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{text-align:left;background:var(--bench);border:1px solid var(--line2);color:var(--fg);padding:8px 10px;border-radius:8px;font:14.5px var(--f-math);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--field)}
+.opt.right{border-color:var(--gauss);background:rgba(94,230,192,.12)}
+.opt.wrong{border-color:var(--pos);background:rgba(255,111,111,.1)}
+.opt:disabled{cursor:default}
+.why{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.why b{color:var(--fg)}
+footer{color:var(--dim);font-size:13px;text-align:center}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">JEE Advanced · Electrostatics of conductors</div>
+      <h1>The Shell <span>Game</span></h1>
+      <p>Hide charges inside metal, earth shells, wire them together, and watch charge rearrange itself. Every shell is cut in half so you can see both surfaces. Drag to orbit.</p>
+    </div>
+    <div class="legend" aria-label="Colour key">
+      <span><i style="background:var(--pos)"></i>+ charge</span>
+      <span><i style="background:var(--neg)"></i>− charge</span>
+      <span><i style="background:var(--field)"></i>E-field</span>
+      <span><i style="background:var(--gauss)"></i>Gaussian surface</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+
+  <section class="lab">
+    <div class="stage" id="stage">
+      <canvas id="three" aria-label="3D cutaway of conducting shells"></canvas>
+      <div class="hud"><span class="chip" id="hudMode"></span><span class="chip" id="hudInfo"></span></div>
+      <div class="hint3d">drag to orbit · scroll/pinch to zoom</div>
+    </div>
+    <aside class="rack" id="rack"></aside>
+  </section>
+
+  <section class="inst">
+    <div class="card"><h3><span id="gTitle"></span><small id="gSub"></small></h3><canvas class="cv" id="graph"></canvas></div>
+    <div class="card"><h3><span>Potential map</span><small>cross-section · equipotentials</small></h3><canvas class="cv" id="map"></canvas></div>
+  </section>
+
+  <section class="notebook" id="notebook"></section>
+
+  <section class="viva"><div class="card">
+    <div class="viva-head"><div><div class="eyebrow">Viva voce</div><h2>Ten JEE Advanced questions</h2></div><div class="score" id="score">0 / 0 answered</div></div>
+    <div class="qs" id="qs"></div>
+  </div></section>
+  <footer>Charges solved exactly from Gauss's law plus the constraints (fixed charge, earthed, or wired). The off-centre cavity uses the method of images. Wired spheres assume they are far apart.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const K=8.99e9, NC=1e-9, CM=0.01, TAU=Math.PI*2;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL={pos:css('--pos'),neg:css('--neg'),field:css('--field'),gauss:css('--gauss'),wire:css('--wire'),silver:css('--silver'),fg:css('--fg'),muted:css('--muted'),dim:css('--dim'),line:css('--line'),line2:css('--line2'),panel:css('--panel'),ink:css('--ink')};
+function si(v,u,d=3){if(!isFinite(v))return '∞ '+u;const a=Math.abs(v);if(a<1e-15)return '0 '+u;
+  const P=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'μ'],[1e-9,'n'],[1e-12,'p']];
+  for(const [m,p] of P){if(a>=m*0.9995)return tr((v/m).toPrecision(d))+' '+p+u;}return tr((v/1e-12).toPrecision(d))+' p'+u;}
+function tr(s){return s.includes('e')?s:(s.includes('.')?s.replace(/\.?0+$/,''):s);}
+const nc=v=>(Math.abs(v)<0.005?'0':(v>0?'+':'')+tr(v.toFixed(2)))+' nC';
+const sgn=v=>Math.abs(v)<0.005?'z':(v>0?'p':'m');
+
+/* ================= STATE ================= */
+const SH=[{a:2,b:2.6},{a:4.6,b:5.2},{a:7.2,b:7.8}];
+const st={
+  stack:{N:2,q0:0,Q:[4,8,0],earth:[false,false,false],link:[false,false],rg:6},
+  hidden:{q:10,d:2,Qs:0,earth:false,img:true},
+  twins:{R1:1,R2:3.5,q1:20,q2:0,conn:false,prog:0}
+};
+const MODES={
+  stack:{n:1,name:'Shell Stack',sub:'Up to three thick concentric shells and a charge at the centre. Earth any shell, wire neighbours, and the solver redistributes every surface charge.',
+    mission:{text:'Make shell 1 sit at exactly 0 V without earthing it, while it still holds charge (|Q₁| ≥ 1 nC).',hint:'Use 2 shells. V₁ = k[Q₁/b₁ − Q₁/a₂ + (Q₁+Q₂)/b₂]. Pick Q₁, then hunt for Q₂.',
+      check:()=>{const s=st.stack;return s.N>=2&&!s.earth.some((e,i)=>e&&i<s.N)&&!s.link.some((l,i)=>l&&i+1<s.N)&&Math.abs(R.Q[0])>=1&&Math.abs(R.V[0])<25;}}},
+  hidden:{n:2,name:'Hidden Charge',sub:'A point charge sits off-centre inside a hollow metal shell. Move it around and see who can tell.',
+    mission:{text:'Make the inner-surface charge density 27× denser at the nearest point than at the farthest point.',hint:'σ_near/σ_far = ((a+d)/(a−d))³ with a = 4 cm. Cube root of 27 is 3.',
+      check:()=>Math.abs(R.ratio/27-1)<0.06}},
+  twins:{n:3,name:'Wired Twins',sub:'Two far-apart metal spheres. Charge one, then connect them with a wire and watch charge flow until the potentials match.',
+    mission:{text:'Lightning rod: after connecting, make the small sphere spark (surface field ≥ 3 MV/m) while the big one stays below 1 MV/m.',hint:'Both reach the same V, so E = V/R. Make one sphere tiny and load both spheres with lots of charge.',
+      check:()=>st.twins.conn&&st.twins.prog>=1&&Math.max(R.E1,R.E2)>=3e6&&Math.min(R.E1,R.E2)<1e6}}
+};
+const ORDER=['stack','hidden','twins'];
+let mode='stack',R={},solved={};
+try{solved=JSON.parse(localStorage.getItem('shellgame_solved')||'{}')||{};}catch(e){solved={};}
+
+/* ================= PHYSICS ================= */
+function surfaceCharges(q0,Q,N){const out=[];let enc=q0;for(let i=0;i<N;i++){const inner=-enc,outer=Q[i]+enc;out.push({inner,outer});enc+=Q[i];}return out;}
+function Vr_stack(r,q0,Q,N){ // r in cm, charges nC -> volts
+  const s=surfaceCharges(q0,Q,N);let v=q0/Math.max(r,0.05);
+  for(let i=0;i<N;i++){v+=s[i].inner/Math.max(r,SH[i].a)+s[i].outer/Math.max(r,SH[i].b);}
+  return K*NC/CM*v;}
+function solveStack(){
+  const s=st.stack,N=s.N;
+  const Vj=(Q)=>Array.from({length:N},(_,j)=>Vr_stack(SH[j].b,s.q0,Q,N));
+  const zero=[0,0,0];const c=Vj(zero);
+  const A=[];for(let m=0;m<N;m++){const e=[0,0,0];e[m]=1;const v=Vj(e);A.push(v.map((x,j)=>x-c[j]));} // A[m][j] = dV_j/dQ_m
+  // union find
+  const par=[0,1,2];const f=x=>par[x]===x?x:(par[x]=f(par[x]));
+  for(let i=0;i<N-1;i++)if(s.link[i])par[f(i+1)]=f(i);
+  const groups={};for(let j=0;j<N;j++){(groups[f(j)]=groups[f(j)]||[]).push(j);}
+  const M=[],b=[];
+  Object.values(groups).forEach(g=>{
+    if(g.some(j=>s.earth[j])){g.forEach(j=>{M.push(Array.from({length:N},(_,m)=>A[m][j]));b.push(-c[j]);});}
+    else{const row=Array(N).fill(0);let tot=0;g.forEach(j=>{row[j]=1;tot+=s.Q[j];});M.push(row);b.push(tot);
+      for(let k=1;k<g.length;k++){const j=g[k],j0=g[0];M.push(Array.from({length:N},(_,m)=>A[m][j]-A[m][j0]));b.push(-(c[j]-c[j0]));}}
+  });
+  const Q=gauss(M,b);const full=[0,0,0];Q.forEach((v,i)=>full[i]=v);
+  R={Q:full,surf:surfaceCharges(s.q0,full,N),V:Vj(full),N,groups};
+  R.Vat=r=>Vr_stack(r,s.q0,full,N);
+  R.Eat=r=>{let enc=s.q0;for(let i=0;i<N;i++){if(r<SH[i].a)break;if(r<SH[i].b)return 0;enc+=full[i];}return K*enc*NC/(r*CM)**2;};
+  R.enc=r=>{let enc=s.q0;for(let i=0;i<N;i++){if(r<SH[i].a)break;if(r<SH[i].b)return null;enc+=full[i];}return enc;};
+  R.Vmax=Math.max(100,...[0.4,1,1.5,2,2.3,2.6,3.5,4.6,5.2,6.5,7.2,7.8,9].map(r=>Math.abs(R.Vat(r))));
+}
+function gauss(M,b){const n=b.length;const A=M.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];
+    const d=A[c][c]||1e-30;for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/d;for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k];}}
+  return A.map((r,i)=>r[n]/(r[i]||1e-30));}
+const HA=4,HB=5;
+function solveHidden(){
+  const s=st.hidden,a=HA,d=s.d;
+  const outer=s.earth?0:s.q+s.Qs;
+  const Vshell=K*NC/CM*outer/HB;
+  const img=d>0.01?{q:-s.q*a/d,x:a*a/d}:null;
+  const sig=th=>-s.q*(a*a-d*d)/(4*Math.PI*a*Math.pow(a*a+d*d-2*a*d*Math.cos(th),1.5)); // nC/cm^2
+  R={outer,inner:-s.q,Vshell,img,sig,ratio:Math.pow((a+d)/(a-d),3),sigOut:outer/(4*Math.PI*HB*HB)};
+  R.Vxy=(x,y)=>{const r=Math.hypot(x,y);if(r>=HB)return K*NC/CM*outer/r;if(r>=a)return Vshell;
+    let v=s.q/Math.max(0.15,Math.hypot(x-d,y));if(img)v+=img.q/Math.hypot(x-img.x,y);else v+=-s.q/a; return Vshell+K*NC/CM*v;};
+  R.Eout8=K*outer*NC/(0.08*0.08);
+}
+const TX=5.4;
+function solveTwins(){
+  const s=st.twins,R1=s.R1,R2=s.R2,tot=s.q1+s.q2;
+  const f1=tot*R1/(R1+R2),f2=tot*R2/(R1+R2);
+  const e=s.prog<1?(1-Math.cos(Math.PI*s.prog))/2:1;
+  const Q1=s.q1+(f1-s.q1)*e,Q2=s.q2+(f2-s.q2)*e;
+  const V=(q,r)=>K*q*NC/(r*CM);
+  const C1=4*Math.PI*8.854e-12*R1*CM,C2=4*Math.PI*8.854e-12*R2*CM;
+  const U=(q,C)=>(q*NC)**2/(2*C);
+  R={Q1,Q2,f1,f2,V1:V(Q1,R1),V2:V(Q2,R2),E1:Math.abs(V(Q1,R1)/(R1*CM)),E2:Math.abs(V(Q2,R2)/(R2*CM)),
+    s1:Q1/(4*Math.PI*R1*R1),s2:Q2/(4*Math.PI*R2*R2),Ub:U(s.q1,C1)+U(s.q2,C2),Ua:U(f1,C1)+U(f2,C2),Unow:U(Q1,C1)+U(Q2,C2)};
+  R.heat=R.Ub-R.Ua;
+  R.Vxy=(x,y)=>{const d1=Math.hypot(x+TX,y),d2=Math.hypot(x-TX,y);
+    if(d1<=R1)return R.V1; if(d2<=R2)return R.V2; return K*NC/CM*(Q1/d1+Q2/d2);};
+}
+function solve(){if(mode==='stack')solveStack();else if(mode==='hidden')solveHidden();else solveTwins();mapDirty=true;}
+
+/* ================= RACK UI ================= */
+function slider(id,label,min,max,step,val,unit,on){return {id,label,min,max,step,val,unit,on};}
+function ctlHTML(c){return `<div class="ctl"><label for="${c.id}"><span>${c.label}</span><output id="o_${c.id}">${fmtVal(c.val,c.unit)}</output></label><input type="range" id="${c.id}" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.val}"></div>`;}
+function fmtVal(v,u){return (u==='nC'&&v>0?'+':'')+v+' '+u;}
+function bindCtl(c){const el=$('#'+c.id);el.addEventListener('input',()=>{const v=parseFloat(el.value);$('#o_'+c.id).textContent=fmtVal(v,c.unit);c.on(v);refresh(true);});}
+function buildRack(){
+  const M=MODES[mode];let h=`<div><div class="eyebrow">Experiment ${M.n} of 3</div><h2>${M.name}</h2><p class="sub">${M.sub}</p></div>`;
+  let ctls=[];
+  if(mode==='stack'){
+    const s=st.stack;
+    h+=`<div class="btns presets"><button class="btn" data-p="lone" type="button">Lone shell</button><button class="btn" data-p="inside" type="button">Charge inside</button><button class="btn" data-p="earthin" type="button">Earth the inner</button><button class="btn" data-p="wire" type="button">Wire them</button><button class="btn" data-p="sandwich" type="button">3-shell sandwich</button></div>`;
+    h+=`<div class="group"><h4>Shells in play</h4><div class="seg">${[1,2,3].map(n=>`<button class="btn ${s.N===n?'on':''}" data-n="${n}" type="button">${n} shell${n>1?'s':''}</button>`).join('')}</div>`;
+    ctls.push(slider('s_q0','Point charge at centre q₀',-20,20,0.5,s.q0,'nC',v=>s.q0=v));
+    h+=ctlHTML(ctls[0])+`</div>`;
+    for(let i=0;i<s.N;i++){
+      const c=slider('s_Q'+i,`Charge given to shell ${i+1}`,-20,20,0.5,s.Q[i],'nC',v=>s.Q[i]=v);ctls.push(c);
+      h+=`<div class="group"><h4><span>Shell ${i+1} · a = ${SH[i].a} cm, b = ${SH[i].b} cm</span></h4>${ctlHTML(c)}
+      <div class="toggles"><label class="tg"><input type="checkbox" id="e${i}" ${s.earth[i]?'checked':''}> Earth it</label>
+      ${i<s.N-1?`<label class="tg"><input type="checkbox" id="l${i}" ${s.link[i]?'checked':''}> Wire to shell ${i+2}</label>`:''}</div></div>`;
+    }
+    ctls.push(slider('s_rg','Gaussian surface radius r',0.4,11,0.1,s.rg,'cm',v=>s.rg=v));
+    h+=`<div class="group"><h4>Gauss probe</h4>${ctlHTML(ctls[ctls.length-1])}</div>`;
+  }
+  if(mode==='hidden'){
+    const s=st.hidden;
+    ctls=[slider('h_q','Hidden charge q',-20,20,1,s.q,'nC',v=>s.q=v),slider('h_d','Distance from centre d',0,3.6,0.1,s.d,'cm',v=>s.d=v),slider('h_Qs','Extra charge on shell',-20,20,1,s.Qs,'nC',v=>s.Qs=v)];
+    h+=`<div class="group"><h4>Inside the cavity (a = ${HA} cm, b = ${HB} cm)</h4>${ctlHTML(ctls[0])}${ctlHTML(ctls[1])}</div><div class="group"><h4>The shell</h4>${ctlHTML(ctls[2])}
+    <div class="toggles"><label class="tg"><input type="checkbox" id="h_e" ${s.earth?'checked':''}> Earth the shell</label><label class="tg"><input type="checkbox" id="h_i" ${s.img?'checked':''}> Show image charge</label></div></div>`;
+  }
+  if(mode==='twins'){
+    const s=st.twins;
+    ctls=[slider('t_R1','Radius of sphere A',0.5,4,0.5,s.R1,'cm',v=>s.R1=v),slider('t_R2','Radius of sphere B',0.5,4,0.5,s.R2,'cm',v=>s.R2=v),
+      slider('t_q1','Charge on A before wiring',-40,40,1,s.q1,'nC',v=>s.q1=v),slider('t_q2','Charge on B before wiring',-40,40,1,s.q2,'nC',v=>s.q2=v)];
+    h+=`<div class="group"><h4>Spheres</h4>${ctls.map(ctlHTML).join('')}</div>
+    <div class="btns"><button class="btn primary" id="t_go" type="button">${s.conn?'Cut wire &amp; reset':'Connect the wire'}</button></div>`;
+  }
+  h+=`<div class="reads" id="reads"></div><div class="mission" id="mission"><div class="eyebrow">Mission</div><p>${M.mission.text}</p><p class="hint">${M.mission.hint}</p><div class="status" id="mStatus"></div></div>`;
+  $('#rack').innerHTML=h;
+  ctls.forEach(bindCtl);
+  if(mode==='stack'){
+    const s=st.stack;
+    document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{s.N=+b.dataset.n;refresh(true,true);});
+    for(let i=0;i<s.N;i++){$('#e'+i).onchange=e=>{s.earth[i]=e.target.checked;refresh(true);};const l=$('#l'+i);if(l)l.onchange=e=>{s.link[i]=e.target.checked;refresh(true);};}
+    document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>preset(b.dataset.p));
+  }
+  if(mode==='hidden'){$('#h_e').onchange=e=>{st.hidden.earth=e.target.checked;refresh(true);};$('#h_i').onchange=e=>{st.hidden.img=e.target.checked;refresh(true);};}
+  if(mode==='twins'){$('#t_go').onclick=()=>{const s=st.twins;s.conn=!s.conn;s.prog=0;$('#t_go').innerHTML=s.conn?'Cut wire &amp; reset':'Connect the wire';refresh(true);};}
+}
+function preset(p){const s=st.stack;
+  const set=(N,q0,Q,earth,link)=>{s.N=N;s.q0=q0;s.Q=Q;s.earth=earth;s.link=link;};
+  if(p==='lone')set(1,0,[10,0,0],[false,false,false],[false,false]);
+  if(p==='inside')set(1,8,[0,0,0],[false,false,false],[false,false]);
+  if(p==='earthin')set(2,0,[0,12,0],[true,false,false],[false,false]);
+  if(p==='wire')set(2,0,[10,-4,0],[false,false,false],[true,false]);
+  if(p==='sandwich')set(3,5,[0,-10,6],[false,true,false],[false,false]);
+  s.rg=6;refresh(true,true);}
+
+function readouts(){let r=[];
+  if(mode==='stack'){const s=st.stack;
+    for(let i=0;i<R.N;i++){r.push([`Shell ${i+1} inner`,nc(R.surf[i].inner)],[`Shell ${i+1} outer`,nc(R.surf[i].outer)],[`V shell ${i+1}`,si(R.V[i],'V')]);}
+    const enc=R.enc(s.rg);r.push(['Gauss: q_enc',enc===null?'inside metal':nc(enc)],['E at r',si(R.Eat(s.rg),'V/m')],['V at r',si(R.Vat(s.rg),'V')]);}
+  if(mode==='hidden'){r=[['inner surface',nc(R.inner)],['outer surface',nc(R.outer)],['shell potential',si(R.Vshell,'V')],
+    ['σ near / σ far',R.ratio.toFixed(2)+'×'],['σ outer (uniform)',si(R.sigOut*NC/1e-4,'C/m²')],['E outside at 8 cm',si(R.Eout8,'V/m')]];}
+  if(mode==='twins'){r=[['Q on A',nc(R.Q1)],['Q on B',nc(R.Q2)],['V_A / V_B',si(R.V1,'V')+' / '+si(R.V2,'V')],
+    ['σ_A / σ_B',Math.abs(R.s2)>1e-9?(R.s1/R.s2).toFixed(2)+'×':'—'],['E at A surface',si(R.E1,'V/m')],['E at B surface',si(R.E2,'V/m')],
+    ['energy before',si(R.Ub,'J')],['energy after',si(R.Ua,'J')],['heat in wire',si(R.heat,'J')]];}
+  $('#reads').innerHTML=r.map(a=>`<div><span>${a[0]}</span><strong>${a[1]}</strong></div>`).join('');}
+function checkMission(){const ok=MODES[mode].mission.check();$('#mission').classList.toggle('solved',ok);
+  $('#mStatus').textContent=ok?'✓ Solved. Ekdum sahi!':(solved[mode]?'solved before · try it again':'not solved yet');
+  if(ok&&!solved[mode]){solved[mode]=true;try{localStorage.setItem('shellgame_solved',JSON.stringify(solved));}catch(e){}buildTabs();}}
+function buildTabs(){$('#tabs').innerHTML='';ORDER.forEach(k=>{const b=document.createElement('button');b.className='tab';b.type='button';b.setAttribute('role','tab');
+  b.setAttribute('aria-selected',k===mode);b.innerHTML=`<span class="n">${MODES[k].n}</span>${MODES[k].name}${solved[k]?' <span class="done">✓</span>':''}`;b.onclick=()=>setMode(k);$('#tabs').appendChild(b);});}
+
+/* ================= 3D ================= */
+let renderer,scene,camera,controls,world,glOK=false,arrowMesh,lines=[],labels=[],sparkGroup,wireFlow=[],spark=false;
+const stage=$('#stage');
+function dotTex(color,glyph){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  const g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,color);g.addColorStop(0.55,color);g.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=g;x.beginPath();x.arc(32,32,30,0,TAU);x.fill();x.strokeStyle='#0c0d18';x.lineWidth=7;x.lineCap='round';
+  x.beginPath();x.moveTo(20,32);x.lineTo(44,32);if(glyph==='+'){x.moveTo(32,20);x.lineTo(32,44);}x.stroke();
+  const t=new THREE.CanvasTexture(c);return t;}
+let texP,texM;
+function initThree(){
+  if(typeof THREE==='undefined')return false;
+  try{renderer=new THREE.WebGLRenderer({canvas:$('#three'),antialias:true});}catch(e){return false;}
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0e1c);
+  camera=new THREE.PerspectiveCamera(40,1.33,0.1,200);camera.position.set(9,6,21);camera.lookAt(0,0,0);
+  if(THREE.OrbitControls){controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=10;controls.maxDistance=45;}
+  scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1a1426,0.75));
+  const d1=new THREE.DirectionalLight(0xffffff,0.85);d1.position.set(8,12,14);scene.add(d1);
+  const d2=new THREE.DirectionalLight(0x9db4ff,0.45);d2.position.set(-10,-4,-8);scene.add(d2);
+  texP=dotTex(COL.pos,'+');texM=dotTex(COL.neg,'−');
+  world=new THREE.Group();scene.add(world);
+  arrowMesh=new THREE.InstancedMesh(new THREE.ConeGeometry(0.13,0.36,10),new THREE.MeshBasicMaterial({color:new THREE.Color(COL.field)}),500);arrowMesh.count=0;scene.add(arrowMesh);
+  sparkGroup=new THREE.Group();scene.add(sparkGroup);
+  new ResizeObserver(resize3D).observe(stage);resize3D();return true;}
+function resize3D(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function clearWorld(){while(world.children.length){const o=world.children.pop();o.traverse(n=>{if(n.geometry)n.geometry.dispose();});}lines=[];spark=false;stage.querySelectorAll('.lbl,.spark-banner').forEach(e=>e.remove());labels=[];}
+function std(c,o={}){return new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(c),roughness:0.32,metalness:0.35},o));}
+function fib(i,n){const y=1-2*(i+0.5)/n,r=Math.sqrt(1-y*y),t=i*2.399963229728653;return new THREE.Vector3(Math.cos(t)*r,y,Math.sin(t)*r);}
+function shellMesh(a,b,tint,vNorm){
+  const g=new THREE.Group();
+  const outer=new THREE.Mesh(new THREE.SphereGeometry(b,64,40,Math.PI,Math.PI),std(tint,{side:THREE.DoubleSide}));
+  const inner=new THREE.Mesh(new THREE.SphereGeometry(a,64,40,Math.PI,Math.PI),std('#7d849e',{side:THREE.DoubleSide,roughness:0.5}));
+  const capCol=new THREE.Color(tint).lerp(new THREE.Color(vNorm>=0?COL.pos:COL.neg),Math.min(0.75,Math.abs(vNorm)*0.75));
+  const cap=new THREE.Mesh(new THREE.RingGeometry(a,b,96),std(capCol,{side:THREE.DoubleSide,metalness:0.15,roughness:0.55,emissive:capCol,emissiveIntensity:0.18}));
+  const ghost=new THREE.Mesh(new THREE.SphereGeometry(b,48,32,0,Math.PI),new THREE.MeshBasicMaterial({color:new THREE.Color(tint),transparent:true,opacity:0.05,depthWrite:false,side:THREE.DoubleSide}));
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(b,0.025,6,120),new THREE.MeshBasicMaterial({color:new THREE.Color(tint),transparent:true,opacity:0.35}));
+  g.add(outer,inner,cap,ghost,rim);return g;}
+function addDots(radius,q,center,weightFn,full){ // number of dots ∝ |q|
+  const n=Math.min(full?520:340,Math.round(Math.abs(q)*(full?7:4.5)));if(n<1)return;
+  const pts=[];let tries=0;
+  while(pts.length<n*3&&tries<n*60){tries++;const u=Math.random()*2-1,t=Math.random()*TAU,r=Math.sqrt(1-u*u);const v=new THREE.Vector3(r*Math.cos(t),u,r*Math.sin(t));
+    if(!full&&v.z>0)continue; if(weightFn&&Math.random()>weightFn(v))continue; pts.push(center.x+v.x*radius,center.y+v.y*radius,center.z+v.z*radius);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts.slice(0,n*3),3));
+  const m=new THREE.PointsMaterial({map:q>0?texP:texM,size:0.42,transparent:true,depthWrite:false,alphaTest:0.15,sizeAttenuation:true});
+  world.add(new THREE.Points(geo,m));}
+function addLine(pts){ // pts along field direction
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
+  const total=cum[cum.length-1];if(total<0.05)return;lines.push({pts,cum,total,off:Math.random()});
+  const g=new THREE.BufferGeometry().setFromPoints(pts);
+  world.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:new THREE.Color(COL.field),transparent:true,opacity:0.55})));}
+function label(pos,html){const d=document.createElement('div');d.className='lbl';d.innerHTML=html;stage.appendChild(d);labels.push({pos,el:d});}
+function chargeBall(pos,q,r=0.32){const col=q>=0?COL.pos:COL.neg;const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),new THREE.MeshBasicMaterial({color:new THREE.Color(col)}));m.position.copy(pos);world.add(m);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(r*2.2,24,18),new THREE.MeshBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:0.18,blending:THREE.AdditiveBlending,depthWrite:false}));h.position.copy(pos);world.add(h);}
+function groundAt(x,yTop){const y0=-9.5;const w=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,yTop-y0,8),std(COL.wire,{metalness:0.8}));w.position.set(x,(yTop+y0)/2,0);world.add(w);
+  [1.1,0.7,0.3].forEach((len,k)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(len,0.06,0.06),std(COL.wire,{metalness:0.8}));b.position.set(x,y0-k*0.22,0);world.add(b);});
+  label(new THREE.Vector3(x,y0-0.6,0),'<span class="z">earth · V = 0</span>');}
+
+function build3D(){
+  if(!glOK)return;clearWorld();
+  if(mode==='stack'){camera.position.set(9,6,21);}
+  if(mode==='hidden'){camera.position.set(6,5,19);}
+  if(mode==='twins'){camera.position.set(4,7,22);}
+  if(controls)controls.target.set(0,0,0);
+  if(mode==='stack')buildStack();if(mode==='hidden')buildHidden();if(mode==='twins')buildTwins();}
+function buildStack(){
+  const s=st.stack,N=R.N,tints=['#b9c4e4','#d4d8e4','#e2d6c8'];
+  for(let i=0;i<N;i++){world.add(shellMesh(SH[i].a,SH[i].b,tints[i],R.V[i]/R.Vmax));
+    addDots(SH[i].a-0.06,R.surf[i].inner,new THREE.Vector3(),null,false);addDots(SH[i].b+0.08,R.surf[i].outer,new THREE.Vector3(),null,false);
+    label(new THREE.Vector3(-SH[i].b*0.62,SH[i].b*0.8,-0.2),`S${i+1} · <span class="${sgn(R.V[i])}">${si(R.V[i],'V')}</span>`);
+    if(s.earth[i])groundAt(0.35*i,-SH[i].b);}
+  for(let i=0;i<N-1;i++)if(s.link[i]){const len=SH[i+1].a-SH[i].b;const w=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,len,10),std(COL.wire,{metalness:0.8,emissive:new THREE.Color(COL.wire),emissiveIntensity:0.4}));
+    w.rotation.z=Math.PI/2;w.position.set(-(SH[i].b+len/2),0,0);world.add(w);}
+  if(Math.abs(s.q0)>0.01){chargeBall(new THREE.Vector3(),s.q0);label(new THREE.Vector3(0,0.9,0.2),`q₀ <span class="${sgn(s.q0)}">${nc(s.q0)}</span>`);}
+  // field lines per gap region
+  const regions=[];let rin=Math.abs(s.q0)>0.01?0.45:null;let enc=s.q0;
+  for(let i=0;i<N;i++){if(rin!==null&&Math.abs(enc)>0.01)regions.push([rin,SH[i].a,enc]);rin=SH[i].b;enc+=R.Q[i];}
+  if(rin===null)rin=0.45;if(Math.abs(enc)>0.01)regions.push([rin,12,enc]);
+  regions.forEach(([r1,r2,q])=>{const n=Math.max(6,Math.min(70,Math.round(Math.abs(q)*3.2)));
+    for(let k=0;k<n*2;k++){const u=fib(k,n*2);if(u.z>0.02)continue;const p1=u.clone().multiplyScalar(r1+0.12),p2=u.clone().multiplyScalar(r2-0.12);addLine(q>0?[p1,p2]:[p2,p1]);}});
+  // gaussian sphere
+  const gs=new THREE.Mesh(new THREE.SphereGeometry(s.rg,48,32,Math.PI,Math.PI),new THREE.MeshBasicMaterial({color:new THREE.Color(COL.gauss),transparent:true,opacity:0.13,side:THREE.DoubleSide,depthWrite:false}));
+  const gw=new THREE.Mesh(new THREE.SphereGeometry(s.rg,24,12,Math.PI,Math.PI),new THREE.MeshBasicMaterial({color:new THREE.Color(COL.gauss),wireframe:true,transparent:true,opacity:0.25}));
+  world.add(gs,gw);
+  const enc2=R.enc(s.rg);label(new THREE.Vector3(s.rg*0.72,-s.rg*0.72,0),`<span style="color:${COL.gauss}">Gauss r=${s.rg} cm · q_enc ${enc2===null?'— (in metal)':nc(enc2)}</span>`);
+}
+function buildHidden(){
+  const s=st.hidden,a=HA,b=HB;
+  world.add(shellMesh(a,b,'#cdd3e6',R.Vshell/Math.max(200,Math.abs(R.Vshell))*0.8));
+  const sMax=Math.abs(R.sig(0))||1;
+  addDots(a-0.06,R.inner,new THREE.Vector3(),v=>Math.abs(R.sig(Math.acos(Math.max(-1,Math.min(1,v.x)))))/sMax,false);
+  addDots(b+0.08,R.outer,new THREE.Vector3(),null,false);
+  const qp=new THREE.Vector3(s.d,0,0);chargeBall(qp,s.q);label(new THREE.Vector3(s.d,0.85,0.2),`q <span class="${sgn(s.q)}">${nc(s.q)}</span>`);
+  if(s.earth)groundAt(0,-b);
+  if(s.img&&R.img&&R.img.x<11.5){const m=new THREE.Mesh(new THREE.SphereGeometry(0.3,20,14),new THREE.MeshBasicMaterial({color:new THREE.Color(R.img.q>0?COL.pos:COL.neg),wireframe:true,transparent:true,opacity:0.7}));
+    m.position.set(R.img.x,0,0);world.add(m);label(new THREE.Vector3(R.img.x,0.8,0),`<span class="z">image ${nc(R.img.q)} at ${R.img.x.toFixed(2)} cm</span>`);}
+  // cavity field lines in z=0 plane: trace from q
+  const Ef=(x,y)=>{let ex=0,ey=0;const add=(q,cx)=>{const dx=x-cx,dy=y,r3=Math.pow(dx*dx+dy*dy,1.5)+1e-9;ex+=q*dx/r3;ey+=q*dy/r3;};
+    add(s.q,s.d);if(R.img)add(R.img.q,R.img.x);else{} return [ex,ey];};
+  if(Math.abs(s.q)>0.01){const n=22;
+    for(let k=0;k<n;k++){const ang=TAU*(k+0.5)/n;let x=s.d+0.42*Math.cos(ang),y=0.42*Math.sin(ang);const pts=[new THREE.Vector3(x,y,0.02)];
+      for(let it=0;it<900;it++){let [ex,ey]=Ef(x,y);if(!R.img){const r=Math.hypot(x-s.d,y);ex=(x-s.d)/r*s.q;ey=y/r*s.q;}
+        const m=Math.hypot(ex,ey)||1;const sg=Math.sign(s.q);x+=sg*0.04*ex/m;y+=sg*0.04*ey/m;if(it%3===0)pts.push(new THREE.Vector3(x,y,0.02));if(Math.hypot(x,y)>=a-0.05)break;}
+      pts.push(new THREE.Vector3(x,y,0.02));addLine(s.q>0?pts:pts.reverse());}}
+  if(Math.abs(R.outer)>0.01){const n=Math.max(6,Math.min(30,Math.round(Math.abs(R.outer)*1.6)));
+    for(let k=0;k<n;k++){const ang=TAU*(k+0.5)/n;const u=new THREE.Vector3(Math.cos(ang),Math.sin(ang),0);const p1=u.clone().multiplyScalar(b+0.15),p2=u.clone().multiplyScalar(12);p1.z=p2.z=0.02;addLine(R.outer>0?[p1,p2]:[p2,p1]);}
+    for(let k=0;k<Math.round(n*1.2);k++){const u=fib(k,Math.round(n*2.4));if(u.z>-0.15)continue;addLine(R.outer>0?[u.clone().multiplyScalar(b+0.15),u.clone().multiplyScalar(12)]:[u.clone().multiplyScalar(12),u.clone().multiplyScalar(b+0.15)]);}}
+  label(new THREE.Vector3(-b*0.65,b*0.8,-0.2),`shell · <span class="${sgn(R.Vshell)}">${si(R.Vshell,'V')}</span>`);
+}
+let twinsRef={};
+function buildTwins(){
+  const s=st.twins;
+  const c1=new THREE.Vector3(-TX,0,0),c2=new THREE.Vector3(TX,0,0);
+  [[c1,s.R1,'#cfd6ea'],[c2,s.R2,'#e2d8cc']].forEach(([c,r,t])=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,56,40),std(t));m.position.copy(c);world.add(m);});
+  const halo=(c,r)=>{const h=new THREE.Mesh(new THREE.SphereGeometry(r*1.18,40,30),new THREE.MeshBasicMaterial({color:new THREE.Color(COL.field),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));h.position.copy(c);world.add(h);return h;};
+  twinsRef.h1=halo(c1,s.R1);twinsRef.h2=halo(c2,s.R2);
+  // wire arc
+  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-TX,s.R1,0),new THREE.Vector3(-TX*0.5,Math.max(s.R1,s.R2)+3,0),new THREE.Vector3(TX*0.5,Math.max(s.R1,s.R2)+3,0),new THREE.Vector3(TX,s.R2,0)]);
+  twinsRef.curve=curve;
+  const wm=std(COL.wire,{metalness:0.8,emissive:new THREE.Color(COL.wire),emissiveIntensity:0.2,transparent:true,opacity:s.conn?1:0.18});
+  world.add(new THREE.Mesh(new THREE.TubeGeometry(curve,80,0.06,8,false),wm));
+  if(!s.conn){const cut=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),std(COL.pos));cut.position.copy(curve.getPoint(0.5));world.add(cut);}
+  twinsRef.flow=[];for(let k=0;k<14;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(COL.field)}));m.visible=false;world.add(m);twinsRef.flow.push(m);}
+  addDots(s.R1+0.06,R.Q1,c1,null,true);addDots(s.R2+0.06,R.Q2,c2,null,true);
+  [[c1,s.R1,R.Q1],[c2,s.R2,R.Q2]].forEach(([c,r,q])=>{if(Math.abs(q)<0.05)return;const n=Math.max(8,Math.min(60,Math.round(Math.abs(q)*1.6)));
+    for(let k=0;k<n;k++){const u=fib(k,n);const p1=c.clone().add(u.clone().multiplyScalar(r+0.15)),p2=c.clone().add(u.clone().multiplyScalar(r+2.6));addLine(q>0?[p1,p2]:[p2,p1]);}});
+  label(new THREE.Vector3(-TX,-s.R1-0.5,0).add(new THREE.Vector3(0,-0.1,0)),`A · <span class="${sgn(R.Q1)}">${nc(R.Q1)}</span> · ${si(R.V1,'V')}`);
+  label(new THREE.Vector3(TX,-s.R2-0.5,0),`B · <span class="${sgn(R.Q2)}">${nc(R.Q2)}</span> · ${si(R.V2,'V')}`);
+  labels.forEach(l=>l.el.style.transform='translate(-50%,0)');
+}
+let t0=performance.now();
+function update3D(dt,time){
+  if(!glOK)return;
+  // arrows along lines
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),sc=new THREE.Vector3(1,1,1);let idx=0;
+  lines.forEach(L=>{const per=L.total>4?2:1;for(let k=0;k<per&&idx<500;k++){const f=((time*0.22/Math.max(1,L.total/3)+L.off+k/per)%1);const d=f*L.total;
+    let i=1;while(i<L.cum.length-1&&L.cum[i]<d)i++;const a=L.pts[i-1],b=L.pts[i];const u=(d-L.cum[i-1])/Math.max(1e-6,L.cum[i]-L.cum[i-1]);
+    const p=a.clone().lerp(b,u);const dir=b.clone().sub(a).normalize();q.setFromUnitVectors(up,dir);m4.compose(p,q,sc);arrowMesh.setMatrixAt(idx++,m4);}});
+  arrowMesh.count=idx;arrowMesh.instanceMatrix.needsUpdate=true;
+  if(mode==='twins'&&twinsRef.h1){
+    const s=st.twins;twinsRef.h1.material.opacity=Math.min(0.55,R.E1/3e6*0.45);twinsRef.h2.material.opacity=Math.min(0.55,R.E2/3e6*0.45);
+    const flowing=s.conn&&s.prog<1&&Math.abs(R.f1-s.q1)>0.05;const dirAB=(R.V1>R.V2);
+    twinsRef.flow.forEach((m,k)=>{m.visible=flowing;if(flowing){let f=(time*0.8+k/14)%1;if(!dirAB)f=1-f;m.position.copy(twinsRef.curve.getPoint(f));}});
+    // sparks
+    while(sparkGroup.children.length)sparkGroup.remove(sparkGroup.children[0]);
+    [[R.E1,-TX,s.R1],[R.E2,TX,s.R2]].forEach(([E,cx,r])=>{if(E<3e6)return;for(let k=0;k<5;k++){const u=new THREE.Vector3(Math.random()-0.5,Math.random()-0.5,Math.random()-0.5).normalize();
+      const pts=[];let p=new THREE.Vector3(cx,0,0).add(u.clone().multiplyScalar(r));pts.push(p.clone());for(let j=0;j<6;j++){p=p.clone().add(u.clone().multiplyScalar(0.35)).add(new THREE.Vector3((Math.random()-0.5)*0.3,(Math.random()-0.5)*0.3,(Math.random()-0.5)*0.3));pts.push(p);}
+      sparkGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xfff2b0})));}});
+    const sp=R.E1>=3e6||R.E2>=3e6;if(sp!==spark){spark=sp;stage.querySelector('.spark-banner')?.remove();if(sp)stage.insertAdjacentHTML('beforeend','<div class="spark-banner">⚡ Air breakdown! E ≥ 3 MV/m</div>');}
+  } else {while(sparkGroup.children.length)sparkGroup.remove(sparkGroup.children[0]);}
+  if(controls)controls.update();renderer.render(scene,camera);
+  const w=stage.clientWidth,h=stage.clientHeight;
+  labels.forEach(L=>{const v=L.pos.clone().project(camera);L.el.style.left=((v.x+1)/2*w)+'px';L.el.style.top=((1-v.y)/2*h)+'px';L.el.style.display=v.z>1?'none':'';});
+}
+
+/* ================= 2D INSTRUMENTS ================= */
+const gC=$('#graph'),mC=$('#map');let mapDirty=true,mapImg=null;
+function sizeC(){[gC,mC].forEach(c=>{const r=c.getBoundingClientRect();const d=Math.min(2,window.devicePixelRatio||1);c.width=Math.max(10,Math.round(r.width*d));c.height=Math.max(10,Math.round(r.height*d));c._d=d;});mapDirty=true;}
+new ResizeObserver(sizeC).observe($('.inst'));
+function cx(c){const x=c.getContext('2d');x.setTransform(c._d||1,0,0,c._d||1,0,0);return x;}
+function T(x,s,px,py,col,font,al){x.fillStyle=col;x.font=font||'11px "IBM Plex Mono", monospace';x.textAlign=al||'left';x.fillText(s,px,py);}
+function drawGraph(){
+  const c=gC,x=cx(c),W=c.width/c._d,H=c.height/c._d;x.clearRect(0,0,W,H);
+  if(mode==='stack'){
+    $('#gTitle').textContent='E(r) and V(r) along any radius';$('#gSub').textContent='metal shaded';
+    const L=56,Rr=58,Tp=14,B=30,pw=W-L-Rr,ph=H-Tp-B,rmax=11;const X=r=>L+r/rmax*pw;
+    const N=R.N;for(let i=0;i<N;i++){x.fillStyle='rgba(207,213,230,.12)';x.fillRect(X(SH[i].a),Tp,X(SH[i].b)-X(SH[i].a),ph);T(x,'S'+(i+1),(X(SH[i].a)+X(SH[i].b))/2,Tp+12,COL.muted,null,'center');}
+    let Em=1;for(let r=0.3;r<=rmax;r+=0.05)Em=Math.max(Em,Math.abs(R.Eat(r)));const Vm=R.Vmax;
+    const Ye=v=>Tp+ph/2-v/Em*ph*0.46,Yv=v=>Tp+ph/2-v/Vm*ph*0.46;
+    x.strokeStyle=COL.line;[-1,-0.5,0,0.5,1].forEach(f=>{const y=Tp+ph/2-f*ph*0.46;x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();
+      T(x,si(f*Em,'').replace(' ',''),L-6,y+4,COL.field,null,'right');T(x,si(f*Vm,'').replace(' ',''),L+pw+6,y+4,COL.gauss);});
+    for(let r=0;r<=rmax;r+=2){T(x,String(r),X(r),Tp+ph+16,COL.dim,null,'center');}T(x,'r (cm)',L+pw,Tp+ph+28,COL.muted,null,'right');
+    T(x,'E (V/m)',L-6,Tp-2,COL.field,null,'right');T(x,'V (V)',L+pw+6,Tp-2,COL.gauss);
+    const plot=(fn,Y,col)=>{x.strokeStyle=col;x.lineWidth=2.2;x.beginPath();let st=false;for(let r=0.35;r<=rmax;r+=0.02){const v=fn(r);const y=Math.max(Tp,Math.min(Tp+ph,Y(v)));st?x.lineTo(X(r),y):x.moveTo(X(r),y);st=true;}x.stroke();};
+    plot(R.Eat,Ye,COL.field);plot(R.Vat,Yv,COL.gauss);
+    x.setLineDash([4,4]);x.strokeStyle=COL.gauss;x.globalAlpha=.7;x.beginPath();x.moveTo(X(st.stack.rg),Tp);x.lineTo(X(st.stack.rg),Tp+ph);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+  }
+  if(mode==='hidden'){
+    $('#gTitle').textContent='Surface charge density around the shell';$('#gSub').textContent='θ measured from the direction of q';
+    const L=60,Rr=16,Tp=14,B=30,pw=W-L-Rr,ph=H-Tp-B;const conv=NC/1e-4; // nC/cm2 -> C/m2
+    const sMax=Math.max(Math.abs(R.sig(0)),Math.abs(R.sigOut))*conv*1.08||1;
+    const X=t=>L+t/Math.PI*pw,Y=v=>Tp+ph-Math.abs(v)/sMax*ph;
+    x.strokeStyle=COL.line;for(let f=0;f<=1.001;f+=0.25){const y=Tp+ph-f*ph;x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();T(x,si(f*sMax,''),L-6,y+4,COL.dim,null,'right');}
+    [0,45,90,135,180].forEach(d=>T(x,d+'°',X(d*Math.PI/180),Tp+ph+16,COL.dim,null,'center'));T(x,'|σ| (C/m²)',L-6,Tp-2,COL.muted,null,'right');
+    x.strokeStyle=R.inner<0?COL.neg:COL.pos;x.lineWidth=2.4;x.beginPath();for(let k=0;k<=200;k++){const t=Math.PI*k/200;const y=Y(R.sig(t)*conv);k?x.lineTo(X(t),y):x.moveTo(X(t),y);}x.stroke();
+    x.strokeStyle=R.outer<0?COL.neg:COL.pos;x.setLineDash([6,4]);x.beginPath();x.moveTo(X(0),Y(R.sigOut*conv));x.lineTo(X(Math.PI),Y(R.sigOut*conv));x.stroke();x.setLineDash([]);
+    T(x,'inner surface (crowds near q)',X(0)+8,Math.max(Tp+12,Y(R.sig(0)*conv)+14),COL.fg);T(x,'outer surface (perfectly uniform)',X(Math.PI)-6,Y(R.sigOut*conv)-6,COL.fg,null,'right');
+  }
+  if(mode==='twins'){
+    $('#gTitle').textContent='Before vs after the wire';$('#gSub').textContent='same potential, different crowding';
+    const s=st.twins;const groups=[['Charge Q (nC)',[s.q1,s.q2],[R.Q1,R.Q2]],['Potential V (kV)',[K*s.q1*NC/(s.R1*CM)/1e3,K*s.q2*NC/(s.R2*CM)/1e3],[R.V1/1e3,R.V2/1e3]],['Surface field E (MV/m)',[Math.abs(K*s.q1*NC/(s.R1*CM)**2)/1e6,Math.abs(K*s.q2*NC/(s.R2*CM)**2)/1e6],[R.E1/1e6,R.E2/1e6]]];
+    const gw=W/3,Tp=20,ph=H-60;
+    groups.forEach((g,gi)=>{const ox=gi*gw;const vals=[...g[1],...g[2]];const m=Math.max(1e-6,...vals.map(Math.abs));const base=Tp+ph/2+(vals.every(v=>v>=0)?ph/2:0);const sc=(vals.every(v=>v>=0)?ph:ph/2)/m;
+      T(x,g[0],ox+gw/2,H-8,COL.muted,'12px "Figtree", sans-serif','center');
+      x.strokeStyle=COL.line2;x.beginPath();x.moveTo(ox+10,base);x.lineTo(ox+gw-10,base);x.stroke();
+      if(gi===2){const y3=base-3*sc;if(y3>Tp-6){x.setLineDash([4,4]);x.strokeStyle=COL.field;x.beginPath();x.moveTo(ox+10,y3);x.lineTo(ox+gw-10,y3);x.stroke();x.setLineDash([]);T(x,'breakdown 3',ox+gw-10,y3-4,COL.field,null,'right');}}
+      const bw=(gw-40)/5;[['A',0],['B',1]].forEach(([n,j],k)=>{[[g[1][j],0.35],[g[2][j],1]].forEach(([v,al],ii)=>{const bx=ox+20+(k*2.4+ii)*bw;x.globalAlpha=al;x.fillStyle=v>=0?COL.pos:COL.neg;
+        x.fillRect(bx,v>=0?base-v*sc:base,bw*0.9,Math.abs(v)*sc);x.globalAlpha=1;});T(x,n,ox+20+(k*2.4+1)*bw,base+(vals.every(v=>v>=0)?14:ph/2+14),COL.fg,null,'center');});
+    });
+    T(x,'faded = before wire · solid = now',W-10,12,COL.dim,null,'right');
+  }
+}
+function drawMap(){
+  const c=mC,x=cx(c),W=c.width/c._d,H=c.height/c._d;
+  if(mapDirty||mode==='twins'&&st.twins.conn&&st.twins.prog<1){
+    const span=mode==='twins'?11:10.5;const n=150;const img=x.createImageData(n,n);const Vs=new Float32Array(n*n);let vm=1;
+    const Vf=mode==='stack'?(px,py)=>R.Vat(Math.hypot(px,py)):R.Vxy;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const px=(i/(n-1)*2-1)*span,py=(1-j/(n-1)*2)*span;const v=Vf(px,py);Vs[j*n+i]=v;}
+    for(let k=0;k<Vs.length;k++)if(isFinite(Vs[k]))vm=Math.max(vm,Math.abs(Vs[k]));vm=Math.min(vm,mode==='stack'?R.Vmax*1.4:vm);
+    const step=vm/9;const pos=[255,111,111],neg=[105,183,255],bg=[16,17,32];
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i;let v=Vs[k];if(!isFinite(v))v=Math.sign(v)*vm;const f=Math.min(1,Math.abs(v)/vm);const cc=v>=0?pos:neg;
+      let r=bg[0]+(cc[0]-bg[0])*f*0.85,g=bg[1]+(cc[1]-bg[1])*f*0.85,b=bg[2]+(cc[2]-bg[2])*f*0.85;
+      const lv=Math.floor(v/step);const nb=[i<n-1?Vs[k+1]:v,j<n-1?Vs[k+n]:v];if(nb.some(w=>Math.floor(w/step)!==lv)){r=g=b=235;}
+      const o=k*4;img.data[o]=r;img.data[o+1]=g;img.data[o+2]=b;img.data[o+3]=255;}
+    const off=document.createElement('canvas');off.width=off.height=n;off.getContext('2d').putImageData(img,0,0);mapImg={off,span};mapDirty=false;
+  }
+  x.clearRect(0,0,W,H);x.imageSmoothingEnabled=true;x.drawImage(mapImg.off,0,0,W,H);
+  const sp=mapImg.span,S=v=>v/sp*W/2,O=W/2;
+  x.strokeStyle='rgba(236,238,248,.75)';x.lineWidth=1.2;
+  const circ=(cx0,r)=>{x.beginPath();x.arc(O+S(cx0),H/2,S(r),0,TAU);x.stroke();};
+  if(mode==='stack'){for(let i=0;i<R.N;i++){x.fillStyle='rgba(12,13,24,.0)';circ(0,SH[i].a);circ(0,SH[i].b);}x.setLineDash([3,3]);x.strokeStyle=COL.gauss;circ(0,st.stack.rg);x.setLineDash([]);}
+  if(mode==='hidden'){circ(0,HA);circ(0,HB);x.fillStyle=st.hidden.q>=0?COL.pos:COL.neg;x.beginPath();x.arc(O+S(st.hidden.d),H/2,4,0,TAU);x.fill();}
+  if(mode==='twins'){circ(-TX,st.twins.R1);circ(TX,st.twins.R2);}
+  T(x,'red = +V  ·  blue = −V  ·  white lines = equipotentials',8,H-8,'rgba(236,238,248,.85)','11px "IBM Plex Mono", monospace');
+}
+
+/* ================= NOTEBOOK ================= */
+const NB={
+stack:`<div class="card"><div class="eyebrow">The 4-step recipe</div><h3>Solve any concentric shell problem</h3>
+<ol class="steps"><li><b>Inside metal, E = 0.</b> Draw a Gaussian sphere inside the metal of a shell. Enclosed charge must be zero, so <span class="mth">q<sub>inner surface</sub> = −(everything inside it)</span>.</li>
+<li><b>Outer surface takes the rest:</b> <span class="mth">q<sub>outer</sub> = Q<sub>shell</sub> − q<sub>inner</sub></span>.</li>
+<li><b>Potential by superposition.</b> A uniform spherical layer of charge q and radius R gives <span class="mth">kq/R</span> inside and <span class="mth">kq/r</span> outside. So <span class="mth">V(r) = Σ k q<sub>i</sub> / max(r, R<sub>i</sub>)</span>.</li>
+<li><b>Apply the condition.</b> Earthed: V = 0, and charge Q is the unknown. Wired: both shells have equal V, and total charge is conserved.</li></ol>
+<div class="eq">E(r) = k q<sub>enc</sub> / r² &nbsp; in every gap <small>Gauss's law, spherical symmetry</small></div>
+<div class="eq">V<sub>shell j</sub> = k[ q<sub>enc</sub>(b<sub>j</sub>)/b<sub>j</sub> + Σ<sub>outer layers</sub> q<sub>i</sub>/R<sub>i</sub> ]</div>
+<p>Try the presets. "Earth the inner" is the classic one: the inner shell grabs charge −Q·(a-ish)/b from the earth so its potential drops to zero. Read the exact value in the readouts.</p></div>
+<div class="card"><div class="eyebrow">Yaad rakhna</div><h3>Funda &amp; traps</h3>
+<div class="funda"><b>Earthing means V = 0, not Q = 0.</b> An earthed inner shell usually ends up with a non-zero charge. An earthed outermost shell (no charges outside it) ends up with zero charge on its outer surface.</div>
+<div class="funda"><b>Wire = same potential.</b> Wire the inner shell to an outer shell and charge leaves the inner one completely. All of it ends up on the outermost surface. Try "Wire them".</div>
+<div class="trap"><b>Inner-surface charge is decided only by what's inside.</b> Charges outside a shell never change its inner-surface charge.</div>
+<div class="trap"><b>Field inside a thick shell's metal is zero,</b> but potential there is not. Look at the flat steps in the V(r) graph.</div>
+<div class="trap"><b>Don't add potentials of shells as kQ/r blindly.</b> For points inside a layer, that layer contributes kq/R (constant), not kq/r.</div></div>`,
+hidden:`<div class="card"><div class="eyebrow">What's happening</div><h3>The metal keeps secrets both ways</h3>
+<p>Put charge q anywhere inside the cavity. Exactly −q gathers on the inner surface, and it crowds toward the side nearest q. That uneven layer exactly cancels q's field inside the metal.</p>
+<p>The +q pushed to the outer surface has no idea where q is. The metal between them has E = 0, so the outer surface only feels its own charges. It spreads perfectly uniformly. To anyone outside, it looks like q sits at the centre. Slide d and watch the outside field lines: they never move.</p>
+<div class="eq">σ<sub>inner</sub>(θ) = −q(a² − d²) / [4πa(a² + d² − 2ad cos θ)<sup>3/2</sup>]</div>
+<div class="eq">σ<sub>near</sub>/σ<sub>far</sub> = ((a + d)/(a − d))³ <small>bonus: method of images</small></div>
+<div class="eq">image charge q′ = −qa/d at distance a²/d from centre</div></div>
+<div class="card"><div class="eyebrow">Yaad rakhna</div><h3>Funda &amp; traps</h3>
+<div class="funda"><b>Electrostatic shielding.</b> Charges outside a closed conductor can't change the field in its cavity. Charges inside can't reveal where they are to the outside. Your phone losing signal in a lift is this idea.</div>
+<div class="funda"><b>Earth the shell</b> and the outer surface charge drops to zero. Now the outside world sees nothing at all.</div>
+<div class="trap"><b>Cavity field is not kq/r² from the centre.</b> It is the field of q plus the non-uniform inner layer. Only when q is exactly at the centre is it purely radial.</div>
+<div class="trap"><b>Outer surface charge = q + Q<sub>shell</sub></b>, wherever q is inside. Force on an outside charge depends only on that total.</div>
+<div class="trap"><b>Only a spherical outer surface spreads uniformly.</b> A cube-shaped conductor would crowd charge at its corners, still independent of q's position inside.</div></div>`,
+twins:`<div class="card"><div class="eyebrow">What's happening</div><h3>Charge flows until potentials match</h3>
+<p>A wire turns two conductors into one, so they must share one potential. Charge flows from the sphere at higher V to the one at lower V. Watch the gold particles on the wire. It stops when <span class="mth">kQ<sub>A</sub>/R<sub>A</sub> = kQ<sub>B</sub>/R<sub>B</sub></span>.</p>
+<div class="eq">Q<sub>A</sub> : Q<sub>B</sub> = R<sub>A</sub> : R<sub>B</sub></div>
+<div class="eq">σ<sub>A</sub> : σ<sub>B</sub> = R<sub>B</sub> : R<sub>A</sub> &nbsp;&nbsp; E<sub>surface</sub> = σ/ε₀ ∝ 1/R</div>
+<div class="eq">heat in wire = C<sub>A</sub>C<sub>B</sub>(V<sub>A</sub> − V<sub>B</sub>)² / 2(C<sub>A</sub> + C<sub>B</sub>) <small>C = 4πε₀R</small></div>
+<p>So the smaller sphere carries less charge but crowds it more tightly. Its surface field is stronger. On a real conductor, sharp points act like tiny spheres, which is why lightning rods are pointed and why sparks jump from corners.</p></div>
+<div class="card"><div class="eyebrow">Yaad rakhna</div><h3>Funda &amp; traps</h3>
+<div class="funda"><b>Charge is conserved, energy is not.</b> Some energy always becomes heat (and radiation) during the flow, whatever the wire's resistance. Same story as charging a capacitor.</div>
+<div class="trap"><b>"Far apart" matters.</b> These formulas ignore each sphere's effect on the other. Questions say "connected by a long wire" for this reason.</div>
+<div class="trap"><b>Equal potentials, not equal charges.</b> Identical spheres share equally only because their radii are equal.</div>
+<div class="trap"><b>Pressure on the surface</b> = σ²/2ε₀, pointing outward whatever the sign of the charge. The smaller sphere feels more of it.</div></div>`
+};
+
+/* ================= QUIZ ================= */
+const QZ=[
+ {q:'A point charge q sits at the centre of a neutral thick conducting shell. Charges on its inner and outer surfaces are:',o:['0, 0','−q, +q','+q, −q','−q, 0'],a:1,w:'Gaussian surface inside the metal must enclose zero ⇒ inner = −q. Shell is neutral ⇒ outer = +q.'},
+ {q:'Thin shells of radius R and 2R carry +Q and −Q. Potential of the inner shell is:',o:['kQ/R','kQ/2R','3kQ/2R','0'],a:1,w:'V = kQ/R + k(−Q)/2R = kQ/2R. The outer shell contributes its constant inside value k(−Q)/2R.'},
+ {q:'Inner shell (radius a) is earthed. Outer concentric shell (radius b) holds Q. Charge on the inner shell is:',o:['0','−Q','−Qa/b','−Qb/a'],a:2,w:'V_inner = kq/a + kQ/b = 0 ⇒ q = −Qa/b. Earthing fixes V, not Q.'},
+ {q:'Thin shells R and 2R with charges Q and 2Q are joined by a wire. Final charge on the inner shell:',o:['Q','3Q/2','0','Q/3'],a:2,w:'Equal potential forces zero field between them, so the inner shell can hold no charge. All 3Q moves to the outer shell.'},
+ {q:'A charge inside a neutral spherical conducting shell is moved from the centre to an off-centre point. The field outside the shell:',o:['increases on the near side','becomes non-uniform','does not change','becomes zero'],a:2,w:'Outer surface charge stays +q and uniform. The outside cannot detect the inner position (shielding).'},
+ {q:'Spheres of radii R and 3R, far apart, are connected by a wire. Ratio of surface charge densities σ_small : σ_big is:',o:['1 : 3','3 : 1','1 : 9','9 : 1'],a:1,w:'Q ∝ R and σ = Q/4πR² ∝ 1/R ⇒ σ ratio = 3R : R = 3 : 1.'},
+ {q:'Outward force per unit area on the surface of a charged conductor (surface density σ) is:',o:['σ²/ε₀','σ/2ε₀','σ²/2ε₀','2σ²/ε₀'],a:2,w:'Use the average of the field just inside (0) and just outside (σ/ε₀): pressure = σ · σ/2ε₀.'},
+ {q:'A charge q is at the centre of a shell, and the outer shell is earthed. Charge on the outer surface of that shell becomes:',o:['+q','−q','0','q/2'],a:2,w:'For the outermost conductor, V = 0 with no outside charges means its outer surface charge must be zero.'},
+ {q:'Spheres with capacitances C₁, C₂ at potentials V₁, V₂ are connected. Heat produced is:',o:['½(C₁+C₂)(V₁−V₂)²','C₁C₂(V₁−V₂)²/2(C₁+C₂)','½C₁V₁² − ½C₂V₂²','0'],a:1,w:'Final common V = (C₁V₁+C₂V₂)/(C₁+C₂). Subtract energies to get the reduced-capacitance formula.'},
+ {q:'Thin concentric shells A, B, C (radii a<b<c) carry q, −q, q. Potential of shell B is:',o:['kq/c','kq/b','kq(1/a − 1/b + 1/c)','0'],a:0,w:'At r = b: from A, kq/b. From B, −kq/b. From C (outside), kq/c. Total = kq/c.'}
+];
+let answered=0,correct=0;
+function buildQuiz(){const box=$('#qs');box.innerHTML='';QZ.forEach((z,k)=>{const d=document.createElement('div');d.className='q';
+  d.innerHTML=`<div class="qn">Q${k+1}</div><div>${z.q}</div><div class="opts">${z.o.map((o,j)=>`<button class="opt" type="button" id="q${k}o${j}">${o}</button>`).join('')}</div><div class="why" hidden></div>`;box.appendChild(d);
+  d.querySelectorAll('.opt').forEach((b,j)=>b.onclick=()=>{d.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true;if(i===z.a)x.classList.add('right');});if(j!==z.a)b.classList.add('wrong');else correct++;answered++;
+    const w=d.querySelector('.why');w.hidden=false;w.innerHTML=(j===z.a?'<b>Correct.</b> ':'<b>Not quite.</b> ')+z.w;
+    $('#score').textContent=`${correct} / ${answered} correct`+(answered===QZ.length?(correct>=8?' · Advanced-ready':' · play the shells again'):'');});});}
+
+/* ================= FLOW ================= */
+let rebuildTimer=null;
+function refresh(rebuild,rebuildRack){solve();if(rebuildRack)buildRack();readouts();checkMission();
+  $('#hudInfo').textContent=mode==='stack'?`${R.N} shell${R.N>1?'s':''} · q₀ ${nc(st.stack.q0)}`:mode==='hidden'?`d = ${st.hidden.d} cm`:(st.twins.conn?'wire connected':'wire cut');
+  if(rebuild){clearTimeout(rebuildTimer);rebuildTimer=setTimeout(build3D,30);}}
+function setMode(k){mode=k;buildTabs();$('#hudMode').textContent=MODES[k].name;$('#notebook').innerHTML=NB[k];spark=false;refresh(true,true);sizeC();}
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const time=now/1000;
+  if(mode==='twins'){const s=st.twins;if(s.conn&&s.prog<1){s.prog=Math.min(1,s.prog+dt/1.8);solve();readouts();checkMission();if(Math.floor(s.prog*12)!==Math.floor((s.prog-dt/1.8)*12)||s.prog>=1)build3D();}}
+  update3D(dt,time);drawGraph();drawMap();requestAnimationFrame(frame);}
+glOK=initThree();
+if(!glOK)stage.insertAdjacentHTML('beforeend','<div class="nogl">3D view needs WebGL, which this browser blocked. The graph, potential map and controls still work.</div>');
+buildQuiz();setMode('stack');requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

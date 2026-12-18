@@ -1,0 +1,979 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Shipra Saathi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&family=Yatra+One&display=swap">
+<style>
+/* Layout: one-column phone app shell. Sticky header, scrolling view, fixed bottom tab bar. Map is an SVG schematic of the Shipra, drawn from real lat/lng. */
+:root{
+  --bg:#ECEEF3; --surface:#FFFFFF; --sunk:#E2E5EC; --ink:#1A1E38; --muted:#5A6078; --line:#D5D9E3;
+  --accent:#E38A06; --accent-ink:#7A4300; --accent-soft:#FCEBD0;
+  --river:#1C8585; --river-soft:#BFE3E1; --land:#E6E8EE; --road:#CDD2DD;
+  --danger:#C42B2B; --danger-soft:#FBE1E1; --ok:#2B7A4B; --warn:#AD6A00;
+  --c-ghat:#1C8585; --c-temple:#D17A00; --c-toilet:#55688F; --c-water:#2A76D2; --c-med:#C42B2B;
+  --c-police:#3644A3; --c-lost:#9532AF; --c-park:#6A6E78; --c-transit:#2B7A4B;
+  --sponsor:#3644A3;
+  --f-display:"Yatra One","Mukta",ui-serif,Georgia,serif;
+  --f-body:"Mukta",system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1120; --surface:#171B30; --sunk:#11152A; --ink:#ECEEF6; --muted:#A1A7C2; --line:#283050;
+  --accent:#F5A623; --accent-ink:#FFCF86; --accent-soft:#3A2A10;
+  --river:#3DB5B0; --river-soft:#14383B; --land:#141932; --road:#252C4A;
+  --danger:#FF6B6B; --danger-soft:#3A1719; --ok:#5CC98A; --warn:#F0B455;
+  --c-ghat:#3DB5B0; --c-temple:#F5A623; --c-toilet:#93A3C8; --c-water:#5EA4F5; --c-med:#FF6B6B;
+  --c-police:#8C98F2; --c-lost:#D07CE6; --c-park:#A3A7B2; --c-transit:#5CC98A; --sponsor:#8C98F2;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1120; --surface:#171B30; --sunk:#11152A; --ink:#ECEEF6; --muted:#A1A7C2; --line:#283050;
+  --accent:#F5A623; --accent-ink:#FFCF86; --accent-soft:#3A2A10;
+  --river:#3DB5B0; --river-soft:#14383B; --land:#141932; --road:#252C4A;
+  --danger:#FF6B6B; --danger-soft:#3A1719; --ok:#5CC98A; --warn:#F0B455;
+  --c-ghat:#3DB5B0; --c-temple:#F5A623; --c-toilet:#93A3C8; --c-water:#5EA4F5; --c-med:#FF6B6B;
+  --c-police:#8C98F2; --c-lost:#D07CE6; --c-park:#A3A7B2; --c-transit:#5CC98A; --sponsor:#8C98F2;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{margin:0;text-wrap:balance}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand svg{flex:none}
+.brand b{font-family:var(--f-display);font-weight:400;font-size:1.35rem;line-height:1;display:block}
+.brand small{display:block;color:var(--muted);font-size:.78rem;line-height:1.2}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--sunk)}
+.lang button{border:0;background:transparent;padding:4px 11px;border-radius:999px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.lang button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .12)}
+.sponsor-bar{display:flex;align-items:center;gap:8px;padding-block:6px;font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line)}
+.sponsor-bar .logo{display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 6px;border-radius:6px;background:var(--sponsor);color:#fff;font-weight:800;font-size:.75rem;letter-spacing:.04em}
+.sponsor-bar strong{color:var(--ink)}
+.sponsor-bar button{margin-left:auto;border:0;background:none;color:var(--accent-ink);font-weight:600;font-size:.8rem;padding:2px 0}
+
+main{padding-block:16px 110px}
+.view{display:grid;gap:16px}
+.view[hidden]{display:none!important}
+
+/* generic blocks */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.eyebrow{font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.h2{font-family:var(--f-display);font-weight:400;font-size:1.3rem;line-height:1.2}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.row{display:flex;gap:10px;align-items:center}
+.demo{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--warn);border:1px solid currentColor;border-radius:999px;padding:1px 8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:600;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#2A1700}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.block{width:100%}
+a{color:var(--accent-ink)}
+
+/* hero */
+.hero{background:var(--ink);color:var(--bg);border-radius:var(--r);padding:18px;position:relative;overflow:hidden}
+.hero .eyebrow{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.hero .big{font-family:var(--f-display);font-size:3rem;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums}
+.hero .big span{font-family:var(--f-body);font-size:1rem;font-weight:600;margin-left:6px}
+.hero p{margin:6px 0 0;opacity:.85}
+.hero svg.waves{position:absolute;right:-10px;bottom:-6px;opacity:.22}
+.snans{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.snans div{border:1px solid color-mix(in srgb,var(--bg) 25%,transparent);border-radius:10px;padding:6px 4px;text-align:center;font-size:.78rem;line-height:1.2}
+.snans div b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.snans div.next{background:var(--accent);border-color:var(--accent);color:#2A1700}
+
+/* near selector */
+.near{display:flex;align-items:center;gap:10px}
+.near label{font-weight:600;white-space:nowrap}
+.near select{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+
+/* quick tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.tile .ic{grid-row:span 2;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.tile b{font-size:.98rem;line-height:1.15}
+.tile span{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.2}
+
+/* crowd */
+.zones{display:grid;gap:8px;margin-top:12px}
+.zone{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.zone:first-child{border-top:0}
+.zone b{font-weight:600}
+.zone .bar{grid-column:1/-1;height:6px;border-radius:6px;background:var(--sunk);overflow:hidden}
+.zone .bar i{display:block;height:100%;border-radius:6px}
+.pill{font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.lv0{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.lv1{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.lv2{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.lv3{background:var(--danger);color:#fff}
+.advice{margin-top:12px;padding:12px;border-radius:12px;background:var(--accent-soft);color:var(--ink);font-size:.95rem}
+.advice b{color:var(--accent-ink)}
+.hours{display:grid;grid-template-columns:repeat(17,1fr);gap:2px;align-items:end;height:54px;margin-top:12px}
+.hours i{display:block;border-radius:3px 3px 0 0;background:var(--river);opacity:.75}
+.hours i.now{background:var(--accent);opacity:1}
+.hours i.best{background:var(--ok);opacity:1}
+.hlabels{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:3px}
+.range{width:100%;margin-top:10px;accent-color:var(--accent)}
+
+/* promo (Stay / Store) */
+.promo{display:grid;gap:10px;border:1.5px dashed var(--accent);background:var(--surface)}
+.promo .row{align-items:flex-start}
+
+/* map */
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:.88rem;font-weight:600;color:var(--muted)}
+.chip i{width:10px;height:10px;border-radius:50%}
+.chip[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);background:var(--sunk)}
+.mapbox{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--land);touch-action:none}
+.mapbox svg{display:block;width:100%;height:auto;max-height:62vh;aspect-ratio:360/520;user-select:none}
+.mapctl{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.mapctl button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:800;font-size:1.1rem}
+.maplegend{position:absolute;left:10px;bottom:10px;font-size:.72rem;background:color-mix(in srgb,var(--surface) 88%,transparent);border-radius:8px;padding:4px 8px;color:var(--muted)}
+.pin{cursor:pointer}
+.pin:focus{outline:none}
+.pin:focus-visible circle.halo{stroke:var(--accent);stroke-width:3}
+.sheet{display:grid;gap:8px}
+.list{display:grid}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;width:100%}
+.item:first-child{border-top:0}
+.item .dot{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff}
+.item b{display:block;font-weight:600;line-height:1.2}
+.item small{color:var(--muted)}
+.item .d{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;line-height:1.1}
+.item .d small{display:block;font-weight:400}
+
+/* forms */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sunk);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;border-radius:10px;padding:8px 4px;font-weight:600;font-size:.88rem;color:var(--muted);line-height:1.15}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .1)}
+form{display:grid;gap:12px}
+.field{display:grid;gap:4px}
+.field label{font-weight:600;font-size:.92rem}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.result{border:2px solid var(--c-lost)}
+.ref{font-family:var(--f-display);font-size:1.6rem;letter-spacing:.04em;color:var(--c-lost)}
+pre.msg{white-space:pre-wrap;background:var(--sunk);border-radius:10px;padding:12px;margin:0;font-family:var(--f-body);font-size:.92rem}
+
+/* safety card */
+.idcard{border-radius:18px;overflow:hidden;background:var(--ink);color:var(--bg);max-width:340px;margin:0 auto;width:100%}
+.idcard .band{background:var(--accent);color:#2A1700;padding:10px 14px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.idcard .band span{font-family:var(--f-display);font-weight:400;font-size:1.05rem}
+.idcard .body{padding:14px;display:grid;gap:10px}
+.idcard .who{font-family:var(--f-display);font-size:1.6rem;line-height:1.1}
+.idcard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0;font-size:.92rem}
+.idcard dt{opacity:.7}
+.idcard dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;word-break:break-word}
+.idcard .foot{font-size:.78rem;opacity:.75;border-top:1px dashed color-mix(in srgb,var(--bg) 35%,transparent);padding-top:8px}
+
+/* SOS */
+.sosbig{display:grid;place-items:center;gap:4px;background:var(--danger);color:#fff;border-radius:20px;padding:22px;text-decoration:none;text-align:center}
+.sosbig b{font-family:var(--f-display);font-size:3.4rem;line-height:1;font-weight:400}
+.nums{display:grid}
+.num{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.num:first-child{border-top:0}
+.num b{display:block}
+.num .n{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums;user-select:all}
+.num a,.num button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 10px;font-weight:600;font-size:.85rem;text-decoration:none;color:var(--ink)}
+
+/* guide */
+.tips{display:grid;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.tips li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.tips li i{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:.55em}
+details.card summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";font-weight:800;font-size:1.2rem;color:var(--muted)}
+details.card[open] summary::after{content:"–"}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr);padding-block:4px}
+nav.tabs button{border:0;background:none;display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:.74rem;font-weight:600;color:var(--muted);line-height:1.1}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current="page"]{color:var(--ink)}
+nav.tabs button[aria-current="page"] svg{color:var(--accent)}
+nav.tabs button.sos{color:var(--danger)}
+nav.tabs button.sos svg{color:var(--danger)}
+
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-weight:600;font-size:.9rem;z-index:40;pointer-events:none}
+.modal{position:fixed;inset:0;z-index:50;background:rgb(0 0 0 / .45);display:grid;align-items:end}
+.modal .card{border-radius:20px 20px 0 0;max-width:560px;width:100%;margin:0 auto;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.swatches button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+  .me-pulse{animation:pulse 2s ease-out infinite;transform-origin:center;transform-box:fill-box}
+  @keyframes pulse{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--ink)"/><path d="M17 6c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z" fill="var(--accent)"/><path d="M6 25c3-2 5-2 7.5 0s5 2 7.5 0 5-2 7 0" stroke="var(--river-soft)" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <div><b id="brandName">शिप्रा साथी</b><small id="brandTag"></small></div>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="lang-hi" type="button" aria-pressed="true">हिं</button>
+      <button id="lang-en" type="button" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <div class="wrap sponsor-bar">
+    <span class="logo" id="spLogo">YB</span>
+    <span><span data-t="presented"></span> <strong id="spName">Your Brand</strong></span>
+    <button type="button" id="spEdit" data-t="sponsorBtn"></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- HOME -->
+  <section class="view" id="v-home">
+    <div class="hero">
+      <svg class="waves" width="200" height="90" viewBox="0 0 200 90" aria-hidden="true"><path d="M0 30c25-14 50-14 75 0s50 14 75 0 35-14 50-6M0 55c25-14 50-14 75 0s50 14 75 0 35-14 50-6M0 80c25-14 50-14 75 0s50 14 75 0 35-14 50-6" stroke="currentColor" stroke-width="5" fill="none"/></svg>
+      <div class="eyebrow" id="heroEyebrow"></div>
+      <div class="big" id="heroBig"></div>
+      <p id="heroSub"></p>
+      <div class="snans" id="snans"></div>
+    </div>
+
+    <div class="card near">
+      <label for="nearSel" data-t="iamnear"></label>
+      <select id="nearSel"></select>
+    </div>
+
+    <div>
+      <div class="eyebrow" style="margin-bottom:8px" data-t="nearest"></div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <h2 class="h2" data-t="crowdNow"></h2>
+        <span class="demo" data-t="simulated"></span>
+      </div>
+      <div class="small muted" id="crowdTime"></div>
+      <input type="range" class="range" id="hourSlider" min="4" max="20" step="1" aria-label="Hour">
+      <div class="zones" id="zones"></div>
+      <div class="advice" id="advice"></div>
+      <div style="margin-top:14px">
+        <div class="eyebrow" id="hoursTitle"></div>
+        <div class="hours" id="hours" aria-hidden="true"></div>
+        <div class="hlabels"><span>4:00</span><span>8:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>
+        <div class="small" id="bestTime" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <div class="card promo">
+      <div class="eyebrow" data-t="stayEyebrow"></div>
+      <div class="h2" data-t="stayTitle"></div>
+      <div class="muted small" data-t="stayBody"></div>
+      <div class="row" style="flex-wrap:wrap">
+        <a class="btn primary" id="stayBtn" target="_blank" rel="noopener" data-t="stayCta"></a>
+        <button class="btn" type="button" id="kitBtn" data-t="kitCta"></button>
+      </div>
+    </div>
+
+    <p class="small muted" data-t="disclaimer"></p>
+  </section>
+
+  <!-- MAP -->
+  <section class="view" id="v-map" hidden>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <h2 class="h2" data-t="mapTitle"></h2>
+      <span class="demo" data-t="placeholderData"></span>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="mapbox" id="mapbox">
+      <svg id="map" viewBox="0 0 360 520" role="img" aria-label="Map of Ujjain ghats"></svg>
+      <div class="mapctl">
+        <button type="button" id="zin" aria-label="Zoom in">+</button>
+        <button type="button" id="zout" aria-label="Zoom out">−</button>
+        <button type="button" id="zme" aria-label="Center on me">◎</button>
+      </div>
+      <div class="maplegend" id="mapLegend"></div>
+    </div>
+    <div class="card sheet" id="detail" hidden></div>
+    <div class="card">
+      <div class="eyebrow" id="listTitle"></div>
+      <div class="list" id="placeList"></div>
+    </div>
+  </section>
+
+  <!-- LOST & FOUND -->
+  <section class="view" id="v-lost" hidden>
+    <h2 class="h2" data-t="lostTitle"></h2>
+    <div class="seg" role="group">
+      <button type="button" data-seg="report" aria-pressed="true" data-t="segReport"></button>
+      <button type="button" data-seg="card" aria-pressed="false" data-t="segCard"></button>
+      <button type="button" data-seg="found" aria-pressed="false" data-t="segFound"></button>
+    </div>
+
+    <div id="seg-report" class="view">
+      <div class="card">
+        <form id="lostForm" novalidate>
+          <p class="small muted" style="margin:0" data-t="reportIntro"></p>
+          <div class="field"><label for="lf-name" data-t="fName"></label><input id="lf-name" required autocomplete="off"></div>
+          <div class="two">
+            <div class="field"><label for="lf-age" data-t="fAge"></label><input id="lf-age" inputmode="numeric"></div>
+            <div class="field"><label for="lf-gender" data-t="fGender"></label>
+              <select id="lf-gender"><option value="f"></option><option value="m"></option><option value="o"></option></select></div>
+          </div>
+          <div class="field"><label for="lf-clothes" data-t="fClothes"></label><input id="lf-clothes"></div>
+          <div class="two">
+            <div class="field"><label for="lf-where" data-t="fWhere"></label><select id="lf-where"></select></div>
+            <div class="field"><label for="lf-when" data-t="fWhen"></label><input id="lf-when" type="time"></div>
+          </div>
+          <div class="field"><label for="lf-phone" data-t="fPhone"></label><input id="lf-phone" inputmode="tel" autocomplete="tel"></div>
+          <div class="row" style="flex-wrap:wrap">
+            <button class="btn primary" type="submit" data-t="submitReport"></button>
+            <button class="btn" type="button" id="fillEx" data-t="fillExample"></button>
+          </div>
+          <div class="small" id="formErr" style="color:var(--danger)" hidden></div>
+        </form>
+      </div>
+      <div class="card result" id="lostResult" hidden></div>
+    </div>
+
+    <div id="seg-card" class="view" hidden>
+      <div class="card">
+        <p class="small muted" style="margin:0 0 12px" data-t="cardIntro"></p>
+        <form id="cardForm">
+          <div class="field"><label for="cf-name" data-t="cName"></label><input id="cf-name"></div>
+          <div class="two">
+            <div class="field"><label for="cf-p1" data-t="cPhone1"></label><input id="cf-p1" inputmode="tel"></div>
+            <div class="field"><label for="cf-p2" data-t="cPhone2"></label><input id="cf-p2" inputmode="tel"></div>
+          </div>
+          <div class="field"><label for="cf-stay" data-t="cStay"></label><input id="cf-stay"></div>
+          <div class="field"><label for="cf-meet" data-t="cMeet"></label><select id="cf-meet"></select></div>
+        </form>
+      </div>
+      <div class="idcard" id="idcard"></div>
+      <p class="small muted" style="text-align:center;margin:0" data-t="cardHow"></p>
+    </div>
+
+    <div id="seg-found" class="view" hidden>
+      <div class="card">
+        <h3 class="h2" data-t="foundTitle"></h3>
+        <ul class="tips" id="foundSteps"></ul>
+      </div>
+      <div class="card">
+        <div class="eyebrow" data-t="nearestKendra"></div>
+        <div class="list" id="kendraList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="view" id="v-guide" hidden>
+    <h2 class="h2" data-t="guideTitle"></h2>
+    <div class="card">
+      <div class="eyebrow" data-t="calTitle"></div>
+      <div class="list" id="calList"></div>
+      <p class="small muted" style="margin:10px 0 0" data-t="calNote"></p>
+    </div>
+    <details class="card" open><summary class="h2" data-t="gCrowd"></summary><ul class="tips" data-list="crowdTips"></ul></details>
+    <details class="card"><summary class="h2" data-t="gHeat"></summary><ul class="tips" data-list="heatTips"></ul></details>
+    <details class="card"><summary class="h2" data-t="gSnan"></summary><ul class="tips" data-list="snanTips"></ul></details>
+    <details class="card"><summary class="h2" data-t="gCarry"></summary><ul class="tips" data-list="carryTips"></ul></details>
+    <div class="card promo">
+      <div class="eyebrow" data-t="partnerEyebrow"></div>
+      <div class="h2" data-t="partnerTitle"></div>
+      <ul class="tips" data-list="partnerPoints"></ul>
+      <button class="btn primary" type="button" id="spEdit2" data-t="sponsorTry"></button>
+    </div>
+  </section>
+
+  <!-- SOS -->
+  <section class="view" id="v-sos" hidden>
+    <a class="sosbig" href="tel:112"><span data-t="sosCall"></span><b>112</b><span class="small" data-t="sosSub"></span></a>
+    <div class="card">
+      <div class="nums" id="nums"></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow" data-t="sosNearest"></div>
+      <div class="list" id="sosList"></div>
+    </div>
+    <p class="small muted" data-t="telNote"></p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap">
+    <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="tHome"></span></button>
+    <button type="button" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span data-t="tMap"></span></button>
+    <button type="button" data-tab="lost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="7" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M17 8.5a2.5 2.5 0 1 1 3 2.4c-.6.2-1 .7-1 1.3V13M19 16v.01"/></svg><span data-t="tLost"></span></button>
+    <button type="button" data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg><span data-t="tGuide"></span></button>
+    <button type="button" data-tab="sos" class="sos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg><span>SOS</span></button>
+  </div>
+</nav>
+
+<div class="toast" id="toast" hidden></div>
+<div class="modal" id="spModal" hidden>
+  <div class="card">
+    <form id="spForm">
+      <div class="h2" data-t="spModalTitle"></div>
+      <p class="small muted" style="margin:0" data-t="spModalBody"></p>
+      <div class="field"><label for="sp-name" data-t="spNameLbl"></label><input id="sp-name" maxlength="28"></div>
+      <div class="field"><span style="font-weight:600;font-size:.92rem" data-t="spColorLbl"></span><div class="swatches" id="swatches"></div></div>
+      <div class="row"><button class="btn primary" type="submit" data-t="spApply"></button><button class="btn" type="button" id="spReset" data-t="spReset"></button><button class="btn" type="button" id="spClose" data-t="close"></button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+/* ---------- storage (best effort) ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('ss:'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('ss:'+k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- strings ---------- */
+const T = {
+ hi:{
+  tag:'सिंहस्थ 2028 · उज्जैन यात्री सहायक', presented:'प्रस्तुतकर्ता', sponsorBtn:'प्रायोजक बनें',
+  tHome:'होम', tMap:'नक्शा', tLost:'खोया-पाया', tGuide:'गाइड',
+  daysTo:'सिंहस्थ 2028 शुरू होने में', days:'दिन', melaDates:'27 मार्च – 27 मई 2028 · उज्जैन, शिप्रा तट',
+  melaOn:'सिंहस्थ चल रहा है', nextSnan:'अगला शाही स्नान', inDays:'दिन बाकी', today:'आज',
+  iamnear:'मैं यहाँ हूँ', nearest:'सबसे नज़दीक',
+  toilet:'शौचालय', water:'पीने का पानी', med:'चिकित्सा', lost:'खोया-पाया केंद्र', police:'पुलिस',
+  ghat:'घाट', temple:'मंदिर', park:'पार्किंग', transit:'स्टेशन / बस',
+  walk:'मिनट पैदल', crowdNow:'घाटों पर भीड़', simulated:'डेमो · अनुमानित',
+  crowdAt:h=>`${h} बजे का अनुमान · स्लाइडर से समय बदलें`, snanDay:'शाही स्नान का दिन',
+  lv:['कम','मध्यम','ज़्यादा','बहुत ज़्यादा'],
+  adviceGo:(a,b,d)=>`<b>${a}</b> पर बहुत भीड़ है। <b>${b}</b> जाएँ — यहाँ से ${d} दूर, भीड़ कम।`,
+  adviceOk:a=>`<b>${a}</b> पर अभी भीड़ ठीक है। जल्दी स्नान कर लें।`,
+  hoursTitle:z=>`${z} · आज का अनुमान`, best:(t)=>`स्नान का सबसे अच्छा समय: <b>${t}</b>`,
+  stayEyebrow:'हमारी ओर से', stayTitle:'घाट के पास सत्यापित पारिवारिक ठहराव',
+  stayBody:'राम घाट और महाकाल से पैदल दूरी पर जाँचे-परखे घर और प्रीमियम कैंप। अग्रिम बुकिंग पर कमरा पक्का।',
+  stayCta:'WhatsApp पर बुक करें', kitCta:'स्नान किट देखें',
+  disclaimer:'डेमो संस्करण। सभी स्थान, भीड़ और केंद्र नमूना डेटा हैं — लॉन्च से पहले मेला प्रशासन से सत्यापित करें। यह आधिकारिक सिंहस्थ ऐप नहीं है।',
+  mapTitle:'उज्जैन नक्शा', placeholderData:'नमूना डेटा', all:'सभी',
+  listNear:(c)=>`${c} · दूरी के क्रम में`, directions:'रास्ता देखें', setNear:'मैं यहाँ हूँ',
+  you:'आप', km:'कि.मी.', m:'मी.',
+  lostTitle:'खोया-पाया', segReport:'गुमशुदा की सूचना', segCard:'सुरक्षा कार्ड', segFound:'किसी को पाया',
+  reportIntro:'घबराएँ नहीं। ज़्यादातर बिछड़े लोग 1–2 घंटे में मिल जाते हैं। विवरण भरें, हम नज़दीकी खोया-पाया केंद्र बताएँगे और घोषणा का संदेश तैयार करेंगे।',
+  fName:'नाम', fAge:'उम्र', fGender:'लिंग', g:{f:'महिला',m:'पुरुष',o:'अन्य'}, fClothes:'कपड़े / पहचान (रंग, चश्मा, थैला…)',
+  fWhere:'आख़िरी बार कहाँ देखा', fWhen:'कब', fPhone:'आपका मोबाइल नंबर',
+  submitReport:'सूचना तैयार करें', fillExample:'उदाहरण भरें', needName:'कृपया नाम और आपका मोबाइल नंबर भरें।',
+  refLbl:'संदर्भ संख्या', goTo:'तुरंत यहाँ जाएँ', announce:'घोषणा / WhatsApp संदेश', copy:'कॉपी करें', copied:'कॉपी हो गया',
+  demoSend:'डेमो: असली ऐप में यह सूचना सीधे मेला खोया-पाया कंट्रोल रूम और नज़दीकी स्वयंसेवकों को जाएगी।',
+  cardIntro:'बच्चों और बुज़ुर्गों के लिए। कार्ड भरें, स्क्रीनशॉट लें और उनके फ़ोन की लॉक-स्क्रीन पर लगाएँ या प्रिंट करके जेब में रखें। जानकारी सिर्फ़ इसी फ़ोन में रहती है।',
+  cName:'नाम', cPhone1:'परिवार का नंबर 1', cPhone2:'परिवार का नंबर 2', cStay:'कहाँ ठहरे हैं', cMeet:'बिछड़ें तो यहाँ मिलें',
+  cardHow:'स्क्रीनशॉट लेकर लॉक-स्क्रीन पर लगाएँ।', idBand:'अगर मैं खो जाऊँ', idCall:'कॉल करें', idStay:'ठहराव', idMeet:'मिलन स्थल',
+  idFoot:'मुझे नज़दीकी पुलिस या खोया-पाया केंद्र तक पहुँचाएँ · आपातकाल 112',
+  foundTitle:'किसी बिछड़े व्यक्ति को पाया?',
+  foundSteps:['उनके साथ रुकें और शांत रखें। भीड़ में उन्हें अकेला न छोड़ें।','उनकी जेब या फ़ोन में सुरक्षा कार्ड देखें, और परिवार को कॉल करें।','नहीं मिले तो नज़दीकी खोया-पाया केंद्र या पुलिस चौकी ले जाएँ।','बच्चे के मामले में चाइल्ड हेल्पलाइन 1098 पर भी कॉल करें।'],
+  nearestKendra:'नज़दीकी खोया-पाया केंद्र',
+  guideTitle:'यात्री गाइड', calTitle:'शाही स्नान कैलेंडर (अनुमानित)', calNote:'तिथियाँ प्रकाशित अनुमानों पर आधारित हैं। अंतिम तिथियाँ आधिकारिक पंचांग से पुष्टि करें।',
+  calStart:'मेला आरंभ', calEnd:'मेला समापन', calSnan:'शाही स्नान',
+  gCrowd:'भीड़ में सुरक्षा', gHeat:'गर्मी से बचाव', gSnan:'स्नान के नियम', gCarry:'साथ क्या रखें',
+  crowdTips:['परिवार के साथ पहले से एक मिलन स्थल तय करें — जैसे किसी घाट का नंबर-खंभा।','स्नान के दिन वाहन बंद रहते हैं; 3–5 कि.मी. पैदल चलने की तैयारी रखें।','पुल और संकरी गलियों में रुकें नहीं, धक्का-मुक्की दिखे तो किनारे हो जाएँ।','बच्चों की कलाई पर नाम-नंबर का बैंड बाँधें या सुरक्षा कार्ड जेब में रखें।'],
+  heatTips:['अप्रैल–मई में तापमान 40°C से ऊपर जाता है। सुबह 10 से पहले स्नान करें।','हर घंटे पानी पिएँ; ORS साथ रखें।','सिर ढकें — गमछा या टोपी। चक्कर आए तो छाया में बैठें और नज़दीकी चिकित्सा शिविर जाएँ।'],
+  snanTips:['घाट पर बने सुरक्षा घेरे के अंदर ही स्नान करें; गहरे पानी में न जाएँ।','साबुन और शैम्पू शिप्रा में न डालें।','स्नान के बाद तुरंत घाट खाली करें ताकि अगले यात्री आ सकें।'],
+  carryTips:['पहचान पत्र और उसकी फ़ोटोकॉपी','पूरी तरह चार्ज फ़ोन और पावर बैंक','पानी की बोतल, ORS, गमछा','ज़रूरी दवाइयाँ और पर्चा','थोड़ा नकद — नेटवर्क धीमा हो सकता है'],
+  partnerEyebrow:'प्रायोजकों और प्रशासन के लिए', partnerTitle:'करोड़ों यात्रियों तक आपका नाम',
+  partnerPoints:['हर स्क्रीन पर “प्रस्तुतकर्ता” बैनर और पानी के प्याऊ पर ब्रांडिंग','प्रशासन के लिए भीड़ मोड़ने और खोया-पाया संदेशों का एक ही चैनल','हिंदी पहले; गुजराती और मराठी जोड़ी जा सकती हैं'],
+  sponsorTry:'अपना ब्रांड लगाकर देखें',
+  spModalTitle:'प्रायोजक पूर्वावलोकन', spModalBody:'अपना नाम और रंग डालें — बैनर तुरंत बदल जाएगा। यह सिर्फ़ इसी फ़ोन पर दिखेगा।',
+  spNameLbl:'ब्रांड का नाम', spColorLbl:'ब्रांड रंग', spApply:'लागू करें', spReset:'हटाएँ', close:'बंद करें', applied:'बैनर अपडेट हो गया',
+  sponsoredBy:n=>`${n} के सौजन्य से`,
+  sosCall:'आपातकाल — कॉल करें', sosSub:'पुलिस · एम्बुलेंस · फ़ायर — एक नंबर', sosNearest:'नज़दीकी मदद',
+  numList:[['एकीकृत आपातकाल','112'],['एम्बुलेंस','108'],['पुलिस','100'],['फ़ायर','101'],['महिला हेल्पलाइन','1091'],['चाइल्ड हेल्पलाइन','1098'],['मेला कंट्रोल रूम (नमूना)','0734-XXXXXXX']],
+  call:'कॉल', telNote:'अगर कॉल बटन काम न करे तो नंबर कॉपी करके डायल करें।',
+  stayMsg:'नमस्ते! मुझे सिंहस्थ 2028 के लिए घाट के पास पारिवारिक ठहराव चाहिए।', kitMsg:'स्नान किट: धूप, कलश, रोली, शिप्रा-जल बोतल और स्नान तिथि गाइड। (डेमो)',
+ },
+ en:{
+  tag:'Simhastha 2028 · Ujjain pilgrim helper', presented:'Presented by', sponsorBtn:'Become a sponsor',
+  tHome:'Home', tMap:'Map', tLost:'Lost & found', tGuide:'Guide',
+  daysTo:'Simhastha 2028 begins in', days:'days', melaDates:'27 March – 27 May 2028 · Ujjain, on the Shipra',
+  melaOn:'Simhastha is on', nextSnan:'Next Shahi Snan', inDays:'days to go', today:'Today',
+  iamnear:'I am near', nearest:'Nearest to you',
+  toilet:'Toilets', water:'Drinking water', med:'Medical', lost:'Lost & found desk', police:'Police',
+  ghat:'Ghats', temple:'Temples', park:'Parking', transit:'Rail / bus',
+  walk:'min walk', crowdNow:'Crowd at the ghats', simulated:'Demo · simulated',
+  crowdAt:h=>`Estimate for ${h} · drag the slider to change time`, snanDay:'Shahi Snan day',
+  lv:['Low','Moderate','High','Very high'],
+  adviceGo:(a,b,d)=>`<b>${a}</b> is very crowded. Try <b>${b}</b> instead: ${d} from you, much lighter crowd.`,
+  adviceOk:a=>`<b>${a}</b> is manageable right now. Go early.`,
+  hoursTitle:z=>`${z} · today's estimate`, best:(t)=>`Best time to bathe: <b>${t}</b>`,
+  stayEyebrow:'From us', stayTitle:'Verified family stays near the ghats',
+  stayBody:'Checked homes and a premium camp within walking distance of Ram Ghat and Mahakal. A deposit locks your room.',
+  stayCta:'Book on WhatsApp', kitCta:'See the snan kit',
+  disclaimer:'Demo build. All places, crowd levels and desks are sample data and must be verified with the Mela administration before launch. This is not the official Simhastha app.',
+  mapTitle:'Ujjain map', placeholderData:'Sample data', all:'All',
+  listNear:(c)=>`${c} · by distance`, directions:'Directions', setNear:'I am here',
+  you:'You', km:'km', m:'m',
+  lostTitle:'Lost & found', segReport:'Report missing', segCard:'Safety card', segFound:'Found someone',
+  reportIntro:'Stay calm. Most separated pilgrims are found within 1–2 hours. Fill this in and we will point you to the nearest lost & found desk and draft an announcement.',
+  fName:'Name', fAge:'Age', fGender:'Gender', g:{f:'Female',m:'Male',o:'Other'}, fClothes:'Clothes / marks (colours, glasses, bag…)',
+  fWhere:'Last seen near', fWhen:'Time', fPhone:'Your mobile number',
+  submitReport:'Create report', fillExample:'Fill example', needName:'Please enter the name and your mobile number.',
+  refLbl:'Reference number', goTo:'Go here now', announce:'Announcement / WhatsApp message', copy:'Copy', copied:'Copied',
+  demoSend:'Demo: in the live app this report goes straight to the Mela lost & found control room and nearby volunteers.',
+  cardIntro:'For children and elders. Fill it in, take a screenshot and set it as their lock screen, or print it for a pocket. Details stay on this phone only.',
+  cName:'Name', cPhone1:'Family number 1', cPhone2:'Family number 2', cStay:'Staying at', cMeet:'If we get separated, meet at',
+  cardHow:'Screenshot it and set it as the lock screen.', idBand:'If I am lost', idCall:'Call', idStay:'Staying at', idMeet:'Meeting point',
+  idFoot:'Please take me to the nearest police post or lost & found desk · Emergency 112',
+  foundTitle:'Found someone who is lost?',
+  foundSteps:['Stay with them and keep them calm. Do not leave them alone in the crowd.','Look for a safety card in their pocket or on their phone, and call the family.','If you cannot reach anyone, take them to the nearest lost & found desk or police post.','For a child, also call the Childline on 1098.'],
+  nearestKendra:'Nearest lost & found desks',
+  guideTitle:'Pilgrim guide', calTitle:'Shahi Snan calendar (expected)', calNote:'Dates follow published estimates. Confirm final dates against the official panchang.',
+  calStart:'Mela begins', calEnd:'Mela ends', calSnan:'Shahi Snan',
+  gCrowd:'Crowd safety', gHeat:'Beat the heat', gSnan:'Snan rules', gCarry:'What to carry',
+  crowdTips:['Agree on a meeting point with your family first, such as a numbered pole at a ghat.','Vehicles are stopped on snan days; be ready to walk 3–5 km.','Never stop on bridges or in narrow lanes. If you see pushing, move to the side.','Tie a name-and-number band on children’s wrists, or keep a safety card in their pocket.'],
+  heatTips:['April–May temperatures cross 40°C. Bathe before 10 am.','Drink water every hour and carry ORS.','Cover your head with a gamchha or cap. If you feel dizzy, sit in the shade and go to the nearest medical camp.'],
+  snanTips:['Bathe only inside the safety barrier at the ghat; do not go into deep water.','Keep soap and shampoo out of the Shipra.','Leave the ghat soon after your dip so the next pilgrims can come in.'],
+  carryTips:['ID card and a photocopy','Fully charged phone and a power bank','Water bottle, ORS, gamchha','Regular medicines and prescription','Some cash, since the network can be slow'],
+  partnerEyebrow:'For sponsors and the administration', partnerTitle:'Your name in front of crores of pilgrims',
+  partnerPoints:['“Presented by” banner on every screen, plus branding on water points','One channel for crowd diversion and lost & found alerts for the administration','Hindi first; Gujarati and Marathi can be added'],
+  sponsorTry:'Preview your brand',
+  spModalTitle:'Sponsor preview', spModalBody:'Enter a name and colour and the banner changes right away. Only this phone sees it.',
+  spNameLbl:'Brand name', spColorLbl:'Brand colour', spApply:'Apply', spReset:'Remove', close:'Close', applied:'Banner updated',
+  sponsoredBy:n=>`Courtesy of ${n}`,
+  sosCall:'Emergency: call', sosSub:'Police · Ambulance · Fire on one number', sosNearest:'Nearest help',
+  numList:[['Unified emergency','112'],['Ambulance','108'],['Police','100'],['Fire','101'],['Women helpline','1091'],['Childline','1098'],['Mela control room (sample)','0734-XXXXXXX']],
+  call:'Call', telNote:'If the call button does nothing, copy the number and dial it.',
+  stayMsg:'Hello! I want a family stay near the ghats for Simhastha 2028.', kitMsg:'Snan kit: dhoop, kalash, roli, a Shipra-jal bottle and a snan-date guide. (demo)',
+ }
+};
+let lang = store.get('lang','hi');
+const t = (k, ...a) => { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+
+/* ---------- places (approximate coordinates, sample data) ---------- */
+const CATS = {
+  ghat:{c:'--c-ghat'}, temple:{c:'--c-temple'}, toilet:{c:'--c-toilet'}, water:{c:'--c-water'},
+  med:{c:'--c-med'}, police:{c:'--c-police'}, lost:{c:'--c-lost'}, park:{c:'--c-park'}, transit:{c:'--c-transit'}
+};
+const P = [
+ ['g1','ghat','Ram Ghat','राम घाट',23.1823,75.7652,'z1'],
+ ['g2','ghat','Narsingh Ghat','नरसिंह घाट',23.1797,75.7642,'z1'],
+ ['g3','ghat','Datta Akhara Ghat','दत्त अखाड़ा घाट',23.1840,75.7626,'z1'],
+ ['g4','ghat','Gau Ghat','गऊ घाट',23.1712,75.7626,'z2'],
+ ['g5','ghat','Triveni Ghat','त्रिवेणी घाट',23.1530,75.7585,'z3'],
+ ['g6','ghat','Siddhavat Ghat','सिद्धवट घाट',23.2175,75.7700,'z4'],
+ ['g7','ghat','Mangalnath Ghat','मंगलनाथ घाट',23.2236,75.7792,'z5'],
+ ['tp1','temple','Mahakaleshwar','महाकालेश्वर मंदिर',23.1828,75.7683,'z1'],
+ ['tp2','temple','Harsiddhi Temple','हरसिद्धि मंदिर',23.1808,75.7671,'z1'],
+ ['tp3','temple','Kal Bhairav Temple','काल भैरव मंदिर',23.2095,75.7712,'z4'],
+ ['tp4','temple','Mangalnath Temple','मंगलनाथ मंदिर',23.2252,75.7808,'z5'],
+ ['tr1','transit','Ujjain Junction','उज्जैन जंक्शन',23.1768,75.7862],
+ ['tr2','transit','Nanakheda Bus Stand','नानाखेड़ा बस स्टैंड',23.1572,75.7872],
+ ['t1','toilet','Ram Ghat Block A','राम घाट ब्लॉक A',23.1832,75.7664],
+ ['t2','toilet','Narsingh Ghat Block','नरसिंह घाट ब्लॉक',23.1788,75.7656],
+ ['t3','toilet','Mahakal Lok Block','महाकाल लोक ब्लॉक',23.1846,75.7697],
+ ['t4','toilet','Gau Ghat Block','गऊ घाट ब्लॉक',23.1704,75.7640],
+ ['t5','toilet','Triveni Block','त्रिवेणी ब्लॉक',23.1541,75.7602],
+ ['t6','toilet','Siddhavat Block','सिद्धवट ब्लॉक',23.2165,75.7714],
+ ['t7','toilet','Mangalnath Block','मंगलनाथ ब्लॉक',23.2224,75.7812],
+ ['t8','toilet','Datta Akhara Block','दत्त अखाड़ा ब्लॉक',23.1852,75.7614],
+ ['w1','water','Ram Ghat Pyau','राम घाट प्याऊ',23.1814,75.7664,null,1],
+ ['w2','water','Harsiddhi Pyau','हरसिद्धि प्याऊ',23.1800,75.7684,null,1],
+ ['w3','water','Mahakal Gate 4 Pyau','महाकाल गेट 4 प्याऊ',23.1838,75.7704,null,1],
+ ['w4','water','Gau Ghat Pyau','गऊ घाट प्याऊ',23.1722,75.7643],
+ ['w5','water','Triveni Pyau','त्रिवेणी प्याऊ',23.1522,75.7600],
+ ['w6','water','Kal Bhairav Pyau','काल भैरव प्याऊ',23.2086,75.7724],
+ ['w7','water','Station Road Pyau','स्टेशन रोड प्याऊ',23.1778,75.7840,null,1],
+ ['w8','water','Mangalnath Pyau','मंगलनाथ प्याऊ',23.2242,75.7784],
+ ['m1','med','Mela Hospital (camp)','मेला अस्पताल (शिविर)',23.1872,75.7722],
+ ['m2','med','Ram Ghat First Aid','राम घाट प्राथमिक उपचार',23.1818,75.7680],
+ ['m3','med','Triveni Medical Camp','त्रिवेणी चिकित्सा शिविर',23.1548,75.7616],
+ ['m4','med','Mangalnath Medical Camp','मंगलनाथ चिकित्सा शिविर',23.2214,75.7824],
+ ['m5','med','Kal Bhairav First Aid','काल भैरव प्राथमिक उपचार',23.2104,75.7728],
+ ['pl1','police','Ram Ghat Police Post','राम घाट पुलिस चौकी',23.1830,75.7676],
+ ['pl2','police','Mahakal Police Station','महाकाल थाना',23.1858,75.7682],
+ ['pl3','police','Triveni Police Post','त्रिवेणी पुलिस चौकी',23.1536,75.7622],
+ ['pl4','police','Mangalnath Police Post','मंगलनाथ पुलिस चौकी',23.2230,75.7826],
+ ['pl5','police','Station Police Post','स्टेशन पुलिस चौकी',23.1760,75.7852],
+ ['l1','lost','Ram Ghat Khoya-Paya Kendra','राम घाट खोया-पाया केंद्र',23.1816,75.7672],
+ ['l2','lost','Mahakal Khoya-Paya Kendra','महाकाल खोया-पाया केंद्र',23.1847,75.7712],
+ ['l3','lost','Triveni Khoya-Paya Kendra','त्रिवेणी खोया-पाया केंद्र',23.1552,75.7600],
+ ['l4','lost','Mangalnath Khoya-Paya Kendra','मंगलनाथ खोया-पाया केंद्र',23.2218,75.7804],
+ ['l5','lost','Kal Bhairav Khoya-Paya Kendra','काल भैरव खोया-पाया केंद्र',23.2080,75.7708],
+ ['pk1','park','Kartik Mela Ground Parking','कार्तिक मेला मैदान पार्किंग',23.1690,75.7712],
+ ['pk2','park','Triveni Parking','त्रिवेणी पार्किंग',23.1490,75.7650],
+ ['pk3','park','Nanakheda Parking','नानाखेड़ा पार्किंग',23.1594,75.7846],
+ ['pk4','park','Mangalnath Parking','मंगलनाथ पार्किंग',23.2272,75.7852],
+].map(([id,cat,en,hi,lat,lng,zone,sp]) => ({id,cat,en,hi,lat,lng,zone,sp:!!sp}));
+const byId = Object.fromEntries(P.map(p => [p.id,p]));
+const nm = p => lang === 'hi' ? p.hi : p.en;
+
+const ZONES = [
+  {id:'z1', en:'Ram Ghat · Mahakal', hi:'राम घाट · महाकाल', ghat:'g1', base:.78},
+  {id:'z2', en:'Gau Ghat', hi:'गऊ घाट', ghat:'g4', base:.5},
+  {id:'z3', en:'Triveni Ghat', hi:'त्रिवेणी घाट', ghat:'g5', base:.36},
+  {id:'z4', en:'Siddhavat · Kal Bhairav', hi:'सिद्धवट · काल भैरव', ghat:'g6', base:.46},
+  {id:'z5', en:'Mangalnath Ghat', hi:'मंगलनाथ घाट', ghat:'g7', base:.4},
+];
+const SNANS = ['2028-04-22','2028-05-06','2028-05-09','2028-05-21'];
+const MELA_START = '2028-03-27', MELA_END = '2028-05-27';
+
+/* ---------- geo ---------- */
+const B = {lat0:23.2330, lat1:23.1440, lng0:75.7470, lng1:75.7960};
+const W = 360, H = 520;
+const xy = (lat,lng) => [ (lng-B.lng0)/(B.lng1-B.lng0)*W, (B.lat0-lat)/(B.lat0-B.lat1)*H ];
+function dist(a,b){ const R=6371000, r=Math.PI/180;
+  const dLat=(b.lat-a.lat)*r, dLng=(b.lng-a.lng)*r;
+  const s=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s)); }
+const fmtD = m => m < 950 ? `${Math.round(m/10)*10} ${t('m')}` : `${(m/1000).toFixed(1)} ${t('km')}`;
+const walkMin = m => Math.max(2, Math.round(m*1.3/55)); /* crowd walking ~55 m/min, path factor 1.3 */
+const dirUrl = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
+const NEAR_CHOICES = ['g1','g2','g3','g4','g5','g6','g7','tp1','tp3','tr1','tr2','pk1'];
+let nearId = store.get('near','g1'); if (!byId[nearId]) nearId = 'g1';
+const me = () => byId[nearId];
+const nearestOf = (cat, from = me(), n = 99) => P.filter(p => p.cat === cat).map(p => ({p, d:dist(from,p)})).sort((a,b) => a.d-b.d).slice(0,n);
+
+/* ---------- icons ---------- */
+const GLYPH = {
+  ghat:'<path d="M-5 3h10M-4 0h8M-3 -3h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
+  temple:'<path d="M0 -5l4 6H-4z M-4 1h8v4h-8z" fill="#fff"/>',
+  toilet:'<text x="0" y="2.6" text-anchor="middle" font-size="6.5" font-weight="800" fill="#fff" font-family="Mukta,sans-serif">WC</text>',
+  water:'<path d="M0 -5c2.5 3 3.8 5 3.8 6.7A3.8 3.8 0 0 1-3.8 1.7C-3.8 0 -2.5-2 0-5z" fill="#fff"/>',
+  med:'<path d="M-1.5 -5h3v3.5H5v3H1.5V5h-3V1.5H-5v-3h3.5z" fill="#fff"/>',
+  police:'<path d="M0 -5l4.5 1.6v3.2C4.5 2.6 2.4 4.4 0 5.2-2.4 4.4-4.5 2.6-4.5-.2v-3.2z" fill="#fff"/>',
+  lost:'<text x="0" y="3.4" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff" font-family="Mukta,sans-serif">?</text>',
+  park:'<text x="0" y="3.4" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Mukta,sans-serif">P</text>',
+  transit:'<path d="M-3.5 -5h7a1 1 0 0 1 1 1v6h-9v-6a1 1 0 0 1 1-1zM-2.5 4l-1 1.5M2.5 4l1 1.5" fill="#fff" stroke="#fff" stroke-width="1"/>'
+};
+const iconSvg = (cat, size=22) => `<svg width="${size}" height="${size}" viewBox="-7 -7 14 14" aria-hidden="true">${GLYPH[cat]}</svg>`;
+const cssVar = v => `var(${v})`;
+
+/* ---------- crowd model (simulated) ---------- */
+function isSnan(d){ const s = d.toISOString().slice(0,10); return SNANS.includes(s); }
+function hourCurve(h){ /* dawn bathing peak + evening aarti bump */
+  const a = Math.exp(-((h-6.5)**2)/5), b = .55*Math.exp(-((h-19)**2)/2.5), c = .25;
+  return Math.min(1, c + .75*a + b*.6); }
+function crowd(zone, h, snan){ const j = ((zone.id.charCodeAt(1)*7 + h*13) % 10)/100;
+  return Math.min(1, zone.base*hourCurve(h)*(snan?1.35:1) + j + (snan?.12:0)); }
+const level = v => v < .35 ? 0 : v < .55 ? 1 : v < .75 ? 2 : 3;
+
+/* ---------- state ---------- */
+const now = new Date();
+let hour = 7; /* opens on the dawn snan rush, the moment the tool matters most */
+let filter = store.get('filter','all');
+let selected = null;
+let seg = 'report';
+
+/* ---------- render: chrome ---------- */
+function applyLang(){
+  document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
+  document.getElementById('lang-hi').setAttribute('aria-pressed', lang==='hi');
+  document.getElementById('lang-en').setAttribute('aria-pressed', lang==='en');
+  document.getElementById('brandName').textContent = lang === 'hi' ? 'शिप्रा साथी' : 'Shipra Saathi';
+  document.getElementById('brandTag').textContent = t('tag');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-list]').forEach(ul => { ul.innerHTML = t(ul.dataset.list).map(s => `<li><i></i><span>${s}</span></li>`).join(''); });
+  const g = document.getElementById('lf-gender'); [...g.options].forEach(o => o.textContent = t('g')[o.value]);
+  renderAll();
+}
+function renderAll(){ document.getElementById('stayBtn').href = 'https://wa.me/?text=' + encodeURIComponent(t('stayMsg')); renderSponsor(); renderHero(); renderNear(); renderTiles(); renderCrowd(); renderChips(); renderMap(); renderList(); renderDetail(); renderLostSelects(); renderCard(); renderFound(); renderCal(); renderSOS(); }
+
+/* ---------- sponsor ---------- */
+const SWATCHES = ['#3644A3','#C42B2B','#1F7A4D','#E38A06','#7B2FA0','#0F6E8C','#222222'];
+let sponsor = store.get('sponsor', null);
+function renderSponsor(){
+  const name = sponsor?.name || 'Your Brand';
+  document.getElementById('spName').textContent = name;
+  const initials = name.split(/\s+/).filter(Boolean).slice(0,2).map(w => [...w][0]).join('').toUpperCase() || 'YB';
+  const logo = document.getElementById('spLogo'); logo.textContent = initials;
+  document.documentElement.style.setProperty('--sponsor', sponsor?.color || '');
+  if (!sponsor?.color) document.documentElement.style.removeProperty('--sponsor');
+}
+function openSponsor(){
+  const m = document.getElementById('spModal'); m.hidden = false;
+  document.getElementById('sp-name').value = sponsor?.name || '';
+  let chosen = sponsor?.color || SWATCHES[0];
+  const sw = document.getElementById('swatches');
+  const draw = () => sw.innerHTML = SWATCHES.map(c => `<button type="button" aria-label="${c}" aria-pressed="${c===chosen}" data-c="${c}" style="background:${c}"></button>`).join('');
+  draw();
+  sw.onclick = e => { const b = e.target.closest('button'); if (b){ chosen = b.dataset.c; draw(); } };
+  document.getElementById('spForm').onsubmit = e => { e.preventDefault();
+    const n = document.getElementById('sp-name').value.trim();
+    sponsor = {name: n || 'Your Brand', color: chosen}; store.set('sponsor', sponsor);
+    m.hidden = true; renderAll(); toast(t('applied')); };
+  document.getElementById('spReset').onclick = () => { sponsor = null; store.set('sponsor', null); m.hidden = true; renderAll(); };
+  document.getElementById('spClose').onclick = () => { m.hidden = true; };
+  setTimeout(() => document.getElementById('sp-name').focus(), 30);
+}
+document.getElementById('spEdit').onclick = openSponsor;
+document.getElementById('spEdit2').onclick = openSponsor;
+document.getElementById('spModal').addEventListener('click', e => { if (e.target.id === 'spModal') e.currentTarget.hidden = true; });
+
+/* ---------- home ---------- */
+const dayMs = 864e5;
+const ymd = d => new Date(d + 'T12:00:00+05:30');
+function fmtDate(s, opts = {day:'numeric', month:'short'}){ return ymd(s).toLocaleDateString(lang==='hi'?'hi-IN':'en-IN', opts); }
+function renderHero(){
+  const start = ymd(MELA_START), end = ymd(MELA_END);
+  const eb = document.getElementById('heroEyebrow'), big = document.getElementById('heroBig'), sub = document.getElementById('heroSub');
+  const nextS = SNANS.find(s => ymd(s).getTime() + dayMs > now.getTime());
+  if (now < start){
+    const d = Math.ceil((start - now)/dayMs);
+    eb.textContent = t('daysTo'); big.innerHTML = `${d.toLocaleString(lang==='hi'?'hi-IN':'en-IN')}<span>${t('days')}</span>`;
+  } else if (now <= end && nextS){
+    const d = Math.max(0, Math.ceil((ymd(nextS) - now)/dayMs));
+    eb.textContent = t('nextSnan'); big.innerHTML = d === 0 ? t('today') : `${d}<span>${t('inDays')}</span>`;
+  } else { eb.textContent = t('melaOn'); big.textContent = '2028'; }
+  sub.textContent = t('melaDates');
+  document.getElementById('snans').innerHTML = SNANS.map(s => `<div class="${s===nextS?'next':''}"><b>${fmtDate(s,{day:'numeric'})}</b>${fmtDate(s,{month:'short'})}</div>`).join('');
+}
+function renderNear(){
+  const opts = NEAR_CHOICES.map(id => `<option value="${id}" ${id===nearId?'selected':''}>${nm(byId[id])}</option>`).join('');
+  document.getElementById('nearSel').innerHTML = opts;
+}
+document.getElementById('nearSel').onchange = e => setNear(e.target.value);
+function setNear(id){ nearId = id; store.set('near', id); renderAll(); }
+
+function renderTiles(){
+  const cats = ['toilet','water','med','lost'];
+  document.getElementById('tiles').innerHTML = cats.map(c => { const n = nearestOf(c, me(), 1)[0];
+    return `<button class="tile" type="button" data-go="${n.p.id}"><span class="ic" style="background:${cssVar(CATS[c].c)}">${iconSvg(c,24)}</span><b>${t(c)}</b><span>${fmtD(n.d)} · ${walkMin(n.d)} ${t('walk')}</span></button>`; }).join('');
+}
+document.getElementById('tiles').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return;
+  const p = byId[b.dataset.go]; filter = p.cat; store.set('filter', filter); selected = p.id; go('map'); renderAll(); };
+
+function renderCrowd(){
+  const snan = isSnan(now);
+  const hh = `${String(hour).padStart(2,'0')}:00`;
+  document.getElementById('hourSlider').value = hour;
+  document.getElementById('crowdTime').textContent = t('crowdAt', hh) + (snan ? ` · ${t('snanDay')}` : '');
+  const rows = ZONES.map(z => ({z, v:crowd(z, hour, snan)}));
+  document.getElementById('zones').innerHTML = rows.map(({z,v}) => { const L = level(v);
+    const col = ['var(--ok)','var(--warn)','var(--danger)','var(--danger)'][L];
+    return `<div class="zone"><b>${lang==='hi'?z.hi:z.en}</b><span class="pill lv${L}">${t('lv')[L]}</span><span class="bar"><i style="width:${Math.round(v*100)}%;background:${col}"></i></span></div>`; }).join('');
+  /* advice based on the zone nearest the user */
+  const mine = ZONES.map(z => ({z, d:dist(me(), byId[z.ghat])})).sort((a,b)=>a.d-b.d)[0].z;
+  const mv = crowd(mine, hour, snan);
+  const adv = document.getElementById('advice');
+  if (level(mv) >= 2){
+    const alt = rows.filter(r => r.z !== mine).map(r => ({...r, d:dist(me(), byId[r.z.ghat])}))
+      .sort((a,b) => (a.v + a.d/9000) - (b.v + b.d/9000))[0];
+    adv.innerHTML = t('adviceGo', lang==='hi'?mine.hi:mine.en, nm(byId[alt.z.ghat]), fmtD(alt.d));
+  } else adv.innerHTML = t('adviceOk', lang==='hi'?mine.hi:mine.en);
+  /* hourly bars for that zone */
+  const hs = []; for (let h=4; h<=20; h++) hs.push({h, v:crowd(mine,h,snan)});
+  const best = hs.filter(x => x.h <= 10).sort((a,b)=>a.v-b.v)[0];
+  document.getElementById('hoursTitle').textContent = t('hoursTitle', lang==='hi'?mine.hi:mine.en);
+  document.getElementById('hours').innerHTML = hs.map(x => `<i class="${x.h===hour?'now':x.h===best.h?'best':''}" style="height:${Math.max(8,Math.round(x.v*100))}%"></i>`).join('');
+  document.getElementById('bestTime').innerHTML = t('best', `${String(best.h).padStart(2,'0')}:00–${String(best.h+1).padStart(2,'0')}:00`);
+}
+document.getElementById('hourSlider').oninput = e => { hour = +e.target.value; renderCrowd(); renderMap(); };
+
+
+
+document.getElementById('kitBtn').onclick = () => { toast(t('kitMsg')); };
+
+/* ---------- map ---------- */
+const FILTERS = ['all','ghat','toilet','water','med','lost','police','temple','park','transit'];
+function renderChips(){
+  document.getElementById('chips').innerHTML = FILTERS.map(f => `<button type="button" class="chip" data-f="${f}" aria-pressed="${f===filter}">${f==='all'?'':`<i style="background:${cssVar(CATS[f].c)}"></i>`}${t(f)}</button>`).join('');
+}
+document.getElementById('chips').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return;
+  filter = b.dataset.f; store.set('filter', filter); selected = null; renderChips(); renderMap(); renderList(); renderDetail(); };
+
+const RIVER = [[23.1440,75.7562],[23.1530,75.7574],[23.1620,75.7598],[23.1712,75.7614],[23.1797,75.7632],[23.1840,75.7638],[23.1920,75.7630],[23.2010,75.7652],[23.2100,75.7680],[23.2175,75.7690],[23.2228,75.7730],[23.2246,75.7780],[23.2262,75.7840],[23.2330,75.7900]];
+const ROADS = [
+  [[23.1768,75.7862],[23.1800,75.7780],[23.1828,75.7700]],
+  [[23.1828,75.7700],[23.1980,75.7712],[23.2095,75.7712],[23.2236,75.7800]],
+  [[23.1440,75.7880],[23.1572,75.7872],[23.1700,75.7840],[23.1768,75.7862]],
+  [[23.1530,75.7600],[23.1600,75.7720],[23.1690,75.7712],[23.1800,75.7700]],
+];
+let vb = {x:0,y:0,w:W,h:H};
+{ const [x,y] = xy(23.1823,75.7652); const w = W/1.7, h = w*H/W; vb = {x:x-w/2, y:y-h/2, w, h}; }
+const path = pts => pts.map((p,i) => { const [x,y] = xy(...p); return `${i?'L':'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join(' ');
+function renderMap(){
+  const svg = document.getElementById('map');
+  const snan = isSnan(now);
+  const show = p => filter === 'all' ? ['ghat','temple','lost','med','transit'].includes(p.cat) || p.id === selected : p.cat === filter || (p.cat==='ghat' && filter!=='all');
+  const [mx,my] = xy(me().lat, me().lng);
+  let s = `<rect x="-400" y="-400" width="${W+800}" height="${H+800}" fill="var(--land)"/>`;
+  s += ROADS.map(r => `<path d="${path(r)}" stroke="var(--road)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  /* crowd heat around each zone's ghat */
+  s += ZONES.map(z => { const g = byId[z.ghat]; const [x,y] = xy(g.lat,g.lng); const L = level(crowd(z,hour,snan));
+    const col = ['var(--ok)','var(--warn)','var(--danger)','var(--danger)'][L];
+    return `<circle cx="${x}" cy="${y}" r="${18+L*7}" fill="${col}" opacity="${.12+L*.05}"/>`; }).join('');
+  s += `<path d="${path(RIVER)}" stroke="var(--river-soft)" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  s += `<path d="${path(RIVER)}" stroke="var(--river)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>`;
+  { const [x,y] = xy(23.1650,75.7560); s += `<text x="${x}" y="${y}" font-size="11" font-style="italic" fill="var(--river)" font-family="Mukta,sans-serif" transform="rotate(-78 ${x} ${y})">${lang==='hi'?'शिप्रा नदी':'Shipra river'}</text>`; }
+  const vis = P.filter(show);
+  s += vis.map(p => { const [x,y] = xy(p.lat,p.lng); const sel = p.id === selected;
+    const r = p.cat==='ghat'||p.cat==='temple' ? 8.5 : 7.5;
+    const label = (p.cat==='ghat' || p.cat==='temple' || sel || filter!=='all') && (p.cat==='ghat' || filter===p.cat || sel)
+      ? `<text x="${x+r+3}" y="${y+3.5}" font-size="9.5" font-weight="700" fill="var(--ink)" stroke="var(--land)" stroke-width="3" paint-order="stroke" font-family="Mukta,sans-serif">${nm(p)}</text>` : '';
+    return `<g class="pin" data-id="${p.id}" tabindex="0" role="button" aria-label="${nm(p)}">
+      <circle class="halo" cx="${x}" cy="${y}" r="${r+ (sel?4:2)}" fill="var(--surface)" stroke="${sel?'var(--accent)':'none'}" stroke-width="2.5"/>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${cssVar(CATS[p.cat].c)}"/>
+      <g transform="translate(${x} ${y}) scale(${r/7})">${GLYPH[p.cat]}</g>${label}</g>`; }).join('');
+  s += `<circle class="me-pulse" cx="${mx}" cy="${my}" r="7" fill="var(--accent)"/><circle cx="${mx}" cy="${my}" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.5"/>`;
+  s += `<text x="${mx}" y="${my-11}" text-anchor="middle" font-size="9" font-weight="800" fill="var(--accent-ink)" stroke="var(--land)" stroke-width="3" paint-order="stroke" font-family="Mukta,sans-serif">${t('you')}</text>`;
+  svg.innerHTML = s;
+  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  document.getElementById('mapLegend').textContent = `${t('crowdNow')} · ${String(hour).padStart(2,'0')}:00`;
+}
+const mapEl = document.getElementById('map');
+mapEl.addEventListener('click', e => { if (moved) return; const g = e.target.closest('.pin'); if (!g) return; selected = g.dataset.id; renderMap(); renderDetail(); document.getElementById('detail').scrollIntoView({behavior:'smooth', block:'nearest'}); });
+mapEl.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const g = e.target.closest('.pin'); if (!g) return; e.preventDefault(); selected = g.dataset.id; renderMap(); renderDetail(); });
+function zoom(f, cx = vb.x+vb.w/2, cy = vb.y+vb.h/2){
+  const w = Math.min(W*1.2, Math.max(W/5, vb.w*f)), h = w*H/W;
+  vb = {x: cx-(cx-vb.x)*(w/vb.w), y: cy-(cy-vb.y)*(h/vb.h), w, h}; renderMap(); }
+function centerOn(p, w = W/2.2){ const [x,y] = xy(p.lat,p.lng); const h = w*H/W; vb = {x:x-w/2, y:y-h/2, w, h}; renderMap(); }
+document.getElementById('zin').onclick = () => zoom(.7);
+document.getElementById('zout').onclick = () => zoom(1/.7);
+document.getElementById('zme').onclick = () => centerOn(me());
+/* drag to pan, pinch to zoom */
+const pts = new Map(); let moved = false, last = null, pinch0 = null;
+mapEl.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); moved = false; last = {x:e.clientX,y:e.clientY};
+  if (pts.size === 2){ const [a,b] = [...pts.values()]; pinch0 = {d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY), w:vb.w}; } });
+mapEl.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+  const rect = mapEl.getBoundingClientRect(); const k = vb.w/rect.width;
+  if (pts.size === 2 && pinch0){ const [a,b] = [...pts.values()]; const d = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    zoom((pinch0.w*pinch0.d/d)/vb.w); moved = true; return; }
+  const dx = e.clientX-last.x, dy = e.clientY-last.y; if (Math.abs(dx)+Math.abs(dy) > 4) moved = true;
+  if (moved){ if (!mapEl.hasPointerCapture(e.pointerId)) mapEl.setPointerCapture(e.pointerId); vb.x -= dx*k; vb.y -= dy*k; last = {x:e.clientX,y:e.clientY}; mapEl.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); } });
+const endPtr = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = null; setTimeout(() => moved = false, 0); };
+mapEl.addEventListener('pointerup', endPtr); mapEl.addEventListener('pointercancel', endPtr);
+mapEl.addEventListener('wheel', e => { e.preventDefault(); const r = mapEl.getBoundingClientRect();
+  zoom(e.deltaY > 0 ? 1.15 : 1/1.15, vb.x + (e.clientX-r.left)/r.width*vb.w, vb.y + (e.clientY-r.top)/r.height*vb.h); }, {passive:false});
+
+function itemRow(p, d){ return `<button class="item" type="button" data-sel="${p.id}"><span class="dot" style="background:${cssVar(CATS[p.cat].c)}">${iconSvg(p.cat,20)}</span><span><b>${nm(p)}</b><small>${t(p.cat)}${p.sp && sponsor ? ' · '+t('sponsoredBy', sponsor.name) : ''}</small></span><span class="d">${fmtD(d)}<small>${walkMin(d)} ${t('walk')}</small></span></button>`; }
+function renderList(){
+  const cat = filter === 'all' ? null : filter;
+  const rows = (cat ? nearestOf(cat) : P.filter(p => ['toilet','water','med','lost'].includes(p.cat)).map(p => ({p, d:dist(me(),p)})).sort((a,b)=>a.d-b.d).slice(0,8));
+  document.getElementById('listTitle').textContent = t('listNear', cat ? t(cat) : t('nearest'));
+  document.getElementById('placeList').innerHTML = rows.map(r => itemRow(r.p, r.d)).join('');
+}
+document.getElementById('placeList').onclick = e => { const b = e.target.closest('[data-sel]'); if (!b) return; selected = b.dataset.sel; centerOn(byId[selected], W/2); renderDetail(); window.scrollTo({top:0, behavior:'smooth'}); };
+function renderDetail(){
+  const el = document.getElementById('detail'); const p = selected && byId[selected];
+  if (!p){ el.hidden = true; return; }
+  el.hidden = false; const d = dist(me(), p);
+  el.innerHTML = `<div class="row">
+    <span style="width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:${cssVar(CATS[p.cat].c)}">${iconSvg(p.cat,26)}</span>
+    <div style="min-width:0;flex:1"><div class="h2">${nm(p)}</div><div class="small muted">${t(p.cat)} · ${fmtD(d)} · ${walkMin(d)} ${t('walk')}</div></div></div>
+    ${p.sp ? `<div class="small" style="color:var(--sponsor);font-weight:700">${t('sponsoredBy', sponsor?.name || 'Your Brand')}</div>` : ''}
+    <div class="row" style="flex-wrap:wrap"><a class="btn primary" href="${dirUrl(p)}" target="_blank" rel="noopener">${t('directions')}</a>
+    ${NEAR_CHOICES.includes(p.id) && p.id !== nearId ? `<button class="btn" type="button" id="setHere">${t('setNear')}</button>` : ''}</div>`;
+  const sh = document.getElementById('setHere'); if (sh) sh.onclick = () => setNear(p.id);
+}
+
+/* ---------- lost & found ---------- */
+document.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { seg = b.dataset.seg;
+  document.querySelectorAll('[data-seg]').forEach(x => x.setAttribute('aria-pressed', x.dataset.seg === seg));
+  ['report','card','found'].forEach(s => document.getElementById('seg-'+s).hidden = s !== seg); });
+function renderLostSelects(){
+  const o = NEAR_CHOICES.map(id => `<option value="${id}">${nm(byId[id])}</option>`).join('');
+  const w = document.getElementById('lf-where'), v = w.value || nearId; w.innerHTML = o; w.value = v;
+  const mt = document.getElementById('cf-meet'), mv = mt.value || store.get('card',{}).meet || 'l1';
+  mt.innerHTML = P.filter(p => p.cat==='lost' || p.cat==='police').map(p => `<option value="${p.id}">${nm(p)}</option>`).join(''); mt.value = mv;
+}
+document.getElementById('fillEx').onclick = () => {
+  const ex = lang==='hi' ? {n:'सावित्री देवी', c:'पीली साड़ी, हरा थैला, चश्मा'} : {n:'Savitri Devi', c:'Yellow sari, green bag, glasses'};
+  document.getElementById('lf-name').value = ex.n; document.getElementById('lf-age').value = '68';
+  document.getElementById('lf-gender').value = 'f'; document.getElementById('lf-clothes').value = ex.c;
+  document.getElementById('lf-where').value = 'g1'; document.getElementById('lf-when').value = '06:30';
+  document.getElementById('lf-phone').value = '98XXXXXX10';
+};
+document.getElementById('lostForm').onsubmit = e => { e.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  const err = document.getElementById('formErr');
+  if (!v('lf-name') || !v('lf-phone')){ err.textContent = t('needName'); err.hidden = false; return; }
+  err.hidden = true;
+  const where = byId[v('lf-where')]; const k = nearestOf('lost', where, 1)[0];
+  const ref = 'SS-' + String(Date.now()).slice(-6);
+  const g = t('g')[v('lf-gender')];
+  const hi = `गुमशुदा सूचना ${ref}\n${v('lf-name')}${v('lf-age')?', उम्र '+v('lf-age'):''} (${T.hi.g[v('lf-gender')]})\nपहचान: ${v('lf-clothes')||'—'}\nआख़िरी बार: ${where.hi}${v('lf-when')?', '+v('lf-when')+' बजे':''}\nमिलने पर ${k.p.hi} पहुँचाएँ या ${v('lf-phone')} पर कॉल करें।`;
+  const en = `MISSING ${ref}\n${v('lf-name')}${v('lf-age')?', age '+v('lf-age'):''} (${T.en.g[v('lf-gender')]})\nWearing: ${v('lf-clothes')||'—'}\nLast seen: ${where.en}${v('lf-when')?' at '+v('lf-when'):''}\nIf found, bring to ${k.p.en} or call ${v('lf-phone')}.`;
+  const msg = hi + '\n\n' + en;
+  const r = document.getElementById('lostResult'); r.hidden = false;
+  r.innerHTML = `<div class="eyebrow">${t('refLbl')}</div><div class="ref">${ref}</div>
+    <div class="eyebrow" style="margin-top:12px">${t('goTo')}</div>
+    <div class="list">${itemRow(k.p, dist(me(), k.p))}</div>
+    <a class="btn primary block" href="${dirUrl(k.p)}" target="_blank" rel="noopener">${t('directions')}</a>
+    <div class="eyebrow" style="margin-top:14px">${t('announce')}</div>
+    <pre class="msg" id="annMsg"></pre>
+    <div class="row" style="margin-top:8px"><button class="btn" type="button" id="copyAnn">${t('copy')}</button></div>
+    <p class="small muted" style="margin:10px 0 0">${t('demoSend')}</p>`;
+  document.getElementById('annMsg').textContent = msg;
+  document.getElementById('copyAnn').onclick = () => copyText(msg, document.getElementById('annMsg'));
+  r.scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+const cardFields = ['cf-name','cf-p1','cf-p2','cf-stay','cf-meet'];
+function renderCard(){
+  const saved = store.get('card', null);
+  const ex = lang==='hi' ? {name:'आरव शर्मा (7 वर्ष)', p1:'98XXXXXX21', p2:'97XXXXXX44', stay:'श्री गणेश धर्मशाला, दत्त अखाड़ा रोड'} : {name:'Aarav Sharma (age 7)', p1:'98XXXXXX21', p2:'97XXXXXX44', stay:'Shri Ganesh Dharamshala, Datta Akhara Rd'};
+  const d = saved || ex;
+  ['name','p1','p2','stay'].forEach(k => { const el = document.getElementById('cf-'+k); if (document.activeElement !== el) el.value = d[k] || ''; });
+  const meet = byId[document.getElementById('cf-meet').value] || byId['l1'];
+  const c = document.getElementById('idcard');
+  const esc = s => String(s||'').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  c.innerHTML = `<div class="band"><span>${t('idBand')}</span><small>${lang==='hi'?'Shipra Saathi':'शिप्रा साथी'}</small></div>
+   <div class="body"><div class="who">${esc(d.name) || '—'}</div>
+   <dl><dt>${t('idCall')}</dt><dd>${esc(d.p1)}${d.p2?' · '+esc(d.p2):''}</dd><dt>${t('idStay')}</dt><dd>${esc(d.stay)||'—'}</dd><dt>${t('idMeet')}</dt><dd>${nm(meet)}</dd></dl>
+   <div class="foot">${t('idFoot')}</div></div>`;
+}
+document.getElementById('cardForm').addEventListener('input', () => {
+  store.set('card', {name:document.getElementById('cf-name').value, p1:document.getElementById('cf-p1').value, p2:document.getElementById('cf-p2').value, stay:document.getElementById('cf-stay').value, meet:document.getElementById('cf-meet').value});
+  renderCard(); });
+document.getElementById('cardForm').addEventListener('submit', e => e.preventDefault());
+
+function renderFound(){
+  document.getElementById('foundSteps').innerHTML = t('foundSteps').map(s => `<li><i></i><span>${s}</span></li>`).join('');
+  document.getElementById('kendraList').innerHTML = nearestOf('lost', me(), 3).map(r => itemRow(r.p, r.d)).join('');
+}
+document.getElementById('kendraList').onclick = e => { const b = e.target.closest('[data-sel]'); if (!b) return; selected = b.dataset.sel; filter = 'lost'; go('map'); renderAll(); centerOn(byId[selected], W/2); };
+
+/* ---------- guide ---------- */
+function renderCal(){
+  const rows = [[MELA_START, t('calStart')], ...SNANS.map((s,i) => [s, `${t('calSnan')} ${i+1}`]), [MELA_END, t('calEnd')]];
+  document.getElementById('calList').innerHTML = rows.map(([d,l]) => { const left = Math.ceil((ymd(d)-now)/dayMs);
+    return `<div class="item" style="grid-template-columns:auto 1fr auto"><span class="dot" style="background:${l.startsWith(t('calSnan'))?'var(--accent)':'var(--river)'};color:#fff;font-weight:800;font-size:.8rem">${ymd(d).getDate()}</span><span><b>${l}</b><small>${fmtDate(d,{weekday:'long', day:'numeric', month:'long', year:'numeric'})}</small></span><span class="d">${left>0?left:'—'}<small>${left>0?t('days'):''}</small></span></div>`; }).join('');
+}
+
+/* ---------- SOS ---------- */
+function renderSOS(){
+  document.getElementById('nums').innerHTML = t('numList').map(([l,n]) => `<div class="num"><span><b>${l}</b><span class="n">${n}</span></span>${/X/.test(n)?'<span></span>':`<a href="tel:${n}">${t('call')}</a>`}<button type="button" data-copy="${n}">${t('copy')}</button></div>`).join('');
+  const near = ['med','police','lost'].map(c => nearestOf(c, me(), 1)[0]);
+  document.getElementById('sosList').innerHTML = near.map(r => itemRow(r.p, r.d)).join('');
+}
+document.getElementById('nums').onclick = e => { const b = e.target.closest('[data-copy]'); if (b) copyText(b.dataset.copy); };
+document.getElementById('sosList').onclick = e => { const b = e.target.closest('[data-sel]'); if (!b) return; selected = b.dataset.sel; filter = byId[selected].cat; go('map'); renderAll(); centerOn(byId[selected], W/2); };
+
+/* ---------- utils ---------- */
+let toastT;
+function toast(msg){ const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2400); }
+function copyText(s, selEl){
+  const fallback = () => { if (selEl){ const r = document.createRange(); r.selectNodeContents(selEl); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } toast(s.length < 40 ? s : t('copy') + ' ↑'); };
+  try { navigator.clipboard.writeText(s).then(() => toast(t('copied')), fallback); } catch(e){ fallback(); }
+}
+
+/* ---------- tabs ---------- */
+const TABS = ['home','map','lost','guide','sos'];
+function go(tab){
+  if (!TABS.includes(tab)) tab = 'home';
+  TABS.forEach(x => document.getElementById('v-'+x).hidden = x !== tab);
+  document.querySelectorAll('[data-tab]').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+  store.set('tab', tab);
+  try { history.replaceState(null, '', '#'+tab); } catch(e){}
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
+document.getElementById('lang-hi').onclick = () => { lang = 'hi'; store.set('lang', lang); applyLang(); };
+document.getElementById('lang-en').onclick = () => { lang = 'en'; store.set('lang', lang); applyLang(); };
+
+applyLang();
+go((location.hash || '').slice(1) || store.get('tab','home'));
+})();
+</script>
+
+</body></html>

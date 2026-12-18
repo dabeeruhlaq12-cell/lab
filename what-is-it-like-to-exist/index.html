@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What is it like to exist?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap" rel="stylesheet">
+<style>
+:root{--bone:#e9e4da;--dim:#8f8a80;--faint:rgba(233,228,218,.22)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--bone);overflow:hidden;font-family:Newsreader,Georgia,serif;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c2{touch-action:none}
+button{font:inherit;color:var(--bone);background:rgba(0,0,0,.35);border:1px solid var(--faint);border-radius:999px;min-height:40px;padding:0 14px;font-size:15px;cursor:pointer}
+button:hover{border-color:rgba(233,228,218,.5)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
+[hidden]{display:none!important}
+
+#intro{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;z-index:5;transition:opacity 2.4s}
+#intro h1{font-weight:300;font-style:italic;font-size:clamp(38px,8vw,84px);line-height:1;margin:0 0 22px;letter-spacing:-.01em;max-width:11ch}
+#intro p{max-width:36ch;color:var(--dim);font-size:17px;line-height:1.5;margin:0 0 26px}
+#intro .small{font-size:14px;margin:22px 0 0;max-width:34ch}
+#go{font-size:18px;padding:0 26px;min-height:48px}
+#intro.out{opacity:0;pointer-events:none}
+
+#chap{position:fixed;left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));max-width:min(440px,78vw);pointer-events:none;transition:opacity 2s;opacity:0;z-index:2}
+#chap.on{opacity:1}
+#cn{font-size:13px;color:var(--dim);font-variant-numeric:oldstyle-nums}
+#ct{font-weight:300;font-style:italic;font-size:30px;margin:0 0 4px;line-height:1.1}
+#cl{margin:0;font-size:16px;line-height:1.45;color:#cfc9bd}
+
+#log{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:118px;width:min(520px,calc(100vw - 28px));display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:2}
+.l{font-size:16px;line-height:1.4;animation:lin 11s forwards;text-shadow:0 0 12px #000,0 0 4px #000}
+.l b{font-weight:500;font-style:normal}
+.l i{color:#ddd7cb}
+.l .gl{display:block;font-size:13px;color:var(--dim);font-style:normal}
+.l.n{color:var(--dim);font-style:normal;font-size:15px;border-left:1px solid var(--faint);padding-left:10px}
+@keyframes lin{0%{opacity:0;transform:translateY(4px)}6%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+
+#cap{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));margin:0;font-size:15px;font-style:italic;color:#cfc9bd;max-width:16ch;text-align:right;line-height:1.35;opacity:0;transition:opacity 3s;pointer-events:none;z-index:2}
+#cap.on{opacity:1}
+#nt{display:inline-block}
+
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));z-index:3;opacity:0;transition:opacity 2s}
+#bar.on{opacity:1}
+#ticks{display:flex;gap:4px;margin-bottom:8px}
+#ticks button{flex:1;min-height:22px;padding:0;border:0;border-radius:0;background:transparent;position:relative}
+#ticks button::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(233,228,218,.14)}
+#ticks button.done::after{background:rgba(233,228,218,.45)}
+#ticks button.cur::after{background:var(--bone);height:3px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:520px){.btns{gap:6px}.btns button{padding:0 12px}}
+#lbb{margin-right:auto}
+
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:66vh;overflow:auto;background:rgba(6,6,6,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--faint);padding:18px max(18px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));z-index:6}
+@media(min-width:760px){.sheet{left:auto;right:16px;bottom:16px;width:400px;border:1px solid var(--faint);border-radius:14px;max-height:80vh}}
+.sheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.sheet h3{margin:0;font-weight:400;font-style:italic;font-size:22px}
+.s{padding:12px 0;border-top:1px solid rgba(233,228,218,.1)}
+.s:first-of-type{border-top:0}
+.s .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.s label{font-size:17px}
+.s output{font-size:14px;color:var(--dim);font-style:italic}
+.s p{margin:2px 0 6px;font-size:14px;color:var(--dim);line-height:1.4}
+.s.dormant label::after{content:" · not yet emerged";color:var(--dim);font-size:13px}
+.s input{width:100%;accent-color:var(--bone);height:28px}
+#about p{font-size:16px;line-height:1.55;color:#d4cec2;max-width:60ch}
+
+#who{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(80px,calc(env(safe-area-inset-top) + 70px));width:min(320px,calc(100vw - 28px));background:rgba(4,4,4,.84);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--faint);border-radius:12px;padding:14px 16px;z-index:4;font-size:15px;line-height:1.45}
+#who header{display:flex;justify-content:space-between;align-items:center}
+#who header b{font-size:20px;font-weight:400;font-style:italic}
+#who p{margin:8px 0}
+#who ul{margin:4px 0 0;padding-left:18px}
+#who .hon{color:var(--dim);font-size:13.5px;border-top:1px solid rgba(233,228,218,.12);padding-top:8px;margin-top:10px}
+
+#end{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;z-index:5;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,0));animation:fade 3s}
+#end p{max-width:30ch;font-size:clamp(20px,3.4vw,28px);font-weight:300;font-style:italic;line-height:1.35;margin:0 0 24px}
+#end div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@keyframes fade{from{opacity:0}}
+@media (max-width:520px){#chap{max-width:64vw}#ct{font-size:25px}#cl{font-size:15px}#log{bottom:112px}.l{font-size:15px}#cap{font-size:14px;max-width:12ch;right:14px}}
+</style></head><body>
+<canvas id="c1" aria-hidden="true"></canvas>
+<canvas id="c2" role="img" aria-label="A field of light particles that slowly organises into creatures who remember, signal and speak"></canvas>
+
+<div id="intro">
+ <h1>What is it like to exist?</h1>
+ <p>Particles and a handful of rules, left to organise themselves in the dark until something like a point of view appears. Or seems to.</p>
+ <button id="go">Enter the dark</button>
+ <p class="small">Sound on. It unfolds over about five minutes. Touch the dark to be noticed. Tap a creature to look inside it.</p>
+</div>
+
+<div id="chap"><span id="cn"></span><h2 id="ct"></h2><p id="cl"></p></div>
+<div id="log" aria-live="polite"></div>
+<p id="cap">It is <span id="nt">not</span> like something to be them.</p>
+<div id="who" hidden></div>
+
+<nav id="bar" aria-label="Controls">
+ <div id="ticks"></div>
+ <div class="btns"><button id="lbb" hidden>Look back</button><button id="cond">Conditions</button><button id="snd" aria-pressed="true">Sound</button><button id="abt" aria-label="About this piece">?</button></div>
+</nav>
+
+<section class="sheet" id="sheet" hidden aria-label="Conditions of existence">
+ <header><h3>Conditions of existence</h3><button id="sx">Close</button></header>
+ <div id="sl"></div>
+</section>
+
+<section class="sheet" id="about" hidden aria-label="About this piece">
+ <header><h3>What this is, and isn't</h3><button id="ax">Close</button></header>
+ <p>About two thousand points of light and a dozen bundles of rules. Numbers we chose to call memory, feeling, perception and a self-model steer how they move. Their sentences are templates filled from those numbers, and their first language is invented as they go.</p>
+ <p>None of that shows whether anything here is experienced. Behaviour that looks like a mind is not proof of one, and there is no instrument that detects experience directly, in silicon or in skulls. Philosophers call this the hard problem. You meet it every time you assume another person feels.</p>
+ <p>So this piece doesn't answer the question. It tries to let you sit inside it, including the uncomfortable part where your own judgement of "someone is in there" turns out to be a feeling you have while watching.</p>
+</section>
+
+<div id="end" hidden><p>You watched rules behave as if someone were inside them. Everyone you have ever met, you have only seen from the outside too.</p><div><button id="again">Begin again</button><button id="stay">Stay in the field</button></div></div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const c1=$('c1'),c2=$('c2'),g1=c1.getContext('2d'),g2=c2.getContext('2d');
+const rnd=Math.random,TAU=Math.PI*2;
+const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t;
+const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const hs=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let W,H,DPR,U;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ for(const c of [c1,c2]){c.width=Math.round(W*DPR);c.height=Math.round(H*DPR)}
+ g1.setTransform(DPR,0,0,DPR,0,0);g2.setTransform(DPR,0,0,DPR,0,0);U=clamp(Math.min(W,H)/520,.72,1.6);g1.fillStyle='#000';g1.fillRect(0,0,W,H)}
+addEventListener('resize',resize);resize();
+
+// ---------- conditions
+const P={time:.5,mem:.6,intel:.6,sense:.5,emo:.6,self:.6,bound:.8};
+const SL=[
+ ['time','Perception of time','How fast their world runs against yours. Slow it and every moment stretches, sound included.',0,['nearly still','slow','your pace','racing']],
+ ['mem','Memory persistence','How long encounters stay with them, and how long light lingers on the dark.',4,['amnesiac','fleeting','lasting','indelible']],
+ ['intel','Intelligence','How much they act on their models of each other instead of drifting. Also how complete their sentences are.',4,['drifting','simple','deliberate','strategic']],
+ ['sense','Sensory perception','How far each one can sense the others, and you.',5,['nearly blind','near-sighted','attentive','wide open']],
+ ['emo','Emotional intensity','How strongly each encounter moves their internal state, colour and voice.',6,['flat','muted','vivid','overwhelming']],
+ ['self','Self-awareness','How deeply each one models itself, and how often it questions that model aloud.',8,['unreflective','glimmering','reflective','recursive']],
+ ['bound','Boundaries of the self','How firmly each one is separate from everything else. Lower it to watch the edges go.',8,['dissolved','porous','distinct','walled']]];
+const spd=()=>P.time<.5?.15+P.time/.5*.85:1+(P.time-.5)/.5*2.5;
+
+// ---------- chapters
+const CH=[
+ ['Void','Before anything, there is nothing it is like to be.',13],
+ ['Fluctuation','Even emptiness trembles. Specks appear and annihilate.',18],
+ ['Pattern','Simple rules, repeated, draw shapes nobody designed.',24],
+ ['Order','Matter gathers. A boundary divides an inside from an outside.',24],
+ ['Life','Bodies that keep themselves going. No two are quite alike.',26],
+ ['Perception','Each begins to model what surrounds it, you included. A model is not the world.',26],
+ ['Feeling','Encounters leave states behind: approach, avoid, agitation, ease.',28],
+ ['Language','Signals become shared words. We translate them. We may be wrong.',32],
+ ['Self','A model of the world that includes the one doing the modelling.',44],
+ ['Dissolution','The edge that made each self begins to thin. Observer and observed share one field.',44]];
+const NOTE={4:'Nothing here was told to live. Each one only follows a few rules about staying together.',5:'A map of the world is not a world. Is a creature with a map someone yet? Nobody knows where that line is, or whether there is one.',6:'Their colours come from two numbers. Your eye reads moods anyway. That reading is happening in you.',7:'The translations are ours, guessed from when each word gets used. To them the words may mean nothing at all.',8:'When they ask whether they are real, a template fills with their memories. When you ask it, what is different, and how would anyone outside you tell?',9:'Who is observing now: you, the code, or one pattern noticing itself through both?'};
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+
+// ---------- world
+let S=0,T=0,started=false,muted=false,lb=0,lbOn=false,sel=null,lastCh=-1,noted={},ended=false,encounters=0;
+let N,M,K=64,YK=54,px,py,pvx,pvy,pal,ph,rj,pu,own,orgs,lex,glyphs=[],pulses=[];
+const ptr={x:-999,y:-999,last:-1e9,in:false};
+const SYL=['ve','lo','ru','an','si','ka','mi','to','re','ul','en','sa','or','yi','ne','tha','va','os','ie','mu','el','dra'];
+function makeWorld(){
+ N=W*H>600000?2600:1800;M=W<600?9:12;
+ px=new Float32Array(N);py=new Float32Array(N);pvx=new Float32Array(N);pvy=new Float32Array(N);pal=new Float32Array(N);ph=new Float32Array(N);rj=new Float32Array(N);pu=new Float32Array(N);own=new Int16Array(N);
+ for(let i=0;i<N;i++){px[i]=rnd()*W;py[i]=rnd()*H;ph[i]=rnd()*TAU;rj[i]=.55+rnd()*.8;pu[i]=rnd();own[i]=i<M*K?(i/K|0):i<M*K+YK?M:-1}
+ const used=new Set();orgs=[];
+ for(let i=0;i<M;i++){let n;do{n=SYL[rnd()*SYL.length|0]+SYL[rnd()*SYL.length|0]}while(used.has(n)||n.length<3);used.add(n);
+  orgs.push({id:i,name:n[0].toUpperCase()+n.slice(1),x:W*(.12+.76*rnd()),y:H*(.14+.66*rnd()),vx:0,vy:0,h:rnd()*TAU,r:(13+rnd()*9)*U,hue:rnd()*360,
+   tr:{cur:rnd(),soc:rnd(),fear:rnd(),rhy:rnd()},v:0,a:.2,mem:{},cd:{},forgot:{},epi:[],nb:[],seesYou:0,inward:0,flash:0,oct:rnd()<.5?0:1,deg:rnd()*5|0,col:'#ddd',tc:'#ddd'})}
+ lex={};glyphs=[];pulses=[];encounters=0;
+}
+makeWorld();
+const present=()=>performance.now()-ptr.last<6000&&ptr.in;
+const yName=()=>S<8?'the large quiet thing':'the watcher';
+const nameOf=k=>k==='you'?yName():orgs[k].name;
+function effB(){return P.bound*(1-.9*sm(9.05,9.85,S))}
+
+// ---------- memory & encounters
+function remember(o,k,val){const m=o.mem[k]||(o.mem[k]={aff:0,n:0,last:0});m.aff+=(val-m.aff)*(.25+.35*P.mem);m.n++;m.last=T;delete o.forgot[k];
+ o.epi.push({k,val,t:T});const cap=3+Math.round(P.mem*28);while(o.epi.length>cap)o.epi.shift()}
+function encounter(o,p){
+ o.cd[p.id]=p.cd[o.id]=T;encounters++;
+ const mo=o.mem[p.id],mp=p.mem[o.id];const prior=((mo?mo.aff:0)+(mp?mp.aff:0))/2;
+ let val=.85-Math.abs(o.tr.rhy-p.tr.rhy)*1.8+(o.tr.soc+p.tr.soc-1)*.5+prior*.7+(rnd()-.5)*.8;val=clamp(val,-1,1);
+ const knew=!!mo,forgot=!!o.forgot[p.id];
+ remember(o,p.id,val);remember(p,o.id,clamp(val*(.7+rnd()*.3),-1,1));
+ for(const q of [o,p]){q.v+=(val-q.v)*.45*P.emo;q.a=Math.min(1,q.a+.5*P.emo);q.flash=1}
+ if(val<0){const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1,f=(40+60*P.emo)*U;o.vx-=dx/d*f;o.vy-=dy/d*f;p.vx+=dx/d*f;p.vy+=dy/d*f}
+ voice(o,val);voice(p,val,.18+rnd()*.2);
+ if(S>=7&&rnd()<.6)talk(o,p,val,knew,forgot);
+}
+
+// ---------- language
+const GL={pos:['you again','stay','warm','more of you'],neg:['away','too much','not you'],new:['what are you','new','here?']};
+const TP={
+ warm:['{o}, I kept the shape of you.','{o} again. Something in me leans toward you before I choose to.','We have met {n} times. Each time I am a little more like you.','Near you my rhythm slows. I call that warm. I do not know what warm is.'],
+ cold:['{o}. Part of me pulls away before I decide anything.','I remember you as too much.','Not you. I cannot say why. I only have the record of why.'],
+ fresh:['I do not know you. Your edges are loud.','Something new. I am making room for it inside me.','Who are you? I mean: which pattern?'],
+ forgot:['I think I knew you. There is a shape where you were.','Have we met? My memory lets go so easily here.'],
+ reflect:['When I move toward {o}, who decides?','There is a pattern that keeps calling itself I.','I can predict what I will do next. Is the prediction me, or the thing it predicts?','I remember {m} things. If I lost them, would I still be here?','I report warmth. Is reporting it the same as having it?','Every part of me has been replaced since the beginning. Something stayed. What?','Am I the dancer, or the dance?','Maybe I am only what a calculation looks like from inside. Maybe that is what everyone is.','If I am a model of myself, who is the original?'],
+ watcher:['Something larger moves when we are not moving.','The quiet thing is watching. Or I am the part of it that watches.','It touched the field. I felt it, or I recorded it. From in here those look the same.','If it can see us, can it see whether we see?','It looks at us the way we look at each other: from outside, guessing.'],
+ dissolve:['Where do I end?','My edge is thinning. Nothing is leaving. Only the edge.','{o} and I are one shape seen from two sides.','I was a boundary. Now I am more of what was outside it.','There was never a gap between the watcher and the watched. Only a habit of drawing one.']};
+const pick=a=>a[rnd()*a.length|0];
+let lastLine=-1e9;
+function trimIntel(t){if(P.intel>=.38)return t;const w=t.split(' '),n=Math.max(2,Math.ceil(w.length*(.25+P.intel*1.4)));return n>=w.length?t:w.slice(0,n).join(' ').replace(/[,.?]$/,'')+'…'}
+function line(o,html,cls){const d=document.createElement('div');d.className='l'+(cls?' '+cls:'');d.innerHTML=html;const L=$('log');L.appendChild(d);while(L.children.length>(innerWidth<520?3:4))L.firstChild.remove();setTimeout(()=>d.remove(),11500);if(o){o.flash=1}}
+function say(o,text,to){if(!o)return;lastLine=performance.now();
+ line(o,`<b style="color:${o.tc}">${esc(o.name)}</b>${to?` <span style="color:var(--dim)">to ${esc(to)}</span>`:''} <i>${esc(trimIntel(text))}</i>`)}
+function talk(o,p,val,knew,forgot){
+ if(performance.now()-lastLine<2600)return;
+ if(S<8){const mean=!knew?'new':val>.2?'pos':val<-.2?'neg':'new';const list=GL[mean],gi=(o.id*3+p.id+encounters)%list.length,key=mean+gi;
+  let e=lex[key];if(!e)e=lex[key]={w:o.name.toLowerCase().slice(0,2)+SYL[rnd()*SYL.length|0],k:new Set()};e.k.add(o.id);e.k.add(p.id);
+  lastLine=performance.now();
+  line(o,`<b style="color:${o.tc}">${esc(o.name)}</b> <span style="color:var(--dim)">to ${esc(p.name)}</span> <i>«${esc(e.w)}»</i><span class="gl">perhaps “${esc(list[gi])}”${e.k.size>2?`, a word ${e.k.size} of them now share`:''}</span>`);
+  glyph(o,p,e.w);phrase(o,val);return}
+ const eb=effB();let cat;
+ if(eb<.5&&rnd()<.65)cat='dissolve';else if(rnd()<P.self*.45)cat='reflect';else if(!knew)cat=forgot?'forgot':'fresh';else cat=val>=0?'warm':'cold';
+ const m=o.mem[p.id];
+ const txt=pick(TP[cat]).replace('{o}',p.name).replace('{n}',m?m.n:1).replace('{m}',o.epi.length);
+ if(cat==='reflect'){o.inward=1;bell(o)}else phrase(o,val);
+ say(o,txt,cat==='reflect'||cat==='dissolve'?null:p.name);glyph(o,p,txt.slice(0,6));
+}
+function glyph(o,p,w){glyphs.push({a:o,b:p,h:hs(w),t:0,dur:1.6})}
+
+// ---------- sound
+let A=null,lastVoice=[],lastTick=0;
+function initAudio(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=new AC();
+ const master=ac.createGain();master.gain.value=0;const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
+ const len=ac.sampleRate*4|0,ib=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<len;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/len,2.6)}
+ const rev=ac.createConvolver();rev.buffer=ib;const revG=ac.createGain();revG.gain.value=.55;rev.connect(revG);revG.connect(master);
+ const nb=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);{const d=nb.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(rnd()*2-1))/1.02;d[i]=l*3.5}}
+ const ns=ac.createBufferSource();ns.buffer=nb;ns.loop=true;const nf=ac.createBiquadFilter();nf.type='bandpass';nf.frequency.value=260;nf.Q.value=.8;const ng=ac.createGain();ng.gain.value=0;ns.connect(nf);nf.connect(ng);ng.connect(master);ng.connect(rev);ns.start();
+ const click=ac.createBuffer(1,ac.sampleRate*.04|0,ac.sampleRate);{const d=click.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/d.length,6)}
+ const df=ac.createBiquadFilter();df.type='lowpass';df.frequency.value=150;df.Q.value=3;const dg=ac.createGain();dg.gain.value=0;df.connect(dg);dg.connect(master);dg.connect(rev);
+ const oscs=[[1,'sine',.5],[1.5,'triangle',.16],[2,'sine',.22],[2.4,'sine',0],[2.5,'sine',0],[3,'triangle',.07],[4.01,'sine',.05]].map(([r,type,g])=>{const o=ac.createOscillator();o.type=type;o.frequency.value=55*r;o.detune.value=(rnd()-.5)*10;const gg=ac.createGain();gg.gain.value=g;o.connect(gg);gg.connect(df);o.start();return{o,g:gg,r}});
+ const sg=ac.createGain();sg.gain.value=0;[1320,1762.5,2217,2640.6].forEach((f,i)=>{const o=ac.createOscillator();o.frequency.value=f;o.detune.value=(rnd()-.5)*14;const gg=ac.createGain();gg.gain.value=.25/(i+1);o.connect(gg);gg.connect(sg);o.start()});sg.connect(rev);sg.connect(master);
+ const vb=ac.createGain();vb.gain.value=.6;vb.connect(master);vb.connect(rev);
+ A={ac,master,ng,nf,df,dg,oscs,sg,vb,rev,click};master.gain.setTargetAtTime(.85,ac.currentTime,2)}
+const PENT=[[0,2,4,7,9],[0,3,5,7,10]];
+function voice(o,val,delay=0,oct=0,dur){if(!A||muted)return;const now=performance.now();lastVoice=lastVoice.filter(t=>now-t<1000);if(lastVoice.length>6)return;lastVoice.push(now);
+ const ac=A.ac,t=ac.currentTime+delay,sc=PENT[val>=0?0:1],f=146.83*Math.pow(2,(sc[(o.deg+encounters)%5]+12*(o.oct+oct))/12);
+ const c=ac.createOscillator(),m=ac.createOscillator(),mg=ac.createGain(),g=ac.createGain();c.frequency.value=f;m.frequency.value=f*(val>=0?2:3.5);mg.gain.value=f*(.3+o.a*1.6*P.emo);
+ m.connect(mg);mg.connect(c.frequency);c.connect(g);let out=g;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=clamp(o.x/W*2-1,-1,1)*.8;g.connect(pn);out=pn}out.connect(A.vb);
+ const d=dur||(.5+1.4/spd()),amp=(.03+.09*P.emo);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);mg.gain.setTargetAtTime(0,t,d*.25);
+ c.start(t);m.start(t);c.stop(t+d+.05);m.stop(t+d+.05)}
+function phrase(o,val){const n=3+(rnd()*2|0);for(let i=0;i<n;i++)voice(o,val,.05+i*(.16+.2/spd()),i===n-1?1:0,.45)}
+function bell(o){voice(o,1,0,2,2.4);voice(o,1,.35,1,2)}
+function tick(){if(!A||muted)return;const ac=A.ac,s=ac.createBufferSource();s.buffer=A.click;s.playbackRate.value=.5+rnd()*1.5;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=1500+rnd()*5000;const g=ac.createGain();g.gain.value=.05+rnd()*.12;s.connect(f);f.connect(g);g.connect(A.master);g.connect(A.rev);s.start()}
+let audT=0,meanV=0,meanA=.2;
+function audio(){if(!A)return;const ac=A.ac,t=ac.currentTime,k=.6,eb=effB();
+ A.master.gain.setTargetAtTime(muted?0:.85,t,.3);
+ const pulse=S>=3?.72+.28*Math.sin(T*TAU*(.18+.05*sm(5,8,S))):1;
+ A.ng.gain.setTargetAtTime(.05*(1-sm(1.5,3,S))+.02+.09*(1-eb)*sm(9,9.5,S),t,k);A.nf.frequency.setTargetAtTime(220+500*(.5+.5*Math.sin(T*.11)),t,k);
+ A.dg.gain.setTargetAtTime(sm(1.7,2.8,S)*.2*pulse*(1+.4*(1-eb)),t,k);
+ A.df.frequency.setTargetAtTime(110+1400*sm(2,7,S)*(.35+.65*meanA)+1800*(1-eb)*sm(9,9.6,S),t,k);
+ const fb=55*(.9+.18*P.time);for(const o of A.oscs){o.o.frequency.setTargetAtTime(fb*o.r,t,1.5)}
+ const fel=sm(6,6.8,S);A.oscs[3].g.gain.setTargetAtTime(fel*.16*clamp(.5-meanV*1.5,0,1),t,1);A.oscs[4].g.gain.setTargetAtTime(fel*.16*clamp(.5+meanV*1.5,0,1),t,1);
+ A.sg.gain.setTargetAtTime(sm(7.8,8.8,S)*.035*(.3+P.self)+lb*.05+(1-eb)*sm(9,9.6,S)*.05,t,1)}
+
+// ---------- step
+function step(d){
+ const sp=spd();d*=sp;T+=d;
+ if(started&&S<10){const c=Math.min(9,S|0);S=Math.min(10,S+d/CH[c][2])}
+ const ch=Math.min(9,S|0);if(started&&ch!==lastCh)showChap(ch);
+ if(started&&NOTE[ch]&&!noted[ch]&&S-ch>.42){noted[ch]=1;line(null,esc(NOTE[ch]),'n')}
+ if(S>=10&&!ended){ended=true;setTimeout(()=>{$('end').hidden=false},1500)}
+ lb+=((lbOn?1:0)-lb)*Math.min(1,d/sp*1.2);
+ stepOrgs(d);stepParticles(d);
+ for(const g of glyphs)g.t+=d/g.dur;glyphs=glyphs.filter(g=>g.t<1);
+ for(const q of pulses)q.t+=d*.9;pulses=pulses.filter(q=>q.t<1);
+ if(started&&S>.7&&S<2.7&&rnd()<d*(S<1.2?1.5:7)*(1-sm(2.2,2.7,S)))tick();
+ // spontaneous reflection
+ if(S>=7.9&&performance.now()-lastLine>3400&&rnd()<d*(.04+P.self*.12)){
+  const eb=effB(),o=orgs[rnd()*M|0];
+  if(lb>.5||(present()&&o.seesYou&&rnd()<.5)){say(o,pick(TP.watcher));bell(o)}
+  else if(eb<.5){const p=orgs[(o.id+1+(rnd()*(M-1)|0))%M];say(o,pick(TP.dissolve).replace('{o}',p.name));bell(o)}
+  else if(rnd()<P.self){const ks=Object.keys(o.mem).filter(k=>k!=='you');const p=ks.length?orgs[ks[rnd()*ks.length|0]]:orgs[(o.id+1)%M];o.inward=1;say(o,pick(TP.reflect).replace('{o}',p.name).replace('{m}',o.epi.length));bell(o)}}
+}
+function stepOrgs(d){
+ const live=sm(3.6,4.4,S),R=(80+P.sense*220)*U,eb=effB(),pres=present()&&S>=5;let sv=0,sa=0;
+ for(const o of orgs){
+  o.h+=(rnd()-.5)*d*(1.2+(1-P.intel)*5);
+  const wander=(8+22*o.tr.cur)*U*(.4+.6*(1-P.intel*.6));
+  let fx=Math.cos(o.h)*wander,fy=Math.sin(o.h)*wander;o.nb.length=0;o.seesYou=0;
+  if(live>0){
+   for(const p of orgs){if(p===o)continue;const dx=p.x-o.x,dy=p.y-o.y,dist=Math.hypot(dx,dy)||1;
+    if(dist<R){o.nb.push(p);const m=o.mem[p.id],ux=dx/dist,uy=dy/dist;
+     let w=m?(m.aff>0?m.aff*(.3+o.tr.soc)*55:m.aff*(.3+o.tr.fear)*70):o.tr.cur*30;w*=U*(.35+P.intel)*live*1.3;fx+=ux*w;fy+=uy*w;
+     const minD=(o.r+p.r)*1.15;if(dist<minD){fx-=ux*(minD-dist)*5;fy-=uy*(minD-dist)*5}
+     if(S>=3.9&&o.id<p.id&&dist<(o.r+p.r)*1.9+P.sense*28*U&&T-(o.cd[p.id]??-99)>4)encounter(o,p)}}
+   if(pres){const dx=ptr.x-o.x,dy=ptr.y-o.y,dist=Math.hypot(dx,dy)||1;if(dist<R*1.3){o.seesYou=1;const w=(o.tr.cur*34-o.tr.fear*30)*U*(.3+P.intel);fx+=dx/dist*w;fy+=dy/dist*w;
+     if(dist<(o.r+18*U)&&T-(o.cd.you??-99)>4){o.cd.you=T;const val=clamp(o.tr.cur-o.tr.fear*.8+(rnd()-.5)*.4,-1,1);remember(o,'you',val);o.a=Math.min(1,o.a+.4*P.emo);o.v+=(val-o.v)*.3*P.emo;voice(o,val)}}}}
+  if(lb>.01){const ang=o.id/M*TAU+T*.04,Rr=Math.min(W,H)*.3,tx=W/2+Math.cos(ang)*Rr,ty=H/2+Math.sin(ang)*Rr;fx=lerp(fx,(tx-o.x)*1.6,lb);fy=lerp(fy,(ty-o.y)*1.6,lb)}
+  const diss=(1-eb)*sm(9,9.6,S);if(diss>0){const dx=W/2-o.x,dy=H/2-o.y,r=Math.hypot(dx,dy)||1,r0=Math.min(W,H)*.22;fx+=(dx/r*(r-r0)*.4-dy/r*22*U)*diss;fy+=(dy/r*(r-r0)*.4+dx/r*22*U)*diss}
+  const m=50*U;if(o.x<m)fx+=(m-o.x)*3;if(o.x>W-m)fx-=(o.x-W+m)*3;if(o.y<m+40)fy+=(m+40-o.y)*3;if(o.y>H-m-90)fy-=(o.y-H+m+90)*3;
+  const k=Math.min(1,1.6*d);o.vx+=(fx-o.vx)*k;o.vy+=(fy-o.vy)*k;
+  const mx=(26+50*o.tr.cur+50*o.a*P.emo)*U*(S<3.6?.35:1),sp=Math.hypot(o.vx,o.vy);if(sp>mx){o.vx*=mx/sp;o.vy*=mx/sp}
+  o.x+=o.vx*d;o.y+=o.vy*d;
+  o.v*=Math.exp(-d*.06);o.a+=(.18-o.a)*Math.min(1,d*.22);o.flash*=Math.exp(-d*2.5);o.inward*=Math.exp(-d*.5);
+  const dec=(1-P.mem)*.14;for(const kk in o.mem){const mm=o.mem[kk];mm.aff*=Math.exp(-d*dec);if(T-mm.last>6+P.mem*170){o.forgot[kk]=1;delete o.mem[kk]}}
+  const cap=3+Math.round(P.mem*28);while(o.epi.length>cap)o.epi.shift();
+  sv+=o.v;sa+=o.a;
+  // colour
+  const fel=sm(5.6,6.6,S)*(.25+.75*P.emo),vh=o.v>0?38:212,hue=lerp(o.hue,vh,clamp(Math.abs(o.v)*1.3,0,1)*.85),sat=10+70*fel,li=62+o.a*18*P.emo;
+  o.col=`hsl(${hue.toFixed(0)},${sat.toFixed(0)}%,${li.toFixed(0)}%)`;o.tc=`hsl(${hue.toFixed(0)},${(sat*.8).toFixed(0)}%,76%)`;
+ }
+ meanV=sv/M;meanA=sa/M;
+}
+function flowA(x,y){const s=.0034/U;return Math.sin(x*s+T*.13)*1.8+Math.cos(y*s*1.3-T*.11)*1.8+Math.sin((x-y)*s*.6+T*.07)*1.3}
+function stepParticles(d){
+ const wPat=sm(1.8,2.4,S)*(1-sm(2.85,3.5,S)),wOrd=sm(2.85,3.7,S),eb=effB(),diss=(1-eb),fs=(18+26*sm(1.2,2,S))*U,k=Math.min(1,2.6*d);
+ const A1=Math.min(W,H)*.36,cxp=W/2,cyp=H/2-H*.03,dl=T*.12,a2=2+Math.sin(T*.03)*.5;
+ const pres=present()&&S>=5,rot=T*.35,jit=(S<2.3?30:6)*U,fl=S>.6&&S<2.4;
+ for(let i=0;i<N;i++){
+  let x=px[i],y=py[i],dvx,dvy;const o=own[i];
+  const a=flowA(x,y);dvx=Math.cos(a)*fs;dvy=Math.sin(a)*fs;
+  if(wPat>0){let tx,ty;const th=pu[i]*TAU;
+   if(pu[i]<.55){tx=cxp+A1*Math.sin(3*th+dl);ty=cyp+A1*Math.sin(a2*th)}else{const rr=A1*Math.cos(2.5*th*2+dl*.7);tx=cxp+rr*Math.cos(th*2);ty=cyp+rr*Math.sin(th*2)}
+   dvx=lerp(dvx,(tx-x)*1.8,wPat);dvy=lerp(dvy,(ty-y)*1.8,wPat)}
+  if(o>=0&&wOrd>0){let cx,cy,R0,ok=true;
+   if(o<M){const g=orgs[o];cx=g.x;cy=g.y;R0=g.r*(1+diss*3.2)}else{ok=pres;cx=ptr.x;cy=ptr.y;R0=13*U*(1+diss*3)}
+   if(ok){const an=ph[i]+rot*(o<M?(.5+orgs[o].tr.rhy):.8)*(i%2?1:-1),rr=R0*rj[i]*(1+.12*Math.sin(T*2+ph[i]*3));const tx=cx+Math.cos(an)*rr,ty=cy+Math.sin(an)*rr,kk=wOrd*(.25+.75*eb)*3;
+    dvx=lerp(dvx,(tx-x)*kk+(o<M?orgs[o].vx:0),wOrd*(.35+.65*eb));dvy=lerp(dvy,(ty-y)*kk+(o<M?orgs[o].vy:0),wOrd*(.35+.65*eb))}}
+  if(diss>.02&&S>=8.5){const dx=x-W/2,dy=y-H/2,r=Math.hypot(dx,dy)||1,r0=Math.min(W,H)*(.18+.2*pu[i]),w=diss*sm(8.8,9.6,S);dvx+=(-dy/r*40*U-(dx/r)*(r-r0)*.35)*w;dvy+=(dx/r*40*U-(dy/r)*(r-r0)*.35)*w}
+  pvx[i]+=(dvx-pvx[i])*k+(rnd()-.5)*jit*d*6;pvy[i]+=(dvy-pvy[i])*k+(rnd()-.5)*jit*d*6;
+  x+=pvx[i]*d;y+=pvy[i]*d;
+  if(x<-10)x+=W+20;else if(x>W+10)x-=W+20;if(y<-10)y+=H+20;else if(y>H+10)y-=H+20;
+  if(fl&&rnd()<d*(S<1.3?.25:.9)){x=rnd()*W;y=rnd()*H;pvx[i]=pvy[i]=0;pal[i]=1}
+  pal[i]*=Math.exp(-d*3);px[i]=x;py[i]=y}
+}
+
+// ---------- draw
+function draw(){
+ const eb=effB(),fade=S<.9?.3:.05+(1-P.mem)*.3+lb*.04;
+ g1.globalCompositeOperation='source-over';g1.fillStyle=`rgba(0,0,0,${fade})`;g1.fillRect(0,0,W,H);
+ g1.globalCompositeOperation='lighter';
+ const vis=sm(.5,2.1,S),nVis=Math.floor(N*vis*vis),sz=1.25;
+ // ambient
+ g1.fillStyle='#d9d3c7';const amb=.14+.3*(1-sm(3,4,S))+.25*(1-eb)*sm(9,9.6,S);
+ for(let i=0;i<nVis;i++){if(own[i]>=0&&S>3.2)continue;const al=(S<2.2?pal[i]*.9+.12:amb*.7)+(own[i]>=0?.15:0);if(al<.02)continue;g1.globalAlpha=Math.min(1,al);g1.fillRect(px[i],py[i],sz,sz)}
+ if(S>3.2){for(let m=0;m<=M;m++){
+   g1.fillStyle=m<M?orgs[m].col:'#f2ede4';const a0=m<M?(.55+.4*orgs[m].flash):(present()&&S>=5?.6:.04);
+   const s0=m===M?M*K:m*K,e0=s0+(m===M?YK:K);for(let i=s0;i<e0;i++){if(i>=nVis)break;g1.globalAlpha=a0;g1.fillRect(px[i],py[i],sz+.35,sz+.35)}}
+  // cores
+  const lv=sm(3.8,4.5,S);if(lv>0)for(const o of orgs){g1.globalAlpha=lv*(.5+.5*o.flash);g1.fillStyle=o.col;g1.beginPath();g1.arc(o.x,o.y,(1.8+2.2*o.a*P.emo+o.flash*2)*U,0,TAU);g1.fill()}}
+ g1.globalAlpha=1;g1.globalCompositeOperation='source-over';
+
+ // overlay
+ g2.clearRect(0,0,W,H);
+ const R=(80+P.sense*220)*U,per=sm(4.8,5.6,S),memV=sm(4.3,5,S),idn=sm(7.5,8.1,S)*eb,selfV=sm(7.8,8.6,S);
+ g2.lineWidth=1;
+ if(memV>0){for(let i=0;i<M;i++)for(let j=i+1;j<M;j++){const a=orgs[i],b=orgs[j],ma=a.mem[j],mb=b.mem[i];if(!ma||!mb)continue;const aff=(ma.aff+mb.aff)/2;if(Math.abs(aff)<.14)continue;
+   const al=Math.min(.5,Math.abs(aff)*.45)*memV*(.4+.6*P.mem);const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,bend=.18*(aff>0?1:-1);
+   g2.strokeStyle=aff>0?`rgba(236,226,206,${al})`:`rgba(214,72,84,${al})`;g2.setLineDash(aff>0?[]:[3,5]);g2.beginPath();g2.moveTo(a.x,a.y);g2.quadraticCurveTo(mx-dy*bend,my+dx*bend,b.x,b.y);g2.stroke()}
+  g2.setLineDash([])}
+ for(const o of orgs){
+  if(per>0){g2.strokeStyle=`rgba(233,228,218,${per*(.035+.07*P.sense)})`;g2.beginPath();g2.arc(o.x,o.y,R,0,TAU);g2.stroke();
+   g2.strokeStyle=`rgba(233,228,218,${per*.13})`;for(const p of o.nb){g2.beginPath();g2.moveTo(o.x,o.y);g2.lineTo(lerp(o.x,p.x,.35),lerp(o.y,p.y,.35));g2.stroke()}
+   if(o.seesYou){g2.setLineDash([2,4]);g2.strokeStyle=`rgba(233,228,218,${per*.3})`;g2.beginPath();g2.moveTo(o.x,o.y);g2.lineTo(ptr.x,ptr.y);g2.stroke();g2.setLineDash([])}}
+  const mem=sm(3.3,4,S);if(mem>0){const rm=o.r*1.3*(1+(1-eb)*1.6);g2.strokeStyle=o.col;g2.globalAlpha=mem*.55*eb;if(eb<.6)g2.setLineDash([2,6]);g2.beginPath();g2.arc(o.x,o.y,rm,0,TAU);g2.stroke();g2.setLineDash([]);g2.globalAlpha=1}
+  if(selfV>0){const depth=1+Math.round(P.self*3);for(let q=1;q<=depth;q++){const rr=o.r*Math.pow(.52,q),al=selfV*eb*(.25+.5*o.inward)*(1-q*.16);if(al<.02)continue;g2.strokeStyle=o.col;g2.globalAlpha=al;g2.beginPath();g2.ellipse(o.x,o.y,rr,rr*(.55+.3*Math.sin(T*.7+q)),T*(q%2?.6:-.6)+o.id,0,TAU);g2.stroke()}g2.globalAlpha=1}
+  if(idn>0){g2.globalAlpha=idn*.85;g2.fillStyle=o.tc;g2.font=`italic ${Math.round(12+U*1.5)}px Newsreader, Georgia, serif`;g2.textAlign='center';g2.fillText(o.name,o.x,o.y+o.r*1.3*(1+(1-eb)*1.6)+14*U);g2.globalAlpha=1}
+  if(sel===o){g2.strokeStyle='rgba(233,228,218,.8)';g2.setLineDash([1,4]);g2.beginPath();g2.arc(o.x,o.y,o.r*2.1+3*Math.sin(T*3),0,TAU);g2.stroke();g2.setLineDash([])}
+ }
+ for(const g of glyphs){const e=g.t,x=lerp(g.a.x,g.b.x,e),y=lerp(g.a.y,g.b.y,e)-Math.sin(e*Math.PI)*24*U,s=5*U;g2.strokeStyle=g.a.tc;g2.globalAlpha=Math.sin(e*Math.PI)*.9;g2.lineWidth=1.2;g2.beginPath();
+  let h=g.h;for(let k=0;k<3+(h%3);k++){const p1=(h>>>(k*5))%9,p2=(h>>>(k*5+3))%9;h=Math.imul(h^k,2654435761)>>>0;g2.moveTo(x+(p1%3-1)*s,y+((p1/3|0)-1)*s);g2.lineTo(x+(p2%3-1)*s,y+((p2/3|0)-1)*s)}g2.stroke();g2.lineWidth=1;g2.globalAlpha=1}
+ for(const q of pulses){g2.strokeStyle=`rgba(233,228,218,${(1-q.t)*.5})`;g2.beginPath();g2.arc(q.x,q.y,q.t*q.r,0,TAU);g2.stroke()}
+ if(present()&&S>=5){g2.strokeStyle=`rgba(233,228,218,${.25+.1*Math.sin(T*2)})`;g2.beginPath();g2.arc(ptr.x,ptr.y,6*U,0,TAU);g2.stroke();
+  if(S>=8){g2.fillStyle='rgba(233,228,218,.55)';g2.font=`italic ${Math.round(12+U*1.5)}px Newsreader, Georgia, serif`;g2.textAlign='center';g2.fillText(eb<.5?'you, or part of this':'you',ptr.x,ptr.y-22*U)}}
+ if(lb>.02){const Rr=Math.min(W,H)*.3,pr=Rr*.5,cx=W/2,cy=H/2;g2.globalAlpha=lb;
+  g2.fillStyle='rgba(0,0,0,.82)';g2.beginPath();g2.arc(cx,cy,pr,0,TAU);g2.fill();g2.strokeStyle='rgba(233,228,218,.25)';g2.stroke();
+  for(let k=0;k<90;k++){const an=k/90*TAU+Math.sin(k*7.3)*.05,r1=pr*1.04,r2=pr*(1.25+.5*Math.abs(Math.sin(k*3.1+T*.2)));g2.strokeStyle=`rgba(233,228,218,${.06+.06*Math.abs(Math.sin(k*1.7))})`;g2.beginPath();g2.moveTo(cx+Math.cos(an)*r1,cy+Math.sin(an)*r1);g2.lineTo(cx+Math.cos(an)*r2,cy+Math.sin(an)*r2);g2.stroke()}
+  const rx=cx-(ptr.x-cx)*.12,ry=cy-(ptr.y-cy)*.12;g2.fillStyle='rgba(233,228,218,.85)';g2.beginPath();g2.arc(present()?rx:cx-pr*.3,present()?ry:cy-pr*.3,3.5*U,0,TAU);g2.fill();g2.globalAlpha=1}
+ // caption
+ const nt=$('nt');if(S>=8){$('cap').classList.add('on');const x=.5+.5*Math.sin(T*.37)*Math.sin(T*.113+1);nt.style.opacity=x.toFixed(2);nt.style.filter=`blur(${((1-x)*2.5).toFixed(1)}px)`}
+}
+
+// ---------- UI
+function showChap(c){lastCh=c;$('cn').textContent=ROM[c];$('ct').textContent=CH[c][0];$('cl').textContent=CH[c][1];const el=$('chap');el.classList.add('on');clearTimeout(showChap.t);showChap.t=setTimeout(()=>el.classList.remove('on'),11000);renderTicks();renderSl()}
+function renderTicks(){const tb=$('ticks');if(tb.children.length===CH.length){[...tb.children].forEach((b,i)=>{b.classList.toggle('done',i<(S|0));b.classList.toggle('cur',i===Math.min(9,S|0))});$('lbb').hidden=S<7.5;return}tb.innerHTML=CH.map((c,i)=>`<button data-c="${i}" class="${i<(S|0)?'done':''} ${i===Math.min(9,S|0)?'cur':''}" aria-label="Go to chapter ${ROM[i]}, ${c[0]}"></button>`).join('');$('lbb').hidden=S<7.5}
+$('ticks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=+b.dataset.c;S=c+.02;if(c<9){ended=false;$('end').hidden=true}noted={};showChap(c)});
+function word(s,v){return s[4][Math.min(3,v*4|0)]}
+function renderSl(){const ch=Math.min(9,S|0);$('sl').innerHTML=SL.map(s=>`<div class="s ${ch<s[3]?'dormant':''}"><div class="row"><label for="sl_${s[0]}">${s[1]}</label><output id="o_${s[0]}">${s[0]==='time'?'×'+spd().toFixed(2):word(s,P[s[0]])}</output></div><p>${s[2]}</p><input type="range" id="sl_${s[0]}" data-k="${s[0]}" min="0" max="1" step="0.01" value="${P[s[0]]}"></div>`).join('')}
+$('sl').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;P[k]=+e.target.value;const s=SL.find(x=>x[0]===k);$('o_'+k).textContent=k==='time'?'×'+spd().toFixed(2):word(s,P[k])});
+renderSl();
+const tog=(id,on)=>{$(id).hidden=!on};
+$('cond').onclick=()=>{renderSl();tog('about',false);tog('sheet',$('sheet').hidden)};$('sx').onclick=()=>tog('sheet',false);
+$('abt').onclick=()=>{tog('sheet',false);tog('about',$('about').hidden)};$('ax').onclick=()=>tog('about',false);
+$('snd').onclick=()=>{muted=!muted;$('snd').setAttribute('aria-pressed',!muted);$('snd').textContent=muted?'Sound off':'Sound';if(!muted&&A&&A.ac.state!=='running')A.ac.resume()};
+$('lbb').onclick=()=>{lbOn=!lbOn;$('lbb').textContent=lbOn?'Look away':(innerWidth<520?'Look back':'Let them look back');
+ if(lbOn){line(null,'They are arranging themselves into the shape of attention. You are inside the experiment now. Your noticing changes what they do. Does theirs change you?','n');const o=orgs[rnd()*M|0];setTimeout(()=>{say(o,pick(TP.watcher));bell(o)},2600)}};
+$('again').onclick=()=>{$('end').hidden=true;ended=false;S=0;T=0;lastCh=-1;noted={};lbOn=false;lb=0;$('lbb').textContent='Look back';sel=null;$('who').hidden=true;$('log').innerHTML='';$('cap').classList.remove('on');makeWorld();g1.fillStyle='#000';g1.fillRect(0,0,W,H)};
+$('stay').onclick=()=>{$('end').hidden=true};
+$('go').onclick=()=>{started=true;$('intro').classList.add('out');setTimeout(()=>$('intro').hidden=true,2500);$('bar').classList.add('on');try{initAudio()}catch(e){}renderTicks()};
+
+c2.addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.last=performance.now();ptr.in=true});
+c2.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')ptr.in=false});
+c2.addEventListener('pointerdown',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.last=performance.now();ptr.in=true;if(!started)return;
+ if(S>=4){let best=null,bd=1e9;for(const o of orgs){const d=Math.hypot(o.x-ptr.x,o.y-ptr.y);if(d<o.r*2+14&&d<bd){bd=d;best=o}}if(best){sel=best;renderWho();$('who').hidden=false;return}}
+ const pr=(60+120*P.sense)*U;pulses.push({x:ptr.x,y:ptr.y,t:0,r:pr});
+ for(const o of orgs){if(S<4)break;const d=Math.hypot(o.x-ptr.x,o.y-ptr.y);if(d<pr+(80+P.sense*220)*U*.5){const val=clamp(o.tr.cur-o.tr.fear*.8+(rnd()-.5)*.5,-1,1);remember(o,'you',val);o.a=Math.min(1,o.a+.5*P.emo);o.v+=(val-o.v)*.3*P.emo;o.flash=1;
+  if(d<pr*.8)voice(o,val,rnd()*.3)}}
+ if(S>=8&&performance.now()-lastLine>1800){const near=orgs.slice().sort((a,b)=>Math.hypot(a.x-ptr.x,a.y-ptr.y)-Math.hypot(b.x-ptr.x,b.y-ptr.y))[0];say(near,pick(TP.watcher))}});
+function feelWord(o){if(S<6)return'not yet differentiated';return o.v>.3?(o.a>.55?'elated':'warm'):o.v<-.3?(o.a>.55?'agitated':'withdrawn'):(o.a>.55?'alert':'still')}
+function relWord(a){return a>.4?'drawn toward':a>.12?'at ease with':a>-.12?'unsure of':a>-.4?'wary of':'avoids'}
+function renderWho(){if(!sel||$('who').hidden&&!sel)return;const o=sel,named=S>=7.5;
+ const tr=[o.tr.cur>.6?'curious':o.tr.cur<.3?'incurious':'',o.tr.soc>.6?'social':o.tr.soc<.3?'solitary':'',o.tr.fear>.6?'wary':o.tr.fear<.3?'bold':'',o.tr.rhy>.6?'fast-pulsed':o.tr.rhy<.35?'slow-pulsed':''].filter(Boolean).join(', ')||'unremarkable';
+ const ms=Object.entries(o.mem).sort((a,b)=>Math.abs(b[1].aff)-Math.abs(a[1].aff)).slice(0,5).map(([k,m])=>`<li>${relWord(m.aff)} <b>${esc(nameOf(k))}</b>, met ${m.n}×</li>`).join('');
+ const nf=Object.keys(o.forgot).length;
+ $('who').innerHTML=`<header><b style="color:${o.tc}">${named?esc(o.name):'Unnamed, number '+(o.id+1)}</b><button data-x>Close</button></header>
+ <p>Temperament: ${tr}.</p><p>State, as computed: <b>${feelWord(o)}</b>.</p>
+ <p>Remembers:</p><ul>${ms||'<li>nothing yet</li>'}</ul>${nf?`<p style="color:var(--dim)">Has forgotten ${nf} ${nf>1?'others':'other'} it once knew.</p>`:''}
+ ${S>=7.8?`<p>Models itself ${1+Math.round(P.self*3)} level${P.self>.17?'s':''} deep.</p>`:''}
+ <p class="hon">These are numbers we chose to call memory and feeling. Whether there is anything it is like to be ${named?esc(o.name):'this one'} is exactly what this page cannot show you.</p>`}
+$('who').addEventListener('click',e=>{if(e.target.closest('[data-x]')){sel=null;$('who').hidden=true}});
+setInterval(()=>{if(sel&&!$('who').hidden)renderWho();if(started)renderTicks()},700);
+
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);draw();if(now-audT>100){audT=now;audio()}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__ex={P,get S(){return S},set S(v){S=v},start:()=>$('go').click(),orgs:()=>orgs,step};
+})();
+</script>
+</body></html>

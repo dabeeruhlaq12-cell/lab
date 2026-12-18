@@ -1,0 +1,265 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Newton's Cannon</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-width 3D stage with live readouts on top, controls and the six-step micro-lesson stacked below. Single dark "night sky" look by choice. */
+:root{--bg:#04101c;--panel:#0a1b2d;--line:#16385a;--fg:#e8f4ff;--mute:#86a6c4;--accent:#0ea5e9;--warn:#ffb347;--sky:#38c0ff;--good:#5be3a0;--bad:#ff6b6b;
+--display:'Bricolage Grotesque','Trebuchet MS',sans-serif;--body:'Figtree',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 40px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font:800 clamp(26px,6vw,40px)/1.05 var(--display);margin:4px 0 0;text-wrap:balance}
+.sub{color:var(--mute);margin:0}
+#stage{position:relative;height:min(64vh,540px);min-height:340px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#020a13;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;left:0;top:0;font:500 12px var(--mono);color:var(--fg);background:rgba(2,10,19,.7);padding:2px 6px;border-radius:4px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-140%)}
+#hud{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:rgba(2,10,19,.78);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:500 13px var(--mono);font-variant-numeric:tabular-nums}
+.chip b{display:block;font:400 10px var(--mono);color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+#verdict{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(2,10,19,.86);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+#verdict strong{font-family:var(--display);font-size:18px}
+.ok{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.big{font:500 28px var(--mono);font-variant-numeric:tabular-nums}
+.big small{font-size:14px;color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--accent);margin:0}
+button{font:600 15px var(--body);min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#0d2a46;color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--sky)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+button.go{background:var(--accent);color:#021424;border-color:var(--accent)}
+button{background:#0d2a46}
+.presets button{flex:1 1 120px}
+.ticks{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mute);margin-top:-6px}
+.step{border-top:1px solid var(--line);padding-top:12px}
+.step h2{font:700 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 4px}
+.step p{margin:0;max-width:68ch}
+.step p+p{margin-top:8px}
+.mono{font-family:var(--mono);font-size:.92em;color:var(--sky)}
+.next{color:var(--mute);font-style:italic}
+.missions{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.missions li{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;color:var(--mute);transition:all .4s}
+.missions li i{font:normal 22px/1 var(--display);color:var(--line)}
+.missions li b{display:block;color:var(--fg);font-family:var(--display)}
+.missions li.got{border:1px solid var(--accent);background:rgba(14,165,233,.14);color:var(--fg);box-shadow:0 0 18px rgba(14,165,233,.35)}
+.missions li.got i{color:var(--accent)}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mhead h2{font:800 20px var(--display);margin:0}
+#count{font:500 14px var(--mono);color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Newton's Cannon</h1>
+    <p class="sub">Domain 11 · Earth &amp; Space · L1 Foothold · Ek hi sawaal: satellite gir kyun nahi jaata?</p>
+  </div>
+
+  <div id="stage" aria-label="3D Earth with a cannon firing sideways">
+    <div id="hud">
+      <div class="chip"><b>Speed</b><span id="hSpeed">0</span></div>
+      <div class="chip"><b>Height</b><span id="hAlt">0</span></div>
+      <div class="chip"><b>Time</b><span id="hTime">0</span></div>
+    </div>
+    <div id="verdict"></div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <div class="big"><span id="vOut">7.73</span> <small>km/s launch speed (sideways)</small></div>
+      <input id="v" type="range" min="0" max="12" step="0.01" value="5" aria-label="Launch speed in kilometres per second">
+      <div class="ticks"><span>0</span><span>7.7 circle</span><span>10.9 escape</span><span>12</span></div>
+    </div>
+    <div class="row presets">
+      <button data-v="3">Slow: falls</button>
+      <button data-v="6.5">Fast: ellipse</button>
+      <button data-v="7.73">Perfect: circle</button>
+      <button data-v="11.5">Too fast: escape</button>
+    </div>
+    <div class="row">
+      <button class="go" id="fire">Fire cannon</button>
+      <button id="reset">Reset</button>
+      <label for="warp" class="sub" style="margin-left:auto">Time speed</label>
+      <input id="warp" type="range" min="20" max="1500" step="10" value="400" style="width:150px" aria-label="Time speed">
+    </div>
+    <div class="sub">Drag to rotate, pinch to zoom. The dotted line is the predicted path. No air in this model, the cannon sits on a 300 km tower above the atmosphere.</div>
+  </div>
+
+  <div class="panel">
+    <div class="mhead"><h2>Mission Control</h2><span><span id="count">0/4</span> <button id="snd" style="min-height:36px;margin-left:8px">Sound: on</button></span></div>
+    <ul class="missions">
+      <li id="m_crash"><i>☆</i><span><b>Boom</b>Gola Earth pe gira do. Slow speed pe fire karo.</span></li>
+      <li id="m_circle"><i>☆</i><span><b>Perfect circle</b>Gol orbit lock karo (7.73 km/s) aur aadha chakkar poora hone do.</span></li>
+      <li id="m_ellipse"><i>☆</i><span><b>Egg orbit</b>Aisi ellipse jo 2,000 km se upar jaaye lekin Earth se na takraye.</span></li>
+      <li id="m_escape"><i>☆</i><span><b>Bye Earth</b>Escape speed cross karo aur Moon ki taraf nikal jao.</span></li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <div class="step"><h2>Hook</h2><p>ISS 28,000 km/h se ghoom raha hai, 400 km upar. Gravity wahan bhi lagbhag 90% hai. Toh woh neeche kyun nahi aata?</p></div>
+    <div class="step"><h2>First principle</h2><p>Gravity hamesha cheez ko Earth ke centre ki taraf kheenchti hai. Orbit ka matlab "upar rehna" nahi hai. Orbit matlab <b>itna tez side mein jaana ki jitna neeche girte ho, utni hi Earth neeche curve ho jaaye</b>. Satellite continuously gir raha hai, bas zameen hamesha miss ho jaati hai. Newton ne 1687 mein yahi socha: pahaad ki chotti se cannon, har baar zyada zor se.</p>
+      <p>Simplified view: asli world mein hawa drag aur Earth ka ellipse-shaped gravity field bhi hai, isliye real satellites ko thoda thrust chahiye hota hai.</p></div>
+    <div class="step"><h2>See it</h2><p>Upar ka model: slider se launch speed badlo. Chhoti speed pe gola gir jaata hai. <span class="mono">7.73 km/s</span> pe gol orbit banta hai. Us se zyada pe ellipse. <span class="mono">10.93 km/s</span> se upar gola Earth chhod deta hai.</p></div>
+    <div class="step"><h2>Try it</h2><p>Pehle predict karo: <span class="mono">8.5 km/s</span> pe path kya hoga? Phir slider rakho aur dekho. Challenge: sabse lamba ellipse banao jo Earth se na takraye (hint: 7.73 se thoda upar). Phir circle lock karo: dotted line green ho jaayegi.</p></div>
+    <div class="step"><h2>Who uses this</h2><p><b>Mission-design engineer (ISRO, SpaceX):</b> poora din yahi calculate karta hai: kitni speed, kis direction, kab. <b>Satellite operator:</b> GPS, DTH, Starlink ko orbit mein rakhta hai. <b>Astronomer:</b> same equation se doosre grahon ke weights nikaalta hai. Chandrayaan jaise missions ka pura plan "ellipse ko dheere dheere bada karo" hai.</p></div>
+    <div class="step"><h2>Bridge</h2><p>Yeh <b>Forces &amp; Motion</b> hai (Domain 2): Newton ke laws. Aur <b>Energy</b> (Domain 3): escape speed ek energy ka sawaal hai. Itni kinetic energy ki gravity ka kuan paar kar sako. Rocket ka sabse bada kharcha is speed tak pahunchne ka fuel hai, jo seedha <b>Money</b> (Domain 7) se judta hai: LEO tak 1 kg bhejna lagbhag $1,500–$3,000 hai.</p></div>
+    <div class="step"><p class="next">Open question: agar orbit mein speed sirf 7.73 km/s chahiye, toh Chandrayaan ko Moon tak pahunchne mein 40 din kyun lage?</p></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const R=6371, MU=398600, H0=300, r0=R+H0;           // km, km^3/s^2
+const vc=Math.sqrt(MU/r0), vesc=Math.sqrt(2*MU/r0);
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,0.01,500);
+camera.position.set(0.9,0.5,4.4);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=1.6;controls.maxDistance=40;controls.enablePan=false;
+
+scene.add(new THREE.AmbientLight(0x6677aa,0.7));
+const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(5,3,6);scene.add(sun);
+
+// stars
+{const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<1500;i++){const a=Math.random()*6.283,b=Math.acos(2*Math.random()-1),d=150;p.push(d*Math.sin(b)*Math.cos(a),d*Math.cos(b),d*Math.sin(b)*Math.sin(a));}
+g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:0.5,sizeAttenuation:false})));}
+
+// Earth texture (procedural continents)
+function earthTex(){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+x.fillStyle='#0d3b78';x.fillRect(0,0,1024,512);
+let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+for(let i=0;i<46;i++){const cx=rnd()*1024,cy=90+rnd()*330,r=18+rnd()*60;x.fillStyle=rnd()>.3?'#2f7d3e':'#8a7a45';
+for(let k=0;k<7;k++){x.beginPath();x.ellipse(cx+(rnd()-.5)*r*1.4,cy+(rnd()-.5)*r*.9,r*(.4+rnd()*.6),r*(.3+rnd()*.5),rnd()*3,0,6.283);x.fill();}}
+x.fillStyle='#eef3f8';x.fillRect(0,0,1024,26);x.fillRect(0,486,1024,26);
+return new THREE.CanvasTexture(c);}
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),new THREE.MeshPhongMaterial({map:earthTex(),shininess:12}));
+scene.add(earth);
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.025,48,32),new THREE.MeshBasicMaterial({color:0x0ea5e9,transparent:true,opacity:.16,side:THREE.BackSide})));
+
+// tower + cannon at top (+Y)
+const topY=r0/R;
+const tower=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,topY-1,8),new THREE.MeshBasicMaterial({color:0x0ea5e9}));
+tower.position.set(0,(1+topY)/2,0);scene.add(tower);
+const cannon=new THREE.Mesh(new THREE.SphereGeometry(.03,16,12),new THREE.MeshBasicMaterial({color:0x0ea5e9}));
+cannon.position.set(0,topY,0);scene.add(cannon);
+const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(0,topY,0),.5,0x0ea5e9,.08,.05);scene.add(arrow);
+
+// reference circular orbit ring
+{const pts=[];for(let i=0;i<=128;i++){const a=i/128*6.2832;pts.push(new THREE.Vector3(Math.sin(a)*topY,Math.cos(a)*topY,0));}
+scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1d5a8a,transparent:true,opacity:.5})));}
+
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.035,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));scene.add(ball);
+const MAXT=6000;const trailPos=new Float32Array(MAXT*3);
+const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));trailGeo.setDrawRange(0,0);
+const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0xffffff}));trail.frustumCulled=false;scene.add(trail);
+const predMat=new THREE.LineDashedMaterial({color:0x4fb3ff,dashSize:.04,gapSize:.03});
+let pred=new THREE.Line(new THREE.BufferGeometry(),predMat);pred.frustumCulled=false;scene.add(pred);
+
+// labels
+const labels={};
+function mk(name,text){const d=document.createElement('div');d.className='lbl';d.textContent=text;stage.appendChild(d);labels[name]={el:d};}
+// surprise: a Moon waits far away (not to scale)
+const moon=new THREE.Mesh(new THREE.SphereGeometry(.7,32,24),new THREE.MeshPhongMaterial({color:0xb9c4d0,shininess:4}));
+moon.position.set(-11,5,-3);scene.add(moon);
+// burst particles
+const NP=90,bPos=new Float32Array(NP*3),bVel=[];
+const bGeo=new THREE.BufferGeometry();bGeo.setAttribute('position',new THREE.BufferAttribute(bPos,3));
+const bMat=new THREE.PointsMaterial({color:0x7fd6ff,size:.05,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+const bursts=new THREE.Points(bGeo,bMat);bursts.frustumCulled=false;scene.add(bursts);let bLife=0;
+function burst(){const c=ball.position;for(let i=0;i<NP;i++){bPos.set([c.x,c.y,c.z],i*3);const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.01+Math.random()*.03);bVel[i]=d;}
+ bLife=70;bGeo.attributes.position.needsUpdate=true;}
+// sound
+let AC=null,sndOn=true;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}return AC;}
+function tone(f0,f1,dur,type,vol,delay){const a=ac();if(!a||!sndOn)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(delay||0);
+ o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur);}
+function boom(){tone(180,40,.5,'sawtooth',.15);tone(900,200,.25,'square',.04);}
+function chime(){tone(660,660,.25,'sine',.12);tone(880,880,.3,'sine',.12,.12);tone(1320,1320,.45,'sine',.1,.26);}
+const done={};
+function award(k){if(done[k])return;done[k]=1;const li=$('m_'+k);li.classList.add('got');li.querySelector('i').textContent='★';burst();chime();$('count').textContent=Object.keys(done).length+'/4';
+ if(Object.keys(done).length===4)$('verdict').innerHTML='<strong class="ok">Mission Control: sab 4 complete!</strong> Tum ab orbit ko "feel" karte ho, formula se pehle.';}
+mk('earth','Earth · R = 6,371 km');mk('moon','Moon (not to scale)');mk('cannon','Cannon · 300 km up');mk('ball','Satellite');
+function place(name,v3){const p=v3.clone().project(camera);const l=labels[name].el;
+ if(p.z>1){l.style.display='none';return;}l.style.display='';
+ l.style.left=((p.x+1)/2*stage.clientWidth)+'px';l.style.top=((1-p.y)/2*stage.clientHeight)+'px';}
+
+// physics (km, s)
+function acc(x,y){const r2=x*x+y*y,r=Math.sqrt(r2),k=-MU/(r2*r);return [k*x,k*y];}
+function step(s,dt){const a=acc(s.x,s.y);s.vx+=a[0]*dt/2;s.vy+=a[1]*dt/2;s.x+=s.vx*dt;s.y+=s.vy*dt;const b=acc(s.x,s.y);s.vx+=b[0]*dt/2;s.vy+=b[1]*dt/2;}
+const fresh=v=>({x:0,y:r0,vx:v,vy:0,t:0});
+
+function classify(v){
+ const h=r0*v,eps=v*v/2-MU/r0,e=Math.sqrt(Math.max(0,1+2*eps*h*h/(MU*MU)));
+ const out={e,h,eps};
+ if(v>=vesc-1e-6){out.type='escape';return out;}
+ const rp=h*h/(MU*(1+e)),ra=h*h/(MU*(1-e)),a=-MU/(2*eps);
+ Object.assign(out,{rp,ra,a,T:2*Math.PI*Math.sqrt(a*a*a/MU)});
+ out.type=Math.abs(v-vc)<0.04?'circle':(rp<R?'crash':'ellipse');
+ return out;}
+const fmt=n=>Math.round(n).toLocaleString('en-IN');
+
+function updatePred(v){
+ const s=fresh(v),pts=[],c=classify(v);let n=0;
+ const dt=c.type==='circle'||c.type==='ellipse'?Math.max(4,(c.T||5400)/700):8;
+ const lim=c.type==='ellipse'||c.type==='circle'?c.T*1.02:1e9;
+ while(n<2500){pts.push(new THREE.Vector3(s.x/R,s.y/R,0));step(s,dt);n++;
+  const r=Math.hypot(s.x,s.y);if(r<R||r>R*14||s.t>lim)break;s.t+=dt;}
+ pred.geometry.dispose();pred.geometry=new THREE.BufferGeometry().setFromPoints(pts);pred.computeLineDistances();
+ predMat.color.set(c.type==='circle'?0x5be3a0:c.type==='crash'?0xff6b6b:c.type==='escape'?0xffb347:0x0ea5e9);
+ curC=c;verdict(c);}
+let curC=null;
+function verdict(c){const el=$('verdict');let h='';
+ if(c.type==='crash')h=`<strong class="bad">Gir jaayega.</strong> Lowest point ${fmt(c.rp-R)} km: yeh Earth ke andar hai. Gravity jeet gayi.`;
+ else if(c.type==='circle')h=`<strong class="ok">Gol orbit!</strong> Har second utna girta hai jitni zameen curve hoti hai. Ek chakkar ${(c.T/60).toFixed(0)} min. ISS aur ISRO ke LEO satellites yahin ke aaspaas hain.`;
+ else if(c.type==='ellipse')h=`<strong class="warn">Ellipse orbit.</strong> Sabse neeche ${fmt(c.rp-R)} km, sabse upar ${fmt(c.ra-R)} km. Ek chakkar ${(c.T/60).toFixed(0)} min. Upar jaate hue slow, neeche aate hue fast.`;
+ else h=`<strong class="warn">Escape.</strong> ${vesc.toFixed(2)} km/s se upar gola kabhi wapas nahi aata. Yahi Moon aur Mars missions ki shuruat hai.`;
+ el.innerHTML=h;}
+
+// state
+let S=fresh(5),running=false,ended=false,tn=0;
+function setSpeed(v){$('v').value=v;$('vOut').textContent=(+v).toFixed(2);arrow.setLength(.15+v/12*.6,.08,.05);resetFlight();updatePred(+v);}
+function resetFlight(){running=false;ended=false;S=fresh(+$('v').value);tn=0;trailGeo.setDrawRange(0,0);ball.position.set(0,topY,0);hud();}
+function hud(){const sp=Math.hypot(S.vx,S.vy),r=Math.hypot(S.x,S.y);$('hSpeed').textContent=sp.toFixed(2)+' km/s';$('hAlt').textContent=fmt(r-R)+' km';const m=S.t/60;$('hTime').textContent=m<120?m.toFixed(0)+' min':(m/60).toFixed(1)+' h';}
+function fire(){resetFlight();running=true;boom();}
+$('snd').onclick=()=>{sndOn=!sndOn;$('snd').textContent='Sound: '+(sndOn?'on':'off');if(sndOn)chime();};
+
+$('v').addEventListener('input',e=>setSpeed(e.target.value));
+$('fire').onclick=fire;$('reset').onclick=resetFlight;
+document.querySelectorAll('.presets button').forEach(b=>b.onclick=()=>{setSpeed(+b.dataset.v);fire();});
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(size).observe(stage);size();
+
+let last=performance.now();
+function loop(now){const fd=Math.min(.05,(now-last)/1000);last=now;
+ if(running&&!ended){const warp=+$('warp').value;let sim=fd*warp;const dt=Math.min(5,sim/Math.ceil(sim/5));
+  for(let t=0;t<sim-1e-9;t+=dt){step(S,dt);S.t+=dt;
+   if(Math.hypot(S.x,S.y)<=R){const k=R/Math.hypot(S.x,S.y);S.x*=k;S.y*=k;ended=true;running=false;break;}}
+  if(Math.hypot(S.x,S.y)>R*18){running=false;}
+  if(tn<MAXT){trailPos.set([S.x/R,S.y/R,0],tn*3);tn++;trailGeo.setDrawRange(0,tn);trailGeo.attributes.position.needsUpdate=true;}
+  ball.position.set(S.x/R,S.y/R,0);hud();}
+ if(curC&&(running||ended)){const r=Math.hypot(S.x,S.y);
+  if(ended)award('crash');
+  if(curC.type==='circle'&&S.t>curC.T*.5)award('circle');
+  if(curC.type==='ellipse'&&curC.ra-R>=2000&&S.t>curC.T*.5)award('ellipse');
+  if(curC.type==='escape'&&r>R*6)award('escape');}
+ earth.rotation.y+=.0006;moon.rotation.y+=.001;
+ // trail glows hotter with speed
+ trail.material.color.setHSL(.55,.9,.55+Math.min(.3,Math.hypot(S.vx,S.vy)/40));
+ if(bLife>0){bLife--;for(let i=0;i<NP;i++){bPos[i*3]+=bVel[i].x;bPos[i*3+1]+=bVel[i].y;bPos[i*3+2]+=bVel[i].z;}bGeo.attributes.position.needsUpdate=true;bMat.opacity=bLife/70;}
+ controls.update();renderer.render(scene,camera);
+ place('earth',new THREE.Vector3(-.7,.72,.0));place('cannon',new THREE.Vector3(0,topY+.02,0));place('ball',ball.position);place('moon',moon.position);
+ requestAnimationFrame(loop);}
+setSpeed(5);requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genesis: Life Without a Creator</title>
+<meta name="claude:search" content="An artificial-life ecosystem where thousands of glowing microorganisms with neural-network brains evolve, hunt, share, signal, mark territory and pass on learned traditions. You watch from a microscope view, unleash catastrophes, tune evolutionary pressures, follow one organism through its life, and read a live family tree, complexity chart and chronicle of emergent behaviours. Similar to an evolution simulator, digital petri dish or a-life sandbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a living specimen under a dark-field microscope; quiet, wondrous, scientific.
+   IDEA: the lab bench: a glowing slide fills the view, instrument panels float over it like a scope's readouts.
+   PICTURE: the simulation itself, full bleed, bioluminescent cells over a contoured, flowing landscape.
+   COLOUR and TYPE: abyss teal-black ground, chlorophyll green-cyan glow as lead, coral for danger; Unbounded for names, Manrope for readouts.
+   LAYOUT: world fills the screen; right instrument rail with tabs; bottom tool bar; on phones the rail becomes a bottom sheet. */
+:root{color-scheme:dark;--bg:#020a0c;--ink:#d9f4ec;--dim:#86a8a0;--line:rgba(140,255,220,.14);--glass:rgba(4,18,20,.78);--acc:#6dffcf;--hot:#ff6f8e;--gold:#ffd166;--vio:#a98bff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 Manrope,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+button,select,input{font:inherit;color:inherit}
+button{background:rgba(109,255,207,.06);border:1px solid var(--line);border-radius:10px;min-height:36px;padding:6px 11px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover{background:rgba(109,255,207,.14);border-color:rgba(109,255,207,.35)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:rgba(109,255,207,.22);border-color:var(--acc);color:#fff}
+#hud{position:fixed;left:0;top:0;padding:14px 40px 24px 16px;pointer-events:none;text-shadow:0 1px 8px #000;background:radial-gradient(ellipse at 0 0,rgba(2,10,12,.85),rgba(2,10,12,.55) 55%,transparent 75%)}
+#hud h1{font:700 26px/1 Unbounded,sans-serif;letter-spacing:.02em;margin:0;color:#eafff8}
+#hud .sub{margin:4px 0 10px;color:var(--dim);font-size:13px}
+#stats{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:13px}
+#stats b{font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-align:right}
+#stats span{color:var(--dim)}
+#panel{position:fixed;right:12px;top:12px;bottom:72px;width:380px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#panel.hide{display:none}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{flex:1 0 auto;min-height:34px;font-size:13px;padding:4px 10px;border-radius:9px;background:none;border-color:transparent;color:var(--dim)}
+.tabs button.on{color:#fff;background:rgba(109,255,207,.13);border-color:rgba(109,255,207,.3)}
+.tab{display:none;overflow-y:auto;padding:14px 16px 20px;flex:1}
+.tab.on{display:block}
+h2{font:500 17px/1.2 Unbounded,sans-serif;margin:2px 0 6px;color:#fff}
+h3{font-size:13px;margin:16px 0 6px;color:var(--acc);font-weight:700}
+p.note{color:var(--dim);margin:4px 0 10px;font-size:13px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:13px}
+.kv span{color:var(--dim)}.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:6px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden;margin:2px 0 6px}.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.trait{display:grid;grid-template-columns:86px 1fr 46px;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
+.trait span{color:var(--dim)}.trait b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cata button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 10px;min-height:52px}
+.cata button small{color:var(--dim);font-size:11.5px;line-height:1.25}
+.cata button:hover{border-color:var(--hot);background:rgba(255,111,142,.1)}
+.slider{margin:8px 0}.slider label{display:flex;justify-content:space-between;font-size:13px}.slider label b{font-weight:600;font-variant-numeric:tabular-nums}
+.slider small{display:block;color:var(--dim);font-size:11.5px;margin-top:1px}
+input[type=range]{width:100%;accent-color:var(--acc);height:24px}
+.log{font-size:12.5px;display:flex;flex-direction:column;gap:3px;max-height:220px;overflow-y:auto}
+.log div{color:var(--dim)}.log div b{color:var(--ink);font-weight:600}
+.chron article{border-left:2px solid var(--line);padding:2px 0 10px 12px;position:relative}
+.chron article::before{content:"";position:absolute;left:-5px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--c,var(--acc));box-shadow:0 0 10px var(--c,var(--acc))}
+.chron h4{margin:0;font-size:13.5px;color:#fff}.chron time{color:var(--dim);font-size:11.5px}.chron p{margin:2px 0 0;color:var(--dim);font-size:12.5px}
+.fig{position:relative;width:100%}.fig canvas{display:block;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0}.legend span{display:inline-flex;align-items:center;gap:5px;color:var(--dim)}.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+#bar{position:fixed;left:12px;right:404px;bottom:12px;display:flex;gap:8px;align-items:center;overflow-x:auto;padding:6px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px}
+#bar .grp{display:flex;gap:3px;flex:none;padding-right:8px;border-right:1px solid var(--line)}#bar .grp:last-child{border:0}
+#bar button{min-height:38px;font-size:13px;white-space:nowrap}
+#bar .lbl{font-size:11px;color:var(--dim);align-self:center;margin:0 4px}
+#play{min-width:76px;font-weight:700}
+#toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;z-index:5;width:min(460px,70vw)}
+.toast{background:rgba(4,22,22,.9);border:1px solid rgba(109,255,207,.4);border-radius:12px;padding:9px 14px;box-shadow:0 0 30px rgba(109,255,207,.18);animation:tin .5s ease;pointer-events:auto;cursor:pointer;width:100%}
+.toast b{display:block;font:500 13px Unbounded,sans-serif;color:var(--acc)}.toast span{font-size:12.5px;color:var(--dim)}
+.toast.cata{border-color:rgba(255,111,142,.5)}.toast.cata b{color:var(--hot)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#tip{position:fixed;pointer-events:none;background:rgba(2,12,14,.92);border:1px solid var(--line);padding:6px 9px;border-radius:8px;font-size:12px;display:none;z-index:6}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11.5px;border:1px solid var(--line);color:var(--dim);margin:2px 4px 2px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 8px currentColor}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.dead{border:1px solid rgba(255,111,142,.35);background:rgba(255,111,142,.08);border-radius:10px;padding:10px;margin:8px 0;font-size:13px}
+#treeWrap{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.25)}
+#spCard{font-size:13px;margin-top:8px}
+#toggle{position:fixed;right:12px;bottom:12px;width:380px;display:none}
+#fallback{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (max-width:760px){
+ #hud h1{font-size:20px}#hud .sub{display:none}#stats{font-size:12px}
+ #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:44vh;border-radius:16px 16px 0 0}
+ #panel.hide{display:none}
+ #bar{left:6px;right:6px;bottom:calc(44vh + 6px)}
+ #panel.hide ~ #bar{bottom:6px}
+ #toasts{top:auto;bottom:calc(44vh + 64px)}
+}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Simulated microscopic ecosystem"></canvas>
+<div id="hud">
+ <h1>GENESIS</h1>
+ <p class="sub">Life without a creator</p>
+ <div id="stats"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div id="tip"></div>
+<aside id="panel">
+ <nav class="tabs" role="tablist">
+  <button data-tab="org" class="on">Organism</button><button data-tab="pulse">Complexity</button><button data-tab="tree">Tree</button><button data-tab="world">World</button><button data-tab="chron">Chronicle</button>
+ </nav>
+ <section class="tab on" id="tab-org"></section>
+ <section class="tab" id="tab-pulse">
+  <h2>Behavioural complexity</h2>
+  <p class="note">Measured every 120 ticks from what organisms actually do. Each band is one ingredient of the index; nothing here is scripted.</p>
+  <div class="fig" style="height:210px"><canvas id="cxChart"></canvas></div>
+  <div class="legend" id="cxLegend"></div>
+  <h3>Population and species</h3>
+  <div class="fig" style="height:120px"><canvas id="popChart"></canvas></div>
+  <div class="legend"><span><i style="background:#6dffcf"></i>organisms</span><span><i style="background:#a98bff"></i>species (5+ members)</span><span><i style="background:#ff6f8e"></i>carnivores</span></div>
+  <h3>Right now</h3>
+  <div class="kv" id="nowKv"></div>
+ </section>
+ <section class="tab" id="tab-tree">
+  <h2>Tree of life</h2>
+  <p class="note">Every branch is a species that split off when its genome drifted far enough from its founder. Time runs left to right; line thickness is population. Tap a branch to highlight its members.</p>
+  <div id="treeWrap"><canvas id="treeCv"></canvas></div>
+  <div id="spCard"></div>
+ </section>
+ <section class="tab" id="tab-world"></section>
+ <section class="tab chron" id="tab-chron">
+  <h2>Chronicle</h2>
+  <p class="note">Written by detectors that watch statistics, not by a script. Each entry fires when a behaviour becomes measurably real.</p>
+  <div id="chronList"></div>
+ </section>
+</aside>
+<footer id="bar">
+ <div class="grp"><button id="play" class="on">Pause</button></div>
+ <div class="grp" id="speeds"><span class="lbl">Speed</span></div>
+ <div class="grp" id="tools"><span class="lbl">Hand</span></div>
+ <div class="grp" id="layers"><span class="lbl">See</span></div>
+ <div class="grp"><button id="panelBtn">Panel</button></div>
+</footer>
+<div id="fallback"><div><h2>WebGL 2 is needed</h2><p class="note">This browser could not start the GPU renderer that draws the world.</p></div></div>
+<script>
+// ================= GENESIS ENGINE (no DOM) =================
+const WW=2400,WH=1500,GC=12,GW=200,GH=125,NC=GW*GH;
+const SC=50,SW=48,SH=30;
+const MAX=6000;
+const NIN=32,NH=12,NOUT=14,MD=6,T=11;
+const OFF_W1=T,OFF_WR=OFF_W1+NIN*NH,OFF_BH=OFF_WR+NH*NH,OFF_W2=OFF_BH+NH,OFF_BO=OFF_W2+NH*NOUT,GL=OFF_BO+NOUT;
+const IN_NAMES=['bias','energy','age','food here','food ahead-L','food ahead-R','meat','scent A','scent B','scent C','scent A L/R','scent B L/R','scent C L/R','other: near','other: bearing','other: kin','other: size','other: voice','other: diet','other: helped me','other: hurt me','other: rank','crowding','toxin','pain','gift felt','territory','memory 1','memory 2','clock','geode near','geode bearing'];
+const OUT_NAMES=['thrust','turn','eat','attack','share','reproduce','emit A','emit B','emit C','voice','write mem 1','write mem 2','mark land','imitate'];
+const MEME_OUT=[0,1,2,3,4,9];
+const MEME_NAMES=[['Roaming','Settled'],['Spiralling','Straight'],['Grazing','Fasting'],['Raiding','Peaceful'],['Gifting','Hoarding'],['Singing','Silent']];
+const TRAIT_NAMES=['size','speed','sense','diet','hue','mutation','lifespan','breed at','investment','learning','immunity'];
+
+const P={food:1,metab:1,mut:1,pred:1,gift:0.9,sigDecay:0.97,coopNeed:3,climate:0.6,cap:5000,abio:1};
+const PDEF=Object.assign({},P);
+
+// ---- agent arrays (registry for swap-remove) ----
+const A={};const REG=[];
+function arr(name,Type,stride){const a=new Type(MAX*stride);A[name]=a;REG.push([a,stride,name]);return a}
+['pe','me','x','y','vx','vy','ang','en','cap','age','sz','spd','sen','diet','hue','mut','life','repT','inv','lrn','res','voice','pain','gift','rank','cool','enMark','lastGain','kids','kills','given','infT','gen','mem0','mem1','flash','born'].forEach(k=>arr(k,Float32Array,1));
+['id','sp','par','lb','la'].forEach(k=>arr(k,Int32Array,1));
+['dead','inf','act','nvb','ctx','pol','cause'].forEach(k=>arr(k,Uint8Array,1));
+arr('hid',Float32Array,NH);arr('out',Float32Array,NOUT);arr('meme',Float32Array,MD);arr('memeD',Float32Array,MD);arr('G',Float32Array,GL);
+const G=A.G;
+function moveAgent(dst,src){for(const [a,s] of REG)a.copyWithin(dst*s,src*s,src*s+s);if(S.sel===src)S.sel=dst}
+
+// ---- fields ----
+const F={height:new Float32Array(NC),fert:new Float32Array(NC),food:new Float32Array(NC),meat:new Float32Array(NC),hz:new Float32Array(NC),
+ sig:new Float32Array(NC*3),markS:new Float32Array(NC),markH:new Float32Array(NC),fu:new Float32Array(NC),fv:new Float32Array(NC),iu:new Float32Array(NC),iv:new Float32Array(NC),
+ tmp:new Float32Array(NC*3),tmp2:new Float32Array(NC)};
+const S={t:0,n:0,nextId:1,seed:1,sel:-1,selId:-1,species:[],spMap:new Map(),nodes:[],hist:[],histEvery:120,chron:[],flags:{},stats:{},
+ ice:0,mutStorm:0,toxic:null,shock:[0,0,-999,0],terrDirty:true,births:0,deaths:0,coopTicks:0,lastMetric:null,selLog:[],selHist:[],selDeath:null,counters:null,peakPop:0,popHist:[]};
+function resetCounters(){S.counters={gifts:0,kinGifts:0,recip:0,attacks:0,kinAtk:0,betray:0,kills:0,coop:0,copies:0,births:0,deaths:0,starve:0,old:0,pred:0,toxin:0,plague:0,cata:0}}
+resetCounters();
+
+// ---- rng & noise ----
+let rs=1;function srand(s){rs=s>>>0||1}
+function rnd(){rs|=0;rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+function gauss(){let u=Math.random()||1e-9,v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*v)}
+function hash2(ix,iy,s){let h=Math.imul(ix,374761393)^Math.imul(iy,668265263)^Math.imul(s+1,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
+function pnoise(u,v,Lx,Ly,s){const x=u*Lx,y=v*Ly,ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);
+ const x0=((ix%Lx)+Lx)%Lx,y0=((iy%Ly)+Ly)%Ly,x1=(x0+1)%Lx,y1=(y0+1)%Ly;const a=hash2(x0,y0,s),b=hash2(x1,y0,s),c=hash2(x0,y1,s),d=hash2(x1,y1,s);
+ return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy}
+const sig=x=>1/(1+Math.exp(-x));
+const tanh=x=>x<-3?-1:x>3?1:x*(27+x*x)/(27+9*x*x);
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+function wdx(d){return d>WW/2?d-WW:d<-WW/2?d+WW:d}
+function wdy(d){return d>WH/2?d-WH:d<-WH/2?d+WH:d}
+function cellAt(x,y){let cx=(x/GC)|0,cy=(y/GC)|0;if(cx<0)cx+=GW;else if(cx>=GW)cx-=GW;if(cy<0)cy+=GH;else if(cy>=GH)cy-=GH;return cy*GW+cx}
+function cellW(x,y){x%=WW;if(x<0)x+=WW;y%=WH;if(y<0)y+=WH;return cellAt(x,y)}
+function hueDist(a,b){let d=Math.abs(a-b)%1;return d>0.5?1-d:d}
+
+// ---- names ----
+const SYL=['ae','bri','cy','dra','el','phy','gla','io','ka','lu','my','nox','or','psa','qui','rho','sy','tha','um','vo','xe','zy','cha','mor','ne','ty','sil','ve'];
+const SUF=['a','is','ium','ella','on','ops','ax','ura','ix','ea'];
+function spName(id,root){srandTmp(id*7919+13);const g=cap1(pick(SYL)+pick(SYL)+pick(['cyta','zoa','phora','monas','bion','gena','plasma','spora']));const e=pick(SYL)+pick(SYL)+pick(SUF);rs=saved;return g+' '+e}
+let saved=1;function srandTmp(s){saved=rs;rs=s>>>0||1}
+function pick(a){return a[(rnd()*a.length)|0]}
+function cap1(s){return s[0].toUpperCase()+s.slice(1)}
+
+// ---- world generation ----
+function genTerrain(seed){
+ const s=seed*31;const Lr=WW/WH;let mn=9,mx=-9;
+ for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const u=i/GW,v=j/GH;let h=0,w=0.5;
+  for(let o=0;o<5;o++){const L=3<<o;h+=w*pnoise(u,v,Math.round(L*Lr),L,s+o);w*=0.5}
+  const r=1-Math.abs(pnoise(u,v,Math.round(4*Lr),4,s+9)*2-1);h+=0.18*r*r;
+  F.height[j*GW+i]=h;if(h<mn)mn=h;if(h>mx)mx=h}
+ for(let c=0;c<NC;c++)F.height[c]=(F.height[c]-mn)/(mx-mn);
+ computeFert();
+}
+function computeFert(){const s=S.seed*31+77;
+ for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const c=j*GW+i,h=F.height[c];
+  let f=h<0.3?0.5:h<0.36?0.5+(h-0.3)/0.06*0.5:h<0.62?1:Math.max(0.04,1-(h-0.62)/0.22);
+  f*=0.55+0.9*pnoise(i/GW,j/GH,Math.round(10*WW/WH),10,s);F.fert[c]=f}}
+function placeNodes(){S.nodes=[];let tries=0;
+ while(S.nodes.length<6&&tries++<500){const x=rnd()*WW,y=rnd()*WH,h=F.height[cellAt(x,y)];if(h<0.34||h>0.7)continue;
+  if(S.nodes.some(n=>Math.hypot(wdx(n.x-x),wdy(n.y-y))<420))continue;S.nodes.push({x,y,e:600,act:0,count:0,harvests:0})}}
+
+function newSpecies(parent,genome,hue,root){
+ const id=S.species.length?S.species[S.species.length-1].id+1:1;
+ const s={id,parent,born:S.t,died:-1,hue,pop:0,peak:0,founder:genome?Float32Array.from(genome):null,name:spName(id),root:root??id,diet:0,size:0,lastSeen:S.t};
+ S.species.push(s);S.spMap.set(id,s);return s}
+
+function randomGenome(out,o){for(let k=0;k<GL;k++)out[o+k]=gauss()*(k<T?1:0.6)}
+function deriveTraits(i){const o=i*GL;
+ A.sz[i]=3+4*sig(G[o]);A.spd[i]=0.6+1.7*sig(G[o+1]);A.sen[i]=16+34*sig(G[o+2]);A.diet[i]=sig(G[o+3]*1.4);
+ let h=G[o+4]*0.15;A.hue[i]=h-Math.floor(h);A.mut[i]=0.01+0.12*sig(G[o+5]);A.life[i]=1800+5200*sig(G[o+6]);
+ A.repT[i]=0.35+0.6*sig(G[o+7]);A.inv[i]=0.2+0.5*sig(G[o+8]);A.lrn[i]=sig(G[o+9]);A.res[i]=sig(G[o+10]-1);A.cap[i]=30+25*A.sz[i];A.pe[i]=Math.pow(1-A.diet[i],1.25);A.me[i]=Math.pow(A.diet[i],1.25)}
+
+function spawnAt(i,x,y,en){A.x[i]=x;A.y[i]=y;A.vx[i]=0;A.vy[i]=0;A.ang[i]=Math.random()*6.283;A.en[i]=en;A.age[i]=0;A.dead[i]=0;A.inf[i]=0;A.infT[i]=0;
+ A.voice[i]=0;A.pain[i]=0;A.gift[i]=0;A.rank[i]=0;A.cool[i]=40;A.kids[i]=0;A.kills[i]=0;A.given[i]=0;A.mem0[i]=0;A.mem1[i]=0;A.flash[i]=0;A.lb[i]=-1;A.la[i]=-1;
+ A.enMark[i]=en;A.lastGain[i]=0;A.born[i]=S.t;A.id[i]=S.nextId++;A.nvb[i]=255;A.cause[i]=0;
+ A.hid.fill(0,i*NH,i*NH+NH);A.out.fill(0,i*NOUT,i*NOUT+NOUT);A.memeD.fill(0,i*MD,i*MD+MD)}
+
+function primordial(count,x0,y0,spread){ // a new founding lineage
+ const base=new Float32Array(GL);randomGenome(base,0);base[3]=gauss()*0.9-1.1;base[2]+=1;
+ base[4]=Math.random()*6.67;const sp=newSpecies(-1,base,0);sp.hue=(base[4]*0.15)%1;
+ for(let k=0;k<count&&S.n<MAX;k++){const i=S.n++;const o=i*GL;for(let g=0;g<GL;g++)G[o+g]=base[g]+(Math.random()<0.15?gauss()*0.2:0);
+  deriveTraits(i);let x=x0+gauss()*spread,y=y0+gauss()*spread;x=((x%WW)+WW)%WW;y=((y%WH)+WH)%WH;
+  spawnAt(i,x,y,A.cap[i]*0.6);A.sp[i]=sp.id;A.par[i]=-1;A.gen[i]=0;for(let m=0;m<MD;m++)A.meme[i*MD+m]=gauss()*0.1;sp.pop++;sp.peak=Math.max(sp.peak,sp.pop)}
+ return sp}
+
+function fertileSpot(){for(let k=0;k<200;k++){const x=rnd()*WW,y=rnd()*WH;const c=cellAt(x,y);if(F.fert[c]>0.7&&F.height[c]>0.33)return[x,y]}return[rnd()*WW,rnd()*WH]}
+
+function initWorld(seed){
+ S.seed=seed;srand(seed);S.t=0;S.n=0;S.nextId=1;S.sel=-1;S.selId=-1;S.species=[];S.spMap=new Map();S.hist=[];S.histEvery=120;S.chron=[];S.flags={};
+ S.ice=0;S.mutStorm=0;S.toxic=null;S.peakPop=0;S.popHist=[];S.selLog=[];S.selHist=[];S.selDeath=null;resetCounters();
+ for(const k in F)if(k!=='height'&&k!=='fert')F[k].fill(0);
+ genTerrain(seed);placeNodes();
+ for(let c=0;c<NC;c++)F.food[c]=F.fert[c]*5;
+ for(let L=0;L<14;L++){const [x,y]=fertileSpot();primordial(150,x,y,180)}
+ computeFlow();S.terrDirty=true;
+ chron('Genesis','The primordial soup stirs. Fourteen unrelated lineages with random brains drift in a world of '+S.nodes.length+' sealed geodes.','origin');
+}
+
+// ---- flow field ----
+function computeFlow(){
+ const tt=S.t/2500,l0=Math.floor(tt),a=tt-l0,ss=a*a*(3-2*a),s=S.seed*13;const Lr=Math.round(3*WW/WH),Lr2=Math.round(6*WW/WH);
+ const psi=F.tmp2;
+ for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const u=i/GW,v=j/GH;
+  const p0=pnoise(u,v,Lr,3,s+l0)+0.5*pnoise(u,v,Lr2,6,s+l0+500),p1=pnoise(u,v,Lr,3,s+l0+1)+0.5*pnoise(u,v,Lr2,6,s+l0+501);
+  psi[j*GW+i]=p0+(p1-p0)*ss}
+ const K=16;
+ for(let j=0;j<GH;j++){const jn=(j+1)%GH,jp=(j-1+GH)%GH;for(let i=0;i<GW;i++){const inx=(i+1)%GW,ip=(i-1+GW)%GW,c=j*GW+i;
+  const h=F.height[c],m=h<0.32?1.6:h<0.5?0.8:0.35;
+  F.fu[c]=(psi[jn*GW+i]-psi[jp*GW+i])*K*m+F.iu[c];F.fv[c]=-(psi[j*GW+inx]-psi[j*GW+ip])*K*m+F.iv[c]}}
+}
+
+// ---- spatial grid ----
+const gCount=new Int32Array(SW*SH),gStart=new Int32Array(SW*SH),gIdx=new Int32Array(MAX),gCell=new Int32Array(MAX);
+function buildGrid(){gCount.fill(0);const n=S.n;
+ for(let i=0;i<n;i++){let cx=(A.x[i]/SC)|0,cy=(A.y[i]/SC)|0;if(cx>=SW)cx=SW-1;if(cy>=SH)cy=SH-1;const c=cy*SW+cx;gCell[i]=c;gCount[c]++}
+ let s=0;for(let c=0;c<SW*SH;c++){gStart[c]=s;s+=gCount[c];gCount[c]=0}
+ for(let i=0;i<n;i++){const c=gCell[i];gIdx[gStart[c]+gCount[c]++]=i}}
+function agentsNear(x,y,r,cb){const gx=(x/SC)|0,gy=(y/SC)|0,rr=Math.ceil(r/SC);
+ for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const cx=((gx+dx)%SW+SW)%SW,cy=((gy+dy)%SH+SH)%SH,c=cy*SW+cx;
+  for(let k=gStart[c],e=k+gCount[c];k<e;k++){const j=gIdx[k];const ddx=wdx(A.x[j]-x),ddy=wdy(A.y[j]-y);if(ddx*ddx+ddy*ddy<r*r)cb(j,ddx,ddy)}}}
+
+// ---- tick ----
+const IN=new Float32Array(NIN),HS=new Float32Array(NH),O=new Float32Array(NOUT);
+const selIn=new Float32Array(NIN),selHid=new Float32Array(NH);
+const births=[];const partI=new Int32Array(MAX),partN=new Uint8Array(MAX);let partC=0;
+const climRow=new Float32Array(GH);
+function selLog(msg){const L=S.selLog;const last=L[L.length-1];if(last&&last.m===msg&&S.t-last.t<400){last.c++;last.t=S.t;return}L.push({t:S.t,m:msg,c:1});if(L.length>60)L.shift()}
+
+function tick(){
+ const t=++S.t;
+ if(t%20===0)computeFlow();
+ buildGrid();
+ const n0=S.n,mt=(t%120===0),C=S.counters;
+ const metabMul=P.metab*(S.ice>0?1.25:1);
+ const mutMul=P.mut*(S.mutStorm>0?7:1);
+ const nodes=S.nodes;for(const nd of nodes)nd.count=0;partC=0;
+ births.length=0;
+ const food=F.food,meat=F.meat,sigF=F.sig,hz=F.hz,out=A.out,hid=A.hid,meme=A.meme;
+ for(let i=0;i<n0;i++){
+  if(A.dead[i])continue;
+  const x=A.x[i],y=A.y[i],a=A.ang[i],sz=A.sz[i],sen=A.sen[i],cap=A.cap[i],diet=A.diet[i],myHue=A.hue[i],mySp=A.sp[i];
+  const ca=Math.cos(a),sa=Math.sin(a);const cell=cellAt(x,y);
+  // --- perceive neighbours
+  let best=-1,bd2=sen*sen,bdx=0,bdy=0,crowd=0;
+  const gx=gCell[i]%SW,gy=(gCell[i]/SW)|0;
+  for(let dy=-1;dy<=1;dy++){const cy=gy+dy<0?SH-1:gy+dy>=SH?0:gy+dy;
+   for(let dx=-1;dx<=1;dx++){const cx=gx+dx<0?SW-1:gx+dx>=SW?0:gx+dx,c=cy*SW+cx;
+    for(let k=gStart[c],e=k+gCount[c];k<e;k++){const j=gIdx[k];if(j===i||A.dead[j])continue;
+     let ddx=A.x[j]-x,ddy=A.y[j]-y;if(ddx>1200)ddx-=WW;else if(ddx<-1200)ddx+=WW;if(ddy>750)ddy-=WH;else if(ddy<-750)ddy+=WH;
+     const d2=ddx*ddx+ddy*ddy;if(d2<sen*sen){crowd++;if(d2<bd2){bd2=d2;best=j;bdx=ddx;bdy=ddy}}}}}
+  // --- inputs
+  IN[0]=1;const en=A.en[i];IN[1]=en/cap;IN[2]=A.age[i]/A.life[i];IN[3]=Math.min(1,food[cell]*0.15);
+  const r1=sen*0.7;
+  IN[4]=Math.min(1,food[cellW(x+Math.cos(a-0.6)*r1,y+Math.sin(a-0.6)*r1)]*0.15);
+  IN[5]=Math.min(1,food[cellW(x+Math.cos(a+0.6)*r1,y+Math.sin(a+0.6)*r1)]*0.15);
+  IN[6]=Math.min(1,meat[cell]*0.1);
+  const c3=cell*3;IN[7]=Math.min(1,sigF[c3]);IN[8]=Math.min(1,sigF[c3+1]);IN[9]=Math.min(1,sigF[c3+2]);
+  const r2=sen*0.5,cL=cellW(x+Math.cos(a-0.9)*r2,y+Math.sin(a-0.9)*r2)*3,cR=cellW(x+Math.cos(a+0.9)*r2,y+Math.sin(a+0.9)*r2)*3;
+  IN[10]=clamp(sigF[cL]-sigF[cR],-1,1);IN[11]=clamp(sigF[cL+1]-sigF[cR+1],-1,1);IN[12]=clamp(sigF[cL+2]-sigF[cR+2],-1,1);
+  let d=0,kin=0;
+  if(best>=0){d=Math.sqrt(bd2);IN[13]=1-d/sen;let rb=Math.atan2(bdy,bdx)-a;rb-=6.2831853*Math.floor((rb+3.14159265)/6.2831853);IN[14]=rb/3.14159265;
+   kin=A.sp[best]===mySp?1:clamp(1-4*hueDist(A.hue[best],myHue),-1,1)*0.6;IN[15]=kin;IN[16]=(A.sz[best]-sz)/4;IN[17]=A.voice[best];IN[18]=A.diet[best]-diet;
+   IN[19]=A.id[best]===A.lb[i]?1:0;IN[20]=A.id[best]===A.la[i]?1:0;IN[21]=clamp((A.rank[best]-A.rank[i])/5,-1,1)}
+  else{IN[13]=IN[14]=IN[15]=IN[16]=IN[17]=IN[18]=IN[19]=IN[20]=IN[21]=0}
+  IN[22]=Math.min(1,crowd/8);IN[23]=Math.min(1,hz[cell]);IN[24]=Math.min(1,A.pain[i]);IN[25]=Math.min(1,A.gift[i]);
+  IN[26]=clamp(F.markS[cell]*(1-4*hueDist(F.markH[cell],myHue)),-1,1);IN[27]=A.mem0[i];IN[28]=A.mem1[i];IN[29]=Math.sin(A.age[i]*0.05);
+  IN[30]=0;IN[31]=0;let nodeHere=-1;
+  for(let q=0;q<nodes.length;q++){const nd=nodes[q];const ndx=wdx(nd.x-x),ndy=wdy(nd.y-y),nd2=ndx*ndx+ndy*ndy,R=sen*4;
+   if(nd2<R*R){const dd=Math.sqrt(nd2);const v=1-dd/R;if(v>IN[30]){IN[30]=v;let rb=Math.atan2(ndy,ndx)-a;rb-=6.2831853*Math.floor((rb+3.14159265)/6.2831853);IN[31]=rb/3.14159265}if(dd<44)nodeHere=q}}
+  // --- brain
+  const go=i*GL,ho=i*NH;
+  for(let j=0;j<NH;j++)HS[j]=G[go+OFF_BH+j];
+  for(let k=0;k<NIN;k++){const v=IN[k];if(v===0)continue;const b=go+OFF_W1+k*NH;for(let j=0;j<NH;j++)HS[j]+=v*G[b+j]}
+  for(let k=0;k<NH;k++){const v=hid[ho+k];if(v===0)continue;const b=go+OFF_WR+k*NH;for(let j=0;j<NH;j++)HS[j]+=v*G[b+j]}
+  for(let j=0;j<NH;j++){HS[j]=tanh(HS[j]);hid[ho+j]=HS[j]}
+  for(let o=0;o<NOUT;o++)O[o]=G[go+OFF_BO+o];
+  for(let j=0;j<NH;j++){const v=HS[j];const b=go+OFF_W2+j*NOUT;for(let o=0;o<NOUT;o++)O[o]+=v*G[b+o]}
+  const mo=i*MD;for(let m=0;m<MD;m++)O[MEME_OUT[m]]+=meme[mo+m];
+  const oo=i*NOUT;for(let o=0;o<NOUT;o++){O[o]=tanh(O[o]);out[oo+o]=O[o]}
+  if(i===S.sel){selIn.set(IN);selHid.set(HS)}
+  // --- act: move
+  let ang=a+O[1]*0.2;A.ang[i]=ang;
+  const h=F.height[cell];const slow=h>0.66?Math.max(0.3,1-(h-0.66)*2.5):1;
+  const sp=(O[0]>0?O[0]:O[0]*0.4)*A.spd[i]*slow;
+  let vx=A.vx[i]*0.7+Math.cos(ang)*sp*0.3,vy=A.vy[i]*0.7+Math.sin(ang)*sp*0.3;A.vx[i]=vx;A.vy[i]=vy;
+  let nx=x+vx+F.fu[cell]*0.5,ny=y+vy+F.fv[cell]*0.5;
+  if(nx<0)nx+=WW;else if(nx>=WW)nx-=WW;if(ny<0)ny+=WH;else if(ny>=WH)ny-=WH;A.x[i]=nx;A.y[i]=ny;
+  // --- metabolism
+  let e=en-(0.01+0.0012*sz*sz+0.018*sp*sp+0.0004*sen+0.02*A.res[i])*metabMul;
+  const plantEff=A.pe[i],meatEff=A.me[i];
+  // --- eat
+  const rate=0.3+0.08*sz;
+  if(O[2]>0){const tk=Math.min(food[cell],rate*(0.4+0.6*O[2]));food[cell]-=tk;e+=tk*plantEff;
+   const mk=Math.min(meat[cell],rate*1.6);meat[cell]-=mk;e+=mk*meatEff*0.95;
+   if(nodeHere>=0){nodes[nodeHere].count++;partI[partC]=i;partN[partC++]=nodeHere}}
+  else{const tk=Math.min(food[cell],rate*0.2);food[cell]-=tk;e+=tk*plantEff}
+  // --- social actions with nearest
+  if(best>=0){const reach=sz+A.sz[best]+6;
+   if(O[3]>0&&d<reach){const dmg=O[3]*(0.2+0.3*sz)*(0.4+diet)*Math.sqrt(sz/A.sz[best])*P.pred;const take=Math.min(dmg,Math.max(0,A.en[best])+2);
+    A.en[best]-=dmg;A.pain[best]+=dmg*0.15;A.la[best]=A.id[i];const gain=take*meatEff*0.9;e+=gain-0.1*O[3];
+    meat[cellAt(A.x[best],A.y[best])]+=Math.max(0,take-gain)*0.4;A.flash[i]=1;
+    A.rank[i]+=0.02*dmg;A.rank[best]-=0.02*dmg;C.attacks++;
+    if(A.sp[best]===mySp)C.kinAtk++;if(A.id[best]===A.lb[i])C.betray++;
+    if(A.en[best]<=0&&!A.dead[best]){A.dead[best]=1;A.cause[best]=2;A.kills[i]++;C.kills++;if(best===S.sel)S.selKiller=A.id[i]}
+    if(i===S.sel)selLog(A.sp[best]===mySp?'attacked kin #'+A.id[best]:'attacked #'+A.id[best]);
+    if(best===S.sel)selLog('was attacked by #'+A.id[i]);
+    if((A.inf[i]||A.inf[best])&&Math.random()<0.25)infectPair(i,best)}
+   if(O[4]>0&&d<reach+2&&e>cap*0.25){const amt=O[4]*1.2;e-=amt;A.en[best]=Math.min(A.cap[best],A.en[best]+amt*P.gift);A.gift[best]+=amt*0.3;A.lb[best]=A.id[i];A.given[i]+=amt;
+    C.gifts++;if(A.sp[best]===mySp)C.kinGifts++;if(A.id[best]===A.lb[i])C.recip++;if(A.rank[i]<A.rank[best])A.rank[best]+=0.015;
+    if(i===S.sel)selLog('shared energy with #'+A.id[best]);if(best===S.sel)selLog('received a gift from #'+A.id[i])}
+   if(O[13]>0&&(A.rank[best]>A.rank[i]||A.en[best]/A.cap[best]>en/cap)){const k=A.lrn[i]*0.04*O[13],bo=best*MD;for(let m=0;m<MD;m++)meme[mo+m]+=k*(meme[bo+m]-meme[mo+m]);C.copies++;
+    if(i===S.sel&&Math.random()<0.05)selLog('imitated #'+A.id[best])}
+   if((A.inf[i]^A.inf[best])&&d<reach&&Math.random()<0.03)infectPair(i,best)}
+  // --- reproduce
+  A.cool[i]--;A.age[i]++;
+  if(O[5]>0&&e>A.repT[i]*cap&&A.age[i]>80&&A.cool[i]<=0&&S.n+births.length<P.cap){
+   let mate=-1;if(best>=0&&d<sz+A.sz[best]+12&&A.sp[best]===mySp&&out[best*NOUT+5]>0&&A.en[best]>A.cap[best]*0.3)mate=best;
+   const ce=e*A.inv[i];e-=ce*1.06;if(mate>=0)A.en[mate]-=ce*0.15;
+   births.push(i,mate,ce+(mate>=0?ce*0.12:0));A.cool[i]=60;A.kids[i]++;
+   if(i===S.sel)selLog(mate>=0?'mated with #'+A.id[mate]+' and bore a child':'divided, bearing a child')}
+  // --- signals, voice, memory, territory
+  for(let k=0;k<3;k++)if(O[6+k]>0){const v=sigF[c3+k]+O[6+k]*0.35;sigF[c3+k]=v>3?3:v;e-=0.004}
+  A.voice[i]=O[9];
+  if(O[10]>0.5||O[10]<-0.5)A.mem0[i]=O[10];if(O[11]>0.5||O[11]<-0.5)A.mem1[i]=O[11];
+  if(O[12]>0.3){const hd=hueDist(F.markH[cell],myHue);if(F.markS[cell]<0.1||hd<0.08){F.markH[cell]=myHue;F.markS[cell]=Math.min(1,F.markS[cell]+0.15*O[12])}else F.markS[cell]-=0.15*O[12];e-=0.01}
+  // --- lifetime learning (cultural innovation by trial)
+  if((t+i*7)%64===0){const gain=e-A.enMark[i];
+   if(gain<A.lastGain[i])for(let m=0;m<MD;m++)meme[mo+m]-=A.memeD[mo+m];
+   const L=A.lrn[i]*0.12;for(let m=0;m<MD;m++){const dd=gauss()*L;A.memeD[mo+m]=dd;meme[mo+m]=clamp(meme[mo+m]+dd,-1.5,1.5)}
+   A.lastGain[i]=gain;A.enMark[i]=e}
+  // --- hazards, disease
+  e-=hz[cell]*0.4;
+  if(A.inf[i]){e-=0.12;if(--A.infT[i]<=0){A.inf[i]=0}}
+  A.pain[i]*=0.8;A.gift[i]*=0.9;A.rank[i]*=0.9995;A.flash[i]*=0.85;
+  if(e>cap)e=cap;A.en[i]=e;
+  if(!A.dead[i]){if(e<=0){A.dead[i]=1;A.cause[i]=hz[cell]>0.3?4:A.inf[i]?5:1}else if(A.age[i]>A.life[i]){A.dead[i]=1;A.cause[i]=3}}
+  // --- metric sampling
+  if(mt){let ac=0;if(O[0]>0.2)ac|=1;if(O[2]>0)ac|=2;if(O[3]>0)ac|=4;if(O[4]>0)ac|=8;if(O[9]>0)ac|=16;A.act[i]=ac;
+   if(best>=0){const v=A.voice[best];A.nvb[i]=v<-0.5?0:v<0?1:v<0.5?2:3;const cd=Math.cos(A.ang[best]-ang);A.pol[i]=(cd*100+128)|0}else{A.nvb[i]=255;A.pol[i]=128}
+   const threat=best>=0&&A.diet[best]>diet+0.25&&A.sz[best]>sz*0.8;A.ctx[i]=(food[cell]>2?1:0)+(threat?2:0)}
+ }
+ // geode collective harvest
+ for(let q=0;q<nodes.length;q++){const nd=nodes[q];nd.e=Math.min(900,nd.e+0.45);if(nd.count>=P.coopNeed&&nd.e>1){nd.act=Math.min(1,nd.act+0.2);C.coop++;nd.harvests++;}else nd.act*=0.93}
+ for(let k=0;k<partC;k++){const nd=nodes[partN[k]];if(nd.count>=P.coopNeed&&nd.e>1){const i=partI[k];const per=Math.min(nd.e/nd.count,1.1+0.25*nd.count);A.en[i]=Math.min(A.cap[i],A.en[i]+per);nd.eUsed=(nd.eUsed||0)+per;
+  if(i===S.sel)selLog('cracked a geode with '+(nd.count-1)+' others')}}
+ for(const nd of nodes){if(nd.eUsed){nd.e-=nd.eUsed;nd.eUsed=0}}
+ // births
+ for(let b=0;b<births.length;b+=3){if(S.n>=MAX)break;const p=births[b],m=births[b+1],ce=births[b+2];birth(p,m,ce)}
+ // deaths
+ let i=0;while(i<S.n){if(A.dead[i]){death(i);S.n--;if(i<S.n)moveAgent(i,S.n);}else i++}
+ // fields
+ if(t%3===0)updateFields(3);
+ if(t%4===0)growFood();
+ // abiogenesis
+ if(P.abio&&S.n<40&&t%30===0){const [x,y]=fertileSpot();const sp=primordial(25,x,y,40);chron('Spontaneous generation','Life nearly vanished. A fresh lineage, '+sp.name+', assembled itself from the soup.','origin')}
+ if(S.ice>0){S.ice--;if(S.ice===0)chron('Thaw','The ice age ends. Fertility returns.','cata')}
+ if(S.mutStorm>0)S.mutStorm--;
+ if(S.toxic){S.toxic.left--;const r=S.toxic;for(let k=0;k<8;k++){const ang=Math.random()*6.283,rr=Math.random()*r.r;F.hz[cellW(r.x+Math.cos(ang)*rr,r.y+Math.sin(ang)*rr)]+=0.25}if(r.left<=0)S.toxic=null}
+ if(S.sel>=0)S.selId=A.id[S.sel];
+ if(mt)metrics();
+}
+
+function infectPair(a,b){const t=A.inf[a]?b:a,s=A.inf[a]?a:b;if(A.inf[t])return;const sim=A.sp[t]===A.sp[s]?1:0.15;if(Math.random()<sim*(1-A.res[t])){A.inf[t]=1;A.infT[t]=500;if(t===S.sel)selLog('caught the plague')}}
+
+function gdist(o1,g2){let s=0;for(let k=0;k<T;k++)s+=Math.abs(G[o1+k]-g2[k])*3;for(let k=T;k<GL;k++)s+=Math.abs(G[o1+k]-g2[k]);return s/(GL+2*T)}
+
+function birth(p,m,ce){
+ const c=S.n++;const oc=c*GL,op=p*GL,om=m>=0?m*GL:-1;
+ if(om>=0){ // crossover by blocks
+  for(let k=0;k<T;k++)G[oc+k]=Math.random()<0.5?G[op+k]:G[om+k];
+  for(let k=T;k<GL;k+=NH){const src=Math.random()<0.5?op:om;const e=Math.min(GL,k+NH);for(let q=k;q<e;q++)G[oc+q]=G[src+q]}
+ }else G.copyWithin(oc,op,op+GL);
+ const mr=A.mut[p]*P.mut*(S.mutStorm>0?7:1);
+ for(let k=0;k<GL;k++){if(Math.random()<mr){G[oc+k]+=gauss()*0.3;if(Math.random()<0.03)G[oc+k]=gauss()*0.7}}
+ deriveTraits(c);
+ let x=A.x[p]-Math.cos(A.ang[p])*(A.sz[p]+2)+gauss()*2,y=A.y[p]-Math.sin(A.ang[p])*(A.sz[p]+2)+gauss()*2;x=((x%WW)+WW)%WW;y=((y%WH)+WH)%WH;
+ spawnAt(c,x,y,Math.min(ce,A.cap[c]));A.par[c]=A.id[p];A.gen[c]=A.gen[p]+1;
+ const mo=c*MD,pm=p*MD;for(let q=0;q<MD;q++)A.meme[mo+q]=m>=0?(A.meme[pm+q]+A.meme[m*MD+q])*0.5:A.meme[pm+q];
+ // speciation
+ let sp=S.spMap.get(A.sp[p]);
+ const gd=sp.founder?gdist(oc,sp.founder):0;S.gdSum=(S.gdSum||0)+gd;S.gdN=(S.gdN||0)+1;if(sp.founder&&gd>SPEC_T){const ns=newSpecies(sp.id,G.subarray(oc,oc+GL),A.hue[c],sp.root);ns.hue=A.hue[c];sp=ns}
+ A.sp[c]=sp.id;sp.pop++;if(sp.pop>sp.peak)sp.peak=sp.pop;
+ S.counters.births++;
+}
+let SPEC_T=0.15;
+const CAUSES=['','starvation','predation','old age','toxins','plague','catastrophe','divine hand'];
+function death(i){
+ const sp=S.spMap.get(A.sp[i]);if(sp)sp.pop--;
+ const cz=A.cause[i]||1;const C=S.counters;C.deaths++;if(cz===1)C.starve++;else if(cz===2)C.pred++;else if(cz===3)C.old++;else if(cz===4)C.toxin++;else if(cz===5)C.plague++;else C.cata++;
+ F.meat[cellAt(A.x[i],A.y[i])]+=6+3*A.sz[i]+Math.max(0,A.en[i])*0.3;
+ if(i===S.sel){S.selDeath={id:A.id[i],t:S.t,cause:CAUSES[cz],age:A.age[i],kids:A.kids[i],killer:S.selKiller};selLog('died of '+CAUSES[cz]+' at age '+(A.age[i]|0));S.sel=-1}
+}
+
+// ---- fields ----
+const XN=new Int32Array(GW),XP=new Int32Array(GW),YN=new Int32Array(GH),YP=new Int32Array(GH);
+for(let i=0;i<GW;i++){XN[i]=(i+1)%GW;XP[i]=(i-1+GW)%GW}for(let j=0;j<GH;j++){YN[j]=((j+1)%GH)*GW;YP[j]=((j-1+GH)%GH)*GW}
+const TMP5=new Float32Array(NC*5);
+function updateFields(dt){
+ const dec=Math.pow(P.sigDecay,dt),dm=Math.pow(0.997,dt),dh=Math.pow(0.998,dt),k=dt/GC;
+ const sg=F.sig,mt=F.meat,hz=F.hz,fu=F.fu,fv=F.fv,o=TMP5;
+ for(let j=0;j<GH;j++){const r=j*GW;for(let i=0;i<GW;i++){const c=r+i;let fx=i-fu[c]*k,fy=j-fv[c]*k;
+  let x0=fx|0;if(fx<0)x0--;let y0=fy|0;if(fy<0)y0--;const ax=fx-x0,ay=fy-y0;
+  if(x0<0)x0+=GW;else if(x0>=GW)x0-=GW;if(y0<0)y0+=GH;else if(y0>=GH)y0-=GH;
+  const x1=XN[x0],r0=y0*GW,r1=YN[y0];
+  const a00=r0+x0,a10=r0+x1,a01=r1+x0,a11=r1+x1;const w00=(1-ax)*(1-ay),w10=ax*(1-ay),w01=(1-ax)*ay,w11=ax*ay;
+  const q=c*5;
+  o[q]=(sg[a00*3]*w00+sg[a10*3]*w10+sg[a01*3]*w01+sg[a11*3]*w11)*dec;
+  o[q+1]=(sg[a00*3+1]*w00+sg[a10*3+1]*w10+sg[a01*3+1]*w01+sg[a11*3+1]*w11)*dec;
+  o[q+2]=(sg[a00*3+2]*w00+sg[a10*3+2]*w10+sg[a01*3+2]*w01+sg[a11*3+2]*w11)*dec;
+  o[q+3]=(mt[a00]*w00+mt[a10]*w10+mt[a01]*w01+mt[a11]*w11)*dm;
+  o[q+4]=(hz[a00]*w00+hz[a10]*w10+hz[a01]*w01+hz[a11]*w11)*dh}}
+ const ms=F.markS,iu=F.iu,iv=F.iv,md=Math.pow(0.9985,dt),id=Math.pow(0.965,dt);
+ for(let j=0;j<GH;j++){const r=j*GW,rn=YN[j],rp=YP[j];for(let i=0;i<GW;i++){const c=r+i,q=c*5,e=(r+XN[i])*5,w=(r+XP[i])*5,n=(rn+i)*5,s2=(rp+i)*5;
+  sg[c*3]=o[q]*0.6+0.1*(o[e]+o[w]+o[n]+o[s2]);sg[c*3+1]=o[q+1]*0.6+0.1*(o[e+1]+o[w+1]+o[n+1]+o[s2+1]);sg[c*3+2]=o[q+2]*0.6+0.1*(o[e+2]+o[w+2]+o[n+2]+o[s2+2]);
+  mt[c]=o[q+3];hz[c]=o[q+4]<0.004?0:o[q+4];const m=ms[c];if(m>0)ms[c]=m<0.01?0:m*md;
+  if(iu[c]!==0){const u=iu[c]*id;iu[c]=u>-0.002&&u<0.002?0:u}if(iv[c]!==0){const v=iv[c]*id;iv[c]=v>-0.002&&v<0.002?0:v}}}
+}
+function growFood(){
+ const t=S.t,per=14000,ph=t/per*6.2831853;const by=WH*(0.5+0.45*Math.sin(ph));const cl=P.climate;
+ for(let j=0;j<GH;j++){let dy=Math.abs(j*GC-by);if(dy>WH/2)dy=WH-dy;climRow[j]=(1-cl)+cl*(0.25+1.35*Math.exp(-((dy/(0.27*WH))**2)))}
+ const ice=S.ice>0?0.3:1,fd=F.food,fe=F.fert,hz=F.hz,pf=P.food*ice;
+ for(let j=0;j<GH;j++){const cm=climRow[j]*pf,r=j*GW;for(let i=0;i<GW;i++){const c=r+i;const Fc=fe[c]*cm,cap=8*Fc;let f=fd[c];
+  f+=4*(0.009*Fc+(cap>0?0.02*f*(1-f/cap):-0.01*f));if(hz[c]>0.05)f*=1-hz[c]*0.1;fd[c]=f<0?0:f}}
+}
+S.climateBand=()=>WH*(0.5+0.45*Math.sin(S.t/14000*6.2831853));
+
+// ---- catastrophes ----
+function killIn(x,y,r,cause){let k=0;agentsNearSafe(x,y,r,j=>{if(!A.dead[j]){A.dead[j]=1;A.cause[j]=cause;k++}});return k}
+function agentsNearSafe(x,y,r,cb){for(let j=0;j<S.n;j++){const dx=wdx(A.x[j]-x),dy=wdy(A.y[j]-y);if(dx*dx+dy*dy<r*r)cb(j,dx,dy)}}
+function flushDeaths(){let i=0;while(i<S.n){if(A.dead[i]){death(i);S.n--;if(i<S.n)moveAgent(i,S.n)}else i++}}
+function impulse(x,y,r,fx,fy,swirl){const R=Math.ceil(r/GC);const cx=(x/GC)|0,cy=(y/GC)|0;
+ for(let dj=-R;dj<=R;dj++)for(let di=-R;di<=R;di++){const d=Math.hypot(di,dj)*GC;if(d>r)continue;const w=1-d/r;const c=((cy+dj)%GH+GH)%GH*GW+((cx+di)%GW+GW)%GW;
+  if(swirl){const nd=Math.max(d,1);F.iu[c]+=(-dj*GC/nd*swirl+di*GC/nd*0.25*swirl*(fx||0))*w;F.iv[c]+=(di*GC/nd*swirl+dj*GC/nd*0.25*swirl*(fx||0))*w}else{F.iu[c]+=fx*w;F.iv[c]+=fy*w}}}
+function paint(field,x,y,r,amt,max){const R=Math.ceil(r/GC);const cx=(x/GC)|0,cy=(y/GC)|0;
+ for(let dj=-R;dj<=R;dj++)for(let di=-R;di<=R;di++){const d=Math.hypot(di,dj)*GC;if(d>r)continue;const c=((cy+dj)%GH+GH)%GH*GW+((cx+di)%GW+GW)%GW;field[c]=Math.min(max,field[c]+amt*(1-d/r))}}
+const CATA={
+ meteor(x,y){x=x??rnd()*WW;y=y??rnd()*WH;const R=170;const k=killIn(x,y,R*0.75,6);flushDeaths();
+  const RC=Math.ceil(R*1.5/GC),cx=(x/GC)|0,cy=(y/GC)|0;
+  for(let dj=-RC;dj<=RC;dj++)for(let di=-RC;di<=RC;di++){const d=Math.hypot(di,dj)*GC/R;if(d>1.5)continue;const c=((cy+dj)%GH+GH)%GH*GW+((cx+di)%GW+GW)%GW;
+   F.height[c]=clamp(F.height[c]-0.3*Math.exp(-d*d*2.2)+0.14*Math.exp(-(((d-1)*5)**2)),0,1);F.food[c]*=d<1?0:1;F.hz[c]+=d<1?0.9*(1-d):0}
+  computeFert();
+  for(let dj=-RC;dj<=RC;dj++)for(let di=-RC;di<=RC;di++){const d=Math.hypot(di,dj)*GC/R;if(d>1.5)continue;const c=((cy+dj)%GH+GH)%GH*GW+((cx+di)%GW+GW)%GW;F.fert[c]=Math.min(1.6,F.fert[c]*(1+1.2*Math.exp(-(((d-1)*3)**2))))}
+  impulse(x,y,R*2,0,0,0);radial(x,y,R*2.2,3);
+  for(const nd of S.nodes){if(Math.hypot(wdx(nd.x-x),wdy(nd.y-y))<R){nd.e=900}}
+  S.terrDirty=true;S.shock=[x,y,S.t,R];chron('Meteor strike','A meteor carved a crater, killing '+k+' organisms. Its rim will become fertile ground.','cata')},
+ plague(){const cnt=new Map();for(let i=0;i<S.n;i++)cnt.set(A.sp[i],(cnt.get(A.sp[i])||0)+1);let bs=-1,bc=0;for(const [s,c] of cnt)if(c>bc){bc=c;bs=s}if(bs<0)return;
+  let inf=0;for(let i=0;i<S.n&&inf<25;i++)if(A.sp[i]===bs&&Math.random()<0.2){A.inf[i]=1;A.infT[i]=500;inf++}
+  chron('Plague','A pathogen tuned to '+S.spMap.get(bs).name+' (the most populous species) breaks out. Immunity is heritable but costly.','cata')},
+ ice(){S.ice=3500;chron('Ice age','Global fertility collapses to 30% and staying warm costs more energy.','cata')},
+ toxic(x,y){x=x??rnd()*WW;y=y??rnd()*WH;S.toxic={x,y,r:220,left:900};paint(F.hz,x,y,220,1,2);chron('Toxic bloom','A toxin plume erupts and drifts with the currents.','cata')},
+ mutagen(){S.mutStorm=1500;chron('Mutagen storm','Cosmic radiation multiplies mutation rates sevenfold for a while.','cata')},
+ maelstrom(x,y){x=x??rnd()*WW;y=y??rnd()*WH;impulse(x,y,420,0,0,2.6);chron('Maelstrom','A giant vortex tears through the currents, scattering whoever lives there.','cata')},
+};
+function radial(x,y,r,s){const R=Math.ceil(r/GC);const cx=(x/GC)|0,cy=(y/GC)|0;for(let dj=-R;dj<=R;dj++)for(let di=-R;di<=R;di++){const d=Math.hypot(di,dj)*GC;if(d>r||d<1)continue;const c=((cy+dj)%GH+GH)%GH*GW+((cx+di)%GW+GW)%GW;const w=(1-d/r)*s;F.iu[c]+=di*GC/d*w;F.iv[c]+=dj*GC/d*w}}
+
+// ---- metrics & emergence detection ----
+function entropy(h,N){let H=0;for(const c of h)if(c>0){const p=c/N;H-=p*Math.log2(p)}return H}
+function mutualInfo(xs,ys,nx,ny,N){const j=new Float64Array(nx*ny),px=new Float64Array(nx),py=new Float64Array(ny);
+ for(let k=0;k<N;k++){j[xs[k]*ny+ys[k]]++;px[xs[k]]++;py[ys[k]]++}let I=0;
+ for(let a=0;a<nx;a++)for(let b=0;b<ny;b++){const c=j[a*ny+b];if(c>0)I+=c/N*Math.log2(c*N/(px[a]*py[b]))}return I}
+function shuffledMI(xs,ys,nx,ny,N){const s=xs.slice(0,N);for(let k=N-1;k>0;k--){const r=(Math.random()*(k+1))|0;const t=s[k];s[k]=s[r];s[r]=t}return mutualInfo(s,ys,nx,ny,N)}
+const MX=new Uint8Array(MAX),MY=new Uint8Array(MAX);
+function chron(title,text,kind){S.chron.push({t:S.t,title,text,kind});if(S.chron.length>200)S.chron.shift();if(typeof onChron==='function')onChron(S.chron[S.chron.length-1])}
+function flagOnce(k,title,text,kind,need){if(S.flags[k])return;if(need){const s=S.streak||(S.streak={});s[k]=(s[k]||0)+1;if(s[k]<need||S.t<8000)return}S.flags[k]=S.t;chron(title,text,kind||'emerge')}
+function memeCode(i){let c=0;for(let m=0;m<MD;m++){const v=A.meme[i*MD+m];c=c*3+(v>0.25?2:v<-0.25?0:1)}return c}
+function traditionName(code){const parts=[];let c=code;const dig=[];for(let m=MD-1;m>=0;m--){dig[m]=c%3;c=(c/3)|0}
+ for(let m=0;m<MD;m++){if(dig[m]===2)parts.push(MEME_NAMES[m][0]);else if(dig[m]===0)parts.push(MEME_NAMES[m][1])}return parts.length?parts.slice(0,3).join(', '):'Undifferentiated'}
+
+function metrics(){
+ const n=S.n,C=S.counters,M={t:S.t,pop:n};
+ // species recount
+ for(const s of S.species)if(s.died<0){s.pop=0;s.dsum=0;s.ssum=0}
+ for(let i=0;i<n;i++){const s=S.spMap.get(A.sp[i]);s.pop++;s.dsum+=A.diet[i];s.ssum+=A.sz[i]}
+ let alive=0,predSp=0,predInd=0,big5=0;
+ for(const s of S.species){if(s.died>=0)continue;if(s.pop<=0){s.died=S.t;s.founder=null;continue}alive++;if(s.pop>=5)big5++;s.peak=Math.max(s.peak,s.pop);s.diet=s.dsum/s.pop;s.size=s.ssum/s.pop;s.lastSeen=S.t;
+  if(s.diet>0.6&&s.pop>=15){predSp++;if(S.t>3000){flagOnce('pred','Predators evolve','A lineage, '+s.name+', now lives mostly by eating others (mean diet '+(s.diet*100|0)+'% carnivore). Nobody told it to hunt.','emerge');if(s.pop>=90)flagOnce('apex'+s.id,'Apex predator: '+s.name,s.pop+' carnivores of one species now hunt together in the same waters.','emerge')}}
+  if(s.pop>=40&&s.parent>=0)flagOnce('sp'+s.id,'New species: '+s.name,'Diverged from '+(S.spMap.get(s.parent)?.name||'an ancestor')+' and reached '+s.pop+' individuals.','species')}
+ for(let i=0;i<n;i++)if(A.diet[i]>0.6)predInd++;
+ M.species=big5;M.lineages=alive;M.pred=n?predInd/n:0;
+ // action repertoire entropy
+ const h=new Float64Array(32);for(let i=0;i<n;i++)h[A.act[i]]++;M.actH=n?entropy(h,n):0;
+ // communication: neighbour voice -> my action
+ let N=0;for(let i=0;i<n;i++)if(A.nvb[i]<4){MX[N]=A.nvb[i];MY[N]=A.act[i];N++}
+ M.comm=N>100?Math.max(0,mutualInfo(MX,MY,4,32,N)-shuffledMI(MX,MY,4,32,N)):0;
+ // semantics: my voice <-> my context
+ N=0;for(let i=0;i<n;i++){const v=A.voice[i];MX[N]=v<-0.5?0:v<0?1:v<0.5?2:3;MY[N]=A.ctx[i];N++}
+ M.sem=N>100?Math.max(0,mutualInfo(MX,MY,4,4,N)-shuffledMI(MX,MY,4,4,N)):0;
+ if(M.sem>0.04){const j=new Float64Array(16),pc=new Float64Array(4),pv=new Float64Array(4);for(let k=0;k<N;k++){j[MX[k]*4+MY[k]]++;pv[MX[k]]++;pc[MY[k]]++}
+  let bestL=0,bv=0,bc=0;for(let v=0;v<4;v++)for(let c=1;c<4;c++){const lift=(j[v*4+c]/Math.max(1,pv[v]))/(pc[c]/N);if(pv[v]>20&&lift>bestL){bestL=lift;bv=v;bc=c}}
+  M.semNote=['deep-low','low','high','very high'][bv]+' calls are '+bestL.toFixed(1)+'x more likely '+['','near rich food','near a predator','near food and a predator'][bc]}
+ // schooling (polarization)
+ let ps=0,pn=0;for(let i=0;i<n;i++)if(A.nvb[i]<4){ps+=(A.pol[i]-128)/100;pn++}M.school=pn?Math.max(0,ps/pn):0;
+ // culture
+ const cm=new Map();for(let i=0;i<n;i++){const c=memeCode(i);cm.set(c,(cm.get(c)||0)+1)}
+ let ch=0,big=0,top=null,topC=0;for(const [c,k] of cm){const p=k/n;ch-=p*Math.log2(p);if(p>0.03)big++;if(k>topC){topC=k;top=c}}
+ M.cultH=n?ch:0;M.trad=big;M.topTrad=top!==null?traditionName(top):'';M.topShare=n?topC/n:0;
+ if(n>200&&M.topShare>0.3&&top!==null&&M.topTrad!=='Undifferentiated'&&S.t>4000){const sps=new Set();for(let i=0;i<n;i++)if(memeCode(i)===top)sps.add(A.sp[i]);
+  flagOnce('trad'+top,'Tradition spreads: "'+M.topTrad+'"',(M.topShare*100|0)+'% of all organisms now share this learned way of life, across '+sps.size+' species. It is carried by imitation, not genes.','culture')}
+ // hierarchy gini
+ if(n>10){const r=Array.from(A.rank.subarray(0,n));let mn=Infinity;for(const v of r)if(v<mn)mn=v;for(let k=0;k<n;k++)r[k]-=mn;r.sort((a,b)=>a-b);let cum=0,tot=0;for(let k=0;k<n;k++){cum+=(k+1)*r[k];tot+=r[k]}M.gini=tot>0?(2*cum)/(n*tot)-(n+1)/n:0}else M.gini=0;
+ // social
+ M.gifts=C.gifts/Math.max(1,n)*10;M.attacks=C.attacks/Math.max(1,n)*10;M.recip=C.gifts>30?C.recip/C.gifts:0;M.kinGift=C.gifts>30?C.kinGifts/C.gifts:0;M.betray=C.attacks>30?C.betray/C.attacks:0;M.fratri=C.attacks>30?C.kinAtk/C.attacks:0;
+ M.coop=C.coop;M.copies=C.copies/Math.max(1,n);M.births=C.births;M.deaths=C.deaths;M.causes=[C.starve,C.pred,C.old,C.toxin,C.plague,C.cata];
+ // composite behavioural complexity
+ M.cx=[M.actH*0.6,M.comm*8,M.sem*8,M.cultH*0.25,M.recip*1.5+Math.min(1,M.gifts)*0.5,M.school*1.5,Math.min(1.5,M.coop/40)];
+ M.bci=M.cx.reduce((a,b)=>a+b,0);
+ // emergence flags
+ const st=S.streak||(S.streak={});const prev=Object.assign({},st);
+ if(M.comm>0.03&&M.sem>0.02&&n>300)flagOnce('comm','Proto-language','Calls now carry information about the caller\'s situation and change what listeners do next ('+M.comm.toFixed(3)+' bits beyond chance). A signalling system evolved.','emerge',4);
+ if(M.sem>0.03&&n>300)flagOnce('sem','Calls carry meaning','Voice now predicts the caller\'s situation: '+(M.semNote||'')+'.','emerge',4);
+ if(M.recip>0.25&&C.gifts>60)flagOnce('recip','Reciprocal altruism',(M.recip*100|0)+'% of gifts now go back to whoever helped the giver first. Tit-for-tat arose unprompted.','emerge',4);
+ if(C.gifts>200&&M.kinGift>0.85)flagOnce('kin','Kin altruism','Over 85% of shared energy now stays within the giver\'s own species.','emerge',4);
+ if(C.coop>0&&S.t>2000)flagOnce('coop','Collective harvest','Several organisms fed on a geode at once and cracked it, something no single individual can do.','emerge');
+ if(C.coop>60)flagOnce('coop2','Geode cooperatives','Groups now crack geodes for '+C.coop+' ticks per interval. Collective foraging is a stable strategy.','emerge',4);
+ if(M.gini>0.55&&n>200)flagOnce('hier','Dominance hierarchy','Fighting rank is now highly unequal (Gini '+M.gini.toFixed(2)+'). A few dominant individuals win most contests.','emerge',4);
+ if(M.school>0.3&&n>200)flagOnce('school','Schooling','Neighbours now swim in the same direction far more than chance (polarisation '+M.school.toFixed(2)+'). Flocks formed.','emerge',4);
+ if(M.betray>0.12&&C.attacks>100&&S.t>4000)flagOnce('betray'+((S.t/20000)|0),'Betrayal','A wave of treachery: '+(M.betray*100|0)+'% of attacks now strike the very organism that last fed the attacker.','social');
+ if(M.trad>=6)flagOnce('multicult','Cultural divergence',M.trad+' distinct learned traditions now coexist.','culture',4);
+ for(const k in prev)if(st[k]===prev[k])st[k]=0;
+ S.popHist.push(n);if(S.popHist.length>20)S.popHist.shift();
+ const mx=Math.max(...S.popHist);if(mx>400&&n<mx*0.4&&S.t-(S.lastExt||0)>3000){S.lastExt=S.t;chron('Mass extinction','Population crashed from '+mx+' to '+n+'.','cata')}
+ if(S.t%12000===0){const d=Math.max(...S.species.filter(s=>s.died<0).map(s=>s.peak));}
+ S.lastMetric=M;
+ S.hist.push(M);if(S.hist.length>480){S.hist=S.hist.filter((_,k)=>k%2===0);S.histEvery*=2}
+ resetCounters();
+ // prune tiny extinct species
+ if(S.species.length>4000)pruneSpecies();
+}
+function pruneSpecies(){const keep=s=>s.died<0||s.peak>=6;const map=S.spMap;
+ for(const s of S.species){let p=s.parent;while(p>=0&&map.get(p)&&!keep(map.get(p)))p=map.get(p).parent;s.parent=p}
+ S.species=S.species.filter(keep);S.spMap=new Map(S.species.map(s=>[s.id,s]))}
+
+// ---- serialization ----
+function serialize(){const n=S.n,ar={};for(const [a,s,name] of REG)ar[name]=a.slice(0,n*s);
+ return{v:1,t:S.t,n,nextId:S.nextId,seed:S.seed,P:Object.assign({},P),ar,
+  fields:{height:F.height.slice(),fert:F.fert.slice(),food:F.food.slice(),meat:F.meat.slice(),hz:F.hz.slice(),sig:F.sig.slice(),markS:F.markS.slice(),markH:F.markH.slice(),iu:F.iu.slice(),iv:F.iv.slice()},
+  species:S.species.map(s=>Object.assign({},s)),nodes:S.nodes,hist:S.hist,histEvery:S.histEvery,chron:S.chron,flags:S.flags,ice:S.ice,mutStorm:S.mutStorm,toxic:S.toxic,popHist:S.popHist,saved:Date.now()}}
+function deserialize(d){if(!d||d.v!==1)return false;
+ S.t=d.t;S.n=d.n;S.nextId=d.nextId;S.seed=d.seed;Object.assign(P,d.P);
+ for(const [a,s,name] of REG){a.fill(0);if(d.ar[name])a.set(d.ar[name])}
+ for(const k in d.fields)F[k].set(d.fields[k]);
+ S.species=d.species;S.spMap=new Map(S.species.map(s=>[s.id,s]));S.nodes=d.nodes;S.hist=d.hist;S.histEvery=d.histEvery;S.chron=d.chron;S.flags=d.flags;
+ S.ice=d.ice;S.mutStorm=d.mutStorm;S.toxic=d.toxic;S.popHist=d.popHist||[];S.sel=-1;S.selId=-1;S.selLog=[];S.selDeath=null;resetCounters();computeFlow();S.terrDirty=true;return true}
+
+// ================= RENDERER (WebGL2) =================
+const R={};
+function initGL(cv){
+ const gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+ if(!gl)return null;R.gl=gl;
+ const VS_BG=`#version 300 es
+ const vec2 P[3]=vec2[3](vec2(-1,-1),vec2(3,-1),vec2(-1,3));void main(){gl_Position=vec4(P[gl_VertexID],0,1);}`;
+ const FS_BG=`#version 300 es
+ precision highp float;
+ uniform vec2 uRes,uCam,uWorld;uniform float uZoom,uTime,uCold,uMut;
+ uniform sampler2D uTerr,uFA,uFB,uVel;
+ uniform vec4 uNodes[6];uniform int uNN;uniform vec4 uShock;uniform vec4 uLay;uniform float uNeed;
+ out vec4 o;
+ float hp(vec2 i,vec2 per){i=mod(i,per);return fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453);}
+ float vnp(vec2 p,vec2 per){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(hp(i,per),hp(i+vec2(1,0),per),u.x),mix(hp(i+vec2(0,1),per),hp(i+vec2(1,1),per),u.x),u.y);}
+ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);return v*mix(vec3(1),k,s);}
+ void main(){
+  vec2 fc=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
+  vec2 w=uCam+(fc-uRes*.5)/uZoom;w=mod(w,uWorld);
+  vec2 uv=w/uWorld;
+  float h=texture(uTerr,uv).r;vec2 tx=vec2(.55)/vec2(textureSize(uFA,0));vec4 fa=(texture(uFA,uv)*2.+texture(uFA,uv+tx)+texture(uFA,uv-tx)+texture(uFA,uv+vec2(tx.x,-tx.y))+texture(uFA,uv+vec2(-tx.x,tx.y)))/6.,fb=(texture(uFB,uv)*2.+texture(uFB,uv+tx)+texture(uFB,uv-tx)+texture(uFB,uv+vec2(tx.x,-tx.y))+texture(uFB,uv+vec2(-tx.x,tx.y)))/6.;vec2 vel=(texture(uVel,uv).rg-.5)*4.;
+  vec3 c=mix(vec3(.003,.014,.028),vec3(.01,.045,.058),smoothstep(.05,.32,h));
+  c=mix(c,vec3(.018,.045,.036),smoothstep(.31,.37,h));
+  c=mix(c,vec3(.058,.056,.05),smoothstep(.6,.86,h));
+  c*=.8+.4*vnp(w/10.,uWorld/10.)*smoothstep(.5,.8,h);
+  float ch=h*16.,lw=fwidth(ch),d=abs(fract(ch+.5)-.5);
+  float ln=(1.-smoothstep(0.,max(lw,1e-4)*1.4,d))*clamp(1.-lw*2.5,0.,1.);
+  c+=ln*mix(vec3(.015,.08,.095),vec3(.08,.09,.06),step(.33,h))*.85;
+  c+=exp(-abs(h-.32)*70.)*vec3(.025,.14,.15);
+  float ph=fract(uTime*.11),ph2=fract(uTime*.11+.5),bw=abs(1.-2.*ph);vec2 per=uWorld/50.;
+  vec2 q1=w/50.-vel*ph*3.,q2=w/50.-vel*ph2*3.+.5;
+  float n1=vnp(q1,per)*.65+vnp(q1*2.,per*2.)*.35,n2=vnp(q2,per)*.65+vnp(q2*2.,per*2.)*.35;
+  float n=mix(n1,n2,bw);float caus=pow(1.-abs(n-.5)*2.,9.);
+  float water=1.-smoothstep(.3,.42,h);
+  c+=caus*vec3(.04,.16,.19)*(.2+.8*water)*uLay.w*(.45+length(vel)*.9);
+  float sp=vnp(w/4.,uWorld/4.),sp2=vnp(w/1.7+3.1,uWorld/1.7);
+  float f=fa.r;
+  float zf=smoothstep(.9,2.2,uZoom),zf2=smoothstep(.5,1.2,uZoom);
+  c+=vec3(.06,.75,.5)*f*(.16+.22*sp*zf2+.16*sp2*sp2*zf)*uLay.x;
+  c+=vec3(1.,.3,.2)*fa.g*(.4+.3*sp2*zf);
+  c+=vec3(.72,.95,.1)*fa.b*(.4+.18*sin(uTime*4.+w.x*.04+w.y*.03));
+  vec3 sc=smoothstep(.25,1.,fb.rgb);c+=(sc.r*vec3(.55,.25,1.)+sc.g*vec3(1.,.7,.15)+sc.b*vec3(.12,.62,1.))*.16*uLay.y;
+  c+=hsv(fb.a,.85,1.)*fa.a*.13*uLay.z;
+  for(int k=0;k<6;k++){if(k>=uNN)break;vec2 dd=w-uNodes[k].xy;dd-=uWorld*floor(dd/uWorld+.5);
+   float r=length(dd);float an=atan(dd.y,dd.x);float hx=r*cos(mod(an,1.0472)-.5236)/.866;
+   float e=uNodes[k].z,act=uNodes[k].w;
+   vec3 gc=mix(vec3(.5,.36,1.),vec3(1.,.82,.38),act);
+   float body=smoothstep(28.,26.5,hx);float spoke=abs(sin(an*3.));float facets=exp(-pow(spoke*r*.35,2.))+exp(-pow((hx-17.)*.35,2.))*.6;
+   float shine=.5+.5*sin(an*2.+uTime*.5+float(k));
+   c=mix(c,c*.4+gc*(.08+.2*e)*(.6+.4*shine),body*.85);
+   c+=gc*body*facets*(.25+.5*e+.8*act);
+   c+=gc*exp(-pow((hx-28.)*.45,2.))*(.5+.6*e+act);
+   c+=gc*exp(-max(hx-28.,0.)*.06)*(.06+.7*act*(.65+.35*sin(uTime*9.)))*(.3+e);
+   float ring=abs(r-44.);float ang=fract(an/6.2832*uNeed);
+   c+=gc*.25*exp(-ring*ring*.15)*step(.2,ang)*(1.-act*.5);
+  }
+  if(uShock.w>0.){vec2 dd=w-uShock.xy;dd-=uWorld*floor(dd/uWorld+.5);float r=length(dd),a=uShock.z,rr=a*7.;
+   c+=vec3(1.,.55,.25)*exp(-pow((r-rr)/24.,2.))*max(0.,1.-a/90.)*1.6+vec3(1.,.7,.4)*exp(-r/uShock.w)*max(0.,1.-a/25.)*2.;}
+  float lum=dot(c,vec3(.3,.55,.15));
+  c=mix(c,vec3(lum)*vec3(.75,.95,1.25)+vec3(.03,.05,.08)*smoothstep(.6,1.,vnp(w/2.5,uWorld/2.5)),uCold*.75);
+  c+=vec3(.55,.2,.95)*uMut*.06*(.6+.4*sin(uTime*2.+w.y*.012));
+  vec2 qv=fc/uRes-.5;c*=1.-.9*dot(qv,qv);
+  c+=(fract(sin(dot(fc+uTime*61.,vec2(12.9898,78.233)))*43758.5)-.5)*.014;
+  o=vec4(c,1);
+ }`;
+ const VS_ORG=`#version 300 es
+ layout(location=0) in vec2 aC;layout(location=1) in vec4 aA;layout(location=2) in vec4 aB;layout(location=3) in vec4 aD;
+ uniform vec2 uRes,uCam,uWorld;uniform float uZoom;
+ out vec2 vP;out vec4 vB;out vec4 vD;out float vPx;
+ void main(){vec2 d=aA.xy-uCam;d-=uWorld*floor(d/uWorld+.5);
+  float r=aA.w,px=r*uZoom,s=max(px,2.6)/uZoom;vec2 c=aC*3.2;if(aD.y>.5)c*=1.25;
+  float ca=cos(aA.z),sa=sin(aA.z);vec2 wl=vec2(c.x*ca-c.y*sa,c.x*sa+c.y*ca)*s;
+  vec2 sp=(d+wl)*uZoom;gl_Position=vec4(sp.x/(uRes.x*.5),-sp.y/(uRes.y*.5),0,1);
+  vP=c;vB=aB;vD=aD;vPx=px;}`;
+ const FS_ORG=`#version 300 es
+ precision highp float;in vec2 vP;in vec4 vB;in vec4 vD;in float vPx;uniform float uTime;uniform float uHi;out vec4 o;
+ vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);return v*mix(vec3(1),k,s);}
+ void main(){vec2 p=vP;float r=length(p);float th=atan(p.y,p.x);
+  float hue=vB.x,en=clamp(vB.y,0.,1.),diet=vB.z,atk=vB.w,voice=vD.x,sel=vD.y,inf=vD.z,dim=vD.w;
+  vec3 base=hsv(hue,.62+.25*diet,1.);
+  if(vPx<3.2){float g=exp(-r*r*1.6);vec3 col=base*g*(.3+.55*en)+vec3(1.,.2,.1)*atk*g;col=mix(col,vec3(.6,.95,.15)*g,inf*.6);col*=mix(1.,.12,dim);
+   if(sel>.5)col+=vec3(1.)*exp(-pow((r-2.2)*3.,2.));o=vec4(col,1);return;}
+  float ph=uTime*3.+hue*40.;
+  float wob=.06*sin(th*5.+ph)+.03*sin(th*9.-ph*1.3);
+  float spk=diet>.45?(diet-.45)*1.1*pow(abs(cos(th*4.+.3)),14.):0.;
+  float R=1.+wob+spk;
+  float aa=1.5/vPx;
+  float mem=exp(-pow((r-R)/(.07+aa),2.));
+  float ins=smoothstep(R,R-.2,r);
+  vec2 np=p-vec2(.28,.05*sin(ph));float nuc=exp(-dot(np,np)*16.);
+  float org=0.;for(int k=0;k<4;k++){float fk=float(k);vec2 op=vec2(cos(fk*1.9+hue*20.+uTime*.4),sin(fk*2.7+hue*13.+uTime*.3))*.55;org+=exp(-dot(p-op,p-op)*60.);}
+  float tail=0.;if(p.x<-.8){float tx=-p.x-.8;float wy=.3*sin(tx*5.-uTime*14.-hue*30.)*min(tx,1.);tail=exp(-pow((p.y-wy)/(.07+aa),2.))*smoothstep(2.3,.5,tx);}
+  float halo=exp(-r*r*.9)*.2;
+  vec3 col=base*(mem*1.15+ins*(.1+.12*en)+tail*.75+halo*(.35+en)+org*.35*ins)+mix(base,vec3(1.),.35)*nuc*(.2+.45*en);
+  col*=.8;
+  col+=vec3(1.,.18,.1)*atk*(mem*1.6+halo);
+  float vr=1.2+fract(uTime*.9+hue*7.)*1.7;
+  col+=mix(vec3(.4,.6,1.),vec3(1.,.8,.3),step(0.,voice))*abs(voice)*.5*exp(-pow((r-vr)*5.,2.))*(1.-fract(uTime*.9+hue*7.));
+  col=mix(col,vec3(.55,.95,.12)*(length(col)*.7+.1),inf*.6);
+  if(sel>.5){float rr=abs(r-2.15);float dash=step(.5,fract(th*2.5/3.1416+uTime*.6));col+=vec3(.9,1.,.95)*exp(-rr*rr*90.)*dash*1.3;}
+  col*=mix(1.,.1,dim);
+  o=vec4(col,1);}`;
+ const VS_PT=`#version 300 es
+ layout(location=0) in vec3 aP;uniform vec2 uRes,uCam,uWorld;uniform float uZoom,uDpr;out float vA;
+ void main(){vec2 d=aP.xy-uCam;d-=uWorld*floor(d/uWorld+.5);vec2 sp=d*uZoom;gl_Position=vec4(sp.x/(uRes.x*.5),-sp.y/(uRes.y*.5),0,1);gl_PointSize=1.6*uDpr;vA=aP.z;}`;
+ const FS_PT=`#version 300 es
+ precision mediump float;in float vA;out vec4 o;void main(){vec2 q=gl_PointCoord-.5;float g=max(0.,1.-dot(q,q)*4.);o=vec4(vec3(.35,.8,.85)*vA*g*.3,1);}`;
+ function prog(vs,fs){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+  for(let k=0;k<nu;k++){const inf=gl.getActiveUniform(p,k);const nm=inf.name.replace('[0]','');u[nm]=gl.getUniformLocation(p,inf.name)}return{p,u}}
+ R.bg=prog(VS_BG,FS_BG);R.org=prog(VS_ORG,FS_ORG);R.pt=prog(VS_PT,FS_PT);
+ function tex(fmt,ifmt,w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.texImage2D(gl.TEXTURE_2D,0,ifmt,w,h,0,fmt,gl.UNSIGNED_BYTE,null);return t}
+ gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+ R.tTerr=tex(gl.RED,gl.R8,GW,GH);R.tFA=tex(gl.RGBA,gl.RGBA8,GW,GH);R.tFB=tex(gl.RGBA,gl.RGBA8,GW,GH);R.tVel=tex(gl.RG,gl.RG8,GW,GH);
+ R.bTerr=new Uint8Array(NC);R.bFA=new Uint8Array(NC*4);R.bFB=new Uint8Array(NC*4);R.bVel=new Uint8Array(NC*2);
+ // organism instancing
+ R.vao=gl.createVertexArray();gl.bindVertexArray(R.vao);
+ const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ R.inst=new Float32Array(MAX*12);R.ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,R.ib);gl.bufferData(gl.ARRAY_BUFFER,R.inst.byteLength,gl.DYNAMIC_DRAW);
+ for(let k=0;k<3;k++){gl.enableVertexAttribArray(1+k);gl.vertexAttribPointer(1+k,4,gl.FLOAT,false,48,k*16);gl.vertexAttribDivisor(1+k,1)}
+ gl.bindVertexArray(null);
+ // tracers
+ R.NT=3500;R.tr=new Float32Array(R.NT*3);R.trLife=new Float32Array(R.NT);for(let k=0;k<R.NT;k++){R.tr[k*3]=Math.random()*WW;R.tr[k*3+1]=Math.random()*WH;R.trLife[k]=Math.random()*300}
+ R.tvao=gl.createVertexArray();gl.bindVertexArray(R.tvao);R.tb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,R.tb);gl.bufferData(gl.ARRAY_BUFFER,R.tr.byteLength,gl.DYNAMIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
+ R.nodeU=new Float32Array(24);
+ return gl}
+
+function uploadFields(full){const gl=R.gl;
+ if(S.terrDirty){for(let c=0;c<NC;c++)R.bTerr[c]=F.height[c]*255;gl.bindTexture(gl.TEXTURE_2D,R.tTerr);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,GW,GH,gl.RED,gl.UNSIGNED_BYTE,R.bTerr);S.terrDirty=false}
+ const a=R.bFA,b=R.bFB,v=R.bVel,fd=F.food,mt=F.meat,hz=F.hz,ms=F.markS,mh=F.markH,sg=F.sig,fu=F.fu,fv=F.fv;
+ for(let c=0;c<NC;c++){const q=c*4;let x=fd[c]*28;a[q]=x>255?255:x;x=mt[c]*20;a[q+1]=x>255?255:x;x=hz[c]*170;a[q+2]=x>255?255:x;a[q+3]=ms[c]*255;
+  x=sg[c*3]*110;b[q]=x>255?255:x;x=sg[c*3+1]*110;b[q+1]=x>255?255:x;x=sg[c*3+2]*110;b[q+2]=x>255?255:x;b[q+3]=mh[c]*255;
+  x=(fu[c]*.25+.5)*255;v[c*2]=x<0?0:x>255?255:x;x=(fv[c]*.25+.5)*255;v[c*2+1]=x<0?0:x>255?255:x}
+ gl.bindTexture(gl.TEXTURE_2D,R.tFA);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,GW,GH,gl.RGBA,gl.UNSIGNED_BYTE,a);
+ gl.bindTexture(gl.TEXTURE_2D,R.tFB);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,GW,GH,gl.RGBA,gl.UNSIGNED_BYTE,b);
+ gl.bindTexture(gl.TEXTURE_2D,R.tVel);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,GW,GH,gl.RG,gl.UNSIGNED_BYTE,v)}
+
+function stepTracers(){const tr=R.tr,L=R.trLife;for(let k=0;k<R.NT;k++){const q=k*3;let x=tr[q],y=tr[q+1];const c=cellAt(x,y);x+=F.fu[c]*1.6;y+=F.fv[c]*1.6;
+ if(x<0)x+=WW;else if(x>=WW)x-=WW;if(y<0)y+=WH;else if(y>=WH)y-=WH;tr[q]=x;tr[q+1]=y;L[k]--;
+ const sp=Math.abs(F.fu[c])+Math.abs(F.fv[c]);tr[q+2]=Math.min(1,sp*1.2)*Math.min(1,L[k]/40,(300-L[k])/40);
+ if(L[k]<=0){tr[q]=Math.random()*WW;tr[q+1]=Math.random()*WH;L[k]=200+Math.random()*200}}}
+
+function render(V){const gl=R.gl;const W=gl.canvas.width,H=gl.canvas.height;gl.viewport(0,0,W,H);
+ const time=performance.now()/1000;
+ // bg
+ gl.disable(gl.BLEND);gl.useProgram(R.bg.p);const u=R.bg.u;
+ gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uCam,V.x,V.y);gl.uniform2f(u.uWorld,WW,WH);gl.uniform1f(u.uZoom,V.z);gl.uniform1f(u.uTime,time);
+ gl.uniform1f(u.uCold,V.cold);gl.uniform1f(u.uMut,S.mutStorm>0?1:0);gl.uniform4f(u.uLay,V.lay.food,V.lay.scent,V.lay.terr,V.lay.flow);gl.uniform1f(u.uNeed,P.coopNeed);
+ const nn=Math.min(6,S.nodes.length);for(let k=0;k<nn;k++){const nd=S.nodes[k];R.nodeU.set([nd.x,nd.y,nd.e/900,nd.act],k*4)}
+ gl.uniform4fv(u.uNodes,R.nodeU);gl.uniform1i(u.uNN,nn);
+ const sh=S.shock;const age=S.t-sh[2];gl.uniform4f(u.uShock,sh[0],sh[1],age<120?age:0,age<120?sh[3]:0);
+ const tx=[R.tTerr,R.tFA,R.tFB,R.tVel],nm=['uTerr','uFA','uFB','uVel'];for(let k=0;k<4;k++){gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,tx[k]);gl.uniform1i(u[nm[k]],k)}
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+ // tracers
+ if(V.lay.flow){gl.useProgram(R.pt.p);const p=R.pt.u;gl.uniform2f(p.uRes,W,H);gl.uniform2f(p.uCam,V.x,V.y);gl.uniform2f(p.uWorld,WW,WH);gl.uniform1f(p.uZoom,V.z);gl.uniform1f(p.uDpr,V.dpr);
+  gl.bindVertexArray(R.tvao);gl.bindBuffer(gl.ARRAY_BUFFER,R.tb);gl.bufferSubData(gl.ARRAY_BUFFER,0,R.tr);gl.drawArrays(gl.POINTS,0,R.NT)}
+ // organisms
+ const n=S.n,I=R.inst,hs=V.hiSp;
+ for(let i=0;i<n;i++){const q=i*12;I[q]=A.x[i];I[q+1]=A.y[i];I[q+2]=A.ang[i];I[q+3]=A.sz[i];I[q+4]=V.cult?memeHue(i):A.hue[i];I[q+5]=A.en[i]/A.cap[i];I[q+6]=A.diet[i];I[q+7]=A.flash[i];
+  I[q+8]=A.voice[i]*(A.voice[i]>0.5||A.voice[i]<-0.5?1:0);I[q+9]=i===S.sel?1:0;I[q+10]=A.inf[i];I[q+11]=hs>=0&&A.sp[i]!==hs?1:0}
+ gl.useProgram(R.org.p);const o=R.org.u;gl.uniform2f(o.uRes,W,H);gl.uniform2f(o.uCam,V.x,V.y);gl.uniform2f(o.uWorld,WW,WH);gl.uniform1f(o.uZoom,V.z);gl.uniform1f(o.uTime,time);
+ gl.bindVertexArray(R.vao);gl.bindBuffer(gl.ARRAY_BUFFER,R.ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,I,0,n*12);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);gl.bindVertexArray(null)}
+function memeHue(i){const o=i*MD,m=A.meme;const a=Math.atan2(m[o]+m[o+3]-m[o+4],m[o+2]+m[o+5]-m[o+1]);return a/6.2832+0.5}
+
+// ================= APP / UI =================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv=$('#gl');let gl=null;
+try{gl=initGL(cv)}catch(e){console.error(e);gl=null}
+if(!gl){$('#fallback').style.display='grid'}
+const V={x:WW/2,y:WH/2,z:1,dpr:1,cold:0,lay:{food:1,scent:1,terr:0,flow:1},cult:false,hiSp:-1,follow:true};
+let running=true,speed=1,tool='observe',tab='org';
+const fmtT=t=>t<1000?String(t):t<1e6?(t/1000).toFixed(1)+'k':(t/1e6).toFixed(2)+'M';
+const hueCss=(h,l=62)=>`hsl(${(h*360)|0} 85% ${l}%)`;
+
+function resize(){const d=Math.min(window.devicePixelRatio||1,1.5);V.dpr=d;const w=innerWidth,h=innerHeight;const oz=V.z/(cv.width||1);
+ cv.width=Math.round(w*d);cv.height=Math.round(h*d);const fit=minZoom();if(!V.zInit){V.z=Math.max(fit,Math.min(cv.width/WW,cv.height/WH)*1.25);V.zInit=1}V.z=Math.max(V.z,fit)}
+function minZoom(){return Math.max(cv.width/WW,cv.height/WH)}
+addEventListener('resize',resize);resize();
+
+// ---------- toolbar ----------
+const SPEEDS=[1,2,4,8,16,64];
+$('#speeds').insertAdjacentHTML('beforeend',SPEEDS.map(s=>`<button data-s="${s}" class="${s===1?'on':''}">${s===64?'Max':s+'x'}</button>`).join(''));
+$('#speeds').onclick=e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.s;for(const x of $('#speeds').querySelectorAll('button'))x.classList.toggle('on',x===b)};
+const TOOLS=[['observe','Observe','Tap an organism to follow it. Drag to pan, scroll or pinch to zoom.'],['stir','Stir','Drag to push the water currents.'],['feed','Feed','Paint nutrients.'],['toxin','Poison','Paint toxins.'],['smite','Smite','Destroy organisms under your finger.'],['meteor','Meteor','Tap where a meteor should land.']];
+$('#tools').insertAdjacentHTML('beforeend',TOOLS.map(([k,l,t])=>`<button data-t="${k}" title="${t}" class="${k==='observe'?'on':''}">${l}</button>`).join(''));
+$('#tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;for(const x of $('#tools').querySelectorAll('button'))x.classList.toggle('on',x===b);cv.style.cursor=tool==='observe'?'crosshair':'cell';toast(TOOLS.find(t=>t[0]===tool)[1],TOOLS.find(t=>t[0]===tool)[2])};
+const LAYERS=[['food','Nutrients'],['scent','Scents'],['terr','Territory'],['flow','Currents'],['cult','Culture colours']];
+$('#layers').insertAdjacentHTML('beforeend',LAYERS.map(([k,l])=>`<button data-l="${k}" class="${(k==='cult'?V.cult:V.lay[k])?'on':''}">${l}</button>`).join(''));
+$('#layers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.l;if(k==='cult'){V.cult=!V.cult;b.classList.toggle('on',V.cult);if(V.cult)toast('Culture colours','Organisms are now tinted by their learned tradition instead of their genes. Watch ideas cross species lines.')}else{V.lay[k]=V.lay[k]?0:1;b.classList.toggle('on',!!V.lay[k])}};
+$('#play').onclick=()=>{running=!running;$('#play').textContent=running?'Pause':'Play';$('#play').classList.toggle('on',running)};
+$('#panelBtn').onclick=()=>$('#panel').classList.toggle('hide');
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{tab=b.dataset.tab;for(const x of document.querySelectorAll('.tabs button'))x.classList.toggle('on',x===b);for(const s of document.querySelectorAll('.tab'))s.classList.toggle('on',s.id==='tab-'+tab);drawAllPanels(true)};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();$('#play').click()}else if(e.key==='Escape')deselect()});
+
+// ---------- toasts ----------
+function toast(title,text,kind){const d=document.createElement('div');d.className='toast '+(kind||'');d.innerHTML=`<b>${esc(title)}</b><span>${esc(text)}</span>`;d.onclick=()=>{d.remove();if(kind)openTab('chron')};$('#toasts').prepend(d);
+ const all=$('#toasts').children;while(all.length>3)all[all.length-1].remove();setTimeout(()=>d.remove(),kind?9000:4500)}
+const KCOL={emerge:'#6dffcf',species:'#a98bff',culture:'#ffd166',social:'#ff9f6e',cata:'#ff6f8e',origin:'#8fd3ff'};
+function onChron(c){if(booting)return;if(tab==='chron')renderChron();if(c.kind==='species'&&(S.flags.spToasts=(S.flags.spToasts||0)+1)>3)return;toast(c.title,c.text,c.kind==='cata'?'cata':'disc')}
+function openTab(k){document.querySelector(`.tabs button[data-tab="${k}"]`).click();$('#panel').classList.remove('hide')}
+
+// ---------- pointer ----------
+const ptrs=new Map();let drag=null,pinch=null;
+function toWorld(cx,cy){return[V.x+(cx*V.dpr-cv.width/2)/V.z,V.y+(cy*V.dpr-cv.height/2)/V.z]}
+function wrapW(x,y){return[((x%WW)+WW)%WW,((y%WH)+WH)%WH]}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:V.z};drag=null;return}
+ drag={sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,moved:0};if(tool!=='observe')applyTool(e.clientX,e.clientY,0,0,true)});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY}
+ if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);V.z=clamp(pinch.z*d/pinch.d,minZoom(),14);return}
+ if(!drag){hover(e);return}const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
+ if(tool==='observe'){if(drag.moved>4){V.x-=dx*V.dpr/V.z;V.y-=dy*V.dpr/V.z;V.follow=false}}else applyTool(e.clientX,e.clientY,dx,dy,false)});
+function up(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag&&tool==='observe'&&drag.moved<=4)pickAt(e.clientX,e.clientY);drag=null}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const [wx,wy]=toWorld(e.clientX,e.clientY);const nz=clamp(V.z*Math.exp(-e.deltaY*0.0015),minZoom(),14);
+ V.x=wx-(e.clientX*V.dpr-cv.width/2)/nz;V.y=wy-(e.clientY*V.dpr-cv.height/2)/nz;V.z=nz},{passive:false});
+function applyTool(cx,cy,dx,dy,first){let [x,y]=wrapW(...toWorld(cx,cy));
+ if(tool==='stir'){impulse(x,y,90,dx*0.25,dy*0.25,0);computeFlow()}
+ else if(tool==='feed')paint(F.food,x,y,60,2.5,14);
+ else if(tool==='toxin')paint(F.hz,x,y,50,0.25,2);
+ else if(tool==='smite'){killIn(x,y,30,7);flushDeaths()}
+ else if(tool==='meteor'&&first){CATA.meteor(x,y)}}
+function nearestAgent(cx,cy,rpx){let [x,y]=wrapW(...toWorld(cx,cy));let best=-1,bd=(rpx*V.dpr/V.z)**2;for(let i=0;i<S.n;i++){const dx=wdx(A.x[i]-x),dy=wdy(A.y[i]-y),d=dx*dx+dy*dy;if(d<bd){bd=d;best=i}}return best}
+function pickAt(cx,cy){const i=nearestAgent(cx,cy,26);if(i>=0)select(i);else{const [x,y]=wrapW(...toWorld(cx,cy));const nd=S.nodes.find(n=>Math.hypot(wdx(n.x-x),wdy(n.y-y))<40);
+ if(nd)toast('Geode','A sealed mineral store. It releases energy only while '+P.coopNeed+' or more organisms feed on it at once. Stored: '+(nd.e|0)+'. Cracked '+nd.harvests+' ticks so far.')}}
+let hoverT=0;function hover(e){if(performance.now()-hoverT<80)return;hoverT=performance.now();const i=nearestAgent(e.clientX,e.clientY,14);const tp=$('#tip');
+ if(i>=0){const sp=S.spMap.get(A.sp[i]);tp.style.display='block';tp.style.left=(e.clientX+14)+'px';tp.style.top=(e.clientY+10)+'px';tp.innerHTML=`<b>#${A.id[i]}</b> ${esc(sp?sp.name:'')}<br><span style="color:var(--dim)">${A.diet[i]>0.6?'carnivore':A.diet[i]>0.35?'omnivore':'grazer'}, gen ${A.gen[i]|0}, energy ${(A.en[i]/A.cap[i]*100)|0}%</span>`}else tp.style.display='none'}
+function select(i){S.sel=i;S.selId=A.id[i];S.selLog=[{t:S.t,m:'came under observation',c:1}];S.selHist=[];S.selDeath=null;S.selKiller=0;V.follow=true;openTab('org');renderInspector(true)}
+function deselect(){S.sel=-1;S.selId=-1;S.selDeath=null;renderInspector(true)}
+function findBy(fn){let b=-1,bv=-Infinity;for(let i=0;i<S.n;i++){const v=fn(i);if(v>bv){bv=v;b=i}}if(b>=0)select(b)}
+const PICKS=[['Oldest',i=>A.age[i]],['Deadliest',i=>A.kills[i]*10+A.diet[i]],['Most children',i=>A.kids[i]],['Top rank',i=>A.rank[i]],['Most generous',i=>A.given[i]],['Random',()=>Math.random()]];
+
+// ---------- inspector ----------
+const orgEl=$('#tab-org');let brainCv=null,enCv=null;
+function renderInspector(full){
+ const i=S.sel;
+ if(i<0){
+  if(!full&&orgEl.dataset.mode==='none'&&!S.selDeath)return;
+  orgEl.dataset.mode='none';
+  const d=S.selDeath;
+  orgEl.innerHTML=(d?`<div class="dead"><b>#${d.id} died of ${esc(d.cause)}</b> at age ${d.age|0}${d.killer?', killed by #'+d.killer:''}. It left ${d.kids|0} children.
+   <div class="row"><button id="heir">Follow a descendant</button></div></div>${logHtml()}`:'')+
+  `<h2>Observe a life</h2><p class="note">Tap any organism to follow it from birth to death: its senses, its live brain, its memories, its learned habits and every encounter. Or pick one:</p>
+  <div class="grid3" id="picks">${PICKS.map((p,k)=>`<button data-k="${k}">${p[0]}</button>`).join('')}</div>
+  <h3>How life works here</h3>
+  <p class="note">Each organism carries a genome: 11 physical traits plus the ${GL-T} weights of a small recurrent neural network (${NIN} senses, ${NH} hidden neurons with memory, ${NOUT} actions). It pays energy to live, move, sense and signal. It can eat plants or flesh, attack, share energy, call out, lay three scents, mark land, latch two memory registers, imitate a neighbour's habits and reproduce alone or with a mate. Children inherit mutated genomes and their parents' learned habits. Everything else, from hunting packs to languages, has to be discovered by evolution.</p>`;
+  orgEl.querySelector('#picks').onclick=e=>{const b=e.target.closest('button');if(b)findBy(PICKS[+b.dataset.k][1])};
+  const h=orgEl.querySelector('#heir');if(h)h.onclick=()=>{let best=-1;for(let k=0;k<S.n;k++)if(A.par[k]===d.id){best=k;break}if(best<0){const sp=S.species.find(s=>s.died<0);for(let k=0;k<S.n;k++)if(A.gen[k]>0){best=k;break}}if(best>=0)select(best);else toast('No heirs','That lineage has no living children.')};
+  return}
+ if(full||orgEl.dataset.mode!=='live'){
+  orgEl.dataset.mode='live';
+  orgEl.innerHTML=`<div id="iHead"></div><div class="row"><button id="iFollow">Follow</button><button id="iFree">Release</button><button id="iSp">Highlight species</button></div>
+   <h3>Energy over its life</h3><div class="fig" style="height:54px"><canvas id="enCv"></canvas></div>
+   <div class="kv" id="iKv"></div>
+   <h3>Brain, live</h3><p class="note">Senses on the left, memory neurons in the middle, actions on the right. Lines are its strongest inherited connections; brightness is activity this instant.</p>
+   <div class="fig" style="height:330px"><canvas id="brainCv"></canvas></div>
+   <h3>Inherited traits</h3><div id="iTraits"></div>
+   <h3>Learned habits (culture)</h3><div id="iMeme"></div>
+   <h3>Life story</h3><div id="iLog"></div>`;
+  brainCv=orgEl.querySelector('#brainCv');enCv=orgEl.querySelector('#enCv');
+  orgEl.querySelector('#iFollow').onclick=()=>{V.follow=true};orgEl.querySelector('#iFree').onclick=deselect;
+  orgEl.querySelector('#iSp').onclick=()=>{V.hiSp=V.hiSp===A.sp[S.sel]?-1:A.sp[S.sel]};
+ }
+ const sp=S.spMap.get(A.sp[i]);const en=A.en[i]/A.cap[i];
+ $('#iHead').innerHTML=`<h2><span class="dot" style="color:${hueCss(A.hue[i])};background:${hueCss(A.hue[i])}"></span>Specimen #${A.id[i]}</h2>
+  <div style="color:var(--dim);font-size:13px">${esc(sp?sp.name:'')} &middot; generation ${A.gen[i]|0} &middot; ${A.diet[i]>0.6?'carnivore':A.diet[i]>0.35?'omnivore':'grazer'}${A.inf[i]?' &middot; <b style="color:#b8f03a">infected</b>':''}</div>
+  <div class="kv" style="margin-top:8px"><span>Energy</span><b>${(en*100)|0}%</b></div><div class="bar"><i style="width:${en*100}%"></i></div>
+  <div class="kv"><span>Age</span><b>${A.age[i]|0} / ${A.life[i]|0}</b></div><div class="bar"><i style="width:${A.age[i]/A.life[i]*100}%;background:var(--vio)"></i></div>`;
+ const o=i*NOUT,out=A.out;let act=[];if(out[o+3]>0)act.push('attacking');if(out[o+4]>0)act.push('sharing');if(out[o+2]>0)act.push('eating');if(out[o+5]>0)act.push('ready to breed');if(out[o+9]>0.5||out[o+9]<-0.5)act.push('calling');if(out[o+12]>0.3)act.push('marking land');if(out[o+13]>0)act.push('watching others');if(out[o]>0.2)act.push('swimming');
+ $('#iKv').innerHTML=`<span>Doing</span><b style="white-space:normal">${act.join(', ')||'drifting'}</b><span>Dominance rank</span><b>${A.rank[i].toFixed(2)}</b><span>Children</span><b>${A.kids[i]|0}</b><span>Kills</span><b>${A.kills[i]|0}</b><span>Energy given away</span><b>${A.given[i]|0}</b>
+  <span>Last helped by</span><b>${A.lb[i]>0?'#'+A.lb[i]:'nobody'}</b><span>Last hurt by</span><b>${A.la[i]>0?'#'+A.la[i]:'nobody'}</b><span>Memory registers</span><b>${A.mem0[i].toFixed(2)}, ${A.mem1[i].toFixed(2)}</b><span>Parent</span><b>${A.par[i]>0?'#'+A.par[i]:'the soup'}</b>`;
+ const tr=[['Size',(A.sz[i]-3)/4,A.sz[i].toFixed(1)],['Top speed',(A.spd[i]-0.6)/1.7,A.spd[i].toFixed(2)],['Sense range',(A.sen[i]-16)/34,A.sen[i]|0],['Diet',A.diet[i],(A.diet[i]*100|0)+'% meat'],['Mutation',(A.mut[i]-0.01)/0.12,(A.mut[i]*100).toFixed(1)+'%'],['Lifespan',(A.life[i]-1800)/5200,A.life[i]|0],['Breeds at',(A.repT[i]-0.35)/0.6,(A.repT[i]*100|0)+'%'],['Gives child',(A.inv[i]-0.2)/0.5,(A.inv[i]*100|0)+'%'],['Learning',A.lrn[i],(A.lrn[i]*100|0)+'%'],['Immunity',A.res[i],(A.res[i]*100|0)+'%']];
+ $('#iTraits').innerHTML=tr.map(t=>`<div class="trait"><span>${t[0]}</span><div class="bar" style="margin:0"><i style="width:${clamp(t[1],0,1)*100}%;background:${t[0]==='Diet'?'linear-gradient(90deg,#6dffcf,#ff6f8e)':'var(--acc)'}"></i></div><b>${t[2]}</b></div>`).join('');
+ $('#iMeme').innerHTML=`<p class="note" style="margin-top:0">Tradition: <b style="color:var(--gold)">${esc(traditionName(memeCode(i)))}</b>. Biases it learned by trial and by copying others, added on top of its genes.</p>`+MEME_NAMES.map((nm,m)=>{const v=A.meme[i*MD+m];return `<div class="trait"><span>${v>=0?nm[0]:nm[1]}</span><div class="bar" style="margin:0;position:relative"><i style="position:absolute;left:${v<0?50+v/1.5*50:50}%;width:${Math.abs(v)/1.5*50}%;background:var(--gold)"></i></div><b>${v.toFixed(2)}</b></div>`}).join('');
+ $('#iLog').innerHTML=logHtml();
+ drawEnergy();drawBrain(i)}
+function logHtml(){return `<div class="log">${S.selLog.slice().reverse().map(l=>`<div><b>t ${fmtT(l.t)}</b> ${esc(l.m)}${l.c>1?' ×'+l.c:''}</div>`).join('')}</div>`}
+function fitCanvas(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);const w=Math.max(10,Math.round(r.width*d)),h=Math.max(10,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return[x,r.width,r.height]}
+function drawEnergy(){if(!enCv)return;const [x,w,h]=fitCanvas(enCv);x.clearRect(0,0,w,h);const H=S.selHist;if(H.length<2)return;
+ x.beginPath();H.forEach((v,k)=>{const px=k/(H.length-1)*w,py=h-2-v*(h-4);k?x.lineTo(px,py):x.moveTo(px,py)});x.strokeStyle='#6dffcf';x.lineWidth=1.5;x.stroke();x.lineTo(w,h);x.lineTo(0,h);x.fillStyle='rgba(109,255,207,.1)';x.fill()}
+function drawBrain(i){if(!brainCv)return;const [x,w,h]=fitCanvas(brainCv);x.clearRect(0,0,w,h);const go=i*GL;
+ const lx=92,rx=w-88,mx=(lx+rx)/2;const iy=k=>8+k*(h-16)/(NIN-1),hy=k=>30+k*(h-60)/(NH-1),oy=k=>14+k*(h-28)/(NOUT-1);
+ x.lineWidth=1;
+ for(let k=0;k<NIN;k++)for(let j=0;j<NH;j++){const wv=G[go+OFF_W1+k*NH+j];if(Math.abs(wv)<0.9)continue;const a=Math.min(1,Math.abs(wv)/2.5)*(0.15+0.6*Math.abs(selIn[k]));x.strokeStyle=wv>0?`rgba(109,255,207,${a})`:`rgba(255,111,142,${a})`;x.beginPath();x.moveTo(lx,iy(k));x.lineTo(mx,hy(j));x.stroke()}
+ for(let j=0;j<NH;j++)for(let o=0;o<NOUT;o++){const wv=G[go+OFF_W2+j*NOUT+o];if(Math.abs(wv)<0.9)continue;const a=Math.min(1,Math.abs(wv)/2.5)*(0.15+0.6*Math.abs(selHid[j]));x.strokeStyle=wv>0?`rgba(109,255,207,${a})`:`rgba(255,111,142,${a})`;x.beginPath();x.moveTo(mx,hy(j));x.lineTo(rx,oy(o));x.stroke()}
+ for(let j=0;j<NH;j++)for(let k=0;k<NH;k++){const wv=G[go+OFF_WR+k*NH+j];if(Math.abs(wv)<1.3||j===k)continue;x.strokeStyle=`rgba(169,139,255,${Math.min(.6,Math.abs(wv)/4)})`;x.beginPath();x.moveTo(mx,hy(k));x.quadraticCurveTo(mx+40,(hy(k)+hy(j))/2,mx,hy(j));x.stroke()}
+ x.font='10.5px Manrope,sans-serif';x.textBaseline='middle';
+ const node=(px,py,v)=>{x.beginPath();x.arc(px,py,4,0,7);x.fillStyle=v>=0?`rgba(109,255,207,${0.15+0.85*Math.min(1,v)})`:`rgba(255,111,142,${0.15+0.85*Math.min(1,-v)})`;x.fill()};
+ for(let k=0;k<NIN;k++){node(lx,iy(k),selIn[k]);x.fillStyle='#86a8a0';x.textAlign='right';x.fillText(IN_NAMES[k],lx-8,iy(k))}
+ for(let j=0;j<NH;j++){node(mx,hy(j),selHid[j])}
+ const o=i*NOUT;for(let k=0;k<NOUT;k++){node(rx,oy(k),A.out[o+k]);x.fillStyle=A.out[o+k]>0?'#d9f4ec':'#86a8a0';x.textAlign='left';x.fillText(OUT_NAMES[k],rx+8,oy(k))}}
+
+// ---------- complexity charts ----------
+const CX=[['Action repertoire','#6dffcf'],['Signals change listeners','#8fd3ff'],['Calls carry meaning','#a98bff'],['Cultural diversity','#ffd166'],['Reciprocity and giving','#ff9f6e'],['Schooling','#5fb3ff'],['Collective harvest','#ff6f8e']];
+$('#cxLegend').innerHTML=CX.map(c=>`<span><i style="background:${c[1]}"></i>${c[0]}</span>`).join('');
+function drawCx(){const c=$('#cxChart');const [x,w,h]=fitCanvas(c);x.clearRect(0,0,w,h);const H=S.hist;if(H.length<2){x.fillStyle='#86a8a0';x.font='13px Manrope';x.fillText('Gathering data… first sample at tick 120',8,20);return}
+ let mx=1;for(const m of H)mx=Math.max(mx,m.bci);mx*=1.1;const L=H.length,pad=24;const X=k=>pad+k/(L-1)*(w-pad-4),Y=v=>h-16-v/mx*(h-24);
+ x.strokeStyle='rgba(140,255,220,.1)';x.fillStyle='#86a8a0';x.font='10.5px Manrope';x.textAlign='right';x.textBaseline='middle';
+ for(let g=0;g<=4;g++){const v=mx*g/4;x.beginPath();x.moveTo(pad,Y(v));x.lineTo(w,Y(v));x.stroke();x.fillText(v.toFixed(0),pad-4,Y(v))}
+ const base=new Float64Array(L);
+ for(let s=0;s<CX.length;s++){x.beginPath();for(let k=0;k<L;k++){const v=base[k]+(H[k].cx[s]||0);k?x.lineTo(X(k),Y(v)):x.moveTo(X(k),Y(v))}
+  for(let k=L-1;k>=0;k--)x.lineTo(X(k),Y(base[k]));x.closePath();x.fillStyle=CX[s][1]+'55';x.fill();
+  x.beginPath();for(let k=0;k<L;k++){base[k]+=H[k].cx[s]||0;k?x.lineTo(X(k),Y(base[k])):x.moveTo(X(k),Y(base[k]))}x.strokeStyle=CX[s][1];x.lineWidth=1.2;x.stroke()}
+ x.textAlign='left';x.fillStyle='#86a8a0';x.fillText('t '+fmtT(H[0].t),pad,h-6);x.textAlign='right';x.fillText('t '+fmtT(H[L-1].t),w-2,h-6);
+ for(const c of S.chron)if(c.kind==='cata'&&c.t>=H[0].t){const k=(c.t-H[0].t)/(H[L-1].t-H[0].t||1)*(L-1);x.strokeStyle='rgba(255,111,142,.6)';x.setLineDash([3,3]);x.beginPath();x.moveTo(X(k),8);x.lineTo(X(k),h-16);x.stroke();x.setLineDash([])}}
+function drawPop(){const c=$('#popChart');const [x,w,h]=fitCanvas(c);x.clearRect(0,0,w,h);const H=S.hist;if(H.length<2)return;const L=H.length;
+ const line=(f,mx,col)=>{x.beginPath();for(let k=0;k<L;k++){const px=k/(L-1)*w,py=h-4-f(H[k])/mx*(h-10);k?x.lineTo(px,py):x.moveTo(px,py)}x.strokeStyle=col;x.lineWidth=1.5;x.stroke()};
+ const mp=Math.max(...H.map(m=>m.pop))||1,ms=Math.max(...H.map(m=>m.species))||1;line(m=>m.pop,mp,'#6dffcf');line(m=>m.pop*m.pred,mp,'#ff6f8e');line(m=>m.species,ms,'#a98bff');
+ x.fillStyle='#86a8a0';x.font='10.5px Manrope';x.fillText('peak '+mp,4,12)}
+function renderNow(){const M=S.lastMetric;if(!M){$('#nowKv').innerHTML='<span>Waiting for first sample</span><b></b>';return}
+ const r=(a,b)=>`<span>${a}</span><b>${b}</b>`;
+ $('#nowKv').innerHTML=r('Complexity index',M.bci.toFixed(2))+r('Distinct behaviour combos',Math.round(2**M.actH)+' of 32')+r('Signal → response info',M.comm.toFixed(3)+' bits')+r('Signal meaning',M.sem.toFixed(3)+' bits')+(M.semNote&&M.sem>0.02?r('Strongest call meaning',`<span style="color:var(--ink);font-weight:500">${esc(M.semNote)}</span>`):'')+
+ r('Gifts repaid to helper',(M.recip*100|0)+'%')+r('Gifts kept within species',(M.kinGift*100|0)+'%')+r('Attacks on own species',((M.fratri||0)*100|0)+'%')+r('Attacks on own benefactor',(M.betray*100|0)+'%')+r('Rank inequality (Gini)',M.gini.toFixed(2))+r('Schooling polarisation',M.school.toFixed(2))+
+ r('Living traditions',M.trad)+r('Dominant tradition',esc(M.topTrad)+' ('+(M.topShare*100|0)+'%)')+r('Habits copied per capita',M.copies.toFixed(2))+r('Geode cracking ticks',M.coop)+r('Lineages incl. tiny',M.lineages)+
+ r('Deaths: hunger / hunted / age',M.causes.slice(0,3).join(' / '))+r('Deaths: toxin / plague / disaster',M.causes.slice(3).join(' / '))}
+
+// ---------- tree ----------
+let treeHits=[];
+function drawTree(){const c=$('#treeCv');const wrap=$('#treeWrap');let th=6;while(th<400&&S.species.filter(s=>s.peak>=th||(s.died<0&&s.pop>=th/2)).length>220)th=Math.ceil(th*1.5);const show=s=>s.peak>=th||(s.died<0&&s.pop>=th/2);
+ const sp=S.species.filter(show);const kids=new Map();const roots=[];const shown=new Set(sp.map(s=>s.id));
+ const anc=s=>{let p=s.parent;while(p>=0&&!shown.has(p)){const q=S.spMap.get(p);p=q?q.parent:-1}return p};
+ for(const s of sp){const p=anc(s);if(p<0)roots.push(s);else{if(!kids.has(p))kids.set(p,[]);kids.get(p).push(s)}}
+ const order=[];const walk=s=>{const k=(kids.get(s.id)||[]).sort((a,b)=>a.born-b.born);order.push(s);for(const q of k)walk(q)};roots.sort((a,b)=>a.born-b.born).forEach(walk);
+ const rowH=Math.max(4,Math.min(12,1400/Math.max(1,order.length)));const W=wrap.clientWidth-2;const Hh=Math.max(220,order.length*rowH+30);
+ c.style.width=W+'px';c.style.height=Hh+'px';const [x,w,h]=fitCanvas(c);x.clearRect(0,0,w,h);
+ const T0=0,T1=Math.max(1,S.t),X=t=>10+(t-T0)/(T1-T0)*(w-20);const ypos=new Map();order.forEach((s,k)=>ypos.set(s.id,16+k*rowH));treeHits=[];
+ x.lineCap='round';x.textBaseline='middle';
+ for(const s of order){const y=ypos.get(s.id);const p=anc(s);const alive=s.died<0;const x0=X(s.born),x1=X(alive?S.t:s.died);
+  const col=hueCss(s.hue,alive?62:40);
+  if(p>=0){x.strokeStyle='rgba(140,255,220,.1)';x.lineWidth=.7;x.beginPath();x.moveTo(x0,ypos.get(p));x.lineTo(x0,y);x.stroke()}
+  x.strokeStyle=col;x.globalAlpha=alive?1:.55;x.lineWidth=Math.max(1,Math.min(rowH-1,1+Math.sqrt(alive?s.pop:s.peak)*0.6));if(V.hiSp===s.id){x.shadowColor=col;x.shadowBlur=10}
+  x.beginPath();x.moveTo(x0,y);x.lineTo(Math.max(x1,x0+2),y);x.stroke();x.shadowBlur=0;x.globalAlpha=1;
+  if(alive&&s.pop>=20&&rowH>=7){x.font='10px Manrope';const tw=x.measureText(s.name).width;let lx=null;if(x1+4+tw<w-2){x.textAlign='left';lx=x1+4}else if(x0-4-tw>2){x.textAlign='right';lx=x0-4}if(lx!==null){x.fillStyle='rgba(2,10,12,.7)';x.fillRect(x.textAlign==='left'?lx-1:lx-tw-1,y-5,tw+2,10);x.fillStyle='#d9f4ec';x.fillText(s.name,lx,y+1)}}
+  treeHits.push([y,s])}
+ x.fillStyle='#86a8a0';x.font='10.5px Manrope';x.textAlign='right';x.fillText('now: t '+fmtT(S.t),w-6,10);x.textAlign='left';x.fillText(order.length+' species shown, '+S.species.length+' recorded',8,10)}
+$('#treeCv').addEventListener('click',e=>{const r=$('#treeCv').getBoundingClientRect();const y=e.clientY-r.top;let best=null,bd=12;for(const [yy,s] of treeHits){const d=Math.abs(yy-y);if(d<bd){bd=d;best=s}}
+ if(!best)return;V.hiSp=V.hiSp===best.id?-1:best.id;spCard(best);drawTree()});
+function spCard(s){const chain=[];let p=s.parent;while(p>=0&&chain.length<6){const q=S.spMap.get(p);if(!q)break;chain.push(q.name);p=q.parent}
+ $('#spCard').innerHTML=`<h3><span class="dot" style="color:${hueCss(s.hue)};background:${hueCss(s.hue)}"></span>${esc(s.name)}</h3><div class="kv"><span>Status</span><b>${s.died<0?'living, '+s.pop+' members':'extinct at t '+fmtT(s.died)}</b><span>Arose</span><b>t ${fmtT(s.born)}</b><span>Peak population</span><b>${s.peak}</b><span>Mean diet</span><b>${(s.diet*100|0)}% meat</b><span>Mean size</span><b>${(s.size||0).toFixed(1)}</b></div><p class="note">Descended from: ${chain.length?esc(chain.join(' ← ')):'the primordial soup'}</p>
+ <div class="row">${s.died<0?'<button id="spFind">Follow a member</button>':''}<button id="spClear">Clear highlight</button></div>`;
+ const f=$('#spFind');if(f)f.onclick=()=>{for(let i=0;i<S.n;i++)if(A.sp[i]===s.id){select(i);return}};$('#spClear').onclick=()=>{V.hiSp=-1;drawTree()}}
+
+// ---------- world tab ----------
+const SLIDERS=[['food','Food abundance',0.2,2.5,0.05,'How fast nutrients regrow.'],['metab','Metabolic cost',0.4,2.5,0.05,'Energy burned just to stay alive.'],['mut','Mutation pressure',0,5,0.1,'Multiplies every genome\'s own mutation rate.'],['pred','Predation payoff',0,2.5,0.05,'Damage dealt by attacks.'],['gift','Gift efficiency',0,1,0.05,'Fraction of shared energy that arrives.'],['sigDecay','Scent persistence',0.8,0.995,0.005,'How long scent trails linger.'],['coopNeed','Geode team size',1,8,1,'Organisms needed at once to crack a geode.'],['climate','Seasonal swing',0,1,0.05,'Strength of the migrating sun belt.'],['cap','Population ceiling',500,6000,100,'Hard limit to protect your device.']];
+function renderWorld(){const w=$('#tab-world');
+ w.innerHTML=`<h2>Play god, sparingly</h2><p class="note">Catastrophes strike at a random place unless you use the Meteor hand. Each one is logged and marked on the complexity chart.</p>
+ <div class="grid2 cata" id="cata">${[['meteor','Meteor','Crater, deaths, fertile rim'],['plague','Plague','Targets the commonest species'],['ice','Ice age','Fertility collapses for a while'],['toxic','Toxic bloom','Poison plume rides the currents'],['mutagen','Mutagen storm','Mutation ×7 for a while'],['maelstrom','Maelstrom','A vortex scatters a region']].map(c=>`<button data-c="${c[0]}"><b>${c[1]}</b><small>${c[2]}</small></button>`).join('')}</div>
+ <h3>Evolutionary pressures</h3>${SLIDERS.map(s=>`<div class="slider"><label for="sl-${s[0]}">${s[1]} <b id="v-${s[0]}">${fmtP(s[0])}</b></label><input type="range" id="sl-${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${P[s[0]]}"><small>${s[5]}</small></div>`).join('')}
+ <div class="row"><label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="abio" ${P.abio?'checked':''}> Spontaneous generation if life dies out</label></div>
+ <div class="row"><button id="resetP">Reset pressures</button></div>
+ <h3>This world</h3><div class="kv"><span>Seed</span><b>${S.seed}</b><span>Saved</span><b id="saveStat">${saveStat}</b></div>
+ <p class="note">The world saves itself in this browser every minute and when you leave, so evolution continues where you stopped. It lives on this device only.</p>
+ <div class="row"><button id="saveNow">Save now</button><input id="seedIn" inputmode="numeric" placeholder="Seed" aria-label="Seed for a new world" style="width:110px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:16px"><button id="newW">Begin a new world</button></div>
+ <div id="confirmNew"></div>`;
+ w.querySelector('#cata').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.c;let x,y;if(k==='meteor'||k==='toxic'||k==='maelstrom'){x=V.x;y=V.y;[x,y]=wrapW(x,y)}CATA[k](x,y)};
+ for(const s of SLIDERS){const el=w.querySelector('#sl-'+s[0]);el.oninput=()=>{P[s[0]]=+el.value;w.querySelector('#v-'+s[0]).textContent=fmtP(s[0])}}
+ w.querySelector('#abio').onchange=e=>{P.abio=e.target.checked?1:0};
+ w.querySelector('#resetP').onclick=()=>{Object.assign(P,PDEF);renderWorld()};
+ w.querySelector('#saveNow').onclick=()=>save(true);
+ w.querySelector('#newW').onclick=()=>{const c=w.querySelector('#confirmNew');c.innerHTML=`<div class="dead">This replaces the current world and its whole history. <div class="row"><button id="yesNew">Yes, begin again</button><button id="noNew">Keep this one</button></div></div>`;
+  c.querySelector('#yesNew').onclick=()=>{const sd=parseInt(w.querySelector('#seedIn').value)||((Math.random()*1e6)|0);booting=true;initWorld(sd);booting=false;V.hiSp=-1;deselect();renderWorld();renderChron();save(true);toast('A new world','Seed '+sd+'. Fourteen random lineages begin.')};c.querySelector('#noNew').onclick=()=>{c.innerHTML=''}}}
+function fmtP(k){const v=P[k];return k==='cap'||k==='coopNeed'?String(v|0):k==='sigDecay'?v.toFixed(3):v.toFixed(2)}
+function renderChron(){$('#chronList').innerHTML=S.chron.slice().reverse().map(c=>`<article style="--c:${KCOL[c.kind]||'#6dffcf'}"><time>t ${fmtT(c.t)}</time><h4>${esc(c.title)}</h4><p>${esc(c.text)}</p></article>`).join('')}
+
+// ---------- persistence (IndexedDB) ----------
+let saveStat='not yet',lastSave=0;
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('genesis-world',1);r.onupgradeneeded=()=>r.result.createObjectStore('w');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function save(manual){try{const db=await idb();const d=serialize();await new Promise((res,rej)=>{const tx=db.transaction('w','readwrite');tx.objectStore('w').put(d,'world');tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});lastSave=Date.now();saveStat='t '+fmtT(S.t)+', just now';const e=$('#saveStat');if(e)e.textContent=saveStat;if(manual)toast('Saved','World saved at t '+fmtT(S.t)+' in this browser.')}
+ catch(e){saveStat='unavailable here';const el=$('#saveStat');if(el)el.textContent=saveStat;if(manual)toast('Could not save','This browser blocked storage. The world will run but not persist.')}}
+async function load(){try{const db=await idb();const d=await new Promise((res,rej)=>{const tx=db.transaction('w','readonly');const r=tx.objectStore('w').get('world');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return d&&deserialize(d)?d:null}catch(e){return null}}
+addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+// ---------- HUD ----------
+function renderHud(){const M=S.lastMetric;const r=(a,b)=>`<span>${a}</span><b>${b}</b>`;
+ $('#stats').innerHTML=r('Time','t '+fmtT(S.t))+r('Organisms',S.n.toLocaleString())+r('Species',M?M.species:'…')+r('Carnivores',M?(M.pred*100|0)+'%':'…')+r('Complexity',M?M.bci.toFixed(2):'…')+r('Sim speed',tpsShow+' t/s')+(S.ice>0?r('Climate','<span style="color:#9fd8ff">ice age</span>'):'')+(S.mutStorm>0?r('Sky','<span style="color:var(--vio)">mutagen storm</span>'):'')}
+function drawAllPanels(force){if(tab==='pulse'){drawCx();drawPop();renderNow()}else if(tab==='tree')drawTree();else if(tab==='chron'&&force)renderChron();else if(tab==='world'&&force)renderWorld()}
+
+// ---------- main loop ----------
+let booting=true,tpsAcc=0,tpsShow=0,tpsT=performance.now(),uiT=0,histLen=0,frameN=0,lastMetricT=-1;
+function frame(){
+ const t0=performance.now();
+ if(running){let k=0;const budget=speed>=64?28:14;while(k<speed&&performance.now()-t0<budget){tick();k++;
+   if(S.sel>=0&&S.t%10===0){S.selHist.push(A.en[S.sel]/A.cap[S.sel]);if(S.selHist.length>300)S.selHist.shift()}}tpsAcc+=k}
+ if(gl){
+  if(S.sel>=0&&V.follow){const dx=wdx(A.x[S.sel]-V.x),dy=wdy(A.y[S.sel]-V.y);V.x+=dx*0.12;V.y+=dy*0.12;if(V.z<2.2)V.z+=(2.6-V.z)*0.03}
+  V.x=((V.x%WW)+WW)%WW;V.y=((V.y%WH)+WH)%WH;V.cold+=((S.ice>0?1:0)-V.cold)*0.03;
+  if(frameN%2===0)uploadFields();if(V.lay.flow)stepTracers();render(V)}
+ frameN++;const now=performance.now();
+ if(now-tpsT>1000){tpsShow=Math.round(tpsAcc*1000/(now-tpsT));tpsAcc=0;tpsT=now}
+ if(now-uiT>250){uiT=now;renderHud();if(tab==='org')renderInspector(false);
+  if(S.lastMetric&&S.lastMetric.t!==lastMetricT){lastMetricT=S.lastMetric.t;if(tab==='pulse'){drawCx();drawPop();renderNow()}}
+  if(tab==='tree'&&frameN%8===0)drawTree()}
+ if(Date.now()-lastSave>60000&&!booting)save();
+ requestAnimationFrame(frame)}
+
+(async()=>{
+ const d=await load();
+ if(d){booting=false;toast('Welcome back','Your world resumed at t '+fmtT(S.t)+' with '+S.n+' organisms.');saveStat='t '+fmtT(S.t)+', earlier'}
+ else{initWorld((Math.random()*1e6)|0);booting=false;toast('Genesis','Fourteen random lineages begin. Nothing they do is scripted. Tap one to follow its life.')}
+ lastSave=Date.now();renderWorld();renderChron();renderInspector(true);V.x=WW/2;V.y=WH/2;
+ requestAnimationFrame(frame)})();
+
+</script>
+</body>
+</html>

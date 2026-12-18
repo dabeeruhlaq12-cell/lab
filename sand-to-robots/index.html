@@ -1,0 +1,1053 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sand to Robots</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Poppins:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: a workbench. Sticky track bar on top, module rail on the left, one module at a time on the bench. Each track owns one hue from the Dabeer palette. */
+:root{
+  --paper:#f6f1e7; --paper-2:#ede5d5; --card:#fffcf6; --ink:#1f1a14; --ink-2:#5a5046; --line:#d9cfbd;
+  --teal:#1c6a64; --sindoor:#a4361c; --marigold:#b37a12; --marigold-soft:#f3dfb4;
+  --good:#2f7d3a; --warn:#b06a00; --bad:#b3261e;
+  --track:var(--teal); --track-soft:#d5e7e3;
+  --f-display:"Baloo 2","Poppins",system-ui,sans-serif;
+  --f-body:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#16130f; --paper-2:#211c16; --card:#1d1913; --ink:#f1e9dc; --ink-2:#b5a995; --line:#3a3228;
+  --teal:#5fb8ae; --sindoor:#e2775c; --marigold:#e6b04a; --marigold-soft:#3d3018;
+  --good:#6cc27a; --warn:#e3a03c; --bad:#ef7a70; --track-soft:#1f3532; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#16130f; --paper-2:#211c16; --card:#1d1913; --ink:#f1e9dc; --ink-2:#b5a995; --line:#3a3228;
+  --teal:#5fb8ae; --sindoor:#e2775c; --marigold:#e6b04a; --marigold-soft:#3d3018;
+  --good:#6cc27a; --warn:#e3a03c; --bad:#ef7a70; --track-soft:#1f3532; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+body[data-track="chips"]{--track:var(--teal)}
+body[data-track="factory"]{--track:var(--sindoor)}
+body[data-track="robotics"]{--track:var(--marigold)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+*{box-sizing:border-box}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.15;text-wrap:balance;margin:0}
+a{color:var(--track)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--track);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+/* Hero */
+.hero{padding-block:28px 18px;display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:end}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);font-weight:600}
+.hero h1{font-size:clamp(34px,6vw,60px);font-weight:800;letter-spacing:-.01em;margin-top:6px}
+.hero h1 .s{color:var(--teal)} .hero h1 .f{color:var(--sindoor)} .hero h1 .r{color:var(--marigold)}
+.hero p{max-width:60ch;color:var(--ink-2);margin:10px 0 0}
+.meter{display:grid;gap:10px}
+.meter-row{display:grid;grid-template-columns:86px 1fr 52px;gap:10px;align-items:center;font-size:13px}
+.bar{height:8px;border-radius:99px;background:var(--paper-2);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .4s}
+.sync{font-size:12px;color:var(--ink-2);display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink-2)}
+.dot.on{background:var(--good)}
+
+/* Track bar */
+.trackbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.trackbar .wrap{display:flex;gap:6px;align-items:center;padding-block:8px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;cursor:pointer;font-weight:500;display:flex;gap:8px;align-items:center}
+.tab .sw{width:10px;height:10px;border-radius:50%}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.spacer{flex:1}
+.toggle{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink-2);cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--track)}
+
+/* Bench */
+.bench{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding-block:22px 60px}
+.rail{position:sticky;top:64px;align-self:start;display:grid;gap:2px}
+.rail h3{font-size:20px;color:var(--track);margin-bottom:6px}
+.rail .intro{font-size:13px;color:var(--ink-2);margin:0 0 10px}
+.mod{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start;text-align:left;border:0;background:none;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1.35}
+.mod:hover{background:var(--paper-2)}
+.mod[aria-current="true"]{background:var(--track-soft);font-weight:600}
+body[data-track="factory"] .mod[aria-current="true"]{background:color-mix(in srgb,var(--sindoor) 16%,var(--paper))}
+body[data-track="robotics"] .mod[aria-current="true"]{background:var(--marigold-soft)}
+.mod .n{font-family:var(--f-mono);font-size:12px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2)}
+.mod.done .n{background:var(--track);border-color:var(--track);color:var(--paper)}
+.mod .sim{display:block;font-size:11px;color:var(--ink-2);font-weight:400;letter-spacing:.04em;text-transform:uppercase}
+
+main{min-width:0}
+.mhead{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.mhead .k{font-family:var(--f-mono);color:var(--track);font-weight:600}
+.mhead h2{font-size:clamp(26px,3.6vw,38px);font-weight:700}
+.lede{font-size:17px;color:var(--ink-2);max-width:68ch;margin:8px 0 18px}
+.prose{max-width:72ch}
+.prose h4{font-size:19px;margin:22px 0 6px}
+.prose p{margin:0 0 12px}
+.prose ul,.prose ol{margin:0 0 12px;padding-left:20px}
+.prose li{margin-bottom:5px}
+.prose b{font-weight:600}
+.hing{border-left:3px solid var(--marigold);background:var(--marigold-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:0 0 18px;max-width:72ch;font-size:14.5px}
+.hing b{font-family:var(--f-display);font-size:15px}
+body.no-hing .hing{display:none}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0 18px}
+.view{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:var(--card);font-size:14px}
+.view h5{font-family:var(--f-display);font-size:15px;margin:0 0 4px}
+.unsure{border:1px dashed var(--ink-2);border-radius:var(--r);padding:12px 14px;margin:14px 0;font-size:14px;max-width:72ch}
+.unsure strong{font-family:var(--f-display);font-size:15px;display:block;margin-bottom:2px}
+.facts{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 16px}
+.facts th,.facts td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.facts th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);font-weight:600}
+.tscroll{overflow-x:auto;max-width:100%}
+
+/* Lab panel */
+.lab{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px;margin:8px 0 22px}
+.lab-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.lab-h h4{font-size:18px}
+.lab-h .tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--track);font-weight:600}
+.lab-g{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.lab canvas{width:100%;display:block;border-radius:8px;background:var(--paper);border:1px solid var(--line);touch-action:none}
+.ctl{display:grid;gap:10px;align-content:start}
+.ctl label{display:grid;gap:2px;font-size:13px}
+.ctl label .row{display:flex;justify-content:space-between;gap:8px}
+.ctl label .v{font-family:var(--f-mono);font-size:12.5px;color:var(--track);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--track)}
+select,input[type=number],input[type=text]{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);width:100%;min-width:0}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:5px 11px;cursor:pointer;font-size:13px}
+.btn:hover{border-color:var(--track)}
+.btn.pri{background:var(--track);border-color:var(--track);color:var(--paper);font-weight:600}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px}
+.o{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.o .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.o .v{font-family:var(--f-mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.o.good .v{color:var(--good)} .o.warn .v{color:var(--warn)} .o.bad .v{color:var(--bad)}
+.note{font-size:13px;color:var(--ink-2);margin-top:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+
+/* Calculator form */
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 12px}
+.calc label{font-size:12.5px;display:grid;gap:3px;color:var(--ink-2)}
+.calc fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0 0 12px;min-width:0}
+.calc-wrap legend{font-family:var(--f-display);font-weight:600;font-size:15px;padding:0 6px;color:var(--ink)}
+
+/* Check yourself */
+.quiz{border-top:1px solid var(--line);margin-top:26px;padding-top:18px;max-width:72ch}
+.quiz h4{font-size:17px;margin-bottom:8px}
+.qopt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 12px;margin-bottom:6px;cursor:pointer;font-size:14px}
+.qopt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--card))}
+.qopt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+.qwhy{font-size:14px;color:var(--ink-2);margin-top:6px}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
+.done-btn{border:1px solid var(--track);background:transparent;color:var(--track);border-radius:99px;padding:8px 16px;cursor:pointer;font-weight:600}
+.done-btn[aria-pressed="true"]{background:var(--track);color:var(--paper)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:10px 0 18px}
+.kit{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:var(--card)}
+.kit h5{font-family:var(--f-display);font-size:16px;margin:0}
+.kit .p{font-family:var(--f-mono);color:var(--track);font-weight:600;font-size:13px}
+.kit ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.week{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.week .w{font-family:var(--f-mono);color:var(--track);font-weight:600}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr}
+  .bench{grid-template-columns:1fr;gap:14px}
+  .rail{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:6px}
+  .rail h3,.rail .intro{display:none}
+  .mod{flex:0 0 auto;max-width:210px;border:1px solid var(--line);background:var(--card)}
+  .lab-g{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="wrap hero">
+  <div>
+    <div class="eyebrow">A builder's lab · Hindi-English friendly</div>
+    <h1><span class="s">Sand</span> to <span class="f">factory</span> to <span class="r">robots</span></h1>
+    <p>Three tracks on how things actually get made: how a chip goes from quartz sand to a packaged part, how to open a factory in India and make the numbers work, and how robots sense, think and move. Every module has a working simulation or calculator, the competing views, and a note on what nobody knows yet.</p>
+  </div>
+  <div class="meter" id="meter">
+    <div class="meter-row"><span>Chips</span><div class="bar"><i id="pb-chips" style="background:var(--teal)"></i></div><span class="mono" id="pc-chips">0/0</span></div>
+    <div class="meter-row"><span>Factory</span><div class="bar"><i id="pb-factory" style="background:var(--sindoor)"></i></div><span class="mono" id="pc-factory">0/0</span></div>
+    <div class="meter-row"><span>Robotics</span><div class="bar"><i id="pb-robotics" style="background:var(--marigold)"></i></div><span class="mono" id="pc-robotics">0/0</span></div>
+    <div class="sync"><span class="dot" id="syncdot"></span><span id="synctext">Progress saves in this browser</span></div>
+  </div>
+</header>
+
+<nav class="trackbar" aria-label="Tracks">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-t="chips" id="tab-chips"><span class="sw" style="background:var(--teal)"></span>Chips</button>
+    <button class="tab" role="tab" data-t="factory" id="tab-factory"><span class="sw" style="background:var(--sindoor)"></span>Factory</button>
+    <button class="tab" role="tab" data-t="robotics" id="tab-robotics"><span class="sw" style="background:var(--marigold)"></span>Robotics</button>
+    <span class="spacer"></span>
+    <label class="toggle"><input type="checkbox" id="hingToggle" checked> Seedhi baat notes</label>
+  </div>
+</nav>
+
+<div class="wrap bench">
+  <aside class="rail" id="rail" aria-label="Modules"></aside>
+  <main id="bench"></main>
+</div>
+<script>
+// ---------- Content ----------
+const TRACKS = {
+chips:{
+  name:"Chips", intro:"From quartz to a packaged chip. Seven modules, five simulations.",
+  mods:[
+  {id:"c1",title:"Why chips are hard",sim:"Yield & cost lab",
+   lede:"A chip is a city of billions of switches printed in about a thousand process steps. Making one is easy. Making millions that all work, cheaply, is the whole game.",
+   hing:"<b>Seedhi baat:</b> Chip banana mushkil nahi, <i>har chip ko sahi banana</i> mushkil hai. Ek wafer pe sau-hazaar chip bante hain, aur ek dhool ka kan bhi ek chip ko bekaar kar deta hai. Isliye paisa yield mein hai.",
+   body:`<p>Every chip business reduces to one equation: <b>cost per good die = wafer cost ÷ (dies per wafer × yield)</b>. Wafer cost is set by the process (a 28 nm wafer might cost a few thousand dollars, a 3 nm wafer roughly $18,000 to $20,000). Dies per wafer is geometry. Yield is where fabs win or lose.</p>
+   <p>Yield falls exponentially with die area, because a bigger die is more likely to catch a killer defect. This is the hidden reason behind <b>chiplets</b>: instead of one huge die at 40% yield, you make four small dies at 80% yield each and join them in the package. AMD built its comeback on this.</p>
+   <h4>The numbers that define the industry</h4>
+   <div class="tscroll"><table class="facts"><tr><th>Thing</th><th>Rough figure</th><th>Why it matters</th></tr>
+   <tr><td>Leading-edge fab</td><td class="mono">$20–30 B</td><td>Only TSMC, Samsung, Intel can fund one; mature-node fabs are a few $B</td></tr>
+   <tr><td>EUV scanner (ASML)</td><td class="mono">~€180 M; High-NA ~€350 M</td><td>One supplier on Earth. A single choke point for the whole industry</td></tr>
+   <tr><td>Process steps</td><td class="mono">700–1,500</td><td>A 99.9% yield per step over 1,000 steps leaves only 37% good</td></tr>
+   <tr><td>Cycle time</td><td class="mono">2–4 months</td><td>A mistake found at test means three months of wafers already in the line</td></tr>
+   <tr><td>Silicon purity</td><td class="mono">99.999999999%</td><td>"Eleven nines". One wrong atom per hundred billion</td></tr></table></div>
+   <p>The lab below lets you feel this. Push die area up and watch yield fall faster than area grows. Then push defect density, which is what a young fab (like India's first ones) fights for years.</p>`,
+   lab:"yield",
+   unsure:"Leading-edge wafer prices are not published. The figures here are analyst estimates (TechInsights, IBS) and can be off by 20–30%.",
+   quiz:{q:"You double the die area on the same wafer. What happens to cost per good die?",opts:["It roughly doubles","It more than doubles, because yield also falls","It stays the same if the wafer is bigger","It halves because the chip is more powerful"],ans:1,why:"Half as many dies fit, and each one is more likely to catch a defect. Both effects multiply."}},
+
+  {id:"c2",title:"Sand to wafer",sim:"Process flow",
+   lede:"The silicon in a chip starts as quartz (SiO₂). Getting from a pile of sand to a mirror-flat crystal disc takes four big transformations.",
+   hing:"<b>Seedhi baat:</b> Ret ko pehle bhatti mein pighla ke silicon nikaalte hain, phir use itna saaf karte hain ki gyarah nau (99.999999999%) shuddh ho. Phir ek beej crystal ghuma ke dheere-dheere kheenchte hain aur ek bada crystal ka danda banta hai, jise patli roti jaisi wafers mein kaat-te hain.",
+   body:`<ol>
+   <li><b>Metallurgical silicon (98–99%).</b> High-purity quartz is melted with carbon (coke, wood chips) in a submerged-arc furnace at about 2,000 °C. SiO₂ + 2C → Si + 2CO. Most of this goes to aluminium alloys and silicones; only a small share becomes chips.</li>
+   <li><b>Polysilicon (9N to 11N).</b> The Siemens process turns silicon into trichlorosilane gas, distils it like alcohol, then deposits pure silicon back onto heated rods. Solar-grade is about 9N; electronic grade is 11N. China makes most of the world's polysilicon, mostly for solar.</li>
+   <li><b>Single crystal ingot (Czochralski).</b> Polysilicon is melted in a quartz crucible at 1,414 °C. A seed crystal is dipped in, rotated and pulled up at about 1 mm per minute. Pull faster and the ingot gets thinner; pull unevenly and you get defects. Dopant (boron or phosphorus) is added to the melt to set the wafer's base type. A 300 mm ingot can be 2 m long and weigh hundreds of kilograms.</li>
+   <li><b>Wafering.</b> The ingot is ground to diameter, a notch marks the crystal direction, then diamond wire saws slice it into 775 µm wafers. They're lapped, etched and chemically-mechanically polished until flatness is measured in nanometres. Five companies (Shin-Etsu, SUMCO, GlobalWafers, Siltronic, SK Siltron) make most of the world's wafers.</li></ol>
+   <h4>Why 300 mm?</h4>
+   <p>A 300 mm wafer has 2.25× the area of a 200 mm wafer for well under 2.25× the processing cost, so cost per die drops. The industry tried to move to 450 mm around 2012 and gave up: the tools would have cost tens of billions to redevelop and nobody wanted to pay first. That's a real lesson in coordination failures. Mature chips (power, analog, sensors) still run happily on 200 mm, and 200 mm tools are now scarce and expensive second-hand.</p>`,
+   lab:"flow",
+   unsure:"Silicon carbide (SiC) and gallium nitride (GaN) wafers for EVs and chargers follow a different, much harder crystal-growth route. Their cost curve is the open question for power electronics this decade.",
+   quiz:{q:"In the Czochralski process, what mainly sets the ingot's diameter?",opts:["The size of the sand grains","The pull rate and temperature at the melt surface","How long the wafer is polished","The type of photoresist"],ans:1,why:"Pull slower (or run the melt cooler) and more silicon freezes onto the crystal, so it grows fatter."}},
+
+  {id:"c3",title:"Lithography",sim:"Resolution lab",
+   lede:"Lithography is projecting the circuit pattern onto the wafer with light, like a photo enlarger in reverse. It is the step that sets how small a feature can be, and the most expensive tool in the fab.",
+   hing:"<b>Seedhi baat:</b> Roshni se design ko wafer pe chhapte hain. Jitni chhoti roshni ki wavelength, utni chhoti line chhap sakti hai. Isliye 193 nm se 13.5 nm (EUV) tak gaye. Formula yaad rakho: CD = k₁ · λ / NA.",
+   body:`<p>The wafer is coated with <b>photoresist</b>, a light-sensitive polymer. A <b>scanner</b> shines light through a <b>mask</b> (a quartz plate with the pattern drawn 4× larger), and a stack of lenses shrinks it onto the resist. Exposed areas change chemistry and wash off in developer. Now the resist is a stencil for the next etch or implant step.</p>
+   <p>The limit is diffraction. The smallest printable half-pitch is the <b>Rayleigh criterion</b>:</p>
+   <p class="mono" style="font-size:17px">CD = k₁ × λ / NA</p>
+   <ul><li><b>λ</b> wavelength. Mercury lamps (436, 365 nm), then excimer lasers (248, 193 nm), then EUV at 13.5 nm made by blasting tin droplets with a laser 50,000 times a second.</li>
+   <li><b>NA</b> numerical aperture, how wide the lens collects light. Putting water between lens and wafer ("immersion") pushed 193 nm from NA 0.93 to 1.35.</li>
+   <li><b>k₁</b> process cleverness: off-axis illumination, phase-shift masks, computational lithography. Physics floor is 0.25; production lives around 0.28–0.35.</li></ul>
+   <p>When one exposure can't get small enough, fabs split a pattern across two to four exposures (<b>multi-patterning</b>). That's how 7 nm-class chips were made with 193 nm light, at the cost of more masks, more steps and more overlay error. Try it in the lab.</p>`,
+   lab:"litho",
+   views:[["EUV everywhere","TSMC and Samsung bet early on EUV; it cut mask counts and steps at 7 nm and below. ASML's monopoly is the price."],["Squeeze DUV","China's SMIC made 7 nm-class chips with DUV multi-patterning under export controls. It works, but yield and cost are worse."],["High-NA or not","Intel bought the first High-NA EUV tools. TSMC has said it will delay. Whether High-NA pays off before 2030 is genuinely unsettled."]],
+   unsure:"Node names (\"3 nm\", \"2 nm\") stopped matching any physical length around 2010. Compare transistor density or gate pitch instead.",
+   quiz:{q:"Which change would let you print a smaller half-pitch with the same lens?",opts:["Switching from 248 nm to 193 nm light","Using a thicker wafer","Raising k₁ from 0.3 to 0.5","Using a bigger mask"],ans:0,why:"CD scales with wavelength. A shorter λ gives a smaller printable feature; a higher k₁ makes it worse."}},
+
+  {id:"c4",title:"Etch & deposition",sim:"Etch profile lab",
+   lede:"Lithography draws the pattern in resist. Etch carves it into the layer below, and deposition adds the next layer. A chip is built by repeating this dozens of times.",
+   hing:"<b>Seedhi baat:</b> Etch matlab katna, deposition matlab parat chadhana. Achha etch seedha neeche katta hai (anisotropic), bura etch side mein bhi kha jaata hai. Plasma se seedha kaat-te hain.",
+   body:`<h4>Etch: wet vs dry</h4>
+   <p><b>Wet etch</b> (dipping in acid, e.g. HF for oxide) eats equally in all directions. That's <b>isotropic</b>: it undercuts the mask and you can't make tall, thin features. <b>Dry etch</b> (reactive ion etch, RIE) uses a plasma: chemically active radicals plus ions accelerated straight down. The ions break bonds mostly at the bottom of the trench, so the etch goes down far faster than sideways. That's <b>anisotropy</b>.</p>
+   <p>Two numbers decide whether an etch is usable: <b>anisotropy</b> (how vertical) and <b>selectivity</b> (how much faster it eats the target than the mask). Memory makers etch holes 50–100× deeper than they are wide for 3D NAND. That aspect ratio is the frontier.</p>
+   <h4>Deposition: putting layers down</h4>
+   <ul><li><b>Thermal oxidation:</b> grow SiO₂ by baking silicon in oxygen. Beautiful quality, only works on silicon.</li>
+   <li><b>CVD</b> (chemical vapour deposition): gases react on the hot surface. Good coverage, the workhorse for oxides and nitrides.</li>
+   <li><b>PVD / sputtering:</b> knock metal atoms off a target. Line-of-sight, so it covers trench walls poorly.</li>
+   <li><b>ALD</b> (atomic layer deposition): one atomic layer per cycle, perfectly conformal. Slow, but essential for gate oxides at advanced nodes.</li>
+   <li><b>Electroplating:</b> copper wiring, using the damascene process (etch trench, fill with copper, polish flat with CMP).</li></ul>`,
+   lab:"etch",
+   unsure:"Lam Research, Tokyo Electron and Applied Materials dominate etch and deposition. Whether India can host even a spares and refurbishment ecosystem for these tools is open.",
+   quiz:{q:"Why does plasma (RIE) etch produce more vertical walls than wet etch?",opts:["The gas is colder","Ions are accelerated straight down, so the bottom etches much faster than the sides","Plasma only works on metal","The mask is thicker"],ans:1,why:"Directional ion bombardment drives the reaction at the trench floor; the sidewalls see few ions."}},
+
+  {id:"c5",title:"Doping",sim:"Implant & anneal lab",
+   lede:"Pure silicon barely conducts. Adding a few impurity atoms (one per million or less) turns regions of it into n-type or p-type. Every transistor is just a careful arrangement of these regions.",
+   hing:"<b>Seedhi baat:</b> Silicon mein thoda boron daalo to p-type (holes), phosphorus ya arsenic daalo to n-type (electrons). Ion gun se goli ki tarah andar maarte hain, phir garam karke (anneal) atom ko sahi jagah bithaate hain. Garmi zyada to atom phail jaate hain.",
+   body:`<p>Silicon has four outer electrons. Phosphorus and arsenic have five, so they donate a free electron: <b>n-type</b>. Boron has three, leaving a "hole": <b>p-type</b>. Where n meets p you get a <b>junction</b>, the basis of diodes and transistors.</p>
+   <p><b>Ion implantation</b> fires ionised dopant atoms into the wafer at 1–200 keV. Energy sets depth (the projected range, R<sub>p</sub>); dose (atoms per cm²) sets how many. The profile is roughly a Gaussian bell. Implanting smashes the crystal, so you then <b>anneal</b>: heat the wafer so atoms settle into lattice sites. Anneal also makes them diffuse, and diffusion grows exponentially with temperature. Modern fabs use millisecond "spike" and laser anneals to activate dopants without letting them wander.</p>
+   <p>Heavier atoms go less deep for the same energy (arsenic is about five times heavier than boron). That's why arsenic makes shallow n-type junctions and boron needs very low energy to stay shallow.</p>`,
+   lab:"dope",
+   unsure:"The lab uses a simple Gaussian and textbook diffusion constants. Real profiles have channelling tails and transient enhanced diffusion, which process simulators (TCAD) model and which still surprise engineers.",
+   quiz:{q:"You raise the anneal from 900 °C to 1,050 °C for the same time. The junction will…",opts:["Get much deeper, because diffusivity grows exponentially with temperature","Stay the same","Get shallower","Disappear"],ans:0,why:"D = D₀·exp(−Eₐ/kT). A 150 °C rise multiplies boron diffusivity by roughly 40×."}},
+
+  {id:"c6",title:"Building a transistor",sim:"Step-through fab",
+   lede:"Put the steps together and you get the core loop of a fab: deposit, pattern, etch or implant, strip, clean, inspect. Repeat 60 to 80 times.",
+   hing:"<b>Seedhi baat:</b> Neeche transistor bante hain (FEOL), upar taamba ki wiring ki 10–15 manzil (BEOL). Har manzil wahi chakkar: parat chadhao, chhapo, kaato, saaf karo, jaancho.",
+   body:`<p>A MOSFET is a switch: a <b>gate</b> sits over a thin insulator above a <b>channel</b> between <b>source</b> and <b>drain</b>. Voltage on the gate attracts carriers into the channel and current flows. Shrink it, and you get more switches per mm², lower energy per switch, and (until about 2005) higher clock speed.</p>
+   <p>The first half of the fab, <b>front end of line</b> (FEOL), builds transistors in the silicon. The second half, <b>back end of line</b> (BEOL), stacks 10–15 layers of copper wiring above them. On advanced chips, the wiring now limits performance as much as the transistors.</p>
+   <h4>How the switch changed shape</h4>
+   <ul><li><b>Planar</b> (until 22 nm): flat channel, gate on top. Leakage became the wall.</li>
+   <li><b>FinFET</b> (Intel 22 nm in 2011, then everyone): the channel stands up as a fin, gate wraps three sides.</li>
+   <li><b>Gate-all-around / nanosheet</b> (Samsung 3 nm, TSMC N2, Intel 18A): stacked ribbons, gate on all four sides.</li>
+   <li>Next: <b>backside power</b> (moving power wires under the transistors) and <b>CFET</b> (stacking n and p devices).</li></ul>
+   <p>Step through a simplified flow in the lab: oxidise, pattern, etch, implant, anneal and contact. This is roughly the process from a 1980s fab, and it is still how you'd teach it.</p>`,
+   lab:"stepper",
+   quiz:{q:"What is the main job of the back end of line (BEOL)?",opts:["Growing the silicon crystal","Building the copper wiring layers that connect transistors","Testing chips","Making the photomask"],ans:1,why:"FEOL makes the transistors; BEOL wires them together with many metal layers."}},
+
+  {id:"c7",title:"Packaging, test & India",sim:"Where a builder fits",
+   lede:"A finished wafer still isn't a product. It must be tested, cut, packaged and tested again. This back end is where India's first real investments landed, and where a smaller builder can enter.",
+   hing:"<b>Seedhi baat:</b> Fab (wafer banana) arabon dollar ka khel hai. Packaging aur testing (OSAT/ATMP) mein India pehle aa raha hai: Micron Sanand, Tata Assam, Kaynes, CG Power. Chhota builder design, testing, spares, gas, chemicals, cleanroom kaam mein ghus sakta hai.",
+   body:`<h4>The back end, step by step</h4>
+   <ol><li><b>Wafer sort:</b> probe cards touch every die and run electrical tests. Bad dies get marked.</li>
+   <li><b>Thinning and dicing:</b> grind the back, saw or laser-cut into dies.</li>
+   <li><b>Die attach and interconnect:</b> wire bonding (gold or copper wires, cheap, mature) or flip-chip (solder bumps, faster, more pins).</li>
+   <li><b>Encapsulation:</b> moulding compound protects the die. Then marking, final test, burn-in for automotive parts.</li></ol>
+   <p><b>Advanced packaging</b> is now a frontier in its own right: TSMC's CoWoS puts GPU dies next to stacked HBM memory on a silicon interposer. In 2024–25 CoWoS capacity, not transistor supply, was the bottleneck for AI chips.</p>
+   <h4>India's map (as of late 2025)</h4>
+   <div class="tscroll"><table class="facts"><tr><th>Project</th><th>Where</th><th>What</th></tr>
+   <tr><td>Tata Electronics + PSMC</td><td>Dholera, Gujarat</td><td>India's first commercial fab, 28–110 nm, ~₹91,000 cr, up to 50k wafers/month planned</td></tr>
+   <tr><td>Micron</td><td>Sanand, Gujarat</td><td>Memory assembly & test (ATMP)</td></tr>
+   <tr><td>Tata Semiconductor Assembly</td><td>Jagiroad, Assam</td><td>OSAT, wire bond and flip chip</td></tr>
+   <tr><td>CG Power + Renesas, Kaynes</td><td>Sanand, Gujarat</td><td>OSAT units</td></tr>
+   <tr><td>HCL + Foxconn</td><td>Jewar, UP</td><td>Display driver chip OSAT</td></tr>
+   <tr><td>SiCSem and others</td><td>Odisha</td><td>Silicon carbide compound semiconductors</td></tr></table></div>
+   <p>The India Semiconductor Mission (₹76,000 cr, 2021) pays up to 50% of project cost on a pari-passu basis, and states like Gujarat add roughly 20% more. A second phase was being discussed through 2025.</p>
+   <h4>Where a builder without $10 B can play</h4>
+   <ul><li><b>Chip design</b> (fabless): the DLI scheme funds Indian design startups; EDA tool access is the constraint.</li>
+   <li><b>Test and reliability services</b>, probe card repair, burn-in boards.</li>
+   <li><b>Fab supply chain:</b> specialty gases, ultra-pure water systems, chemicals, quartzware, cleanroom construction and maintenance, wafer carriers.</li>
+   <li><b>Electronics manufacturing</b> one level up: PCB assembly, power modules, EV electronics.</li></ul>`,
+   views:[["Fab first","A real fab anchors talent and suppliers. Without one, India stays a customer. This is the government's bet."],["Back end first","OSAT and design have faster payback and fit India's strengths. Taiwan and Korea both built fabs on top of decades of electronics."],["Neither, yet","Power, water and supplier depth are weak; heavy subsidies may produce idle capacity at mature nodes that China is flooding."]],
+   unsure:"Timelines slip in every new fab. Whether Dholera ships volume on schedule, and whether mature-node prices hold as China adds capacity, are the two big unknowns.",
+   quiz:{q:"For a mid-size Indian company with ₹20 crore, which semiconductor entry point is most realistic?",opts:["Building a 28 nm fab","Buying an EUV scanner","A supply-chain niche like test services, gases or cleanroom work","Making polysilicon from sand"],ans:2,why:"Fabs and EUV are billion-dollar plays. The supply chain around new fabs and OSATs needs local vendors and fits that budget."}}
+  ]},
+
+factory:{
+  name:"Factory", intro:"Opening a manufacturing unit in India, from idea to break-even. Eight modules and a full calculator.",
+  mods:[
+  {id:"f1",title:"Pick the product",sim:"Product scorecard",
+   lede:"Most new factories fail on the product choice, not the machines. The test is simple to state: who already buys this, from whom, and why would they switch to you?",
+   hing:"<b>Seedhi baat:</b> Pehle grahak, phir machine. Jo cheez log abhi kisi aur se khareed rahe hain, aur aap usse sasta, jaldi ya paas mein de sakte ho, wahi product chuno. Machine pehle kharidna sabse badi galti hai.",
+   body:`<p>Good first factory products tend to share a few traits:</p>
+   <ul><li><b>Proven local demand</b> you can see: dealers stocking it, government tenders, an anchor customer who will sign a purchase order.</li>
+   <li><b>Freight advantage.</b> Bulky, low-value goods (boxes, pipes, blocks, packaging, fabricated structures) are hard to ship from far away. Being near the customer is a moat.</li>
+   <li><b>Import substitution</b> with a quality bar you can meet: BIS Quality Control Orders now block cheap imports in many categories (toys, steel, some electrical goods), which helps local makers who can certify.</li>
+   <li><b>Capex you can afford to be wrong about.</b> If machines resell easily, a failed product is a loss, not a disaster.</li>
+   <li><b>An unfair edge.</b> Your existing customers, a trade you know, or a raw material you get cheaply.</li></ul>
+   <p>The scorecard below has example rows. Change the scores, change the weights, add your own idea. The ranking updates as you type. Notice how one weight change can flip the winner; that's the point of doing it explicitly.</p>`,
+   lab:"score",
+   views:[["Follow the subsidy","Pick a PLI or state-priority sector; the incentives cut capex and payback."],["Follow the customer","Pick what your existing customers already buy. Incentives are a bonus, not a business."]],
+   unsure:"Scores are your judgment. The tool only makes your assumptions visible; it can't validate demand. One signed purchase order beats any score.",
+   quiz:{q:"Which is the strongest early signal that a product will sell?",opts:["A subsidy exists for it","A buyer has agreed to a trial purchase order","The machine is cheap on IndiaMART","A YouTube video says it is profitable"],ans:1,why:"Demand you can point to is the scarcest input. Everything else can be bought."}},
+
+  {id:"f2",title:"Structure & registrations",sim:"Checklist",
+   lede:"Before land or machines, set up the legal shell. Most of this is online, cheap and takes days, not months.",
+   hing:"<b>Seedhi baat:</b> Udyam registration muft hai aur online hota hai. Pvt Ltd ya LLP banao agar loan ya partner chahiye. GST, current account, aur zaroorat ho to IEC (export ke liye). Ye sab kuch hafton ka kaam hai.",
+   body:`<div class="tscroll"><table class="facts"><tr><th>Item</th><th>What it is</th><th>Notes</th></tr>
+   <tr><td>Entity</td><td>Proprietorship, partnership, LLP or Private Limited</td><td>Pvt Ltd is easiest for bank loans, equity and credibility with big buyers. LLP is lighter on compliance. Proprietorship is simplest but personal liability is unlimited.</td></tr>
+   <tr><td>Udyam (MSME)</td><td>Free online registration with PAN + Aadhaar</td><td>Unlocks priority lending, CGTMSE guarantees, state subsidies and the 45-day payment protection.</td></tr>
+   <tr><td>GST</td><td>Mandatory above turnover thresholds, practically needed for B2B</td><td>Input tax credit on machinery is a real cash benefit in year one.</td></tr>
+   <tr><td>IEC</td><td>Import Export Code from DGFT</td><td>Needed to import machinery yourself or export.</td></tr>
+   <tr><td>Trademark</td><td>Register your brand name</td><td>Cheap insurance, especially for consumer products.</td></tr>
+   <tr><td>BIS / ISI</td><td>Product certification</td><td>Mandatory if your product falls under a Quality Control Order. Check before you choose the product.</td></tr>
+   <tr><td>EPR</td><td>Extended producer responsibility</td><td>Needed if you put plastic packaging, batteries, e-waste or tyres on the market.</td></tr></table></div>
+   <h4>MSME size classes (revised April 2025)</h4>
+   <div class="tscroll"><table class="facts"><tr><th>Class</th><th>Investment in plant & machinery</th><th>Turnover</th></tr>
+   <tr><td>Micro</td><td class="mono">up to ₹2.5 cr</td><td class="mono">up to ₹10 cr</td></tr>
+   <tr><td>Small</td><td class="mono">up to ₹25 cr</td><td class="mono">up to ₹100 cr</td></tr>
+   <tr><td>Medium</td><td class="mono">up to ₹125 cr</td><td class="mono">up to ₹500 cr</td></tr></table></div>
+   <p><b>The 45-day rule:</b> under Income Tax section 43B(h), a buyer who pays a micro or small enterprise later than 45 days (with an agreement) can't deduct that expense until it's paid. This gives you leverage with large customers who are slow to pay. Use it.</p>`,
+   quiz:{q:"Why register on Udyam even if you are tiny?",opts:["It is required to buy machines","It unlocks collateral-free loan guarantees, subsidies and 45-day payment protection","It replaces GST","It gives you land for free"],ans:1,why:"Udyam is the key that opens almost every MSME benefit, and it is free."}},
+
+  {id:"f3",title:"Land & building",sim:"Options compared",
+   lede:"Land is usually the biggest single cheque, and the one that's hardest to undo. Many first factories shouldn't buy land at all.",
+   hing:"<b>Seedhi baat:</b> Pehli factory ke liye zameen khareedna zaroori nahi. Kiraye ka shed lo, product chalao, phir zameen lo. Industrial area (jaise RIICO, MPIDC) mein plot lene se approvals aasaan hote hain. Kheti ki zameen pe factory ke liye CLU / conversion chahiye.",
+   body:`<div class="tscroll"><table class="facts"><tr><th>Option</th><th>Upfront</th><th>Speed</th><th>Watch out for</th></tr>
+   <tr><td><b>Rented shed</b> in an industrial area</td><td>Deposit + rent</td><td>Weeks</td><td>Power load available, floor strength, landlord's consent for your pollution category</td></tr>
+   <tr><td><b>Plug-and-play / flatted factory</b></td><td>Low</td><td>Weeks</td><td>Limited in small cities; good for electronics, garments, assembly</td></tr>
+   <tr><td><b>State industrial plot</b> (RIICO in Rajasthan, MPIDC in MP, GIDC in Gujarat)</td><td>Allotment price, often concessional</td><td>Months</td><td>Deadlines to start production or lose the plot; roads and power are usually ready</td></tr>
+   <tr><td><b>Private land</b></td><td>Highest</td><td>Months to a year+</td><td>Change of land use (CLU / conversion), title checks, access road, power line cost</td></tr></table></div>
+   <h4>Questions to ask about any site</h4>
+   <ul><li>What power is available (kVA, HT or LT), and what does a new connection or upgrade cost and take?</li>
+   <li>Is water available, and do you need a groundwater NOC?</li>
+   <li>Can trucks reach it in monsoon? Distance to your raw-material supplier and to customers?</li>
+   <li>Labour: where will workers live, and how will they get there for a night shift?</li>
+   <li>Is your pollution category permitted in this zone?</li></ul>
+   <p>A pre-engineered building (PEB) shed is the norm for new units: steel frame, sheet roofing, fast to put up. Budget for the floor separately; heavy machines need foundations.</p>`,
+   views:[["Own early","Land appreciates and banks lend more against owned property. Many Indian promoters made more on land than on manufacturing."],["Rent until proven","Every rupee in land is a rupee not in working capital, which is what actually kills young factories."]],
+   quiz:{q:"For an unproven first product, what is usually the safer site choice?",opts:["Buy agricultural land and convert it","Rent a shed in an existing industrial area","Build a five-storey building","Lease land abroad"],ans:1,why:"Renting keeps capital free for working capital and lets you move if the product or location is wrong."}},
+
+  {id:"f4",title:"Approvals",sim:"Approval tracker",
+   lede:"Approvals have a reputation for being slow. Most are now online and time-bound, but the order matters, and one missed NOC can stall commissioning.",
+   hing:"<b>Seedhi baat:</b> Pollution board se CTE (shuru karne se pehle) aur CTO (chalaane se pehle) lo. Factory licence, fire NOC, bijli connection. Har state ka single-window portal hai. Pehle apni pollution category (Red/Orange/Green/White) pata karo.",
+   body:`<ol>
+   <li><b>Know your pollution category.</b> State Pollution Control Boards classify industries as Red, Orange, Green or White. White category units (very low pollution) are exempt from consent. Red ones face siting limits and longer reviews.</li>
+   <li><b>Consent to Establish (CTE)</b> from the SPCB before construction.</li>
+   <li><b>Building plan approval</b> from the industrial authority or local body.</li>
+   <li><b>Power connection</b> (apply early; transformers and HT lines can take months).</li>
+   <li><b>Fire NOC</b> depending on size, height and material hazard.</li>
+   <li><b>Factory licence / registration</b> under the labour law. The four Labour Codes took effect in November 2025; under the OSH Code a "factory" is 20+ workers with power or 40+ without, up from 10 and 20.</li>
+   <li><b>Consent to Operate (CTO)</b> from the SPCB before production starts.</li>
+   <li>As needed: boiler registration, groundwater NOC (CGWA), legal metrology (weights and measures), explosives or petroleum licences, BIS licence for your product.</li></ol>
+   <p>Most states run a <b>single-window</b> portal (for example Rajasthan's Single Window Clearance System, Invest MP). Some states also give deemed approval if a department doesn't respond in time.</p>
+   <p>Tick items off in the tracker below; it saves with your progress.</p>`,
+   lab:"approvals",
+   unsure:"Labour code rules are being notified state by state, so thresholds and forms may differ from the central code for a while. Check your state's current rules before you file.",
+   quiz:{q:"Which approval must you have before starting construction?",opts:["Consent to Operate","Consent to Establish","GST return","Trademark"],ans:1,why:"CTE comes before you build; CTO comes before you produce."}},
+
+  {id:"f5",title:"Money & schemes",sim:"Scheme map",
+   lede:"There are more schemes than most founders can track. The useful ones cut your interest cost or your collateral need. The headline ones (PLI) are mostly for large players.",
+   hing:"<b>Seedhi baat:</b> PLI bade players ke liye hai, badi investment aur turnover ki shart ke saath. Chhote unit ke liye PMEGP (subsidy), CGTMSE (bina girvi loan), Mudra, aur state ki capital subsidy / byaaj chhoot zyada kaam ki hai. Scheme pe business mat banao; business pe scheme lagao.",
+   body:`<div class="tscroll"><table class="facts"><tr><th>Scheme</th><th>Who it's for</th><th>What you get</th></tr>
+   <tr><td><b>PLI</b> (14 sectors, ~₹1.97 lakh cr)</td><td>Mobiles, electronics, pharma, auto, textiles, solar, food and more</td><td>A % of incremental sales for 4–6 years. Minimum investment and sales thresholds usually in tens or hundreds of crores.</td></tr>
+   <tr><td><b>SPECS</b> (closed 2024) → <b>ECMS</b> (2025)</td><td>Electronic components and sub-assemblies</td><td>SPECS gave 25% capex support; the Electronics Component Manufacturing Scheme (₹22,919 cr) replaced it with turnover and capex-linked incentives.</td></tr>
+   <tr><td><b>PMEGP</b></td><td>New micro units, project up to ₹50 lakh (manufacturing)</td><td>Margin-money subsidy of 15–35% depending on area and category</td></tr>
+   <tr><td><b>CGTMSE</b></td><td>MSMEs</td><td>Collateral-free loans guaranteed, cover raised to ₹10 cr in 2025</td></tr>
+   <tr><td><b>Mudra</b></td><td>Micro enterprises</td><td>Loans up to ₹20 lakh (Tarun Plus)</td></tr>
+   <tr><td><b>Stand-Up India</b></td><td>SC/ST and women entrepreneurs</td><td>₹10 lakh to ₹1 cr greenfield loans</td></tr>
+   <tr><td><b>State policies</b> (e.g. Rajasthan RIPS 2024, MP industrial policy)</td><td>Units in that state</td><td>Capital subsidy, interest subvention, SGST reimbursement, stamp duty and electricity duty waivers</td></tr></table></div>
+   <h4>How banks will look at you</h4>
+   <ul><li><b>Promoter margin:</b> you bring 20–25% of project cost.</li>
+   <li><b>DSCR</b> (cash available ÷ loan payments) of at least 1.25–1.5×.</li>
+   <li><b>Working capital</b> funded separately (cash credit limit), sized on your receivable and inventory days.</li>
+   <li>A clean <b>DPR</b> (detailed project report) with realistic utilisation ramp. The calculator in module 8 builds the core of one.</li></ul>`,
+   views:[["Schemes change the math","Interest subvention of 5% on a ₹2 cr loan is ₹10 lakh a year, often the difference between loss and profit in years 1–2."],["Schemes arrive late","Subsidy disbursal can take 1–3 years. Model the business without them and treat them as upside."]],
+   unsure:"Scheme limits change in almost every budget. The numbers here are as of 2025; check the current guidelines on the official portal before you rely on any of them.",
+   quiz:{q:"A bank says your DSCR is 0.9. What does that mean?",opts:["You are very profitable","Projected cash flow does not fully cover the loan payments","Your land is worth 90% of the loan","Your GST is 90% filed"],ans:1,why:"DSCR below 1 means cash from operations can't pay the EMI. Banks want 1.25 or more."}},
+
+  {id:"f6",title:"Machines & setup",sim:"Buying guide",
+   lede:"Machinery is where first-time founders overspend and under-plan. The machine price is often only 60–70% of what it costs to get it producing good parts.",
+   hing:"<b>Seedhi baat:</b> Machine ki keemat ke upar installation, foundation, bijli, tools, training aur trial ka kharcha jodo. Purani machine sasti hai par spare aur service dekho. Chinese machine sasti, par service engineer kahaan se aayega, ye pehle pucho.",
+   body:`<div class="tscroll"><table class="facts"><tr><th>Source</th><th>Pros</th><th>Cons</th></tr>
+   <tr><td>Indian OEM</td><td>Service nearby, spares, INR pricing, easier loan</td><td>Sometimes older tech, quality varies</td></tr>
+   <tr><td>Chinese import</td><td>Low price, modern features</td><td>Service and spares, import duty, BIS/QCO for some machines, 2–3 month lead time</td></tr>
+   <tr><td>European / Japanese</td><td>Precision, uptime, resale value</td><td>2–4× the price</td></tr>
+   <tr><td>Used / refurbished</td><td>Cheap, fast</td><td>Unknown history, no warranty, harder to finance</td></tr></table></div>
+   <h4>Hidden costs to budget</h4>
+   <ul><li>Freight, insurance, import duty (if imported), unloading crane</li>
+   <li>Foundations, compressed air, cooling water, earthing</li>
+   <li>Electrical: transformer, panels, cabling, power factor correction</li>
+   <li>Dies, moulds, jigs and tooling (often a big line on its own)</li>
+   <li>Commissioning engineer, trial material, rejected first batches</li>
+   <li>Spares kit for the first year</li></ul>
+   <p><b>Where to look:</b> trade fairs (IMTEX for machine tools, Plastindia, IndiaCorr Expo for packaging), IndiaMART, OEM dealer visits, and above all other factories running the same machine. Ask them about downtime and service response.</p>
+   <h4>Sizing rule of thumb</h4>
+   <p>Size capacity so that your <b>realistic year-1 demand runs at 40–60% utilisation</b>. Too small and you can't take the big order; too big and you pay EMI on idle steel. A bottleneck machine plus manual or outsourced steps is a valid way to start.</p>`,
+   quiz:{q:"Your machine quote is ₹40 lakh. A realistic total to get it producing is closer to…",opts:["₹40 lakh exactly","₹30 lakh after negotiation","₹55–65 lakh including installation, electrical, tooling and trials","₹4 crore"],ans:2,why:"Installation, power, tooling, freight and trials typically add 30–60% on top of the machine price."}},
+
+  {id:"f7",title:"People & operations",sim:"OEE lab",
+   lede:"A factory is a system of people, machines and material. The number that tells you how well it runs is OEE: availability × performance × quality.",
+   hing:"<b>Seedhi baat:</b> Machine ka 100% kabhi nahi milta. Band rehna (availability), dheema chalna (performance), aur kharab maal (quality), teeno milke OEE banta hai. World-class 85% maana jaata hai; nayi factory 40–60% pe hoti hai.",
+   body:`<h4>Hiring</h4>
+   <ul><li><b>Supervisor / production head first.</b> One experienced person from the same industry is worth more than the second machine.</li>
+   <li><b>ITI graduates</b> for operators, fitters and electricians. Local ITIs and apprenticeship schemes (NAPS) share stipend costs.</li>
+   <li>Statutory costs: PF (12% employer share on basic), ESI (3.25% employer share where applicable), bonus, gratuity. Budget 20–30% over gross wages.</li>
+   <li>Contract labour is common but you remain responsible as the principal employer.</li></ul>
+   <h4>Operations basics</h4>
+   <ul><li><b>OEE</b> tracking on the bottleneck machine from day one.</li>
+   <li>5S, first-piece inspection and a simple quality log. Big buyers will audit you.</li>
+   <li>Inventory: raw material days, WIP, finished goods. Every day of inventory is cash on the floor.</li>
+   <li>Preventive maintenance calendar; keep the critical spares on site.</li></ul>`,
+   lab:"oee",
+   quiz:{q:"A machine is running 90% of planned time, at 80% of rated speed, with 95% good parts. OEE is about…",opts:["95%","90%","68%","80%"],ans:2,why:"0.90 × 0.80 × 0.95 ≈ 0.68. The losses multiply, so no single number looks bad but the total does."}},
+
+  {id:"f8",title:"Unit economics",sim:"Factory calculator",
+   lede:"This is the core of a project report. Put in your costs, price and capacity; see break-even, EBITDA, EMI, DSCR and payback, and how fragile they are.",
+   hing:"<b>Seedhi baat:</b> Har piece pe kitna bachta hai (contribution), mahine ka fixed kharcha kitna hai, aur break-even ke liye kitne piece bechne honge. Phir dekho: daam 10% gira ya kachcha maal 10% mehenga hua to kya hoga. Agar ek jhatke mein loss, to plan kamzor hai.",
+   body:`<p>The example is filled with illustrative numbers for a small <b>aluminium frame and structure fabrication unit</b> (the kind that could supply event structures, shade frames or modular stalls). Replace every number with your own quotes. Values save with your progress.</p>`,
+   lab:"calc",
+   views:[["Price on cost","Cost plus a margin is safe but leaves money on the table if you are faster or closer than rivals."],["Price on value","Charge for delivery time, reliability or customisation. Harder to defend, but it's where margins live."]],
+   unsure:"The calculator ignores tax, depreciation schedules and GST cash timing. It's enough to see if a plan is alive, not to file with a bank.",
+   quiz:{q:"Price ₹1,000, variable cost ₹700, fixed cost ₹3 lakh a month. Break-even volume?",opts:["300 units","1,000 units","429 units","3,000 units"],ans:1,why:"Contribution is ₹300 per unit. ₹3,00,000 ÷ ₹300 = 1,000 units a month."}}
+  ]},
+
+robotics:{
+  name:"Robotics", intro:"Sense, think, act. Eight modules, five live simulations, a 12-week path and starter kits.",
+  mods:[
+  {id:"r1",title:"What a robot is",sim:"The loop",
+   lede:"A robot is a machine that runs a loop: sense the world, decide, act, and sense again. Everything in robotics is about making that loop faster, more accurate or more general.",
+   hing:"<b>Seedhi baat:</b> Robot ek chakkar chalata hai: dekho (sensor), socho (code / control), karo (motor). Phir dobara dekho. Line follower bhi robot hai, humanoid bhi. Fark sirf is chakkar ki mushkil mein hai.",
+   body:`<p>Break any robot into three layers:</p>
+   <ul><li><b>Body (mechanics):</b> frame, joints, wheels, grippers, gear ratios. Determines what's physically possible.</li>
+   <li><b>Electronics:</b> sensors, motor drivers, power, a microcontroller or computer.</li>
+   <li><b>Software:</b> low-level control (keep a motor at an angle), state estimation (where am I?), planning (how do I get there?), and increasingly learning (what should I do?).</li></ul>
+   <p>The loop runs at different speeds at different levels: motor current control at 10–20 kHz, joint position control at 1 kHz, a path planner at 10 Hz, a language model deciding the task at 1 Hz. Most practical bugs come from mixing these up.</p>
+   <h4>Where robots actually work today</h4>
+   <ul><li><b>Industrial arms</b> (welding, painting, pick-and-place): about 4 million installed worldwide; China installs more than half of new units.</li>
+   <li><b>Warehouses:</b> mobile robots moving shelves (Amazon runs over a million).</li>
+   <li><b>Agriculture, inspection, cleaning, surgery, drones.</b></li>
+   <li><b>Humanoids:</b> heavy investment (Tesla, Figure, Unitree, Agility), early pilots, not yet a proven business.</li></ul>`,
+   views:[["Classical robotics","Model the physics, design controllers and planners. Predictable, certifiable, data-efficient."],["Learned robotics","Train policies from demonstrations or simulation (imitation, RL, vision-language-action models). Generalises better, fails in strange ways."]],
+   unsure:"Whether foundation models for robots will do for manipulation what LLMs did for text is the biggest open bet in the field. Data is the bottleneck: there is no internet of robot actions.",
+   quiz:{q:"Which loop usually runs fastest in a robot arm?",opts:["Task planning","Motor current control","Path planning","Talking to the user"],ans:1,why:"Current (torque) control runs at kilohertz rates; higher-level decisions are much slower."}},
+
+  {id:"r2",title:"Sensors & noise",sim:"Filter lab",
+   lede:"Sensors never tell the truth. They're noisy, delayed, biased and sometimes plain wrong. Half of robotics is turning bad measurements into a good estimate.",
+   hing:"<b>Seedhi baat:</b> Har sensor thoda jhooth bolta hai (noise). Filter lagao to reading shaant hoti hai, par der se aati hai (lag). Kitna filter, ye trade-off hai. Lab mein khud dekho.",
+   body:`<div class="tscroll"><table class="facts"><tr><th>Sensor</th><th>Measures</th><th>Typical gotcha</th></tr>
+   <tr><td>Encoder</td><td>Wheel or joint rotation</td><td>Wheel slip: the wheel turned, the robot didn't move</td></tr>
+   <tr><td>IMU (accelerometer + gyro)</td><td>Acceleration, rotation rate</td><td>Gyro drifts; accelerometer is noisy and sees vibration</td></tr>
+   <tr><td>Ultrasonic (HC-SR04)</td><td>Distance by echo</td><td>Wide cone, soft surfaces absorb, angled walls reflect away</td></tr>
+   <tr><td>IR reflectance</td><td>Light/dark surface</td><td>Sunlight and height changes shift readings</td></tr>
+   <tr><td>LiDAR</td><td>Distance at many angles</td><td>Glass and black surfaces; cost</td></tr>
+   <tr><td>Camera</td><td>Everything, in principle</td><td>Lighting, compute, and you still need to interpret pixels</td></tr>
+   <tr><td>Current sensor</td><td>Motor effort / torque</td><td>Noisy; but great for detecting collisions</td></tr></table></div>
+   <h4>From filters to fusion</h4>
+   <p>The simplest filter is an <b>exponential moving average</b>: new = α·reading + (1−α)·old. Small α is smooth but laggy. A <b>complementary filter</b> mixes a fast-but-drifting sensor (gyro) with a slow-but-stable one (accelerometer). A <b>Kalman filter</b> does this optimally if you can model the noise, and it's the foundation of navigation in everything from phones to rockets.</p>`,
+   lab:"filter",
+   quiz:{q:"You lower the filter α from 0.5 to 0.05. What happens?",opts:["Output gets noisier and faster","Output gets smoother but lags further behind the true signal","Nothing","The sensor gets more accurate"],ans:1,why:"Lower α trusts history more: less noise, more delay. You can't get both for free."}},
+
+  {id:"r3",title:"Actuators & motors",sim:"Motor sizing",
+   lede:"Actuators turn electricity into motion. Picking the wrong motor is the most common reason a student arm can't lift its own weight.",
+   hing:"<b>Seedhi baat:</b> Motor ka torque (taakat) aur speed ulta rishta hai: gearbox lagao to taakat badhti hai, speed ghat-ti hai. Arm ke liye torque = wazan × doori. SG90 servo chhota hai, MG996R usse 5 guna taakatwar.",
+   body:`<div class="tscroll"><table class="facts"><tr><th>Actuator</th><th>Good for</th><th>Notes</th></tr>
+   <tr><td>Brushed DC + gearbox</td><td>Wheels, simple drives</td><td>Cheap, needs a driver (L298N, TB6612) and an encoder for precise control</td></tr>
+   <tr><td>Hobby servo</td><td>Small arms, steering, grippers</td><td>Built-in position control; limited torque and accuracy</td></tr>
+   <tr><td>Stepper</td><td>3D printers, CNC, slow precise motion</td><td>Open-loop positioning; loses steps if overloaded, inefficient</td></tr>
+   <tr><td>BLDC</td><td>Drones, robot dogs, modern arms</td><td>Efficient and powerful; needs FOC control (ODrive, moteus, SimpleFOC)</td></tr>
+   <tr><td>Hydraulic / pneumatic</td><td>Heavy industry, grippers</td><td>Huge force density; messy and hard to control precisely</td></tr></table></div>
+   <p><b>Torque</b> is force × distance. Holding a 200 g load 15 cm out needs 0.2 × 15 = 3 kg·cm, before counting the arm's own weight and acceleration. Gear ratio multiplies torque and divides speed (minus friction losses). Modern legged robots use <b>quasi-direct drive</b>: big BLDC motors with low ratios (6:1 to 10:1) so joints stay back-drivable and can feel contact.</p>`,
+   lab:"motor",
+   quiz:{q:"A gearbox with ratio 10:1 on a motor will roughly…",opts:["Multiply torque by 10 and divide speed by 10","Multiply both by 10","Divide torque by 10","Make the motor lighter"],ans:0,why:"Power is conserved (minus losses), so torque goes up by the ratio and speed goes down by it."}},
+
+  {id:"r4",title:"Control & PID",sim:"PID lab",
+   lede:"Control is making a system go where you want and stay there, despite friction, load and disturbances. PID is the controller in most of the world's machines.",
+   hing:"<b>Seedhi baat:</b> P = jitni galti, utna dhakka. I = purani galti jod-ke dhakka (aakhri chhoti galti hataata hai). D = galti kitni tez badal rahi hai, us hisaab se brake. Zyada P to jhoolta hai, zyada D to sust, zyada I to overshoot.",
+   body:`<p>The controller measures <b>error</b> e = target − actual and outputs</p>
+   <p class="mono" style="font-size:16px">u = Kp·e + Ki·∫e dt + Kd·de/dt</p>
+   <ul><li><b>P</b> pushes harder the further you are. Alone, it often oscillates, and with friction or load it stops short (steady-state error).</li>
+   <li><b>I</b> accumulates past error, removing steady-state offset. Too much and it overshoots; when the motor is saturated it "winds up" and overshoots badly.</li>
+   <li><b>D</b> reacts to how fast the error is changing. It damps oscillation, but amplifies sensor noise.</li></ul>
+   <p>The lab simulates a motor-driven mass with friction, a limited motor (it can't push infinitely hard), and a load disturbance at t = 5 s. Try the presets, then tune your own. Watch overshoot, settling time and the steady error after the disturbance.</p>
+   <h4>Beyond PID</h4>
+   <p><b>Feedforward</b> (predict the needed effort) plus PID beats PID alone. <b>LQR</b> and <b>MPC</b> (model predictive control) optimise over a model; MPC runs Boston Dynamics-style legged locomotion. <b>Learned policies</b> now often replace the top layers, but PID still usually sits at the motors.</p>`,
+   lab:"pid",
+   quiz:{q:"Your robot holds position but sits slightly short of the target under load. Which term fixes that?",opts:["More D","More I","Less P","Remove the encoder"],ans:1,why:"Integral action keeps accumulating the small error until the output is large enough to cancel the load."}},
+
+  {id:"r5",title:"Kinematics",sim:"Robot arm",
+   lede:"Kinematics is geometry of motion. Forward kinematics: given joint angles, where is the hand? Inverse kinematics: given where I want the hand, what angles? The second one is the hard, useful one.",
+   hing:"<b>Seedhi baat:</b> Forward: angle do, haath kahaan pahuncha batao (aasaan). Inverse: haath yahaan chahiye, angle batao (mushkil, kabhi do jawab, kabhi koi jawab nahi). Lab mein canvas pe click ya drag karo.",
+   body:`<p>For a two-link planar arm with lengths L₁, L₂ and joint angles θ₁, θ₂:</p>
+   <p class="mono">x = L₁cosθ₁ + L₂cos(θ₁+θ₂)<br>y = L₁sinθ₁ + L₂sin(θ₁+θ₂)</p>
+   <p>Inverse kinematics flips it. Using the law of cosines, cos θ₂ = (x² + y² − L₁² − L₂²) / (2L₁L₂). If that's outside [−1, 1], the target is out of reach. Otherwise there are usually <b>two solutions</b>: elbow up and elbow down. At full stretch they merge, a <b>singularity</b> where the arm loses the ability to move in some direction.</p>
+   <p>Real arms have six or seven joints, so IK is solved numerically (iterating with the Jacobian) and has infinitely many solutions for a 7-joint arm. Choosing among them (avoid obstacles, stay away from joint limits, minimise energy) is where motion planning begins.</p>`,
+   lab:"arm",
+   quiz:{q:"The IK formula gives cos θ₂ = 1.3. What does that mean?",opts:["The elbow should be bent 130°","The target is out of reach","There are three solutions","The motor is too weak"],ans:1,why:"Cosine can't exceed 1, so no real angle reaches that point. The target is farther than L₁+L₂."}},
+
+  {id:"r6",title:"Line follower",sim:"Drive it yourself",
+   lede:"A line follower is the classic first robot because it contains the whole loop in miniature: an IR sensor array, an error signal, a PD controller and two motors.",
+   hing:"<b>Seedhi baat:</b> Paanch IR sensor kaali line dhoondhte hain. Line beech se kitni hati, wahi error. PD control se baayan-daayan motor ki speed badlo. Speed badhaoge to Kp aur Kd dobara set karne padenge.",
+   body:`<p>Five sensors give a weighted position: e = Σ(wᵢ·sᵢ)/Σsᵢ with weights −2, −1, 0, 1, 2. The controller sets a turn rate ω = Kp·e + Kd·de/dt, and the motors run at v ± ω. If every sensor loses the line, the robot turns toward where it last saw it.</p>
+   <p>Things to try in the sim:</p>
+   <ul><li>Set Kd to 0. The robot wobbles, then flies off at corners.</li>
+   <li>Raise speed. The same gains stop working, because the plant changed. Faster robots need more D and sensors further forward (look-ahead).</li>
+   <li>Narrow the sensor spacing: smoother on straights, but loses the line on tight turns.</li></ul>`,
+   lab:"line",
+   quiz:{q:"Your follower works at slow speed but overshoots corners at high speed. The first knob to try is…",opts:["Lower the battery voltage permanently","Increase Kd (damping) and look further ahead","Remove a sensor","Paint the line red"],ans:1,why:"More speed means the error changes faster; derivative action and look-ahead counter that."}},
+
+  {id:"r7",title:"Software stack & AI",sim:"Map of tools",
+   lede:"After the first robot, the jump is from a microcontroller loop to a robot that knows where it is, plans, and eventually learns. Here's how the stack grows.",
+   hing:"<b>Seedhi baat:</b> Arduino se shuru, phir ESP32 (WiFi), phir Raspberry Pi (Linux, camera), phir ROS 2 (robot ka operating system jaisa framework). Simulation (Gazebo, Isaac, MuJoCo) mein pehle seekho, machine todne se pehle.",
+   body:`<div class="tscroll"><table class="facts"><tr><th>Level</th><th>Tools</th><th>You can build</th></tr>
+   <tr><td>Microcontroller</td><td>Arduino (C++), ESP32, Raspberry Pi Pico</td><td>Line follower, obstacle avoider, servo arm, balancing robot</td></tr>
+   <tr><td>Linux computer</td><td>Raspberry Pi 5, Jetson Orin Nano, Python, OpenCV</td><td>Camera tracking, colour sorting, remote control over WiFi</td></tr>
+   <tr><td>Robotics framework</td><td>ROS 2 (Humble/Jazzy), Nav2, MoveIt 2</td><td>Mapping & navigation (SLAM), arm motion planning</td></tr>
+   <tr><td>Simulation</td><td>Gazebo, Webots, MuJoCo, NVIDIA Isaac Sim</td><td>Test before hardware; train RL policies</td></tr>
+   <tr><td>Learning</td><td>LeRobot (Hugging Face), PyTorch, imitation learning, VLA models</td><td>Teach an arm by demonstration; low-cost SO-100 style arms</td></tr></table></div>
+   <h4>Key ideas to learn, in order</h4>
+   <ol><li>Coordinate frames and transforms (everything in ROS is a tf tree)</li>
+   <li>Odometry and why it drifts</li>
+   <li>SLAM: building a map while locating yourself in it</li>
+   <li>Path planning: A*, RRT, and trajectory optimisation</li>
+   <li>Computer vision for robots: detection, pose estimation, depth</li>
+   <li>Learning from demonstration: record 50 examples, train a policy, watch it generalise (or not)</li></ol>`,
+   views:[["Learn ROS early","It's how industry and research build robots; skills transfer to jobs."],["Skip ROS at first","Its learning curve is steep and it hides fundamentals. Write plain Python and C++ until you hit the problem ROS solves."]],
+   unsure:"The industry is moving fast toward learned manipulation (LeRobot, π0, Gemini Robotics, GR00T). What you need to know in five years is less certain here than in any other module.",
+   quiz:{q:"What does SLAM solve?",opts:["Making motors faster","Building a map and locating the robot in it at the same time","Charging the battery","Speech recognition"],ans:1,why:"Simultaneous Localisation And Mapping: the robot doesn't have a map and doesn't know where it is, and solves both together."}},
+
+  {id:"r8",title:"Your path & starter kits",sim:"12-week plan",
+   lede:"A concrete path from zero to a robot that sees, plus what to buy in India and roughly what it costs. Prices are 2025 street ranges and move around.",
+   hing:"<b>Seedhi baat:</b> ₹2,500–4,000 mein pehla robot ban jaata hai (Arduino + chassis + sensor). 12 hafte, roz ek ghanta. Robu.in, Robocraze, Amazon, ya Mumbai ki Lamington Road aur Bengaluru ki SP Road se saman lo.",
+   body:`<h4>12 weeks, about an hour a day</h4>
+   <div id="weeks"></div>
+   <h4>Starter kits (approximate India prices)</h4>
+   <div class="grid2">
+   <div class="kit"><h5>Kit A · First robot</h5><div class="p">₹2,500–4,000</div><ul><li>Arduino Uno (clone) · ₹400–700</li><li>2WD chassis with motors & wheels · ₹500–900</li><li>TB6612FNG or L298N driver · ₹150–350</li><li>5-channel IR line sensor array · ₹250–450</li><li>HC-SR04 ultrasonic · ₹80–150</li><li>18650 cells + holder + charger · ₹600–1,000</li><li>Jumpers, breadboard, switch · ₹200</li></ul></div>
+   <div class="kit"><h5>Kit B · Small arm</h5><div class="p">₹3,000–6,000</div><ul><li>4-DOF acrylic or metal arm kit · ₹1,500–3,500</li><li>MG996R servos ×4 (if not included) · ₹300–450 each</li><li>PCA9685 servo driver · ₹250–400</li><li>5 V / 5 A supply · ₹400–700</li><li>Use the Arduino from Kit A</li></ul></div>
+   <div class="kit"><h5>Kit C · Robot that sees</h5><div class="p">₹9,000–14,000</div><ul><li>Raspberry Pi 5 (4 GB) · ₹6,000–7,500</li><li>Pi Camera Module 3 · ₹2,500–3,500</li><li>ESP32 dev board · ₹350–600</li><li>MPU6050 IMU · ₹150–250</li><li>microSD, cooler, USB-C supply · ₹1,200</li></ul></div>
+   <div class="kit"><h5>Stretch · Learning arm</h5><div class="p">₹25,000–45,000</div><ul><li>SO-100 / SO-101 style open-source arm pair (leader + follower) for LeRobot</li><li>Feetech STS3215 servos are the main cost</li><li>Needs a 3D printer or printed parts service</li></ul></div></div>
+   <h4>Where to learn</h4>
+   <ul><li>NPTEL robotics courses (IIT faculty, free, Hindi subtitles on some)</li>
+   <li><i>Modern Robotics</i> by Lynch & Park (free PDF and Coursera course)</li>
+   <li>Articulated Robotics on YouTube for ROS 2</li>
+   <li>Hugging Face LeRobot docs for learned manipulation</li>
+   <li>Competitions: Robocon India (DD), e-Yantra (IIT Bombay), IIT tech fests</li></ul>`,
+   quiz:{q:"What is the best first robot project for learning the full loop cheaply?",opts:["A humanoid","A line follower or obstacle avoider","A 7-axis industrial arm","A self-driving car"],ans:1,why:"It has sensors, control, motors and debugging, for a few thousand rupees, and you finish it."}}
+  ]}
+};
+const WEEKS=[["1–2","Arduino basics: blink, buttons, serial monitor, PWM. Make a motor spin both ways with a driver."],["3","Sensors: read IR, ultrasonic and an IMU. Plot readings; add the moving-average filter from module 2."],["4–5","Build Kit A as a line follower. Tune P, then PD. Time your laps and keep a log."],["6","Add obstacle avoidance: a simple state machine (follow, stop, go around, rejoin)."],["7","Encoders and odometry: drive a 1 m square and measure how wrong you end up."],["8–9","Arm (Kit B): forward kinematics in code, then 2-link IK. Pick up a bottle cap from a marked spot."],["10","Raspberry Pi + camera: OpenCV colour tracking. Point the arm or robot at a coloured ball."],["11","ROS 2 basics in simulation (TurtleBot in Gazebo): topics, nodes, tf, teleop."],["12","Capstone: a robot that finds a coloured object and drives to it, or an arm that sorts two colours. Film it."]];
+// ---------- Helpers ----------
+const $=(s,r=document)=>r.querySelector(s);
+const el=(tag,attrs={},html="")=>{const e=document.createElement(tag);for(const k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}if(html)e.innerHTML=html;return e;};
+const C=n=>getComputedStyle(document.body).getPropertyValue("--"+n).trim();
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmtINR=v=>{const neg=v<0;v=Math.abs(v);let s;if(v>=1e7)s="₹"+(v/1e7).toFixed(2)+" cr";else if(v>=1e5)s="₹"+(v/1e5).toFixed(2)+" L";else s="₹"+Math.round(v).toLocaleString("en-IN");return (neg?"−":"")+s;};
+const sup=n=>{const m={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};return String(n).split("").map(c=>m[c]||c).join("");};
+const sci=v=>{if(!isFinite(v)||v<=0)return"0";const e=Math.floor(Math.log10(v));const m=v/Math.pow(10,e);return m.toFixed(1)+"×10"+sup(e);};
+let LIVE=[]; // redraw fns for theme/resize
+let ANIM=0;  // animation generation; bump to stop old loops
+
+function canvas(parent,aspect){
+  const cv=el("canvas");parent.appendChild(cv);
+  const o={cv,ctx:cv.getContext("2d"),w:0,h:0,draw:null};
+  const fit=()=>{const w=cv.clientWidth||600;const h=Math.round(w*aspect);const d=window.devicePixelRatio||1;cv.style.height=h+"px";cv.width=Math.round(w*d);cv.height=Math.round(h*d);o.ctx.setTransform(d,0,0,d,0,0);o.w=w;o.h=h;};
+  o.fit=fit;fit();
+  try{new ResizeObserver(()=>{if((cv.clientWidth||600)===o.w)return;fit();if(o.draw)o.draw();}).observe(cv);}catch(e){}
+  LIVE.push(()=>o.draw&&o.draw());
+  return o;
+}
+function slider(parent,{label,min,max,step,val,fmt,id},on){
+  const L=el("label");const r=el("span",{class:"row"});const t=el("span");t.textContent=label;const v=el("span",{class:"v"});
+  r.append(t,v);const i=el("input",{type:"range",min,max,step,id:id||("s"+Math.random().toString(36).slice(2,8))});i.value=val;
+  const up=()=>{v.textContent=fmt?fmt(+i.value):i.value;};up();
+  i.addEventListener("input",()=>{up();on&&on();});L.append(r,i);parent.appendChild(L);return i;
+}
+function outBox(parent,items){const g=el("div",{class:"out"});const m={};items.forEach(([k,l])=>{const o=el("div",{class:"o"});o.innerHTML=`<div class="l">${l}</div><div class="v">–</div>`;g.appendChild(o);m[k]=o;});parent.appendChild(g);
+  return (k,v,state)=>{m[k].querySelector(".v").textContent=v;m[k].className="o"+(state?" "+state:"");};}
+function labShell(host,title,tag){const L=el("section",{class:"lab"});L.innerHTML=`<div class="lab-h"><h4>${title}</h4><span class="tag">${tag}</span></div>`;host.appendChild(L);return L;}
+function twoCol(L){const g=el("div",{class:"lab-g"});const a=el("div"),b=el("div",{class:"ctl"});g.append(a,b);L.appendChild(g);return [a,b];}
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+function axes(ctx,x0,y0,x1,y1){ctx.strokeStyle=C("line");ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0,y1);ctx.lineTo(x1,y1);ctx.stroke();}
+function txt(ctx,s,x,y,opt={}){ctx.fillStyle=opt.c||C("ink-2");ctx.font=(opt.w||"400")+" "+(opt.s||11)+"px "+(opt.f||"IBM Plex Mono, monospace");ctx.textAlign=opt.a||"left";ctx.textBaseline=opt.b||"alphabetic";ctx.fillText(s,x,y);}
+
+// ---------- Labs ----------
+const LABS={};
+
+LABS.yield=host=>{
+  const L=labShell(host,"Yield & cost per die","Simulation");const [a,b]=twoCol(L);const k=canvas(a,1);
+  const wafer=el("select",{id:"y-w"});wafer.innerHTML=`<option value="300">300 mm wafer</option><option value="200">200 mm wafer</option>`;
+  const wl=el("label");wl.append(Object.assign(el("span"),{textContent:"Wafer"}),wafer);b.appendChild(wl);
+  const area=slider(b,{label:"Die area",min:10,max:800,step:5,val:100,fmt:v=>v+" mm²",id:"y-a"},up);
+  const dd=slider(b,{label:"Defect density",min:0.02,max:1,step:0.01,val:0.1,fmt:v=>v.toFixed(2)+" /cm²",id:"y-d"},up);
+  const cost=slider(b,{label:"Wafer cost",min:1000,max:25000,step:500,val:17000,fmt:v=>"$"+v.toLocaleString(),id:"y-c"},up);
+  const pre=el("div",{class:"btns"});[["Phone SoC","100","0.08","18000"],["AI GPU","800","0.08","18000"],["Young fab, 28 nm","100","0.5","3000"],["Mature 28 nm","100","0.07","3000"]].forEach(([n,A,D,W])=>{const x=el("button",{class:"btn"});x.textContent=n;x.onclick=()=>{area.value=A;dd.value=D;cost.value=W;[area,dd,cost].forEach(i=>i.dispatchEvent(new Event("input")));};pre.appendChild(x);});b.appendChild(pre);
+  wafer.onchange=up;
+  const set=outBox(L,[["dpw","Dies per wafer"],["y","Yield (Murphy)"],["g","Good dies"],["c","Cost / good die"]]);
+  L.appendChild(el("p",{class:"note"},"Grey dies are good, red ones caught at least one random defect. Dies per wafer uses the standard edge-loss formula; yield uses Murphy's model, Y = ((1−e<sup>−AD</sup>)/AD)²."));
+  function up(){
+    const d=+wafer.value,A=+area.value,D=+dd.value,W=+cost.value,Acm=A/100;
+    const dpw=Math.max(0,Math.floor(Math.PI*(d/2)**2/A-Math.PI*d/Math.sqrt(2*A)));
+    const AD=Acm*D;const Y=AD<1e-6?1:((1-Math.exp(-AD))/AD)**2;const good=dpw*Y;
+    set("dpw",dpw.toLocaleString());set("y",(Y*100).toFixed(1)+"%",Y>0.7?"good":Y>0.4?"warn":"bad");set("g",Math.round(good).toLocaleString());set("c",good>0?"$"+(W/good).toFixed(good>200?2:0):"–");
+    k.draw();
+  }
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);const d=+wafer.value,A=+area.value,D=+dd.value;const R=Math.min(w,h)/2-10,cx=w/2,cy=h/2,sc=R/(d/2);
+    ctx.fillStyle=C("paper-2");ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();ctx.strokeStyle=C("line");ctx.stroke();
+    const s=Math.sqrt(A),Re=d/2-3;const n=Math.ceil(d/s)+2;const r=rng(7+Math.round(A)+Math.round(D*100));
+    const nDef=Math.round(D*Math.PI*(d/20)**2);const defs=[];for(let i=0;i<nDef;i++){const ang=r()*Math.PI*2,rr=Math.sqrt(r())*d/2;defs.push([rr*Math.cos(ang),rr*Math.sin(ang)]);}
+    const bad=new Set();defs.forEach(([x,y])=>bad.add(Math.floor(x/s+n/2)+","+Math.floor(y/s+n/2)));
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x0=(i-n/2)*s,y0=(j-n/2)*s;const cs=[[x0,y0],[x0+s,y0],[x0,y0+s],[x0+s,y0+s]];if(!cs.every(([x,y])=>x*x+y*y<=Re*Re))continue;
+      ctx.fillStyle=bad.has(i+","+j)?C("bad"):C("ink-2");ctx.globalAlpha=bad.has(i+","+j)?0.85:0.28;const g=s*sc>4?1:0;ctx.fillRect(cx+x0*sc+g/2,cy+y0*sc+g/2,s*sc-g,s*sc-g);}
+    ctx.globalAlpha=1;ctx.fillStyle=C("ink");defs.forEach(([x,y])=>{ctx.beginPath();ctx.arc(cx+x*sc,cy+y*sc,1.6,0,7);ctx.fill();});
+    ctx.fillStyle=C("paper");ctx.beginPath();ctx.arc(cx,cy+R,4,0,7);ctx.fill();
+  };
+  up();
+};
+
+LABS.flow=host=>{
+  const L=labShell(host,"Grow an ingot (Czochralski)","Simulation");const [a,b]=twoCol(L);const k=canvas(a,0.9);
+  const pull=slider(b,{label:"Pull rate",min:0.3,max:2.2,step:0.05,val:2.0,fmt:v=>v.toFixed(2)+" mm/min",id:"cz-p"});
+  const dT=slider(b,{label:"Melt temperature vs 1,414 °C",min:-6,max:6,step:0.5,val:0,fmt:v=>(v>0?"+":"")+v+" °C",id:"cz-t"});
+  const rot=slider(b,{label:"Seed rotation",min:0,max:30,step:1,val:12,fmt:v=>v+" rpm",id:"cz-r"});
+  const bt=el("div",{class:"btns"});const go=el("button",{class:"btn pri"},"Grow");const rs=el("button",{class:"btn"},"Reset");bt.append(go,rs);b.appendChild(bt);
+  b.appendChild(el("p",{class:"note"},"Start fast to make a thin <b>neck</b> (it squeezes out dislocations), then slow down to widen the <b>shoulder</b> to 300 mm, then hold steady for the <b>body</b>."));
+  const set=outBox(L,[["d","Diameter now"],["len","Ingot length"],["q","Crystal"]]);
+  let prof=[],dia=8,run=false,len=0,flaw=0;const reset=()=>{prof=[];dia=8;len=0;flaw=0;run=false;go.textContent="Grow";k.draw();stat();};
+  go.onclick=()=>{run=!run;go.textContent=run?"Pause":"Grow";if(run)loop();};rs.onclick=reset;
+  const target=()=>clamp(300*Math.sqrt(1/+pull.value)*(1-0.06*+dT.value)*0.84,4,340);
+  function stat(){set("d",Math.round(dia)+" mm",Math.abs(dia-300)<15?"good":"");set("len",(len/10).toFixed(1)+" cm");
+    const r=+rot.value;let q="Single crystal",s="good";if(+pull.value>1.9&&dia>60){q="Dislocations: too fast for this width";s="bad";}else if(r<4){q="Uneven: rotate the seed";s="warn";}else if(flaw>0.3){q="Diameter wobble";s="warn";}set("q",q,s);}
+  const gen=ANIM;function loop(){if(!run||gen!==ANIM)return;const t=target();const nd=dia+(t-dia)*0.04;flaw=flaw*0.98+Math.abs(nd-dia)*0.02;dia=nd;len+=+pull.value*0.8;prof.push(dia);if(prof.length>1200)prof.shift();k.draw();stat();requestAnimationFrame(loop);}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);const cx=w/2,mY=h*0.78,sc=(w*0.42)/340;
+    // crucible + melt
+    ctx.fillStyle=C("sindoor");ctx.globalAlpha=0.25;ctx.fillRect(cx-w*0.32,mY,w*0.64,h*0.17);ctx.globalAlpha=1;ctx.strokeStyle=C("ink-2");ctx.strokeRect(cx-w*0.32,mY-6,w*0.64,h*0.17+6);
+    ctx.fillStyle=C("marigold");ctx.globalAlpha=0.55;ctx.fillRect(cx-w*0.32+2,mY,w*0.64-4,h*0.17-2);ctx.globalAlpha=1;
+    txt(ctx,"melt 1,414 °C",cx-w*0.3,mY+h*0.15,{c:C("ink")});
+    // ingot: newest at bottom
+    const pxPerStep=0.35;ctx.fillStyle=C("ink-2");ctx.globalAlpha=0.55;ctx.beginPath();
+    const N=prof.length;ctx.moveTo(cx,mY);for(let i=N-1;i>=0;i--){const y=mY-(N-1-i)*pxPerStep;if(y<14)break;ctx.lineTo(cx+prof[i]/2*sc,y);}
+    for(let i=0;i<N;i++){const y=mY-(N-1-i)*pxPerStep;if(y<14)continue;ctx.lineTo(cx-prof[i]/2*sc,y);}ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=C("ink");ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,Math.max(14,mY-N*pxPerStep));ctx.stroke();
+    const tgt=target();ctx.setLineDash([4,4]);ctx.strokeStyle=C("teal");ctx.beginPath();ctx.moveTo(cx-tgt/2*sc,mY-2);ctx.lineTo(cx+tgt/2*sc,mY-2);ctx.stroke();ctx.setLineDash([]);
+    txt(ctx,"target ⌀ "+Math.round(tgt)+" mm",cx+tgt/2*sc+6,mY-6,{c:C("teal")});
+  };
+  [pull,dT,rot].forEach(i=>i.addEventListener("input",()=>{k.draw();stat();}));reset();
+};
+
+LABS.litho=host=>{
+  const L=labShell(host,"Can this scanner print it?","Simulation");const [a,b]=twoCol(L);const k=canvas(a,0.62);
+  const SRC=[["g-line lamp · 436 nm · NA 0.45",436,0.45],["i-line lamp · 365 nm · NA 0.62",365,0.62],["KrF laser · 248 nm · NA 0.80",248,0.8],["ArF dry · 193 nm · NA 0.93",193,0.93],["ArF immersion · 193 nm · NA 1.35",193,1.35],["EUV · 13.5 nm · NA 0.33",13.5,0.33],["High-NA EUV · 13.5 nm · NA 0.55",13.5,0.55]];
+  const src=el("select",{id:"li-s"});SRC.forEach((s,i)=>src.innerHTML+=`<option value="${i}" ${i===4?"selected":""}>${s[0]}</option>`);const sl=el("label");sl.append(Object.assign(el("span"),{textContent:"Light source"}),src);b.appendChild(sl);
+  const hp=slider(b,{label:"Target half-pitch",min:0,max:100,step:1,val:62,fmt:v=>hpOf(v).toFixed(hpOf(v)<20?1:0)+" nm",id:"li-h"},up);
+  const k1=slider(b,{label:"Process k₁ (cleverness)",min:0.26,max:0.6,step:0.01,val:0.3,fmt:v=>v.toFixed(2),id:"li-k"},up);
+  const pat=el("select",{id:"li-p"});pat.innerHTML=`<option value="1">Single exposure</option><option value="2">Double patterning (2×)</option><option value="4">Quadruple, SAQP (4×)</option>`;const pl=el("label");pl.append(Object.assign(el("span"),{textContent:"Patterning"}),pat);b.appendChild(pl);
+  const dose=slider(b,{label:"Exposure dose",min:0.7,max:1.3,step:0.01,val:1,fmt:v=>(v*100).toFixed(0)+"%",id:"li-d"},up);
+  src.onchange=up;pat.onchange=up;
+  function hpOf(v){return 5*Math.pow(400/5,v/100);}
+  const set=outBox(L,[["min","Smallest half-pitch here"],["k","k₁ needed"],["cd","Printed line"],["st","Verdict"]]);
+  L.appendChild(el("p",{class:"note"},"Top: light intensity reaching the resist (the aerial image). Bottom: what prints. For reference, a 2023 phone chip's tightest metal half-pitch is about 11–14 nm; a 28 nm-class chip's is about 45 nm."));
+  let S={};
+  function up(){const [_,lam,NA]=SRC[+src.value];const P=+pat.value,H=hpOf(+hp.value),K=+k1.value,D=+dose.value;
+    const hpEff=H*P;const cut=0.25*lam/NA,proc=K*lam/NA;const t=clamp((hpEff-cut)/(proc*1.5-cut),0,1);const m=t*t*(3-2*t);
+    const thr=0.5/D;let frac=0;if(m>1e-4){const c=(thr-0.5)/(0.5*m);frac=c>=1?0:c<=-1?1:Math.acos(c)/Math.PI;}else frac=thr<0.5?1:0;
+    const cdNm=frac*2*H;S={H,m,thr,frac,P};
+    set("min",(proc/P).toFixed(1)+" nm");set("k",(hpEff*NA/lam).toFixed(2),hpEff*NA/lam<K?"bad":"good");set("cd",(m<0.05?"–":cdNm.toFixed(1)+" nm"));
+    const ok=m>0.4&&Math.abs(cdNm-H)/H<0.1,mar=m>0.15&&frac>0.05&&frac<0.95;set("st",ok?"Prints in spec":mar?"Marginal":"Won't resolve",ok?"good":mar?"warn":"bad");k.draw();}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);if(!S.H)return;const top=14,ih=h*0.5,by=h*0.66,bh=h*0.26;const periods=5;const px=w/(periods*2);
+    axes(ctx,24,top,w-6,top+ih);txt(ctx,"I",8,top+10);
+    ctx.setLineDash([4,4]);ctx.strokeStyle=C("sindoor");const ty=top+ih-(S.thr)*ih*0.9;ctx.beginPath();ctx.moveTo(24,ty);ctx.lineTo(w-6,ty);ctx.stroke();ctx.setLineDash([]);txt(ctx,"resist threshold",w-110,ty-4,{c:C("sindoor")});
+    ctx.strokeStyle=C("track");ctx.lineWidth=2;ctx.beginPath();for(let x=24;x<=w-6;x++){const ph=(x-24)/(px*2)*Math.PI*2;const I=0.5+0.5*S.m*Math.cos(ph);const y=top+ih-I*ih*0.9;x===24?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle=C("paper-2");ctx.fillRect(24,by,w-30,bh);
+    for(let p=0;p<=periods;p++){const c=24+p*px*2;const half=S.frac*px;ctx.fillStyle=C("track");ctx.globalAlpha=0.85;ctx.fillRect(Math.max(24,c-half),by,Math.min(w-6,c+half)-Math.max(24,c-half),bh);}
+    ctx.globalAlpha=1;txt(ctx,"printed pattern",26,by+bh+13);
+  };
+  up();
+};
+
+LABS.etch=host=>{
+  const L=labShell(host,"Etch profile","Simulation");const [a,b]=twoCol(L);const k=canvas(a,0.6);
+  const an=slider(b,{label:"Anisotropy (0 = wet, 1 = ideal plasma)",min:0,max:1,step:0.01,val:0.85,fmt:v=>v.toFixed(2),id:"et-a"},up);
+  const tm=slider(b,{label:"Etch time",min:0,max:160,step:1,val:110,fmt:v=>v+"% of nominal",id:"et-t"},up);
+  const se=slider(b,{label:"Selectivity (film : mask)",min:1,max:40,step:1,val:8,fmt:v=>v+" : 1",id:"et-s"},up);
+  const op=slider(b,{label:"Mask opening",min:0.2,max:2,step:0.05,val:0.6,fmt:v=>v.toFixed(2)+" µm",id:"et-o"},up);
+  const pre=el("div",{class:"btns"});[["Wet HF",0,100,30],["Old RIE",0.7,110,5],["Modern plasma",0.97,110,15]].forEach(([n,A,T,S])=>{const x=el("button",{class:"btn"},n);x.onclick=()=>{an.value=A;tm.value=T;se.value=S;[an,tm,se].forEach(i=>i.dispatchEvent(new Event("input")));};pre.appendChild(x);});b.appendChild(pre);
+  const set=outBox(L,[["d","Depth"],["u","Undercut / side"],["m","Mask left"],["st","Result"]]);
+  let S={};
+  function up(){const A=+an.value,t=+tm.value/100,Sel=+se.value,W=+op.value;const film=1;const depth=Math.min(t*film,film);const over=Math.max(0,t-1);const lat=(1-A)*t*film;const mask=Math.max(0,0.35-t*film/Sel);
+    S={A,t,W,depth,lat,mask};set("d",(depth).toFixed(2)+" µm");set("u",lat.toFixed(2)+" µm",lat>W*0.5?"bad":lat>0.1?"warn":"good");set("m",Math.round(mask/0.35*100)+"%",mask<=0?"bad":mask<0.1?"warn":"good");
+    let st="Clean vertical trench",s="good";if(t<1){st="Not cleared yet";s="warn";}else if(mask<=0){st="Mask eroded away";s="bad";}else if(lat>W*0.5){st="Severe undercut";s="bad";}else if(lat>0.15){st="Sloped / undercut";s="warn";}if(over>0.4&&s==="good"){st="Overetched";s="warn";}set("st",st,s);k.draw();}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);const sc=h*0.42;const cx=w/2,top=h*0.22,filmB=top+sc*1;
+    ctx.fillStyle=C("ink-2");ctx.globalAlpha=0.35;ctx.fillRect(0,filmB,w,h-filmB);ctx.globalAlpha=1;txt(ctx,"silicon",8,h-8);
+    ctx.fillStyle=C("teal");ctx.globalAlpha=0.55;ctx.fillRect(0,top,w,sc);ctx.globalAlpha=1;txt(ctx,"oxide film 1 µm",8,top+14,{c:C("ink")});
+    const hw=S.W/2*sc,mh=S.mask*sc;ctx.fillStyle=C("marigold");ctx.fillRect(0,top-mh,cx-hw,mh);ctx.fillRect(cx+hw,top-mh,w-cx-hw,mh);if(mh>3)txt(ctx,"mask",8,top-mh-4);
+    // removed region
+    ctx.save();ctx.beginPath();ctx.rect(0,top,w,sc+(S.t>1?sc*0.08*(S.t-1):0));ctx.clip();ctx.fillStyle=C("card");const d=S.depth*sc,l=S.lat*sc;
+    ctx.beginPath();ctx.rect(cx-hw,top,hw*2,d);ctx.fill();if(l>0.5){ctx.beginPath();ctx.ellipse(cx-hw,top,l,d,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(cx+hw,top,l,d,0,0,Math.PI*2);ctx.fill();}
+    if(S.t>1){ctx.fillRect(cx-hw-l*0.95,top+d-1,hw*2+l*1.9,sc*0.08*(S.t-1)*S.A);}ctx.restore();
+    ctx.strokeStyle=C("ink");ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx-hw,top-mh-8);ctx.lineTo(cx-hw,top+sc);ctx.moveTo(cx+hw,top-mh-8);ctx.lineTo(cx+hw,top+sc);ctx.stroke();ctx.setLineDash([]);
+    // ions
+    ctx.strokeStyle=C("sindoor");for(let i=-2;i<=2;i++){const x=cx+i*hw*0.4,y0=6;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x+(1-S.A)*(i%2?8:-8),y0+top*0.55);ctx.stroke();}
+  };
+  up();
+};
+
+LABS.dope=host=>{
+  const L=labShell(host,"Implant, anneal, find the junction","Simulation");const [a,b]=twoCol(L);const k=canvas(a,0.7);
+  const DOP={B:{n:"Boron (p-type)",rp:3.2,sr:0.42,D0:0.76,Ea:3.46},P:{n:"Phosphorus (n-type)",rp:1.25,sr:0.4,D0:3.85,Ea:3.66},As:{n:"Arsenic (n-type)",rp:0.65,sr:0.35,D0:9.17,Ea:3.99}};
+  const ds=el("select",{id:"dp-s"});for(const x in DOP)ds.innerHTML+=`<option value="${x}">${DOP[x].n}</option>`;const dl=el("label");dl.append(Object.assign(el("span"),{textContent:"Dopant"}),ds);b.appendChild(dl);ds.onchange=up;
+  const en=slider(b,{label:"Implant energy",min:5,max:200,step:1,val:30,fmt:v=>v+" keV",id:"dp-e"},up);
+  const dose=slider(b,{label:"Dose",min:12,max:16,step:0.1,val:14,fmt:v=>sci(Math.pow(10,v))+" /cm²",id:"dp-d"},up);
+  const T=slider(b,{label:"Anneal temperature",min:800,max:1150,step:5,val:950,fmt:v=>v+" °C",id:"dp-T"},up);
+  const tt=slider(b,{label:"Anneal time",min:0,max:3.56,step:0.02,val:2.5,fmt:v=>{const s=Math.pow(10,v);return s<60?s.toFixed(0)+" s":(s/60).toFixed(1)+" min";},id:"dp-t"},up);
+  const bg=slider(b,{label:"Wafer background doping",min:14.5,max:17,step:0.1,val:15.5,fmt:v=>sci(Math.pow(10,v))+" /cm³",id:"dp-b"},up);
+  const set=outBox(L,[["rp","Projected range"],["pk","Peak after anneal"],["xj","Junction depth"],["dl","Diffusion length"]]);
+  let S={};
+  function up(){const d=DOP[ds.value];const Rp=d.rp*+en.value*1e-7,s0=d.sr*d.rp*+en.value*1e-7;const Q=Math.pow(10,+dose.value);const TK=+T.value+273.15;const D=d.D0*Math.exp(-d.Ea/(8.617e-5*TK));const t=Math.pow(10,+tt.value);
+    const s1=Math.sqrt(s0*s0+2*D*t);const pk0=Q/(Math.sqrt(2*Math.PI)*s0),pk=Q/(Math.sqrt(2*Math.PI)*s1);const Nb=Math.pow(10,+bg.value);
+    const xj=pk>Nb?Rp+s1*Math.sqrt(2*Math.log(pk/Nb)):0;S={Rp,s0,s1,pk0,pk,Nb,xj};
+    set("rp",(Rp*1e7).toFixed(0)+" nm");set("pk",sci(pk)+" /cm³");set("xj",xj?(xj*1e7).toFixed(0)+" nm":"no junction",xj?(xj*1e7<100?"good":""):"bad");set("dl",(Math.sqrt(D*t)*1e7).toFixed(1)+" nm");k.draw();}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);if(!S.Rp)return;const x0=46,y0=10,x1=w-10,y1=h-26;const xmax=clamp(Math.max(S.xj,S.Rp+4*S.s1)*1.25,5e-6,3e-4);
+    const X=x=>x0+(x/xmax)*(x1-x0),Y=n=>y1-(clamp(Math.log10(Math.max(n,1)),14,21)-14)/7*(y1-y0);
+    axes(ctx,x0,y0,x1,y1);for(let e=14;e<=21;e++){const y=Y(Math.pow(10,e));ctx.strokeStyle=C("line");ctx.globalAlpha=0.5;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.globalAlpha=1;txt(ctx,"10"+sup(e),4,y+4);}
+    for(let i=0;i<=4;i++){const xv=xmax*i/4;txt(ctx,(xv*1e7).toFixed(0)+" nm",X(xv),h-8,{a:i===4?"right":i===0?"left":"center"});}
+    const g=(x,s,p)=>p*Math.exp(-((x-S.Rp)**2)/(2*s*s));
+    ctx.strokeStyle=C("ink-2");ctx.setLineDash([4,4]);ctx.beginPath();for(let i=0;i<=300;i++){const x=xmax*i/300;const y=Y(g(x,S.s0,S.pk0));i?ctx.lineTo(X(x),y):ctx.moveTo(X(x),y);}ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle=C("track");ctx.lineWidth=2.2;ctx.beginPath();for(let i=0;i<=300;i++){const x=xmax*i/300;const y=Y(g(x,S.s1,S.pk));i?ctx.lineTo(X(x),y):ctx.moveTo(X(x),y);}ctx.stroke();ctx.lineWidth=1;
+    ctx.strokeStyle=C("sindoor");ctx.beginPath();ctx.moveTo(x0,Y(S.Nb));ctx.lineTo(x1,Y(S.Nb));ctx.stroke();txt(ctx,"background",x1-74,Y(S.Nb)-4,{c:C("sindoor")});
+    if(S.xj&&S.xj<xmax){ctx.fillStyle=C("ink");ctx.beginPath();ctx.arc(X(S.xj),Y(S.Nb),4,0,7);ctx.fill();txt(ctx,"junction",X(S.xj)+6,Y(S.Nb)+14,{c:C("ink")});}
+  };
+  L.appendChild(el("div",{class:"legend"},`<span style="--c:var(--ink-2)">as implanted</span><span style="--c:var(--track)">after anneal</span><span style="--c:var(--sindoor)">background doping</span>`));
+  up();
+};
+
+LABS.stepper=host=>{
+  const L=labShell(host,"Make a diode, step by step","Step-through");const k=canvas(L,0.45);
+  const STEPS=["Start: a polished p-type silicon wafer.","Thermal oxidation: bake in O₂ at ~1,000 °C. A layer of SiO₂ grows on top.","Spin-coat photoresist, then soft-bake it.","Expose: UV light shines through the mask. Only the opening is exposed.","Develop: the exposed resist washes away, leaving a window.","Etch: plasma removes the oxide inside the window, down to silicon.","Strip: the remaining resist is removed with oxygen plasma.","Implant: phosphorus ions are fired at the wafer. The oxide blocks them everywhere except the window.","Anneal: heat repairs the crystal and activates the dopant. An n-type region now sits inside p-type silicon: a pn junction.","Deposit metal: sputter a layer of aluminium over everything.","Pattern the metal (another resist + etch loop). It touches the n-region through the window. You've built a diode."];
+  let i=0;const cap=el("p",{class:"note",style:"font-size:14.5px;color:var(--ink)"});const nav=el("div",{class:"btns",style:"margin-top:10px"});const pv=el("button",{class:"btn"},"← Back"),nx=el("button",{class:"btn pri"},"Next step →");const ct=el("span",{class:"mono",style:"font-size:13px;align-self:center;color:var(--ink-2)"});nav.append(pv,nx,ct);L.append(cap,nav);
+  pv.onclick=()=>{i=Math.max(0,i-1);k.draw();};nx.onclick=()=>{i=Math.min(STEPS.length-1,i+1);k.draw();};
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);cap.innerHTML="<b>Step "+(i+1)+".</b> "+STEPS[i];ct.textContent=(i+1)+" / "+STEPS.length;
+    const base=h*0.55,cx=w/2,hw=w*0.09;
+    ctx.fillStyle=C("ink-2");ctx.globalAlpha=0.3;ctx.fillRect(0,base,w,h-base);ctx.globalAlpha=1;txt(ctx,"p-type Si",8,h-8);
+    if(i>=8){ctx.fillStyle=C("teal");ctx.globalAlpha=0.7;ctx.beginPath();ctx.ellipse(cx,base,hw*1.35,h*0.18,0,0,Math.PI);ctx.fill();ctx.globalAlpha=1;txt(ctx,"n⁺",cx-6,base+h*0.1,{c:C("paper"),s:13,w:"600"});}
+    else if(i>=7){ctx.fillStyle=C("teal");ctx.globalAlpha=0.6;ctx.fillRect(cx-hw,base,hw*2,h*0.07);ctx.globalAlpha=1;}
+    const ox=h*0.08;if(i>=1){ctx.fillStyle=C("teal");ctx.globalAlpha=0.25;if(i>=5){ctx.fillRect(0,base-ox,cx-hw,ox);ctx.fillRect(cx+hw,base-ox,w-cx-hw,ox);}else ctx.fillRect(0,base-ox,w,ox);ctx.globalAlpha=1;if(i<9)txt(ctx,"SiO₂",8,base-ox/2+4,{c:C("ink")});}
+    const rs=h*0.07,rt=base-ox-rs;if(i>=2&&i<=5){ctx.fillStyle=C("marigold");ctx.globalAlpha=0.8;if(i>=4){ctx.fillRect(0,rt,cx-hw,rs);ctx.fillRect(cx+hw,rt,w-cx-hw,rs);}else ctx.fillRect(0,rt,w,rs);if(i===3){ctx.fillStyle=C("sindoor");ctx.fillRect(cx-hw,rt,hw*2,rs);}ctx.globalAlpha=1;txt(ctx,"resist",8,rt+rs-4,{c:C("ink")});}
+    if(i===3){ctx.fillStyle=C("ink");ctx.fillRect(0,h*0.12,cx-hw,8);ctx.fillRect(cx+hw,h*0.12,w-cx-hw,8);txt(ctx,"mask",8,h*0.1);ctx.strokeStyle=C("sindoor");for(let x=-2;x<=2;x++){ctx.beginPath();ctx.moveTo(cx+x*hw*0.4,h*0.02);ctx.lineTo(cx+x*hw*0.4,rt-2);ctx.stroke();}txt(ctx,"UV",cx+hw+6,h*0.08,{c:C("sindoor"),w:"600"});}
+    if(i===7){ctx.fillStyle=C("teal");for(let x=0;x<w;x+=18)for(let y=h*0.06;y<base-ox-6;y+=22){ctx.beginPath();ctx.arc(x+((y/22)%2)*9,y,2,0,7);ctx.fill();}txt(ctx,"P⁺ ions",w-70,h*0.05,{c:C("teal"),w:"600"});}
+    if(i>=9){ctx.fillStyle=C("sindoor");ctx.globalAlpha=0.8;const mt=h*0.06;if(i===9){ctx.fillRect(0,base-ox-mt,cx-hw,mt);ctx.fillRect(cx+hw,base-ox-mt,w-cx-hw,mt);ctx.fillRect(cx-hw,base-mt,hw*2,mt);}else{ctx.fillRect(cx-hw*1.6,base-ox-mt,hw*0.6,mt);ctx.fillRect(cx+hw,base-ox-mt,hw*0.6,mt);ctx.fillRect(cx-hw,base-mt,hw*2,mt);ctx.fillRect(cx-hw*0.4,h*0.12,hw*0.8,base-ox-mt-h*0.12);txt(ctx,"contact",cx+hw*0.6,h*0.2,{c:C("sindoor"),w:"600"});}ctx.globalAlpha=1;txt(ctx,"Al",cx+hw*1.7,base-ox-4,{c:C("sindoor"),w:"600"});}
+  };k.draw();
+};
+
+LABS.score=host=>{
+  const L=labShell(host,"Product scorecard","Your call");
+  const CR=[["dem","Demand you can see"],["mar","Margin"],["cap","Capex fits"],["com","Low competition"],["edge","Your edge"],["frt","Freight moat"]];
+  const def={w:{dem:5,mar:4,cap:3,com:2,edge:4,frt:2},rows:[["Aluminium event structures (example)",4,3,3,3,5,4],["Corrugated boxes (example)",4,2,3,2,2,5],["PVC pipes (example)",4,2,2,1,1,4],["LED bulb assembly (example)",3,1,4,1,1,1],["Paper cups & plates (example)",3,2,4,2,2,3]]};
+  const st=S.labs.score||(S.labs.score=JSON.parse(JSON.stringify(def)));
+  const wrap=el("div",{class:"tscroll"});L.appendChild(wrap);const bt=el("div",{class:"btns",style:"margin-top:10px"});const add=el("button",{class:"btn"},"+ Add idea"),rs=el("button",{class:"btn"},"Reset to examples");bt.append(add,rs);L.appendChild(bt);
+  L.appendChild(el("p",{class:"note"},"Scores 1–5 (5 is best for you). Weights 1–5 say how much each criterion matters to you. Score = weighted average, out of 100."));
+  add.onclick=()=>{st.rows.push(["My idea",3,3,3,3,3,3]);draw();save();};rs.onclick=()=>{S.labs.score=JSON.parse(JSON.stringify(def));LABS.score.re();};
+  function score(r){let s=0,m=0;CR.forEach(([c],j)=>{s+=st.w[c]*r[j+1];m+=st.w[c]*5;});return m?Math.round(s/m*100):0;}
+  function draw(){const ranks=st.rows.map((r,i)=>[score(r),i]).sort((a,b)=>b[0]-a[0]);const rk={};ranks.forEach(([_,i],n)=>rk[i]=n+1);
+    let h=`<table class="facts" style="min-width:720px"><tr><th>Idea</th>${CR.map(c=>`<th>${c[1]}</th>`).join("")}<th>Score</th><th>Rank</th><th></th></tr><tr><td style="color:var(--ink-2);font-size:12px">Weight →</td>${CR.map(([c])=>`<td><input type="number" min="0" max="5" data-w="${c}" value="${st.w[c]}" style="width:56px" aria-label="weight"></td>`).join("")}<td></td><td></td><td></td></tr>`;
+    st.rows.forEach((r,i)=>{h+=`<tr><td><input type="text" data-r="${i}" data-c="0" value="${r[0].replace(/"/g,"&quot;")}" aria-label="idea name"></td>${CR.map((_,j)=>`<td><input type="number" min="1" max="5" data-r="${i}" data-c="${j+1}" value="${r[j+1]}" style="width:56px" aria-label="score"></td>`).join("")}<td class="mono" style="font-weight:600;color:var(--track)" id="sc${i}">${score(r)}</td><td class="mono" id="rk${i}">#${rk[i]}</td><td><button class="btn" data-del="${i}" aria-label="remove">×</button></td></tr>`;});
+    wrap.innerHTML=h+"</table>";}
+  wrap.addEventListener("input",e=>{const t=e.target;if(t.dataset.w){st.w[t.dataset.w]=clamp(+t.value||0,0,5);}else if(t.dataset.r){const r=st.rows[+t.dataset.r];const c=+t.dataset.c;r[c]=c===0?t.value:clamp(+t.value||1,1,5);}
+    const ranks=st.rows.map((r,i)=>[score(r),i]).sort((a,b)=>b[0]-a[0]);ranks.forEach(([s,i],n)=>{const a=$("#sc"+i,wrap),b=$("#rk"+i,wrap);if(a)a.textContent=s;if(b)b.textContent="#"+(n+1);});save();});
+  wrap.addEventListener("click",e=>{const d=e.target.dataset.del;if(d!==undefined){st.rows.splice(+d,1);draw();save();}});
+  LABS.score.re=()=>{host.innerHTML="";LABS.score(host);save();};
+  draw();
+};
+
+LABS.approvals=host=>{
+  const L=labShell(host,"My approval tracker","Saves with progress");
+  const items=["Entity registered (LLP / Pvt Ltd / other)","Udyam registration","GST registration","Current bank account","Pollution category confirmed","Consent to Establish (CTE)","Building plan approval","Power connection applied","Fire NOC","Factory licence / registration","Consent to Operate (CTO)","BIS / product licence (if needed)","EPR registration (if needed)","PF & ESI registration"];
+  const st=S.labs.appr||(S.labs.appr={});const cnt=el("p",{class:"mono",style:"margin:0 0 8px;color:var(--track);font-weight:600"});L.appendChild(cnt);
+  const g=el("div",{style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 16px"});
+  items.forEach((t,i)=>{const lb=el("label",{style:"display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 0;cursor:pointer"});const c=el("input",{type:"checkbox",id:"ap"+i});c.checked=!!st[i];c.style.accentColor="var(--track)";c.onchange=()=>{st[i]=c.checked;u();save();};lb.append(c,document.createTextNode(t));g.appendChild(lb);});
+  L.appendChild(g);const u=()=>{cnt.textContent=Object.values(st).filter(Boolean).length+" of "+items.length+" done";};u();
+};
+
+LABS.oee=host=>{
+  const L=labShell(host,"OEE on your bottleneck machine","Calculator");const [a,b]=twoCol(L);
+  const A=slider(b,{label:"Availability (running ÷ planned time)",min:40,max:100,step:1,val:82,fmt:v=>v+"%",id:"oe-a"},up);
+  const P=slider(b,{label:"Performance (actual ÷ rated speed)",min:40,max:100,step:1,val:75,fmt:v=>v+"%",id:"oe-p"},up);
+  const Q=slider(b,{label:"Quality (good ÷ total parts)",min:70,max:100,step:0.5,val:96,fmt:v=>v+"%",id:"oe-q"},up);
+  const R=slider(b,{label:"Rated output",min:20,max:600,step:10,val:120,fmt:v=>v+" parts/hr",id:"oe-r"},up);
+  const H=slider(b,{label:"Planned hours per day",min:8,max:24,step:1,val:16,fmt:v=>v+" h",id:"oe-h"},up);
+  const bars=el("div",{style:"display:grid;gap:8px"});a.appendChild(bars);
+  const set=outBox(L,[["o","OEE"],["g","Good parts / day"],["l","Parts lost / day"],["x","Lost / month (26 days)"]]);
+  function up(){const a_=+A.value/100,p=+P.value/100,q=+Q.value/100,r=+R.value,h=+H.value;const ideal=r*h,oee=a_*p*q,good=ideal*oee;
+    set("o",(oee*100).toFixed(1)+"%",oee>0.75?"good":oee>0.55?"warn":"bad");set("g",Math.round(good).toLocaleString("en-IN"));set("l",Math.round(ideal-good).toLocaleString("en-IN"));set("x",Math.round((ideal-good)*26).toLocaleString("en-IN"));
+    const segs=[["Ideal output",1,"var(--ink-2)"],["After downtime",a_,"var(--warn)"],["After slow running",a_*p,"var(--marigold)"],["Good parts (OEE)",oee,"var(--track)"]];
+    bars.innerHTML=segs.map(([n,v,c])=>`<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${n}</span><span class="mono">${Math.round(ideal*v).toLocaleString("en-IN")}</span></div><div class="bar" style="height:14px"><i style="width:${v*100}%;background:${c}"></i></div></div>`).join("");}
+  up();
+};
+
+LABS.calc=host=>{
+  const L=labShell(host,"Factory calculator","Illustrative example, use your own numbers");
+  const F=[["Project cost (₹ lakh)",[["land","Land / deposit",5],["bldg","Shed & civil works",12],["mach","Machinery",35],["inst","Installation & electrical",8],["pre","Pre-operative & contingency",5]]],
+    ["Funding",[["loanp","Loan as % of project",75],["rate","Interest rate %",11],["ten","Tenure (years)",7]]],
+    ["Per unit (₹ per kg of structure)",[["price","Selling price",390],["rm","Raw material",290],["pow","Power",12],["pkg","Consumables, packing, freight",18],["oth","Other variable",10]]],
+    ["Volume",[["capm","Capacity (units / month)",25000],["u1","Utilisation year 1 %",50],["u2","Utilisation year 2 %",65],["u3","Utilisation year 3+ %",75]]],
+    ["Fixed costs (₹ per month)",[["sal","Salaries & PF/ESI",450000],["rent","Rent",80000],["adm","Admin, marketing, other",70000],["mnt","Maintenance",40000]]],
+    ["Working capital (days)",[["rec","Customer pays in",60],["inv","Inventory held",30],["pay","You pay suppliers in",15]]]];
+  const st=S.labs.calc||(S.labs.calc={});F.forEach(([_,fs])=>fs.forEach(([k,,v])=>{if(st[k]===undefined)st[k]=v;}));
+  const form=el("div",{class:"calc-wrap"});F.forEach(([lg,fs])=>{const f=el("fieldset");f.innerHTML=`<legend>${lg}</legend>`;const g=el("div",{class:"calc"});fs.forEach(([k,l])=>{const lb=el("label");lb.innerHTML=`${l}<input type="number" id="cl-${k}" data-k="${k}" value="${st[k]}" step="any">`;g.appendChild(lb);});f.appendChild(g);form.appendChild(f);});
+  L.appendChild(form);const rs=el("button",{class:"btn"},"Reset to example");rs.onclick=()=>{F.forEach(([_,fs])=>fs.forEach(([k,,v])=>{st[k]=v;const i=$("#cl-"+k,L);if(i)i.value=v;}));up();save();};L.appendChild(rs);
+  form.addEventListener("input",e=>{const k=e.target.dataset.k;if(k){st[k]=+e.target.value||0;up();save();}});
+  const set=outBox(L,[["cm","Contribution / unit"],["be","Break-even / month"],["eb1","EBITDA year 1"],["eb3","EBITDA year 3"],["emi","EMI / month"],["ds1","DSCR year 1"],["ds3","DSCR year 3"],["wc","Working capital need"],["pb","Equity payback"]]);
+  const k=canvas(L,0.42);k.cv.style.marginTop="12px";
+  const tb=el("div",{class:"tscroll"});L.appendChild(tb);
+  const sens=el("div",{class:"tscroll"});L.appendChild(sens);
+  let R={};
+  function model(o){const proj=(o.land+o.bldg+o.mach+o.inst+o.pre)*1e5;const loan=proj*o.loanp/100;const r=o.rate/1200,n=o.ten*12;const emi=r>0?loan*r/(1-Math.pow(1+r,-n)):loan/n;
+    const vc=o.rm+o.pow+o.pkg+o.oth,cm=o.price-vc,fixed=o.sal+o.rent+o.adm+o.mnt;const be=cm>0?fixed/cm:Infinity;
+    let bal=loan,years=[],cum=0,pb=null;const equity=proj-loan;const util=y=>(y===1?o.u1:y===2?o.u2:o.u3)/100;
+    const wcOf=u=>{const units=o.capm*u*12;const rev=units*o.price/365,rmD=units*o.rm/365;return Math.max(0,rev*o.rec+rmD*o.inv-rmD*o.pay);};
+    const wc=wcOf(util(1));
+    for(let y=1;y<=5;y++){const u=util(y);const units=o.capm*u*12;const rev=units*o.price;const eb=units*cm-fixed*12;let int=0,prin=0;for(let m=0;m<12;m++){if(bal<=0)break;const i=bal*r;const p=Math.min(bal,emi-i);int+=i;prin+=p;bal-=p;}
+      const ds=(int+prin)>0?eb/(int+prin):Infinity;const cash=eb-int-prin;cum+=cash;if(pb===null&&cum>=equity+wc){pb=y;}years.push({y,u,rev,eb,int,prin,ds,cash});}
+    return {proj,loan,emi,cm,vc,fixed,be,years,pb,wc,equity};}
+  function up(){R=model(st);const o=st;set("cm","₹"+R.cm.toFixed(0)+" ("+(o.price?(R.cm/o.price*100).toFixed(0):0)+"%)",R.cm>0?"":"bad");
+    set("be",isFinite(R.be)?Math.round(R.be).toLocaleString("en-IN")+" ("+(R.be/o.capm*100).toFixed(0)+"%)":"never",!isFinite(R.be)||R.be/o.capm>0.7?"bad":R.be/o.capm>0.5?"warn":"good");
+    const y1=R.years[0],y3=R.years[2];set("eb1",fmtINR(y1.eb),y1.eb>0?"":"bad");set("eb3",fmtINR(y3.eb),y3.eb>0?"good":"bad");set("emi",fmtINR(R.emi));
+    const dsS=d=>d>=1.5?"good":d>=1.2?"warn":"bad";set("ds1",isFinite(y1.ds)?y1.ds.toFixed(2)+"×":"no loan",dsS(y1.ds));set("ds3",isFinite(y3.ds)?y3.ds.toFixed(2)+"×":"no loan",dsS(y3.ds));
+    set("wc",fmtINR(R.wc));set("pb",R.pb?"Year "+R.pb:"beyond 5 yrs",R.pb&&R.pb<=3?"good":R.pb?"warn":"bad");
+    tb.innerHTML=`<table class="facts" style="min-width:560px;margin-top:12px"><tr><th>Year</th><th>Utilisation</th><th>Revenue</th><th>EBITDA</th><th>Interest + principal</th><th>DSCR</th><th>Cash after debt</th></tr>${R.years.map(y=>`<tr class="mono"><td>${y.y}</td><td>${(y.u*100).toFixed(0)}%</td><td>${fmtINR(y.rev)}</td><td style="color:${y.eb<0?"var(--bad)":"inherit"}">${fmtINR(y.eb)}</td><td>${fmtINR(y.int+y.prin)}</td><td>${isFinite(y.ds)?y.ds.toFixed(2)+"×":"–"}</td><td style="color:${y.cash<0?"var(--bad)":"inherit"}">${fmtINR(y.cash)}</td></tr>`).join("")}</table>
+    <p class="note">Project cost ${fmtINR(R.proj)} · loan ${fmtINR(R.loan)} · your money ${fmtINR(R.equity)} plus ${fmtINR(R.wc)} working capital. Payback counts cash after debt against both.</p>`;
+    const shocks=[["Price −10%",{price:o.price*0.9}],["Raw material +10%",{rm:o.rm*1.1}],["Volume −20%",{u1:o.u1*0.8,u2:o.u2*0.8,u3:o.u3*0.8}],["Interest +3 pts",{rate:o.rate+3}],["Customers pay in 90 days",{rec:90}]];
+    sens.innerHTML=`<h4 style="font-size:16px;margin:14px 0 4px">What breaks it</h4><table class="facts" style="min-width:520px"><tr><th>Shock</th><th>EBITDA year 3</th><th>DSCR year 3</th><th>Working capital</th><th>Payback</th></tr>${shocks.map(([n,ch])=>{const m=model(Object.assign({},o,ch));const d=m.years[2];return `<tr class="mono"><td style="font-family:var(--f-body)">${n}</td><td style="color:${d.eb<0?"var(--bad)":"inherit"}">${fmtINR(d.eb)}</td><td style="color:${d.ds<1.2?"var(--bad)":"inherit"}">${isFinite(d.ds)?d.ds.toFixed(2)+"×":"–"}</td><td>${fmtINR(m.wc)}</td><td>${m.pb?"Year "+m.pb:"> 5 yrs"}</td></tr>`;}).join("")}</table>
+    <p class="note">A price cut of 10% hits harder than a cost rise of 10% because it comes straight out of a thin contribution. That's the normal shape of a small-margin manufacturing business.</p>`;
+    k.draw();}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);if(!R.years)return;const o=st;const x0=56,y0=18,x1=w-12,y1=h-28;const cap=o.capm;const maxV=Math.max(cap*o.price,R.fixed+cap*R.vc)*1.05;
+    const X=u=>x0+u/cap*(x1-x0),Y=v=>y1-v/maxV*(y1-y0);axes(ctx,x0,y0,x1,y1);
+    for(let i=0;i<=4;i++){const u=cap*i/4;txt(ctx,Math.round(u/1000)+"k",X(u),h-12,{a:i===4?"right":"center"});const v=maxV*i/4;txt(ctx,fmtINR(v).replace("₹",""),x0-6,Y(v)+4,{a:"right",s:10});}
+    txt(ctx,"units / month",x1,y1-6,{a:"right"});txt(ctx,"₹ / month",x0+4,y0-4);
+    ctx.lineWidth=2;ctx.strokeStyle=C("track");ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(cap),Y(cap*o.price));ctx.stroke();
+    ctx.strokeStyle=C("ink-2");ctx.beginPath();ctx.moveTo(X(0),Y(R.fixed));ctx.lineTo(X(cap),Y(R.fixed+cap*R.vc));ctx.stroke();ctx.lineWidth=1;
+    if(isFinite(R.be)&&R.be<cap){ctx.fillStyle=C("ink");ctx.beginPath();ctx.arc(X(R.be),Y(R.be*o.price),4.5,0,7);ctx.fill();txt(ctx,"break-even",X(R.be)+8,Y(R.be*o.price)+4,{c:C("ink"),w:"600"});}
+    [[o.u1,"Y1"],[o.u3,"Y3"]].forEach(([u,n])=>{const x=X(cap*u/100);ctx.setLineDash([3,4]);ctx.strokeStyle=C("line");ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();ctx.setLineDash([]);txt(ctx,n,x+3,y0+10);});
+  };
+  L.insertBefore(el("div",{class:"legend"},`<span style="--c:var(--track)">revenue</span><span style="--c:var(--ink-2)">total cost (fixed + variable)</span>`),tb);
+  up();
+};
+
+LABS.filter=host=>{
+  const L=labShell(host,"Noisy sensor, live","Simulation");const [a,b]=twoCol(L);const k=canvas(a,0.62);
+  const ns=slider(b,{label:"Sensor noise",min:0,max:0.6,step:0.01,val:0.2,fmt:v=>"σ "+v.toFixed(2),id:"fl-n"});
+  const sp=slider(b,{label:"Spike glitches",min:0,max:10,step:0.5,val:2,fmt:v=>v+"%",id:"fl-s"});
+  const al=slider(b,{label:"Filter α",min:0.02,max:1,step:0.01,val:0.15,fmt:v=>v.toFixed(2),id:"fl-a"});
+  const md=el("label",{class:"toggle",style:"color:var(--ink)"});const mdc=el("input",{type:"checkbox",id:"fl-m"});md.append(mdc,document.createTextNode(" Median-of-5 before EMA (kills spikes)"));b.appendChild(md);
+  const set=outBox(L,[["r","Raw error (RMS)"],["f","Filtered error (RMS)"],["l","Lag"]]);
+  L.appendChild(el("div",{class:"legend"},`<span style="--c:var(--ink)">true value</span><span style="--c:var(--sindoor)">raw reading</span><span style="--c:var(--track)">filtered</span>`));
+  const N=300,dt=0.02;let t=0,tr=[],raw=[],fil=[],f=0,win=[];const r=rng(3);const gauss=()=>{let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  const gen=ANIM;let frame=0;
+  function step(){t+=dt;const tv=Math.sin(t*1.3)*0.8+(Math.sin(t*0.37)>0.2?0.5:-0.2)*0.8;let m=tv+gauss()*+ns.value;if(r()*100<+sp.value)m+=(r()<0.5?-1:1)*(1.5+r());
+    win.push(m);if(win.length>5)win.shift();const inp=mdc.checked?[...win].sort((x,y)=>x-y)[Math.floor(win.length/2)]:m;const A=+al.value;f=A*inp+(1-A)*f;
+    tr.push(tv);raw.push(m);fil.push(f);if(tr.length>N){tr.shift();raw.shift();fil.shift();}}
+  for(let i=0;i<N;i++)step();
+  function loop(){if(gen!==ANIM)return;step();step();k.draw();if(++frame%10===0){let er=0,ef=0;for(let i=0;i<tr.length;i++){er+=(raw[i]-tr[i])**2;ef+=(fil[i]-tr[i])**2;}er=Math.sqrt(er/tr.length);ef=Math.sqrt(ef/tr.length);
+      set("r",er.toFixed(3));set("f",ef.toFixed(3),ef<er*0.5?"good":ef<er?"warn":"bad");const A=+al.value;set("l",Math.round((1-A)/A*dt*1000)+" ms",(1-A)/A*dt>0.3?"bad":"");}
+    requestAnimationFrame(loop);}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);const Y=v=>h/2-v*h*0.22;const X=i=>i/(N-1)*w;
+    ctx.strokeStyle=C("line");ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
+    const line=(arr,c,lw)=>{ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();arr.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));ctx.stroke();};
+    ctx.globalAlpha=0.55;line(raw,C("sindoor"),1);ctx.globalAlpha=1;line(tr,C("ink"),1.5);line(fil,C("track"),2.4);ctx.lineWidth=1;};
+  loop();
+};
+
+LABS.motor=host=>{
+  const L=labShell(host,"Size the shoulder servo","Calculator");const [a,b]=twoCol(L);const k=canvas(a,0.62);
+  const len=slider(b,{label:"Arm length (shoulder to gripper)",min:5,max:40,step:1,val:18,fmt:v=>v+" cm",id:"mo-l"},up);
+  const pay=slider(b,{label:"Payload",min:0,max:1000,step:10,val:150,fmt:v=>v+" g",id:"mo-p"},up);
+  const am=slider(b,{label:"Arm's own mass (incl. elbow servo)",min:20,max:800,step:10,val:160,fmt:v=>v+" g",id:"mo-m"},up);
+  const sf=slider(b,{label:"Safety factor (acceleration, wear)",min:1,max:3,step:0.1,val:1.8,fmt:v=>v.toFixed(1)+"×",id:"mo-s"},up);
+  const SV=[["SG90",1.8],["MG90S",2.2],["MG996R",9.4],["DS3218",20],["STS3215 (12 V)",30]];
+  const set=outBox(L,[["t","Torque needed"],["p","Pick"]]);let need=0;
+  function up(){need=(+pay.value/1000*+len.value+ +am.value/1000*+len.value/2)*+sf.value;set("t",need.toFixed(1)+" kg·cm");const p=SV.find(s=>s[1]>=need);set("p",p?p[0]:"Gear it down or use a BLDC",p?"good":"bad");k.draw();}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);const x0=110,x1=w-16,max=Math.max(32,need*1.15);const bh=(h-30)/SV.length;
+    SV.forEach(([n,t],i)=>{const y=10+i*bh;txt(ctx,n,x0-8,y+bh*0.6,{a:"right",c:C("ink"),f:"Poppins, sans-serif",s:12});ctx.fillStyle=t>=need?C("track"):C("ink-2");ctx.globalAlpha=t>=need?0.85:0.3;ctx.fillRect(x0,y+bh*0.2,(t/max)*(x1-x0),bh*0.55);ctx.globalAlpha=1;txt(ctx,t+" kg·cm",x0+(t/max)*(x1-x0)+4,y+bh*0.6);});
+    const xn=x0+(need/max)*(x1-x0);ctx.strokeStyle=C("sindoor");ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xn,4);ctx.lineTo(xn,h-18);ctx.stroke();ctx.lineWidth=1;txt(ctx,"you need "+need.toFixed(1),Math.min(xn+4,w-90),h-6,{c:C("sindoor"),w:"600"});};
+  up();
+};
+
+LABS.pid=host=>{
+  const L=labShell(host,"Tune a position controller","Simulation");const [a,b]=twoCol(L);const k=canvas(a,0.72);
+  const kp=slider(b,{label:"Kp (proportional)",min:0,max:60,step:0.5,val:8,fmt:v=>v.toFixed(1),id:"pd-p"},run);
+  const ki=slider(b,{label:"Ki (integral)",min:0,max:40,step:0.5,val:0,fmt:v=>v.toFixed(1),id:"pd-i"},run);
+  const kd=slider(b,{label:"Kd (derivative)",min:0,max:12,step:0.1,val:0,fmt:v=>v.toFixed(1),id:"pd-d"},run);
+  const um=slider(b,{label:"Motor limit",min:2,max:30,step:1,val:12,fmt:v=>"±"+v,id:"pd-u"},run);
+  const opt=el("div",{style:"display:grid;gap:4px"});const mk=(id,t,c)=>{const lb=el("label",{class:"toggle",style:"color:var(--ink)"});const i=el("input",{type:"checkbox",id});i.checked=c;i.onchange=run;lb.append(i,document.createTextNode(" "+t));opt.appendChild(lb);return i;};
+  const dist=mk("pd-x","Load disturbance at 5 s",true),noise=mk("pd-n","Sensor noise",false),aw=mk("pd-w","Anti-windup",true);b.appendChild(opt);
+  const pre=el("div",{class:"btns"});[["P only",8,0,0],["PD",14,0,4],["PID",30,20,8],["Too hot",50,30,0.6]].forEach(([n,P,I,D])=>{const x=el("button",{class:"btn"},n);x.onclick=()=>{kp.value=P;ki.value=I;kd.value=D;[kp,ki,kd].forEach(i=>i.dispatchEvent(new Event("input")));};pre.appendChild(x);});b.appendChild(pre);
+  const set=outBox(L,[["os","Overshoot"],["ts","Settling, before load"],["ss","Error at 10 s"]]);
+  L.appendChild(el("div",{class:"legend"},`<span style="--c:var(--ink-2)">target</span><span style="--c:var(--track)">position</span><span style="--c:var(--sindoor)">motor effort</span>`));
+  L.appendChild(el("p",{class:"note"},"Notice that even the PID preset overshoots about 10%: the integral keeps charging while the mass is still travelling. Real drives tame this with a ramped target or feedforward. Turn off anti-windup and lower the motor limit to see windup get much worse."));
+  let X=[],U=[];
+  function run(){const P=+kp.value,I=+ki.value,D=+kd.value,umax=+um.value;const dt=0.001,T=10;let x=0,v=0,iE=0,pe=1,r=rng(11);X=[];U=[];let maxX=0;
+    for(let n=0;n<=T/dt;n++){const t=n*dt;const meas=x+(noise.checked?(r()-0.5)*0.04:0);const e=1-meas;const de=(e-pe)/dt;pe=e;let u=P*e+I*iE+D*de;const us=clamp(u,-umax,umax);if(!(aw.checked&&u!==us))iE+=e*dt;
+      let F=us-(dist.checked&&t>=5?3:0);const fr=0.6;if(Math.abs(v)<1e-3&&Math.abs(F)<fr){v=0;}else{F-=fr*Math.sign(v||F);}const acc=(F-1*v)/1;v+=acc*dt;x+=v*dt;maxX=Math.max(maxX,x);if(n%10===0){X.push(x);U.push(us/umax);}}
+    const os=Math.max(0,(maxX-1)*100);const lim=dist.checked?499:X.length-1;let ts=null;for(let i=lim;i>=0;i--){if(Math.abs(X[i]-1)>0.02){ts=(i+1)*0.01;break;}}const tsTxt=ts===null?"0 s":ts>=lim*0.01-0.01?"not settled":ts.toFixed(2)+" s";
+    set("os",os.toFixed(1)+"%",os<5?"good":os<20?"warn":"bad");set("ts",tsTxt,ts!==null&&ts<2?"good":tsTxt==="not settled"?"bad":"warn");const ss=Math.abs(1-X[X.length-1]);set("ss",ss.toFixed(3),ss<0.02?"good":ss<0.1?"warn":"bad");k.draw();}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);if(!X.length)return;const x0=34,x1=w-8,t0=10,b0=h*0.68,u0=h*0.74,u1=h-18;const ymax=Math.max(1.6,Math.max(...X)*1.05),ymin=Math.min(0,Math.min(...X));
+    const Xp=i=>x0+i/(X.length-1)*(x1-x0),Y=v=>b0-(v-ymin)/(ymax-ymin)*(b0-t0);axes(ctx,x0,t0,x1,b0);
+    [0,0.5,1,1.5].forEach(v=>{if(v<=ymax)txt(ctx,v.toFixed(1),4,Y(v)+4);});for(let s=0;s<=10;s+=2)txt(ctx,s+"s",Xp(s*100),h-4,{a:"center"});
+    ctx.fillStyle=C("track");ctx.globalAlpha=0.08;ctx.fillRect(x0,Y(1.02),x1-x0,Y(0.98)-Y(1.02));ctx.globalAlpha=1;
+    ctx.strokeStyle=C("ink-2");ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x0,Y(1));ctx.lineTo(x1,Y(1));ctx.stroke();ctx.setLineDash([]);
+    if(dist.checked){ctx.strokeStyle=C("line");ctx.beginPath();ctx.moveTo(Xp(500),t0);ctx.lineTo(Xp(500),u1);ctx.stroke();txt(ctx,"load hits",Xp(500)+4,t0+10);}
+    ctx.strokeStyle=C("track");ctx.lineWidth=2.2;ctx.beginPath();X.forEach((v,i)=>i?ctx.lineTo(Xp(i),Y(v)):ctx.moveTo(Xp(i),Y(v)));ctx.stroke();ctx.lineWidth=1;
+    const um_=(u0+u1)/2;ctx.strokeStyle=C("line");ctx.strokeRect(x0,u0,x1-x0,u1-u0);ctx.strokeStyle=C("sindoor");ctx.beginPath();U.forEach((v,i)=>{const y=um_-v*(u1-u0)/2;i?ctx.lineTo(Xp(i),y):ctx.moveTo(Xp(i),y);});ctx.stroke();txt(ctx,"effort",4,um_+4);};
+  run();
+};
+
+LABS.arm=host=>{
+  const L=labShell(host,"Two-link arm","Simulation · drag on the canvas");const [a,b]=twoCol(L);const k=canvas(a,0.8);
+  const l1=slider(b,{label:"L₁ (upper arm)",min:40,max:140,step:1,val:110,fmt:v=>v+" mm",id:"ar-1"},()=>{solve();});
+  const l2=slider(b,{label:"L₂ (forearm)",min:30,max:140,step:1,val:90,fmt:v=>v+" mm",id:"ar-2"},()=>{solve();});
+  const t1=slider(b,{label:"θ₁ shoulder",min:-180,max:180,step:1,val:40,fmt:v=>v+"°",id:"ar-t1"},()=>{mode="fk";k.draw();});
+  const t2=slider(b,{label:"θ₂ elbow",min:-170,max:170,step:1,val:60,fmt:v=>v+"°",id:"ar-t2"},()=>{mode="fk";k.draw();});
+  const eb=el("div",{class:"btns"});const up_=el("button",{class:"btn pri"},"Elbow up"),dn=el("button",{class:"btn"},"Elbow down"),tr=el("button",{class:"btn"},"Trace: off");eb.append(up_,dn,tr);b.appendChild(eb);
+  let elbow=1,target=null,mode="fk",trace=false,pts=[];
+  up_.onclick=()=>{elbow=1;up_.className="btn pri";dn.className="btn";solve();};dn.onclick=()=>{elbow=-1;dn.className="btn pri";up_.className="btn";solve();};tr.onclick=()=>{trace=!trace;pts=[];tr.textContent="Trace: "+(trace?"on":"off");k.draw();};
+  const set=outBox(L,[["xy","Hand (x, y)"],["q","Angles"],["st","Status"]]);
+  b.appendChild(el("p",{class:"note"},"Move a slider for forward kinematics. Tap or drag on the canvas for inverse kinematics."));
+  const D=d=>d*Math.PI/180,R2=r=>r*180/Math.PI;
+  function solve(){if(!target){k.draw();return;}const L1=+l1.value,L2=+l2.value;const [x,y]=target;let c=(x*x+y*y-L1*L1-L2*L2)/(2*L1*L2);const reach=Math.abs(c)<=1;c=clamp(c,-1,1);
+    const q2=elbow*-Math.acos(c);const q1=Math.atan2(y,x)-Math.atan2(L2*Math.sin(q2),L1+L2*Math.cos(q2));t1.value=Math.round(R2(q1));t2.value=Math.round(R2(q2));[t1,t2].forEach(i=>i.previousSibling.lastChild.textContent=i.value+"°");mode=reach?"ik":"far";k.draw();}
+  const toW=(e)=>{const r=k.cv.getBoundingClientRect();const sc=k.sc;return [(e.clientX-r.left-k.ox)/sc,-(e.clientY-r.top-k.oy)/sc];};
+  let drag=false;k.cv.addEventListener("pointerdown",e=>{drag=true;k.cv.setPointerCapture(e.pointerId);target=toW(e);solve();});k.cv.addEventListener("pointermove",e=>{if(drag){target=toW(e);solve();}});k.cv.addEventListener("pointerup",()=>drag=false);
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);const L1=+l1.value,L2=+l2.value;const sc=Math.min(w,h)/2/(L1+L2)*0.92;const ox=w/2,oy=h*0.55;k.sc=sc;k.ox=ox;k.oy=oy;
+    ctx.fillStyle=C("track");ctx.globalAlpha=0.08;ctx.beginPath();ctx.arc(ox,oy,(L1+L2)*sc,0,Math.PI*2);ctx.moveTo(ox+Math.abs(L1-L2)*sc,oy);ctx.arc(ox,oy,Math.abs(L1-L2)*sc,0,Math.PI*2,true);ctx.fill("evenodd");ctx.globalAlpha=1;
+    ctx.strokeStyle=C("line");ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(w,oy);ctx.moveTo(ox,0);ctx.lineTo(ox,h);ctx.stroke();txt(ctx,"reachable workspace",8,14);
+    const q1=D(+t1.value),q2=D(+t2.value);const ex=L1*Math.cos(q1),ey=L1*Math.sin(q1),hx=ex+L2*Math.cos(q1+q2),hy=ey+L2*Math.sin(q1+q2);
+    if(trace){pts.push([hx,hy]);if(pts.length>600)pts.shift();ctx.strokeStyle=C("marigold");ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(ox+x*sc,oy-y*sc):ctx.moveTo(ox+x*sc,oy-y*sc));ctx.stroke();}
+    ctx.lineCap="round";ctx.strokeStyle=C("ink");ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+ex*sc,oy-ey*sc);ctx.stroke();ctx.strokeStyle=C("track");ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(ox+ex*sc,oy-ey*sc);ctx.lineTo(ox+hx*sc,oy-hy*sc);ctx.stroke();ctx.lineWidth=1;ctx.lineCap="butt";
+    [[0,0],[ex,ey]].forEach(([x,y])=>{ctx.fillStyle=C("card");ctx.strokeStyle=C("ink");ctx.lineWidth=2;ctx.beginPath();ctx.arc(ox+x*sc,oy-y*sc,7,0,7);ctx.fill();ctx.stroke();ctx.lineWidth=1;});
+    ctx.fillStyle=C("sindoor");ctx.beginPath();ctx.arc(ox+hx*sc,oy-hy*sc,6,0,7);ctx.fill();
+    if(target){ctx.strokeStyle=mode==="far"?C("bad"):C("sindoor");ctx.lineWidth=2;const tx=ox+target[0]*sc,ty=oy-target[1]*sc;ctx.beginPath();ctx.moveTo(tx-8,ty);ctx.lineTo(tx+8,ty);ctx.moveTo(tx,ty-8);ctx.lineTo(tx,ty+8);ctx.stroke();ctx.lineWidth=1;}
+    set("xy","("+hx.toFixed(0)+", "+hy.toFixed(0)+") mm");set("q",t1.value+"°, "+t2.value+"°");
+    const rr=Math.hypot(hx,hy);set("st",mode==="far"?"Target out of reach":Math.abs(+t2.value)<4?"Near singularity (straight arm)":mode==="ik"?"IK solved":"Forward kinematics",mode==="far"?"bad":Math.abs(+t2.value)<4?"warn":"good");};
+  k.draw();
+};
+
+LABS.line=host=>{
+  const L=labShell(host,"Line follower track","Simulation");const [a,b]=twoCol(L);const k=canvas(a,0.7);
+  const sp=slider(b,{label:"Base speed",min:40,max:320,step:5,val:130,fmt:v=>v+" px/s",id:"lf-v"});
+  const kp=slider(b,{label:"Kp (steer per unit error)",min:0,max:8,step:0.1,val:2.4,fmt:v=>v.toFixed(1),id:"lf-p"});
+  const kd=slider(b,{label:"Kd (damping)",min:0,max:0.8,step:0.01,val:0.12,fmt:v=>v.toFixed(2),id:"lf-d"});
+  const ss=slider(b,{label:"Sensor spacing",min:4,max:18,step:1,val:9,fmt:v=>v+" px",id:"lf-s"});
+  const la=slider(b,{label:"Look-ahead",min:8,max:50,step:1,val:22,fmt:v=>v+" px",id:"lf-l"});
+  const bt=el("div",{class:"btns"});const go=el("button",{class:"btn pri"},"Pause"),rs=el("button",{class:"btn"},"Reset");bt.append(go,rs);b.appendChild(bt);
+  const set=outBox(L,[["lap","Last lap"],["best","Best lap"],["off","Off-track"],["e","Error now"]]);
+  const W=800,H=560,lw=14;const track=[];for(let i=0;i<480;i++){const t=i/480*Math.PI*2;track.push([400+300*Math.cos(t)+40*Math.cos(3*t),280+190*Math.sin(t)+55*Math.sin(2*t)-25*Math.cos(5*t)]);}
+  const dist=(px,py)=>{let best=1e9,bi=0;for(let i=0;i<track.length;i++){const [ax,ay]=track[i],[bx,by]=track[(i+1)%track.length];const dx=bx-ax,dy=by-ay;const t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy),0,1);const d=Math.hypot(px-ax-t*dx,py-ay-t*dy);if(d<best){best=d;bi=i;}}return [best,bi];};
+  let R,run=true,lastE=0,seen=1,time=0,lapStart=0,lastIdx=0,laps=0,last=null,best=null,offs=0,reads=[0,0,0,0,0],trail=[];
+  function reset(){const [x0,y0]=track[0],[x1,y1]=track[3];R={x:x0,y:y0,h:Math.atan2(y1-y0,x1-x0)};lastE=0;time=0;lapStart=0;lastIdx=0;offs=0;last=null;best=null;trail=[];}
+  reset();rs.onclick=()=>{reset();k.draw();};go.onclick=()=>{run=!run;go.textContent=run?"Pause":"Run";if(run)loop();};
+  function sim(dt){const sp_=+ss.value,ah=+la.value;let sum=0,ws=0;const fx=Math.cos(R.h),fy=Math.sin(R.h),lx=-fy,ly=fx;
+    for(let i=0;i<5;i++){const off=(i-2)*sp_;const px=R.x+fx*ah+lx*off,py=R.y+fy*ah+ly*off;const d=dist(px,py)[0];const s=clamp(1.5-d/(lw/2),0,1);reads[i]=s;sum+=s;ws+=s*(i-2);}
+    let e;if(sum>0.05){e=ws/sum;seen=e>=0?1:-1;}else e=seen*2.6;const de=(e-lastE)/dt;lastE=e;let w=+kp.value*e+ +kd.value*de;w=clamp(w,-9,9);
+    const v=+sp.value;R.h+=w*dt;R.x+=Math.cos(R.h)*v*dt;R.y+=Math.sin(R.h)*v*dt;time+=dt;
+    const [dc,idx]=dist(R.x,R.y);if(dc>45){offs++;const [tx,ty]=track[idx],[nx,ny]=track[(idx+2)%track.length];R.x=tx;R.y=ty;R.h=Math.atan2(ny-ty,nx-tx);lastE=0;}
+    if(lastIdx>track.length*0.85&&idx<track.length*0.15){const lt=time-lapStart;if(lt>1){last=lt;best=best===null?lt:Math.min(best,lt);}lapStart=time;}lastIdx=idx;
+    trail.push([R.x,R.y]);if(trail.length>160)trail.shift();return e;}
+  const gen=ANIM;let fr=0;
+  function loop(){if(!run||gen!==ANIM)return;let e=0;for(let i=0;i<4;i++)e=sim(1/240);k.draw();if(++fr%6===0){set("lap",last?last.toFixed(2)+" s":"–");set("best",best?best.toFixed(2)+" s":"–","good");set("off",String(offs),offs?"bad":"good");set("e",e.toFixed(2));}requestAnimationFrame(loop);}
+  k.draw=()=>{const {ctx,w,h}=k;ctx.clearRect(0,0,w,h);const sc=Math.min(w/W,h/H);ctx.save();ctx.translate((w-W*sc)/2,(h-H*sc)/2);ctx.scale(sc,sc);
+    ctx.strokeStyle=C("ink");ctx.lineWidth=lw;ctx.lineJoin="round";ctx.beginPath();track.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.stroke();
+    ctx.strokeStyle=C("paper");ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(track[0][0],track[0][1]-14);ctx.lineTo(track[0][0],track[0][1]+14);ctx.stroke();
+    ctx.strokeStyle=C("marigold");ctx.lineWidth=2;ctx.globalAlpha=0.6;ctx.beginPath();trail.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.globalAlpha=1;
+    ctx.save();ctx.translate(R.x,R.y);ctx.rotate(R.h);ctx.fillStyle=C("track");ctx.beginPath();ctx.roundRect?ctx.roundRect(-16,-13,30,26,6):ctx.rect(-16,-13,30,26);ctx.fill();
+    ctx.fillStyle=C("ink");ctx.fillRect(-12,-16,12,4);ctx.fillRect(-12,12,12,4);const ah=+la.value,sp_=+ss.value;ctx.strokeStyle=C("track");ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(ah,0);ctx.stroke();
+    for(let i=0;i<5;i++){ctx.fillStyle=reads[i]>0.3?C("sindoor"):C("card");ctx.strokeStyle=C("ink");ctx.lineWidth=1;ctx.beginPath();ctx.arc(ah,(i-2)*sp_,3.5,0,7);ctx.fill();ctx.stroke();}ctx.restore();ctx.restore();};
+  k.draw();loop();
+};
+// ---------- App ----------
+const ORDER=["chips","factory","robotics"];
+let S={track:"chips",mod:{chips:"c1",factory:"f1",robotics:"r1"},done:{},quiz:{},hing:true,labs:{}};
+const LS="sand-to-robots-v1";
+try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s)S=Object.assign(S,s);}catch(e){}
+let remote=null,saveT=0;
+function save(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}clearTimeout(saveT);saveT=setTimeout(()=>{if(remote)remote.set({state:JSON.stringify(S),at:Date.now()}).catch(()=>{});},900);}
+function syncUI(on){$("#syncdot").className="dot"+(on?" on":"");$("#synctext").textContent=on?"Progress saved to your account":"Progress saves in this browser";}
+
+function findMod(id){for(const t of ORDER){const m=TRACKS[t].mods.find(x=>x.id===id);if(m)return [t,m];}return null;}
+function meter(){ORDER.forEach(t=>{const ms=TRACKS[t].mods;const d=ms.filter(m=>S.done[m.id]).length;$("#pb-"+t).style.width=(d/ms.length*100)+"%";$("#pc-"+t).textContent=d+"/"+ms.length;});}
+
+function renderRail(){const t=TRACKS[S.track];const r=$("#rail");r.innerHTML=`<h3>${t.name}</h3><p class="intro">${t.intro}</p>`;
+  t.mods.forEach((m,i)=>{const b=el("button",{class:"mod"+(S.done[m.id]?" done":""),"aria-current":String(S.mod[S.track]===m.id)});b.innerHTML=`<span class="n">${S.done[m.id]?"✓":i+1}</span><span>${m.title}<span class="sim">${m.sim}</span></span>`;b.onclick=()=>go(m.id);r.appendChild(b);});
+  const cur=r.querySelector('[aria-current="true"]');if(cur&&r.scrollWidth>r.clientWidth)r.scrollLeft=cur.offsetLeft-r.offsetLeft-16;}
+
+function renderBench(){ANIM++;LIVE=[];const t=TRACKS[S.track];const i=t.mods.findIndex(m=>m.id===S.mod[S.track]);const m=t.mods[i]||t.mods[0];const B=$("#bench");B.innerHTML="";
+  const head=el("div",{class:"mhead"});head.innerHTML=`<span class="k">${m.id.toUpperCase()}</span><h2>${m.title}</h2>`;B.appendChild(head);
+  B.appendChild(el("p",{class:"lede"},m.lede));B.appendChild(el("div",{class:"hing"},m.hing));
+  const pr=el("div",{class:"prose"},m.body);B.appendChild(pr);
+  const w=$("#weeks",pr);if(w)w.innerHTML=WEEKS.map(([a,b])=>`<div class="week"><span class="w">Wk ${a}</span><span>${b}</span></div>`).join("");
+  if(m.lab&&LABS[m.lab]){const h=el("div");B.appendChild(h);try{LABS[m.lab](h);}catch(e){h.innerHTML=`<p class="note">This simulation could not start: ${e.message}</p>`;console.error(e);}}
+  if(m.views){const v=el("div",{class:"views"});m.views.forEach(([a,b])=>{v.appendChild(el("div",{class:"view"},`<h5>${a}</h5>${b}`));});const h4=el("h4",{style:"font-size:19px;margin:18px 0 0"},"Competing views");B.append(h4,v);}
+  if(m.unsure)B.appendChild(el("div",{class:"unsure"},`<strong>Still uncertain</strong>${m.unsure}`));
+  if(m.quiz){const q=el("div",{class:"quiz"});q.innerHTML=`<h4>Check yourself</h4><p style="margin:0 0 10px">${m.quiz.q}</p>`;const why=el("p",{class:"qwhy"});
+    const paint=()=>{const a=S.quiz[m.id];[...q.querySelectorAll(".qopt")].forEach((b,j)=>{b.classList.remove("right","wrong");if(a!==undefined){if(j===m.quiz.ans)b.classList.add("right");else if(j===a)b.classList.add("wrong");}});why.textContent=a===undefined?"":(a===m.quiz.ans?"Right. ":"Not quite. ")+m.quiz.why;};
+    m.quiz.opts.forEach((o,j)=>{const b=el("button",{class:"qopt"});b.textContent=o;b.onclick=()=>{S.quiz[m.id]=j;paint();save();};q.appendChild(b);});q.appendChild(why);B.appendChild(q);paint();}
+  const f=el("div",{class:"foot"});const prev=t.mods[i-1],next=t.mods[i+1];const db=el("button",{class:"done-btn","aria-pressed":String(!!S.done[m.id])});const lab=()=>db.textContent=S.done[m.id]?"✓ Learned":"Mark as learned";lab();
+  db.onclick=()=>{S.done[m.id]=!S.done[m.id];db.setAttribute("aria-pressed",String(!!S.done[m.id]));lab();renderRail();meter();save();};
+  const nav=el("div",{class:"btns"});if(prev){const p=el("button",{class:"btn"});p.textContent="← "+prev.title;p.onclick=()=>go(prev.id);nav.appendChild(p);}
+  if(next){const n=el("button",{class:"btn pri"});n.textContent=next.title+" →";n.onclick=()=>{go(next.id);};nav.appendChild(n);}else{const ti=ORDER.indexOf(S.track);const nt=ORDER[(ti+1)%3];const n=el("button",{class:"btn pri"});n.textContent="Next track: "+TRACKS[nt].name+" →";n.onclick=()=>setTrack(nt);nav.appendChild(n);}
+  f.append(db,nav);B.appendChild(f);}
+
+function setTrack(t,keepScroll){S.track=t;document.body.dataset.track=t;ORDER.forEach(x=>$("#tab-"+x).setAttribute("aria-selected",String(x===t)));renderRail();renderBench();save();if(!keepScroll)scrollTop();}
+function go(id){const f=findMod(id);if(!f)return;S.mod[f[0]]=id;if(f[0]!==S.track){setTrack(f[0]);return;}renderRail();renderBench();save();scrollTop();}
+function scrollTop(){const tb=document.querySelector(".trackbar");const y=tb.getBoundingClientRect().top+window.scrollY;if(window.scrollY>y)window.scrollTo({top:y,behavior:"auto"});}
+
+ORDER.forEach(t=>$("#tab-"+t).onclick=()=>setTrack(t));
+const ht=$("#hingToggle");ht.checked=S.hing!==false;document.body.classList.toggle("no-hing",!ht.checked);ht.onchange=()=>{S.hing=ht.checked;document.body.classList.toggle("no-hing",!ht.checked);save();};
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>LIVE.forEach(f=>f()));new MutationObserver(()=>LIVE.forEach(f=>f())).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});}catch(e){}
+
+function boot(){const h=(location.hash||"").slice(1);if(ORDER.includes(h))S.track=h;else{const f=h&&findMod(h);if(f){S.track=f[0];S.mod[f[0]]=h;}}setTrack(S.track,true);meter();}
+boot();
+
+(async()=>{try{if(!window.claude||!window.claude.use)return;const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);if(!db||!user)return;const id=await user.id();if(!id)return;
+  const ref=db.collection("data/users/"+id).doc("progress");const snap=await ref.get();
+  if(snap.exists){const d=snap.data();try{const s=JSON.parse(d.state);const local=JSON.stringify(S);S=Object.assign(S,s);
+    // merge: anything done or answered locally stays
+    try{const l=JSON.parse(local);Object.assign(S.done,l.done,s.done);Object.assign(S.quiz,l.quiz,s.quiz);}catch(e){}
+    ht.checked=S.hing!==false;document.body.classList.toggle("no-hing",!ht.checked);setTrack(S.track,true);meter();}catch(e){}}
+  remote=ref;syncUI(true);save();}catch(e){}})();
+</script>
+
+</body></html>

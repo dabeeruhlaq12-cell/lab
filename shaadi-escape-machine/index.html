@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shaadi escape machine</title>
+<meta name="claude:search" content="A comic wedding excuse generator built like a three-reel slot machine. Pick whose wedding it is and which function to skip, spin the reels to build an excuse, then get a believability score, a risk report on which relatives will see through it, a backup excuse and ready replies to follow-up questions. It looks like a night wedding: maroon, marigold garlands and gold. Also called an excuse maker or a joke slot machine.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Hind:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3f0811;--panel:#5a1220;--panel2:#6e1a2a;--ink:#fbecd0;--mute:#e3c49a;--mari:#f59e0b;--gold:#e8b84a;--pink:#ff5c93;--leaf:#2f7d32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Hind,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Rozha One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{position:relative;text-align:center;padding:0 16px 22px;overflow:hidden}
+.toran{height:22px;background:radial-gradient(circle at 11px 11px,var(--mari) 9px,transparent 10px) 0 0/22px 22px repeat-x,radial-gradient(circle at 11px 11px,#ffd23f 9px,transparent 10px) 11px 0/22px 22px repeat-x;margin:0 -16px}
+.leaves{display:flex;justify-content:space-around;margin:0 -16px;height:18px}
+.leaves i{width:14px;height:18px;background:var(--leaf);border-radius:0 0 50% 50%/0 0 100% 100%}
+.strands{display:flex;justify-content:space-between;margin:0 -6px;height:96px}
+.strands i{width:16px;background:radial-gradient(circle,var(--mari) 7px,transparent 8px) 0 0/16px 16px repeat-y}
+.strands i:nth-child(even){background-image:radial-gradient(circle,#ffd23f 7px,transparent 8px);height:70%}
+.strands i:nth-child(3n){height:85%}
+header h1{font-size:clamp(36px,9vw,58px);color:var(--gold);margin-top:-64px;position:relative;text-shadow:0 3px 0 #2a050b}
+header p{margin:6px 0 0;color:var(--mute);position:relative}
+</style>
+<header>
+  <div class="toran"></div>
+  <div class="leaves"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="strands"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1>Shaadi Escape Machine</h1>
+  <p>Wedding excuse generator. Guilt-free since never.</p>
+</header>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:0 16px 60px}
+.pick{margin-bottom:14px}
+.pick h2{font-size:20px;color:var(--gold);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 14px;border-radius:22px;border:2px solid #8a3446;background:var(--panel);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--mari);border-color:var(--mari);color:#3f0811;font-weight:700}
+</style>
+<main>
+<section class="pick"><h2>Whose wedding?</h2><div class="chips" id="whose"></div></section>
+<section class="pick"><h2>Which function are you skipping?</h2><div class="chips" id="fn"></div></section>
+
+<style>
+.machine{margin-top:22px;background:linear-gradient(#f2c862,#b8862a);padding:12px;border-radius:20px;box-shadow:0 10px 0 #2a050b}
+.machine .top{text-align:center;font:clamp(20px,5vw,28px) "Rozha One",serif;color:#3f0811;padding:2px 0 10px}
+.reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#2a050b;padding:8px;border-radius:12px}
+.reel{position:relative;min-height:118px;background:#fff6e2;color:#3f0811;border-radius:8px;border:0;padding:20px 6px 8px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:clamp(14px,3.8vw,18px);line-height:1.2;cursor:pointer;box-shadow:inset 0 10px 12px -8px #0006,inset 0 -10px 12px -8px #0006}
+.reel span{position:absolute;top:4px;left:0;right:0;font-size:12px;font-weight:600;color:#8a5a2a}
+.reel.lock{background:#ffe08a}
+.reel.lock span{color:#3f0811}
+.reel.spin b{filter:blur(1.2px);opacity:.7}
+.hint{text-align:center;color:#3f0811;font-size:14px;margin:8px 0 0}
+.go{display:block;width:100%;min-height:58px;margin-top:10px;border:0;border-radius:12px;background:var(--pink);color:#fff;font:26px "Rozha One",serif;cursor:pointer;box-shadow:0 5px 0 #9e1d4d}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #9e1d4d}
+.go:disabled{opacity:.7}
+</style>
+<section class="machine" aria-label="Excuse slot machine">
+  <div class="top">₹0 jackpot · 100% guilt refund</div>
+  <div class="reels">
+    <button class="reel" id="r0" aria-label="Reel 1, tap to lock"><span>WHO</span><b>…</b></button>
+    <button class="reel" id="r1" aria-label="Reel 2, tap to lock"><span>WHAT HAPPENED</span><b>…</b></button>
+    <button class="reel" id="r2" aria-label="Reel 3, tap to lock"><span>THE TWIST</span><b>…</b></button>
+  </div>
+  <p class="hint">Tap a reel to lock it. Spin the rest.</p>
+  <button class="go" id="spin">Spin karo</button>
+</section>
+
+<style>
+.card{margin-top:22px;background:var(--panel);border-radius:14px;padding:18px}
+.card h2{font-size:24px;color:var(--gold);margin-bottom:10px}
+.chat{background:#0b141a;border-radius:12px;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.b{max-width:88%;padding:8px 12px 18px;border-radius:10px;position:relative;font-size:16px;line-height:1.4}
+.b small{position:absolute;right:8px;bottom:2px;font-size:12px;opacity:.65}
+.me{align-self:flex-end;background:#005c4b;color:#e9fbe5;border-top-right-radius:2px}
+.them{align-self:flex-start;background:#202c33;color:#e9edef;border-top-left-radius:2px}
+.them i{display:block;font-style:normal;font-size:13px;font-weight:700;color:var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{min-height:46px;padding:10px 16px;border-radius:10px;border:2px solid var(--mari);background:transparent;color:var(--mari);font-weight:700;cursor:pointer}
+.btn.f{background:var(--mari);color:#3f0811}
+.meter{height:26px;border-radius:13px;background:#2a050b;overflow:hidden;margin:6px 0 8px}
+.meter i{display:block;height:100%;width:0;border-radius:13px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.score b{font:52px/1 "Rozha One",serif;color:var(--gold)}
+.verdict{font-size:18px;font-weight:600}
+.risk{list-style:none;padding:0;margin:0}
+.risk li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid #7a2a3a}
+.risk li:last-child{border:0}
+.risk em{font-style:normal;font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;align-self:start}
+.H{background:var(--pink);color:#fff}.M{background:var(--mari);color:#3f0811}.L{background:#3d6b3f;color:#e9fbe5}
+.risk span{color:var(--mute);font-size:15px}
+.backup{font-size:17px;border-left:4px solid var(--mari);padding-left:12px}
+.toast{position:fixed;left:50%;bottom:18px;translate:-50% 0;max-width:min(92vw,480px);background:#fbecd0;color:#3f0811;padding:12px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+.toast.on{opacity:1}
+.foot{text-align:center;color:var(--mute);font-size:14px;margin-top:26px}
+</style>
+<section class="card" aria-live="polite">
+  <h2>Your message</h2>
+  <div class="chat"><div class="b me" id="msg">Spinning up your first excuse…<small>9:41 pm ✓✓</small></div></div>
+  <div class="row"><button class="btn f" id="copy">Copy for WhatsApp</button><button class="btn" id="formal">Make it formal</button></div>
+</section>
+
+<section class="card">
+  <h2>Believability</h2>
+  <div class="score"><b id="sc">0</b><span class="verdict" id="vd"></span></div>
+  <div class="meter"><i id="mt"></i></div>
+  <p id="note" style="margin:0;color:var(--mute)"></p>
+</section>
+
+<section class="card">
+  <h2>Aunty risk report</h2>
+  <ul class="risk" id="risk"></ul>
+</section>
+
+<section class="card">
+  <h2>If that fails</h2>
+  <p class="backup" id="bk"></p>
+</section>
+
+<section class="card">
+  <h2>Follow-up defence</h2>
+  <div class="chat" id="fu"><div class="b them"><i>Family group</i>Tap below when the questions start.<small>now</small></div></div>
+  <div class="row"><button class="btn f" id="ask">Next aunty question</button></div>
+</section>
+<p class="foot">Excuses spun this session: <b id="n">0</b> · Weddings attended anyway: probably all of them</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const el=id=>document.getElementById(id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const WHOSE=[['Distant cousin',15,'Nobody will notice. Even the groom won’t.'],['Dad’s colleague’s son',20,'Dad will go. Dad will represent the family. Dad will eat for two.'],['College friend',0,'They will post 300 photos. You will be in none of them.'],['Close cousin',-20,'Bua will remember this until 2047.'],['Own sibling',-60,'This excuse will be brought up at your own wedding. In a speech.'],['Your ex',40,'Honestly? Nobody expected you there.']];
+const FN=[['Haldi',10],['Mehendi',10],['Sangeet',-8],['Baraat',-12],['Reception',0],['All 7 days',-25]];
+const WHO=[['My laptop',8],['My cat',6],['My landlord',7],['My boss',9],['My car',8],['My WiFi router',5],['My horoscope',2],['My CA',7],['My gym trainer',4],['My neighbour’s dog',4],['My Swiggy order',3],['My passport',6],['My plants',2],['My left shoe',2],['My Excel sheet',5],['My astrologer',3],['My AI assistant',3],['My building society',7]];
+const WHAT=[['caught fire',5],['got a GST notice',8],['is being audited',7],['entered Mercury retrograde',2],['eloped',2],['needs emotional support',4],['got stuck in Lonavala',6],['scheduled a client call',9],['started a startup',3],['went missing',6],['caught a cold',8],['is shifting houses',8],['booked a non-refundable trek',6],['has a “very important” meeting',9],['became self-aware',1],['is stuck at 99% update',5],['joined a dance reality show',2]];
+const TWIST=[['on that exact date',6],['and I’m the only witness',3],['in Dubai',4],['and the client is on US time',8],['and it’s a Saturday thing',5],['for 7 days straight',4],['and Mummy said it’s important',7],['and the plumber only comes then',8],['during the muhurat itself',3],['and I promised I’d be there',7],['since last Tuesday',5],['and there’s no network there',6]];
+const REELS=[WHO,WHAT,TWIST];
+const AUNTIES=[['Pinky Aunty','will ask for photo proof.'],['Bua','already told everyone you’re coming.'],['Sharma Aunty','her son attended 3 weddings during his board exams.'],['Mamiji','will check your Instagram story timestamp.'],['Nani','will just call you. You will crack in 4 seconds.'],['The family WhatsApp group','will see “last seen today at 2:14 am”.'],['Chachi','will ask “so when is YOUR wedding?” anyway.'],['Groom’s mother','did not notice. Is fighting with the caterer.'],['Photographer','will keep a seat for you in the group photo. Empty.']];
+const QA=[['You were online at 2 am!','That was auto-backup, aunty. Phone khud online ho jaata hai.'],['Send one photo then.','Sent. (It is uploading. It will keep uploading.)'],['Sharma ji’s son came all the way from Canada.','He has a direct flight, aunty. I have a GST notice.'],['At least come for the reception?','Pakka. 100%. (Narrator: he did not come.)'],['Your mummy said you were free.','Mummy is not synced with my calendar, aunty.'],['Everybody is asking about you.','Tell them I said hi. And that I am very busy. And successful.'],['Next time you are coming, okay?','Next time pakka. Book my name in advance.'],['Is there a girl? Tell honestly.','Aunty, network issue, aapki awaaz cut ho rahi hai…']];
+const VERD=[[80,'Airtight.','Even a CBI enquiry won’t crack this.'],[60,'Plausible.','Stay offline for 48 hours to be safe.'],[40,'Shaky.','Mummy will call you within 20 minutes.'],[20,'Dangerous.','The aunty network has been activated.'],[0,'Legendary.','They will tell this story at every wedding for 10 years.']];
+
+let whose=0,fn=0,pick=[0,0,0],lock=[false,false,false],count=0,busy=false,qi=0,qa=[...QA].sort(()=>Math.random()-.5);
+
+const chips=(id,arr,get,set)=>{const c=el(id);c.innerHTML=arr.map((a,i)=>`<button aria-pressed="${i===get()}" data-i="${i}">${a[0]}</button>`).join('');
+  c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(+b.dataset.i);[...c.children].forEach(x=>x.setAttribute('aria-pressed',x===b));result(false)})};
+chips('whose',WHOSE,()=>whose,v=>whose=v);
+chips('fn',FN,()=>fn,v=>fn=v);
+
+const show=(r,i)=>{el('r'+r).querySelector('b').textContent=REELS[r][i][0]};
+const sentence=p=>`${WHO[p[0]][0]} ${WHAT[p[1]][0]} ${TWIST[p[2]][0]}`;
+const otherPick=()=>REELS.map((R,r)=>{let i;do{i=Math.floor(Math.random()*R.length)}while(i===pick[r]);return i});
+const time=()=>{const d=new Date();let h=d.getHours()%12||12;return h+':'+String(d.getMinutes()).padStart(2,'0')+(d.getHours()<12?' am':' pm')};
+
+let formal=false,jit=0;
+function message(){const s=sentence(pick),f=FN[fn][0],w=WHOSE[whose][0];
+  if(formal)return `Respected family, I regret to inform you that ${s.charAt(0).toLowerCase()+s.slice(1)}. Owing to this unforeseen circumstance, I shall be unable to attend the ${f==='All 7 days'?'festivities':f}. Kindly accept my heartfelt wishes for the couple. Yours sincerely.`;
+  return `So sorry yaar! ${s}. ${f==='All 7 days'?'Poore 7 din':f} miss karna padega. Really wanted to come! Congratulations to both, will meet very soon`+(w==='Your ex'?' (or never)':'')+'.'}
+
+function result(fresh){
+  const base=pick.reduce((t,p,r)=>t+REELS[r][p][1],0)/3*10;
+  if(fresh)jit=Math.random()*16-8;
+  const s=Math.max(2,Math.min(99,Math.round(base+WHOSE[whose][1]+FN[fn][1]+jit)));
+  const v=VERD.find(x=>s>=x[0]);
+  el('msg').innerHTML='';el('msg').append(message());const t=document.createElement('small');t.textContent=time()+' ✓✓';el('msg').append(t);
+  el('sc').textContent=s;el('vd').textContent=v[1]+' '+v[2];
+  const m=el('mt');m.style.width=s+'%';m.style.background=s>=60?'#3fae5a':s>=40?'var(--mari)':'var(--pink)';
+  el('note').textContent=WHOSE[whose][2];
+  const lvl=s>=70?['L','L','M']:s>=40?['M','H','L']:['H','H','M'];
+  el('risk').innerHTML=[...AUNTIES].sort(()=>Math.random()-.5).slice(0,3).map((a,i)=>`<li><div><b>${a[0]}</b><br><span>${a[1]}</span></div><em class="${lvl[i]}">${{H:'High',M:'Medium',L:'Low'}[lvl[i]]} risk</em></li>`).join('');
+  el('bk').textContent='“Actually, '+sentence(otherPick()).replace(/^My/,'my')+' too. Double problem.”';
+}
+
+function spin(){if(busy)return;busy=true;el('spin').disabled=true;
+  const live=[0,1,2].filter(r=>!lock[r]);
+  if(!live.length){busy=false;el('spin').disabled=false;return toast('All reels locked. That is not spinning, that is commitment.')}
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  live.forEach(r=>el('r'+r).classList.add('spin'));
+  const iv=setInterval(()=>live.forEach(r=>{if(el('r'+r).classList.contains('spin'))show(r,Math.floor(Math.random()*REELS[r].length))}),70);
+  live.forEach((r,k)=>setTimeout(()=>{pick[r]=Math.floor(Math.random()*REELS[r].length);el('r'+r).classList.remove('spin');show(r,pick[r]);
+    if(k===live.length-1){clearInterval(iv);busy=false;el('spin').disabled=false;el('n').textContent=++count;result(true)}},reduce?0:600+k*450));
+}
+el('spin').addEventListener('click',spin);
+[0,1,2].forEach(r=>el('r'+r).addEventListener('click',()=>{if(busy)return;lock[r]=!lock[r];const b=el('r'+r);b.classList.toggle('lock',lock[r]);b.querySelector('span').textContent=lock[r]?'LOCKED':['WHO','WHAT HAPPENED','THE TWIST'][r];b.setAttribute('aria-pressed',lock[r])}));
+
+const toast=t=>{const x=el('toast');x.textContent=t;x.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>x.classList.remove('on'),3000)};
+el('copy').addEventListener('click',()=>{try{navigator.clipboard.writeText(message()).then(()=>toast('Copied. Now go offline immediately.'),()=>toast('Copy blocked. Long-press the message instead.'))}catch(e){toast('Copy blocked. Long-press the message instead.')}});
+el('formal').addEventListener('click',()=>{formal=!formal;el('formal').textContent=formal?'Make it casual':'Make it formal';result(false)});
+
+el('ask').addEventListener('click',()=>{const [q,a]=qa[qi++%qa.length];const fu=el('fu');
+  if(qi===1)fu.innerHTML='';
+  const add=(cls,who,txt)=>{const d=document.createElement('div');d.className='b '+cls;if(who){const i=document.createElement('i');i.textContent=who;d.append(i)}d.append(txt);const s=document.createElement('small');s.textContent=time();d.append(s);fu.append(d);d.scrollIntoView({block:'nearest',behavior:'smooth'})};
+  add('them',rnd(AUNTIES)[0],q);setTimeout(()=>add('me','',a),700);
+  if(qi===qa.length)setTimeout(()=>toast('All questions survived. You may now be added to the next wedding group.'),1600)});
+
+pick=[3,9,7];[0,1,2].forEach(r=>show(r,pick[r]));result(true);
+}
+</script>
+</body></html>
